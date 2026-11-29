@@ -194,7 +194,10 @@ function unquote(word) {
     const first = word[0];
     return word.length >= 2 && (first === "'" || first === '"') && word.at(-1) === first ? word.slice(1, -1) : word;
 }
-function deny(text, ping = null) {
+/** Every refusal opens with this line, so neither the model nor the user reads a stopped call as a crash. */
+const ON_PURPOSE = "Not a crash: the LitCodex start-work guard stopped this call on purpose.";
+function deny(reason, ping = null) {
+    const text = `${ON_PURPOSE}\n${reason}`;
     return `${JSON.stringify({
         ...(ping === null ? {} : { systemMessage: ping }),
         hookSpecificOutput: {

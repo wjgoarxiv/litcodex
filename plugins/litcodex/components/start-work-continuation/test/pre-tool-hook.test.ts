@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { runUserPromptSubmitHook } from "../src/codex-hook.js";
-import { runPreToolUseHook } from "../src/pre-tool-hook.js";
+import { runPreToolUseFallback, runPreToolUseHook } from "../src/pre-tool-hook.js";
 import { cleanupProjects, outside, type Project, project, promptInput, startRun } from "./autopilot-fixture.js";
 
 afterEach(cleanupProjects);
@@ -125,6 +125,46 @@ describe("start-work PreToolUse guard", () => {
 		expect(denial(guard(p, "Bash", { command: commit, workdir: "../other-repo" }))).toContain("parked");
 		// A relative path word resolves from the tool's folder.
 		expect(denial(guard(p, "Bash", { command: "cat ./.env", workdir: other }))).toContain(join(other, ".env"));
+	});
+
+	it("32c. every deny reason opens with the same on-purpose line, then today's reason", () => {
+		const FIRST = "Not a crash: the LitCodex start-work guard stopped this call on purpose.\n";
+		const reasons: Record<string, string> = {};
+		const p = project();
+		startRun(p);
+		reasons["parked"] = denial(guard(p, "Bash", { command: "git push origin main" }));
+		reasons["already parked"] = denial(guard(p, "Bash", { command: "git push origin main" }));
+		for (let index = 1; index < 16; index += 1) guard(p, "Bash", { command: `git push origin b${index}` });
+		// The full list pings its own line, so its reason is read without the parked-ping shape check.
+		const full = JSON.parse(guard(p, "Bash", { command: "git push origin b16" })) as {
+			hookSpecificOutput: { permissionDecision: string; permissionDecisionReason: string };
+		};
+		expect(full.hookSpecificOutput.permissionDecision).toBe("deny");
+		reasons["list full"] = full.hookSpecificOutput.permissionDecisionReason;
+		reasons["too long"] = denial(guard(p, "Bash", { command: `git push origin ${"a".repeat(5000)}` }));
+		reasons["protected"] = denial(guard(p, "Write", { file_path: ".env" }));
+		reasons["protected shell word"] = denial(guard(p, "Bash", { command: "cat .env" }));
+		runUserPromptSubmitHook(promptInput(p.root, "lit deny", "s1", "u-deny"), p.options);
+		reasons["denied repeat"] = denial(guard(p, "Bash", { command: "git push origin main" }));
+		writeFileSync(join(p.root, ".litcodex", "plans", "plan.md"), "no rows here\n");
+		reasons["unreadable plan"] = denial(guard(p, "Bash", { command: "ls" }));
+
+		const q = project();
+		startRun(q);
+		runUserPromptSubmitHook(promptInput(q.root, "lit cancel", "s2"), q.options);
+		reasons["cancelled elsewhere"] = denial(guard(q, "Bash", { command: "ls" }));
+		const r = project();
+		startRun(r);
+		writeFileSync(join(r.root, ".litcodex", "start-work", "state.json"), '{"codex:s1"');
+		reasons["unreadable state"] = denial(guard(r, "Bash", { command: "ls" }));
+		reasons["unchecked input"] = denial(runPreToolUseFallback("{not json"));
+
+		for (const [path, reason] of Object.entries(reasons)) {
+			expect(reason.startsWith(FIRST), path).toBe(true);
+			expect(reason.slice(FIRST.length), path).toMatch(/^LitCodex start-work/u);
+		}
+		expect(reasons["denied repeat"]).toContain("answered `lit deny`");
+		expect(reasons["list full"]).toContain("the parked list is full");
 	});
 
 	it("33. the CLI denies input that is not JSON and stays silent with exit 0 on foreign input", () => {
