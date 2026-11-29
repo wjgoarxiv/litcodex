@@ -851,7 +851,7 @@ function assessRunnerForm(
 	}
 	if (TEST_RUNNERS.has(name)) return null;
 	if (SCRIPT_RUNNERS.has(name)) {
-		const script = scriptOperand(args);
+		const script = scriptOperand(name, args);
 		if (script === null) return null;
 		return inRoots(script) ? null : `the script ${script} is outside the run's granted roots`;
 	}
@@ -874,7 +874,7 @@ function runnerHeld(name: string, args: readonly Word[]): string | null {
 			name === "perl" ||
 			name === "ruby" ||
 			name === "php") &&
-		interpreterFlags(args).some((word) => /^-(?:e|c|p|r|-eval|-print)$/u.test(word.value))
+		interpreterFlags(name, args).some((word) => /^-(?:e|c|p|r|-eval|-print)$/u.test(word.value))
 	) {
 		return `\`${name}\` with inline code hides what it runs`;
 	}
@@ -885,13 +885,40 @@ function runnerHeld(name: string, args: readonly Word[]): string | null {
  * The interpreter's own flags: the words before its script operand (see `scriptOperand`). What follows the script
  * is the script's argument list, so a `-e` there is an operand, not inline code.
  */
-function interpreterFlags(args: readonly Word[]): readonly Word[] {
-	const cut = args.findIndex((word) => word.value === "--" || !word.value.startsWith("-"));
+function interpreterFlags(name: string, args: readonly Word[]): readonly Word[] {
+	const cut = args.findIndex(
+		(word, index) =>
+			word.value === "--" || (!word.value.startsWith("-") && !takesValue(name, args[index - 1]?.value ?? "")),
+	);
 	return cut < 0 ? args : args.slice(0, cut);
 }
 
+/** Interpreter flags whose value is the next word (`python3 -W ignore`), so that word is neither script nor stop. */
+const VALUE_FLAGS: Readonly<Record<string, readonly string[]>> = {
+	python: ["-W", "-X", "--check-hash-based-pycs"],
+	ruby: ["-I", "-C", "-E", "-r", "--encoding"],
+	perl: ["-I"],
+	node: [
+		"-r",
+		"-C",
+		"--require",
+		"--import",
+		"--loader",
+		"--experimental-loader",
+		"--title",
+		"--input-type",
+		"--conditions",
+		"--env-file",
+	],
+	php: ["-d", "-z"],
+};
+
+function takesValue(name: string, flag: string): boolean {
+	return (VALUE_FLAGS[name.startsWith("python") ? "python" : name] ?? []).includes(flag);
+}
+
 /** The script file an interpreter runs: its first operand after the flags, or null when it runs none. */
-function scriptOperand(args: readonly Word[]): string | null {
+function scriptOperand(name: string, args: readonly Word[]): string | null {
 	for (let index = 0; index < args.length; index += 1) {
 		const value = args[index]?.value ?? "";
 		if (value === "--") return args[index + 1]?.value ?? null;
@@ -900,7 +927,7 @@ function scriptOperand(args: readonly Word[]): string | null {
 			return module === "pytest" || module === "unittest" ? null : `-m ${module}`;
 		}
 		if (/^--(?:import|require|loader|experimental-loader)/u.test(value)) return value;
-		if (!value.startsWith("-")) return value;
+		if (!value.startsWith("-") && !takesValue(name, args[index - 1]?.value ?? "")) return value;
 	}
 	return null;
 }

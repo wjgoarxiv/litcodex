@@ -1713,6 +1713,21 @@ describe("B7 plain reads run instead of parking", () => {
 			expect(bash(p, command), command).toBe("");
 	});
 
+	it("R2: inline code after a flag's value still parks; a script's own -c or -e operand runs", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (const command of [
+			"python3 -W ignore -c x",
+			"python3 -X dev -c x",
+			"python3 -I -c x",
+			"ruby -I lib -e x",
+			"node --title t -e x",
+		])
+			expect(denied(bash(p, command)), command).toContain("hides what it runs");
+		for (const command of ["node script.mjs -e x", "python3 -W ignore script.py -c x"])
+			expect(bash(p, command), command).toBe("");
+	});
+
 	it("a git read outside the granted folders is refused with a hint and not stored", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
