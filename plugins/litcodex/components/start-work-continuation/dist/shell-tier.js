@@ -757,7 +757,14 @@ function assessRunner(name, args, dir, context, homes, note) {
 }
 /** Why a runner call parks, or null when it is one of the forms that run; may note a hold itself. */
 function assessRunnerForm(name, first, args, inRoots, isScript, note) {
-    const held = runnerHeld(name, args, isScript);
+    const key = interpreterKey(name);
+    if (key !== null) {
+        const verdict = interpreterVerdict(name, key, args, inRoots, isScript);
+        if (verdict?.held !== undefined)
+            note(verdict.held, true, true);
+        return verdict === null ? null : (verdict.held ?? verdict.reason ?? null);
+    }
+    const held = runnerHeld(name, args);
     if (held !== null) {
         note(held, true, true);
         return held;
@@ -795,107 +802,141 @@ function assessRunnerForm(name, first, args, inRoots, isScript, note) {
     if (TEST_RUNNERS.has(name))
         return null;
     if (SCRIPT_RUNNERS.has(name)) {
-        const script = scriptOperand(name, args);
+        const script = scriptOperand(args);
         if (script === null)
             return null;
         return inRoots(script) ? null : `the script ${script} is outside the run's granted roots`;
     }
     return `\`${name}\` runs code the guard does not follow`;
 }
-/** Inline code or a nested shell: the hold reason, or null. `isScript` says a word is a real file in the roots. */
-function runnerHeld(name, args, isScript) {
+/** A nested shell, or inline code for `deno` and `bun`: the hold reason, or null. */
+function runnerHeld(name, args) {
     if ((name === "bash" || name === "sh" || name === "zsh") &&
         args.some((word) => /^-[a-z]*c[a-z]*$/u.test(word.value))) {
         return `a nested shell (\`${name} -c\`) hides the command it runs`;
     }
-    const letters = CODE_LETTERS[interpreterKey(name)];
-    if (letters !== undefined &&
-        interpreterFlags(name, args, isScript).some((word) => inlineCode(name, letters, word.value)))
+    if ((name === "deno" || name === "bun") && args.some((word) => looksLikeInlineCode("ecpr", word.value)))
         return `\`${name}\` with inline code hides what it runs`;
     return null;
 }
-/** Per interpreter: the short letters that take inline code, and the short letters whose value ends a cluster. */
-const CODE_LETTERS = {
-    node: { code: "ecpr", value: "C" },
-    deno: { code: "ecpr", value: "" },
-    bun: { code: "ecpr", value: "" },
-    python: { code: "c", value: "WX" },
-    perl: { code: "ecprE", value: "ImMdDx" },
-    ruby: { code: "ecpr", value: "ICEFx" },
-    php: { code: "ecprBRE", value: "dzcf" },
+/** `--eval`, `--print`, or a short cluster holding one of the code letters anywhere. Used only to pick held over X. */
+function looksLikeInlineCode(code, value) {
+    if (/^--(?:eval|print)(?:=|$)/u.test(value))
+        return true;
+    return /^-[^-]/u.test(value) && [...value.slice(1)].some((letter) => code.includes(letter));
+}
+const INTERPRETER_FLAGS = {
+    node: {
+        long: [
+            "--test",
+            "--no-warnings",
+            "--no-deprecation",
+            "--enable-source-maps",
+            "--trace-warnings",
+            "--trace-uncaught",
+            "--experimental-vm-modules",
+            "--experimental-strip-types",
+        ],
+        longValue: [
+            "--title",
+            "--input-type",
+            "--conditions",
+            "--stack-size",
+            "--max-old-space-size",
+            "--test-reporter",
+            "--test-name-pattern",
+            "--test-concurrency",
+            "--test-timeout",
+        ],
+        short: "",
+        shortValue: "C",
+        code: "ecpr",
+    },
+    python: { long: [], longValue: [], short: "BIEsSuOPq", shortValue: "WX", code: "c" },
+    perl: { long: [], longValue: [], short: "wWTt", shortValue: "I", code: "ecpnlE0" },
+    ruby: { long: [], longValue: ["--encoding"], short: "w", shortValue: "IE", code: "ecpnl0" },
+    php: { long: [], longValue: [], short: "nq", shortValue: "", code: "ecprBRE" },
 };
+/** Python modules whose `-m` form runs the repo's own tests: everything after the module is its own argument. */
+const PYTHON_TEST_MODULES = new Set(["pytest", "unittest"]);
 function interpreterKey(name) {
     if (name.startsWith("python"))
         return "python";
-    return name === "tsx" || name === "ts-node" ? "node" : name;
-}
-/** `-e`, `--eval`, `--print`, or a code letter in a short cluster before its first value letter (`-pe`, `-le`). */
-function inlineCode(name, letters, value) {
-    if (/^--(?:eval|print)(?:=|$)/u.test(value))
-        return interpreterKey(name) !== "python";
-    if (!/^-[a-zA-Z]/u.test(value))
-        return false;
-    for (const letter of value.slice(1)) {
-        if (letters.code.includes(letter))
-            return true;
-        if (letters.value.includes(letter) || !/[a-zA-Z]/u.test(letter))
-            return false;
-    }
-    return false;
+    if (name === "node" || name === "tsx" || name === "ts-node")
+        return "node";
+    return name === "perl" || name === "ruby" || name === "php" ? name : null;
 }
 /**
- * The interpreter's own flags: the words before its script operand (see `scriptOperand`). What follows the script
- * is the script's argument list, so a `-e` there is an operand, not inline code. The value-flag list cannot name
- * every flag, so a cut only counts when the word there is a real file in the run's roots; otherwise every word is
- * read as a flag. Python's `-m <module>` ends its own flags as well.
+ * Read an interpreter call against its allow-list. It runs only when every word before the script is a listed flag
+ * (with its value) and the script is a real file inside the run's roots; the words after the script are its own
+ * arguments. `node --test` runs with no script, on paths inside the roots; `python -m pytest|unittest` runs too.
+ * Returns null to run, `{ held }` for a word that looks like inline code, or `{ reason }` to park as X.
  */
-function interpreterFlags(name, args, isScript) {
-    const key = interpreterKey(name);
-    const cut = args.findIndex((word, index) => word.value === "--" ||
-        (key === "python" && word.value === "-m") ||
-        (!word.value.startsWith("-") && !takesValue(name, args[index - 1]?.value ?? "")));
-    if (cut < 0)
-        return args;
-    const at = args[cut]?.value ?? "";
-    if (at === "--" || at === "-m" || isScript(at))
-        return args.slice(0, cut);
-    return args;
+function interpreterVerdict(name, key, args, inRoots, isScript) {
+    const spec = INTERPRETER_FLAGS[key];
+    // An unknown flag may take the next word as its value, so any later word may be the inline code.
+    const unknown = (word) => args.some((arg) => looksLikeInlineCode(spec.code, arg.value))
+        ? { held: `\`${name}\` with inline code hides what it runs` }
+        : { reason: `\`${name}\` with the flag \`${word}\`, which the guard does not know` };
+    let testMode = false;
+    for (let index = 0; index < args.length; index += 1) {
+        const value = args[index]?.value ?? "";
+        if (value === "--" || !value.startsWith("-") || value === "-") {
+            const script = value === "--" ? (args[index + 1]?.value ?? "") : value;
+            if (testMode) {
+                const paths = args.slice(index).filter((word) => !word.value.startsWith("-"));
+                return paths.every((word) => inRoots(word.value))
+                    ? null
+                    : { reason: `\`${name} --test\` on a path outside the run's granted roots` };
+            }
+            if (isScript(script))
+                return null;
+            return { reason: `\`${name}\` without a real script file inside the run's granted roots` };
+        }
+        if (value.startsWith("--")) {
+            const equals = value.indexOf("=");
+            const flag = equals < 0 ? value : value.slice(0, equals);
+            if (spec.longValue.includes(flag)) {
+                if (equals < 0)
+                    index += 1;
+                continue;
+            }
+            if (equals < 0 && spec.long.includes(flag)) {
+                if (flag === "--test")
+                    testMode = true;
+                continue;
+            }
+            return unknown(value);
+        }
+        if (key === "python" && value === "-m") {
+            const module = args[index + 1]?.value ?? "";
+            return PYTHON_TEST_MODULES.has(module)
+                ? null
+                : { reason: `\`${name} -m ${module}\` runs a module the guard does not follow` };
+        }
+        const letters = value.slice(1);
+        for (let at = 0; at < letters.length; at += 1) {
+            const letter = letters[at] ?? "";
+            if (spec.shortValue.includes(letter)) {
+                if (at === letters.length - 1)
+                    index += 1;
+                break;
+            }
+            if (!spec.short.includes(letter))
+                return unknown(value);
+        }
+    }
+    if (testMode)
+        return null;
+    return { reason: `\`${name}\` without a real script file inside the run's granted roots` };
 }
-/** Interpreter flags whose value is the next word (`python3 -W ignore`), so that word is neither script nor stop. */
-const VALUE_FLAGS = {
-    python: ["-W", "-X", "--check-hash-based-pycs"],
-    ruby: ["-I", "-C", "-E", "-r", "--encoding"],
-    perl: ["-I"],
-    node: [
-        "-r",
-        "-C",
-        "--require",
-        "--import",
-        "--loader",
-        "--experimental-loader",
-        "--title",
-        "--input-type",
-        "--conditions",
-        "--env-file",
-    ],
-    php: ["-d", "-z"],
-};
-function takesValue(name, flag) {
-    return (VALUE_FLAGS[name.startsWith("python") ? "python" : name] ?? []).includes(flag);
-}
-/** The script file an interpreter runs: its first operand after the flags, or null when it runs none. */
-function scriptOperand(name, args) {
+/** The script file a shell runs: its first operand after the flags, or null when it runs none. */
+function scriptOperand(args) {
     for (let index = 0; index < args.length; index += 1) {
         const value = args[index]?.value ?? "";
         if (value === "--")
             return args[index + 1]?.value ?? null;
-        if (value === "-m") {
-            const module = args[index + 1]?.value ?? "";
-            return module === "pytest" || module === "unittest" ? null : `-m ${module}`;
-        }
-        if (/^--(?:import|require|loader|experimental-loader)/u.test(value))
-            return value;
-        if (!value.startsWith("-") && !takesValue(name, args[index - 1]?.value ?? ""))
+        if (!value.startsWith("-"))
             return value;
     }
     return null;
@@ -1023,18 +1064,39 @@ function readerWritingForm(name, args) {
     return null;
 }
 /**
- * True when a `ps` call asks for process environments: `e` or `E` in a dash cluster before its first digit or value
- * letter (`-E`, `-wwE`, `-Ep1234`, macOS `-e`), or in a bare letter cluster (`ps e`, `ps auxe`, Linux style). Only a
- * bare word can be a flag's value (`-o user`, `-U me`); a dash word is always read as flags.
+ * True unless a `ps` call fits its known safe grammar. Every word is a cluster, dashed or bare (BSD style), made only
+ * of letters that never show process environments (`PS_LETTERS`), or a value: a value letter (`PS_VALUE_LETTERS`)
+ * takes the rest of its cluster (`-p1234`) or, when it ends the cluster, the next word if that word has no dash
+ * (`-o user,pid`, `-U me`). `e` and `E` are not on the list, so any cluster holding one before its value parks, as
+ * does a digit inside a cluster, a long option or any letter the grammar does not know.
  */
 function psShowsEnvironment(values) {
-    return values.some((value, index) => {
-        if (value.startsWith("-"))
-            return !value.startsWith("--") && /[eE]/u.test(/^-[^0-9oOpUGgtkN]*/u.exec(value)?.[0] ?? "");
-        const isValue = /^-[a-zA-Z]*[oOpUGgtkN]$/u.test(values[index - 1] ?? "");
-        return !isValue && /^[a-zA-Z]+$/u.test(value) && /[eE]/u.test(value);
-    });
+    for (let index = 0; index < values.length; index += 1) {
+        const value = values[index] ?? "";
+        const letters = value.startsWith("-") ? value.slice(1) : value;
+        if (letters === "" || value.startsWith("--"))
+            return true;
+        for (let at = 0; at < letters.length; at += 1) {
+            const letter = letters[at] ?? "";
+            if (PS_VALUE_LETTERS.includes(letter)) {
+                const next = values[index + 1];
+                if (at === letters.length - 1 && next !== undefined && !next.startsWith("-"))
+                    index += 1;
+                break;
+            }
+            if (!PS_LETTERS.includes(letter))
+                return true;
+        }
+    }
+    return false;
 }
+/**
+ * `ps` letters that take no value and never show process environments. `u` is here: BSD `aux` and macOS `-u` take
+ * no value, so Linux `-u <user>` parks when its user holds a letter outside this list.
+ */
+const PS_LETTERS = "AacdfhjLlMmrSTuvwxXH";
+/** `ps` letters whose value is the rest of the cluster or the next word without a dash. */
+const PS_VALUE_LETTERS = "oOpUGgtkN";
 /**
  * The folders a recursive reader walks: its path operands, or `null` for the current folder when it names none.
  * Empty when the call does not recurse.

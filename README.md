@@ -727,7 +727,8 @@ You can start a plan with `lit start work` and walk away. When the agent reaches
 such as a `git push`, a publish or a delete outside the project, LitCodex does not stop the run to ask. It parks that
 command with its exact text and folder, tells the agent to carry on with the next row, and shows you one short
 `LIT parked` line. Ordinary work inside the project runs as before under Codex's own sandbox: reading, editing, the
-repo's own test, check, lint and build commands, and scripts that live in the project. Any other command is parked
+repo's own test, check, lint and build commands, and scripts that live in the project. A script runs only when the
+file exists in the project and the interpreter gets only flags LitCodex knows; an unknown flag parks. Any other command is parked
 the same way, whether LitCodex does not know it or knows it in a form that writes or runs something (`awk`, `sed`
 with `w` or `e`, `sort -o`, `rg --pre`, `go run`, `npm install`). Secrets, Codex settings, the Codex home, `.git/hooks`,
 `.git/config` and the run's own state stay refused and are never parked.
@@ -748,7 +749,8 @@ in the run state after you saw it does not run, and neither does a check line ch
 
 The message stays short. It opens with the rows that wait on you, then the parked steps under `Parked steps:`, then
 one line with the answers you can type, and a finished run closes in one sentence. Plain reads (`cat`, `ls`, `git
-status`, `git log`, `ps` without environment flags) inside the run's folders run at once instead of parking. Steps the guard cannot check, and
+status`, `git log`, `ps` in its common listing forms such as `ps aux`) inside the run's folders run at once instead
+of parking; a `ps` form LitCodex does not know parks. Steps the guard cannot check, and
 steps a subagent lane made, never take a runnable step's place; a held step never runs from the list, so only
 `lit deny` frees the held ones. A lane never commits under the run charter, even when the charter lets the run commit.
 

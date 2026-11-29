@@ -50,11 +50,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   room, the overflow count starts over, so a later full list is said again. A full held list says that only
   `lit deny` frees it.
 - `git add` with a glob or a pathspec magic (`'src/*'`, `':(top)'`) counts as wide and parks.
-- `ps` with environment flags still parks, also inside a cluster with a value (`-Ep1234`) or after a flag such as
-  `-u` or `-M`.
-- Inline code still parks after an interpreter flag's value (`python -W ignore -c …`), after a value flag the guard
-  does not list (a run of flags only ends at a real script file in the run's roots), in a short cluster (`node -pe`,
-  `perl -le`, `ruby -ne`), as `perl -E` or php `-B`, `-R` and `-E`, and with `tsx` or `ts-node -e`.
+- `ps` is read against a safe grammar. It runs only when every word is a cluster of letters known not to show
+  process environments, with their values (`ps aux`, `ps -Ao pid,command`, `ps -o user,pid -p 1234`, `ps -U me`,
+  `ps -p1234`). `e` or `E` before a value, a digit inside a cluster (`ps Ep1234`), a long option or an unknown letter
+  parks.
+- Interpreters (`node`, `tsx`, `ts-node`, `python`, `perl`, `ruby`, `php`) are read against an allow-list of flags.
+  A call runs only when every word before the script is a listed flag with its value and the script is a real file
+  inside the run's roots. The words after the script are its own arguments. `node --test` on paths in the roots and
+  `python -m pytest` or `unittest` also run. Any other flag, an unknown cluster (`perl -0pe`, `ruby -0e`) or a missing
+  script parks; inline code (`-e`, `-c`, `--eval`) is held.
 - Relayed agent and host text in a prompt is inert: it cannot pick a route or a skill.
 - A skill copied into the project's `.agents/skills` or `.codex/skills` counts as installed. The hook finds the
   project from the hook input's `cwd`, also when that differs from the folder the hook process started in.

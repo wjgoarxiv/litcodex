@@ -456,6 +456,8 @@ describe("A2 park instead of stop", () => {
 	it("S-A2-08 / S-A2-09: a shape-only self-check runs; a mixed one with a mutating part parks", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
+		writeFileSync(join(p.real, "check.mjs"), "x\n");
+		writeFileSync(join(p.real, "ok.mjs"), "x\n");
 		for (const command of ['node check.mjs; echo "exit=$?"', "node ok.mjs 2>&1; echo $?", "cat src/a.mjs || true"]) {
 			expect(bash(p, command), command).toBe("");
 		}
@@ -467,6 +469,8 @@ describe("A2 park instead of stop", () => {
 	it("S-A2-10: ordinary project work passes with no output", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
+		mkdirSync(join(p.real, "scripts"), { recursive: true });
+		writeFileSync(join(p.real, "scripts", "build.mjs"), "x\n");
 		for (const command of ["npm test", "node scripts/build.mjs", "touch notes.txt", "git status", "rg foo src"]) {
 			expect(bash(p, command), command).toBe("");
 		}
@@ -1184,6 +1188,10 @@ describe("S-SEC tier table", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
 		writeFileSync(join(p.real, "a.txt"), "a\n");
+		mkdirSync(join(p.real, "scripts"), { recursive: true });
+		mkdirSync(join(p.real, "tools"), { recursive: true });
+		writeFileSync(join(p.real, "scripts", "x.mjs"), "x\n");
+		writeFileSync(join(p.real, "tools", "a.py"), "x\n");
 		for (const command of [
 			"sed -n '1,5p' a.txt",
 			"sed 's/a/b/g' a.txt",
@@ -1773,6 +1781,62 @@ describe("B7 plain reads run instead of parking", () => {
 		writeFileSync(join(p.real, "script.mjs"), "x\n");
 		writeFileSync(join(p.real, "script.py"), "x\n");
 		for (const command of ["node script.mjs -e x", "python3 -W ignore script.py -c x"])
+			expect(bash(p, command), command).toBe("");
+	});
+
+	it("R9: an interpreter runs only allow-listed flags before a real script file; anything else parks", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		writeFileSync(join(p.real, "package.json"), "{}\n");
+		writeFileSync(join(p.real, "script.mjs"), "x\n");
+		writeFileSync(join(p.real, "app.py"), "x\n");
+		writeFileSync(join(p.real, "app.rb"), "x\n");
+		writeFileSync(join(p.real, "app.pl"), "x\n");
+		for (const command of [
+			"node --disable-warning package.json -e x",
+			"perl -0pe x",
+			"perl -0e x",
+			"perl -0777ne x",
+			"ruby -0e x",
+			"node --inspect script.mjs",
+			"node -r ./script.mjs script.mjs",
+			"node missing.mjs",
+			"python3",
+			"python3 -m http.server",
+			"perl -Mstrict app.pl",
+			"php -d auto_prepend_file=script.mjs app.php",
+		])
+			expect(denied(bash(p, command)), command).toContain("parked this call");
+		for (const command of [
+			"node script.mjs -e x",
+			"node --no-warnings --title=t script.mjs",
+			"node --enable-source-maps --conditions dev script.mjs",
+			"tsx script.mjs",
+			"python3 -B -W ignore app.py -c x",
+			"python3 -Wignore -u app.py",
+			"python3 -m pytest -p no:cacheprovider",
+			"python3 -m unittest",
+			"perl -w -I lib app.pl -e x",
+			"ruby -w -I lib app.rb",
+		])
+			expect(bash(p, command), command).toBe("");
+	});
+
+	it("R9: ps runs only in its known safe grammar; e, E, digits in a cluster or an unknown word park", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (const command of ["ps Ep1234", "ps ewwp1234", "ps -ef", "ps --forest", "ps -Ep1234", "ps aux1"])
+			expect(denied(bash(p, command)), command).toContain("parked this call");
+		for (const command of [
+			"ps",
+			"ps aux",
+			"ps -o user,pid -p 1234",
+			"ps -U me",
+			"ps -Ao pid,command",
+			"ps -p1234",
+			"ps -A",
+			"ps -axo pid,ppid,command",
+		])
 			expect(bash(p, command), command).toBe("");
 	});
 
