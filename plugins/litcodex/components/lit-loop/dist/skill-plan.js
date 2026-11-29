@@ -16,7 +16,10 @@ import { join } from "node:path";
 import { classifyFilmRequest } from "./motion-route.js";
 import { classifySchematicRequest } from "./schematic-route.js";
 import { maskRelayedText } from "./trigger.js";
-export const PLAN_CAP = 3;
+/** The most companions one plan keeps beside its primary; the rest are named as left out. */
+export const PLAN_CAP = 8;
+/** The largest plan block; past it the unknown names, then the last companions, are cut and named. */
+export const PLAN_BYTES = 3000;
 /** The skills that moved to wjgoarxiv-skills; the folders here are same-name stubs. */
 export const EXTENSION_SKILLS = new Set([
     "lit-pptx",
@@ -147,7 +150,7 @@ export function naturalCompanions(prompt) {
 }
 const HATCH = /(?:^|\s)lit(?:work)?((?:\s+\+[a-z][a-z-]{0,30})+)(?=\s|$)/gu;
 /**
- * `lit +viz +ui <task>`: the named skills in the user's order (at most three) and any unknown names. Only the user's
+ * `lit +viz +ui <task>`: the named skills in the user's order (at most `PLAN_CAP`) and any unknown names. Only the user's
  * own text counts (relayed blocks and quoted lines are blanked), and of several hatches the last one wins.
  */
 export function parsePlanHatch(prompt) {
@@ -210,10 +213,9 @@ export function buildSkillPlan(args) {
         }
         return true;
     });
-    const room = forced === null ? PLAN_CAP - 1 : PLAN_CAP;
-    for (const id of picked.slice(room))
-        dropped.push({ id, why: "over the cap" });
-    picked = picked.slice(0, room);
+    for (const id of picked.slice(PLAN_CAP))
+        dropped.push({ id, why: `over the limit of ${PLAN_CAP} companions` });
+    picked = picked.slice(0, PLAN_CAP);
     if (picked.length === 0 && forced === null)
         return null;
     const entries = [primary, ...picked].map((id) => {
@@ -263,13 +265,41 @@ function catalogLines(plan, installed) {
         .filter(([id]) => !EXTENSION_SKILLS.has(id) || installed.has(id))
         .map(([id]) => id);
 }
-/** The model-facing block: fixed text around the plan. */
+/**
+ * The model-facing block: fixed text around the plan, at most `PLAN_BYTES`. Past that, unknown names go first, then
+ * the last companions; every cut is named with its reason.
+ */
 export function skillPlanContext(plan, installed = new Set()) {
+    const why = `the plan block would pass ${PLAN_BYTES} bytes`;
+    let current = plan;
+    let unknownCut = 0;
+    let block = renderPlan(current, installed, unknownCut, why);
+    while (Buffer.byteLength(block, "utf8") > PLAN_BYTES) {
+        const last = current.entries.at(-1);
+        if (current.unknown.length > 0) {
+            current = { ...current, unknown: current.unknown.slice(0, -1) };
+            unknownCut += 1;
+        }
+        else if (current.entries.length > 1 && last !== undefined) {
+            current = {
+                ...current,
+                entries: current.entries.slice(0, -1),
+                dropped: [...current.dropped, { id: last.id, why }],
+            };
+        }
+        else
+            break;
+        block = renderPlan(current, installed, unknownCut, why);
+    }
+    return block;
+}
+function renderPlan(plan, installed, unknownCut, why) {
     const lines = [skillPlanLine(plan)];
     if (plan.forced) {
         lines.push("The user named this plan with `lit +…`: keep it exactly, add nothing and drop nothing.");
-        if (plan.unknown.length > 0) {
-            lines.push(`Ignored unknown plan names: ${plan.unknown.map((name) => `+${name}`).join(" ")}.`);
+        if (plan.unknown.length > 0 || unknownCut > 0) {
+            const cut = unknownCut === 0 ? "" : ` and ${unknownCut} more, left out: ${why}`;
+            lines.push(`Ignored unknown plan names: ${plan.unknown.map((name) => `+${name}`).join(" ")}${cut}.`);
         }
     }
     else {

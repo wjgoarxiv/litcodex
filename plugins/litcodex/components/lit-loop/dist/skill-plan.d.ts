@@ -1,4 +1,7 @@
-export declare const PLAN_CAP = 3;
+/** The most companions one plan keeps beside its primary; the rest are named as left out. */
+export declare const PLAN_CAP = 8;
+/** The largest plan block; past it the unknown names, then the last companions, are cut and named. */
+export declare const PLAN_BYTES = 3000;
 /** The skills that moved to wjgoarxiv-skills; the folders here are same-name stubs. */
 export declare const EXTENSION_SKILLS: ReadonlySet<string>;
 /** `lit +<alias>` names: short words a user can type without looking anything up. */
@@ -18,7 +21,7 @@ export interface PlanHatch {
     readonly unknown: readonly string[];
 }
 /**
- * `lit +viz +ui <task>`: the named skills in the user's order (at most three) and any unknown names. Only the user's
+ * `lit +viz +ui <task>`: the named skills in the user's order (at most `PLAN_CAP`) and any unknown names. Only the user's
  * own text counts (relayed blocks and quoted lines are blanked), and of several hatches the last one wins.
  */
 export declare function parsePlanHatch(prompt: string): PlanHatch | null;
@@ -54,7 +57,10 @@ export declare function buildSkillPlan(args: {
 export declare function installedExtensions(env?: NodeJS.ProcessEnv): Set<string>;
 /** `Skill plan: 1 lit-loop (primary) → 2 frontend-ui-ux → 3 …`, naming each missing extension's install line once. */
 export declare function skillPlanLine(plan: SkillPlan): string;
-/** The model-facing block: fixed text around the plan. */
+/**
+ * The model-facing block: fixed text around the plan, at most `PLAN_BYTES`. Past that, unknown names go first, then
+ * the last companions; every cut is named with its reason.
+ */
 export declare function skillPlanContext(plan: SkillPlan, installed?: ReadonlySet<string>): string;
 /**
  * The plan block for a prompt the hook routed to `primary`, or "" when there is none. Advisory: any

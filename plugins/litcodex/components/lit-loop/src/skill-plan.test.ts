@@ -66,20 +66,23 @@ describe("skill plan (S1)", () => {
 		expect(naturalCompanions("lit fix this\n```\nmake a landing page with charts of data\n```\n")).toEqual([]);
 	});
 
-	it("caps the plan at three and records what was left out", () => {
+	it("keeps every fitting companion up to the limit of 8", () => {
 		const plan = buildSkillPlan({
 			primary: "lit-loop",
 			companions: ["frontend-ui-ux", "lit-scientific-visualization", "lit-diagram-drawer", "lit-docx"],
 			text: "",
 		});
-		expect(plan?.entries).toHaveLength(PLAN_CAP);
-		// Four deliverables make it a large ask, so lit-crucible joins first and the rest wait over the cap.
-		expect(plan?.entries.map((e) => e.id)).toEqual(["lit-loop", "lit-crucible", "frontend-ui-ux"]);
-		expect(plan?.dropped.map((item) => item.id)).toEqual([
+		expect(PLAN_CAP).toBe(8);
+		// Four deliverables make it a large ask, so lit-crucible joins first; nothing is left out.
+		expect(plan?.entries.map((e) => e.id)).toEqual([
+			"lit-loop",
+			"lit-crucible",
+			"frontend-ui-ux",
 			"lit-scientific-visualization",
 			"lit-diagram-drawer",
 			"lit-docx",
 		]);
+		expect(plan?.dropped).toEqual([]);
 	});
 
 	it("names a missing extension once with its install line, an installed one plainly", () => {
@@ -163,6 +166,77 @@ describe("read-only skills never set a goal (S4)", () => {
 		const text = readFileSync(fileURLToPath(new URL(`../../../skills/${id}/SKILL.md`, import.meta.url)), "utf8");
 		const frontmatter = /^---\n([\s\S]*?)\n---\n/u.exec(text)?.[1] ?? "";
 		expect(frontmatter).toMatch(/^goal: never$/mu);
+	});
+});
+
+describe("A3: a bare lit plans every fitting skill", () => {
+	const letters = "abcdefghijklmnopqrstuvwxyz";
+
+	it("a bare lit deck, graph and report request plans lit-loop plus all three", () => {
+		const context = contextOf("lit make a slide deck, a chart of the measured data and a report in word");
+		const line = /Skill plan: [^\n]*/u.exec(context)?.[0] ?? "";
+		expect(line.startsWith("Skill plan: 1 lit-loop (primary)")).toBe(true);
+		for (const id of ["lit-pptx", "lit-scientific-visualization", "lit-docx"]) expect(line, id).toContain(id);
+		expect(context).not.toContain("Left out:");
+	});
+
+	it("more than 8 companions are cut, each named with its reason", () => {
+		const companions = [
+			"frontend-ui-ux",
+			"lit-scientific-visualization",
+			"lit-diagram-drawer",
+			"lit-docx",
+			"lit-pptx",
+			"lit-schematic",
+			"litresearch",
+			"structural-search",
+			"lit-typographic-motion",
+			"visual-qa",
+		];
+		const plan = buildSkillPlan({ primary: "lit-loop", companions, text: "" });
+		// lit-crucible joins first (a large ask), so the last three wait over the limit.
+		expect(plan?.entries).toHaveLength(9);
+		expect(plan?.entries[1]?.id).toBe("lit-crucible");
+		expect(plan?.dropped).toEqual([
+			{ id: "structural-search", why: "over the limit of 8 companions" },
+			{ id: "lit-typographic-motion", why: "over the limit of 8 companions" },
+			{ id: "visual-qa", why: "over the limit of 8 companions" },
+		]);
+		const context = skillPlanContext(plan as NonNullable<typeof plan>);
+		expect(context).toContain("Left out: lit-typographic-motion (over the limit of 8 companions).");
+		expect(context).toContain("Left out: visual-qa (over the limit of 8 companions).");
+	});
+
+	it("a plan block over 3000 bytes is cut, and the cut is named with its reason", () => {
+		const unknown = Array.from(
+			{ length: 90 },
+			(_, index) => `+u${letters[index % 26]}${letters[Math.floor(index / 26)]}-${"q".repeat(26)}`,
+		);
+		const hatch = parsePlanHatch(`lit +viz +ui +qa +research +review +debug +deck +doc ${unknown.join(" ")} go`);
+		expect(hatch?.skills).toHaveLength(8);
+		const plan = buildSkillPlan({ primary: "lit-loop", companions: [], text: "", forced: hatch });
+		const context = skillPlanContext(plan as NonNullable<typeof plan>);
+		expect(Buffer.byteLength(context, "utf8")).toBeLessThanOrEqual(3000);
+		expect(context).toMatch(/and \d+ more, left out: the plan block would pass 3000 bytes/u);
+		expect(context).toContain("9 lit-docx");
+	});
+
+	it("lit plan keeps its own lead", () => {
+		const plan = buildSkillPlan({ primary: "lit-plan", companions: ["lit-pptx", "lit-docx"], text: "" });
+		expect(plan?.entries[0]?.id).toBe("lit-plan");
+	});
+
+	it("the hatch lit +a +b +c +d keeps all four", () => {
+		const hatch = parsePlanHatch("lit +viz +ui +deck +doc build the report");
+		expect(hatch?.skills).toEqual(["lit-scientific-visualization", "frontend-ui-ux", "lit-pptx", "lit-docx"]);
+		const plan = buildSkillPlan({ primary: "lit-loop", companions: [], text: "", forced: hatch });
+		expect(plan?.entries.map((entry) => entry.id)).toEqual([
+			"lit-loop",
+			"lit-scientific-visualization",
+			"frontend-ui-ux",
+			"lit-pptx",
+			"lit-docx",
+		]);
 	});
 });
 
