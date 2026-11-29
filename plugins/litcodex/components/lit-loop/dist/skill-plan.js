@@ -321,11 +321,11 @@ function renderPlan(plan, installed, unknownCut, why) {
         }
     }
     else {
-        lines.push("Companions are candidates, not orders: keep or drop each, and add at most one catalog skill the work clearly needs.");
+        lines.push("Companions are candidates, not orders: keep or drop each (drop one with a `SKIP <skill>: <reason>` line), and add at most one catalog skill the work clearly needs.");
     }
     for (const { id, why } of plan.dropped)
         lines.push(`Left out: ${id} (${why}).`);
-    lines.push("Put the final plan, same form, on the line after the banner. Read a companion's SKILL.md (skills folder above, or `$CODEX_HOME/skills/<id>`) only when its part starts. A skill not installed is skipped after its install line, given once.");
+    lines.push("Put the final plan, same form, on the line after the banner. Read a companion's SKILL.md (skills folder above, or `$CODEX_HOME/skills/<id>`) only when its part starts. A skill not installed is skipped after its install line, given once.", "Every installed companion is read (an extension from its installed copy, never the litcodex stub) or answered with one line `SKIP <skill>: <reason>`; at turn end LitCodex stops once when one was neither.");
     const catalog = plan.forced ? [] : catalogLines(plan, installed);
     if (catalog.length > 0)
         lines.push(`Catalog (installed here): ${catalog.join("; ")}.`);
@@ -336,14 +336,24 @@ function renderPlan(plan, installed, unknownCut, why) {
  * failure leaves the single route alone.
  */
 export function skillPlanFor(prompt, primary, env = process.env) {
+    return skillPlanDetail(prompt, primary, env).context;
+}
+/** The plan block and the companions the turn must load or skip; both empty when there is no plan. */
+export function skillPlanDetail(prompt, primary, env = process.env) {
     try {
         const forced = parsePlanHatch(prompt);
         const companions = forced === null ? naturalCompanions(prompt) : [];
         const installed = installedExtensions(env);
         const plan = buildSkillPlan({ primary, companions, text: prompt, forced, installed });
-        return plan === null ? "" : skillPlanContext(plan, installed);
+        if (plan === null)
+            return { context: "", required: [] };
+        const required = plan.entries
+            .slice(1)
+            .filter((entry) => entry.installed)
+            .map(({ id, extension }) => ({ id, extension }));
+        return { context: skillPlanContext(plan, installed), required };
     }
     catch {
-        return "";
+        return { context: "", required: [] };
     }
 }

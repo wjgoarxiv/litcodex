@@ -6,11 +6,19 @@
 // empty/whitespace/BOM-only → exit 0 silent; BOM-prefixed valid event activates.
 
 import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { PassThrough, Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { routeOutput } from "../test/route-output.js";
-import { MAX_STDIN_BYTES, runPreToolUseCreateGoalGuardCli, runUserPromptSubmitHookCli } from "./hook-cli.js";
+import {
+	MAX_STDIN_BYTES,
+	runPreToolUseCreateGoalGuardCli,
+	runStopPlanPersistenceHookCli,
+	runUserPromptSubmitHookCli,
+} from "./hook-cli.js";
 
 interface Capture {
 	stdout: () => string;
@@ -324,5 +332,158 @@ describe("runPreToolUseCreateGoalGuardCli #given/#when/#then", () => {
 		expect(r.code).toBe(2);
 		expect(r.stdoutBytes()).toBe(0);
 		expect(JSON.parse(r.stderr()).error.code).toBe("LIT_HOOK_STDIN_INVALID_JSON");
+	});
+});
+
+describe("A3 / B5: Stop checks that each planned skill was loaded or skipped", () => {
+	const SESSION = "s-plan";
+	const PROMPT = "lit make a slide deck of the quarterly results";
+	const roots: string[] = [];
+	afterEach(() => {
+		for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+	});
+
+	/** A project and a Codex home where the deck extension is installed; process HOME/CODEX_HOME point there. */
+	const setup = (): { project: string; codexHome: string; env: NodeJS.ProcessEnv } => {
+		const base = realpathSync(mkdtempSync(join(tmpdir(), "litcodex-plan-stop-")));
+		roots.push(base);
+		const project = join(base, "project");
+		const codexHome = join(base, "home", ".codex");
+		mkdirSync(join(project, ".git"), { recursive: true });
+		mkdirSync(join(codexHome, "skills", "lit-pptx"), { recursive: true });
+		writeFileSync(join(codexHome, "skills", "lit-pptx", "SKILL.md"), "---\nname: lit-pptx\n---\n");
+		return { project, codexHome, env: { HOME: join(base, "home"), CODEX_HOME: codexHome } };
+	};
+
+	const withEnv = async <T>(env: NodeJS.ProcessEnv, body: () => Promise<T>): Promise<T> => {
+		const saved = { HOME: process.env["HOME"], CODEX_HOME: process.env["CODEX_HOME"] };
+		process.env["HOME"] = env["HOME"];
+		process.env["CODEX_HOME"] = env["CODEX_HOME"];
+		try {
+			return await body();
+		} finally {
+			for (const [key, value] of Object.entries(saved)) {
+				if (value === undefined) delete process.env[key];
+				else process.env[key] = value;
+			}
+		}
+	};
+
+	const prompt = (project: string, env: NodeJS.ProcessEnv, text = PROMPT): Promise<string> =>
+		withEnv(env, async () => {
+			const stdin = new PassThrough();
+			const cap = captureStreams();
+			const code = runUserPromptSubmitHookCli(stdin, cap.out, cap.err, project, { env });
+			stdin.end(
+				JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: SESSION, cwd: project, prompt: text }),
+			);
+			await code;
+			return cap.stdout();
+		});
+
+	/** One turn of a Codex transcript: the user's prompt, then the given tool calls and assistant words. */
+	const transcript = (project: string, turn: { reads?: readonly string[]; says?: readonly string[] } = {}): string => {
+		const lines: unknown[] = [
+			{ type: "event_msg", payload: { type: "user_message", message: PROMPT } },
+			...(turn.reads ?? []).map((path) => ({
+				type: "response_item",
+				payload: {
+					type: "function_call",
+					name: "exec_command",
+					arguments: JSON.stringify({ cmd: `sed -n 1,200p ${path}` }),
+				},
+			})),
+			...(turn.says ?? []).map((text) => ({
+				type: "response_item",
+				payload: { type: "message", role: "assistant", content: [{ type: "output_text", text }] },
+			})),
+		];
+		const file = join(project, "..", `t-${roots.length}-${Math.random().toString(36).slice(2)}.jsonl`);
+		writeFileSync(file, `${lines.map((line) => JSON.stringify(line)).join("\n")}\n`);
+		return file;
+	};
+
+	const stop = (
+		project: string,
+		env: NodeJS.ProcessEnv,
+		transcriptPath: string,
+		extra: Record<string, unknown> = {},
+	): Promise<string> =>
+		withEnv(env, async () => {
+			const stdin = new PassThrough();
+			const cap = captureStreams();
+			const code = runStopPlanPersistenceHookCli(stdin, cap.out, cap.err, project, { env });
+			stdin.end(
+				JSON.stringify({
+					hook_event_name: "Stop",
+					session_id: SESSION,
+					turn_id: "t1",
+					cwd: project,
+					transcript_path: transcriptPath,
+					stop_hook_active: false,
+					last_assistant_message: "Done.",
+					...extra,
+				}),
+			);
+			await code;
+			return cap.stdout();
+		});
+
+	const blocked = (out: string): boolean => out.includes('"decision":"block"') && out.includes("lit-pptx");
+	const record = (project: string): string => join(project, ".litcodex", "lit-loop", SESSION, "skill-plan.json");
+
+	it("the prompt hook stores the session's plan; a turn that read nothing is stopped once, naming the skill", async () => {
+		const { project, env } = setup();
+		await prompt(project, env);
+		expect(JSON.parse(readFileSync(record(project), "utf8")).skills).toEqual([{ id: "lit-pptx", extension: true }]);
+		const t = transcript(project);
+		const first = await stop(project, env, t);
+		expect(blocked(first)).toBe(true);
+		expect(first).toContain("SKIP <skill>: <reason>");
+		expect(blocked(await stop(project, env, t))).toBe(false);
+	});
+
+	it("a read of the installed extension copy, or a SKIP line, lets the turn end", async () => {
+		const { project, codexHome, env } = setup();
+		await prompt(project, env);
+		expect(
+			blocked(await stop(project, env, transcript(project, { reads: [`${codexHome}/skills/lit-pptx/SKILL.md`] }))),
+		).toBe(false);
+		await prompt(project, env);
+		const says = ["Plan: lit-loop only.\nSKIP lit-pptx: the user asked for the numbers, not slides."];
+		expect(blocked(await stop(project, env, transcript(project, { says })))).toBe(false);
+	});
+
+	it("B5: a read of the litcodex stub does not count for an extension", async () => {
+		const { project, env } = setup();
+		await prompt(project, env);
+		const stub = "/opt/codex/plugins/cache/litfamily/litcodex/1.0.0/plugins/litcodex/skills/lit-pptx/SKILL.md";
+		expect(blocked(await stop(project, env, transcript(project, { reads: [stub] })))).toBe(true);
+	});
+
+	it("passes on a re-entry Stop, a subagent Stop and during an active start-work run", async () => {
+		const { project, env } = setup();
+		await prompt(project, env);
+		expect(blocked(await stop(project, env, transcript(project), { stop_hook_active: true }))).toBe(false);
+		await prompt(project, env);
+		expect(blocked(await stop(project, env, transcript(project), { agent_id: "lane-1" }))).toBe(false);
+		mkdirSync(join(project, ".litcodex", "start-work"), { recursive: true });
+		writeFileSync(
+			join(project, ".litcodex", "start-work", "state.json"),
+			JSON.stringify({
+				active_work_id: "w1",
+				works: { w1: { work_id: "w1", status: "active", session_ids: [`codex:${SESSION}`] } },
+			}),
+		);
+		expect(blocked(await stop(project, env, transcript(project)))).toBe(false);
+	});
+
+	it("a turn that ends on a question passes, and the plan carries to the next prompt", async () => {
+		const { project, env } = setup();
+		await prompt(project, env);
+		const asking = { last_assistant_message: "Which template should the deck use?" };
+		expect(blocked(await stop(project, env, transcript(project), asking))).toBe(false);
+		await prompt(project, env, "use the plain one");
+		expect(blocked(await stop(project, env, transcript(project)))).toBe(true);
 	});
 });

@@ -36,6 +36,7 @@ import { wrapped } from "./hud.js";
 import { laneScope, subagentEvent, toolLaneEvents } from "./lane-events.js";
 import { type LaneEvent, recordLaneEvent } from "./lane-state.js";
 import {
+	codexHomeFrom,
 	detectWaitReason,
 	endLiveStep,
 	recordLiveStepEnd,
@@ -62,6 +63,7 @@ import { outcomeFor, recordRunEnd } from "./run-end.js";
 import { SAFE_WIDTH, workflowCard } from "./screen-card.js";
 import { screenLook } from "./screen-status.js";
 import { recordLiveness } from "./session-liveness.js";
+import { evaluateSkillPlanStop, recordSkillPlan } from "./skill-plan-stop.js";
 import { applyPromptToStack, frameToResume } from "./stack-hook.js";
 import { suggestionContext } from "./suggest.js";
 import { takeSunsetHint } from "./sunset-settings.js";
@@ -282,6 +284,11 @@ export async function runUserPromptSubmitHookCli(
 			else if (isLitUserPromptSubmitInput(parsed) && !isBareLit(parsed.prompt))
 				rearmLitPlanIfSatisfied(scope.cwd, scope.sessionId);
 		}
+	}
+	// A bare-`lit` prompt's plan (or its absence) replaces the session's stored plan; other prompts leave it to carry.
+	if (decision.kind === "inject" && decision.planned !== undefined) {
+		const scope = hookSessionScope(parsed, repoRoot);
+		if (scope !== null) recordSkillPlan(scope.cwd, scope.sessionId, decision.planned);
 	}
 	const env = auto.env ?? process.env;
 	const own =
@@ -651,6 +658,22 @@ export async function runStopPlanPersistenceHookCli(
 		const continuing =
 			typeof turnId === "string" && continuingWork(scope.cwd, scope.sessionId, turnId, stop) !== null;
 		const waitReason = continuing ? null : (detectWaitReason(lastMsg) ?? (asked ? "question" : null));
+		// Each skill the prompt planned is loaded or skipped before the turn ends (one block per plan).
+		const unplanned = continuing
+			? null
+			: evaluateSkillPlanStop({
+					cwd: scope.cwd,
+					sessionId: scope.sessionId,
+					transcriptPath: stop.transcriptPath,
+					stopHookActive: stop.stopHookActive,
+					waiting: waitReason !== null,
+					lastMessage: lastMsg,
+					codexHome: codexHomeFrom(auto.env ?? process.env),
+				});
+		if (unplanned !== null) {
+			stdout.write(hookJson(formatStopBlockOutput(unplanned)));
+			return 0;
+		}
 		endLiveStep(scope.cwd, scope.sessionId, auto.now, !continuing, waitReason);
 		const env = auto.env ?? process.env;
 		if (workflowTurn(scope.cwd, scope.sessionId) !== null)

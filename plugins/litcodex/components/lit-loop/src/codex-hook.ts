@@ -48,7 +48,7 @@ import {
 	isScientificVisualizationWhitespaceNearMiss,
 	shouldSuppressScientificVisualizationInjection,
 } from "./scientific-visualization-route.js";
-import { skillPlanFor } from "./skill-plan.js";
+import { type PlannedSkill, skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
 import { maskMarkdownCode, maskRelayedText, matchLitTrigger } from "./trigger.js";
 
@@ -76,6 +76,8 @@ export type HookDecision =
 			readonly stdout: string;
 			readonly mode: LitMode;
 			readonly entry?: "continue";
+			/** Set when this prompt's skill plan was worked out: the companions its Stop check holds the turn to. */
+			readonly planned?: readonly PlannedSkill[];
 	  }
 	| { readonly kind: "noop" };
 
@@ -363,8 +365,9 @@ export function runUserPromptSubmitHook(
 	const film = mode.skillName === "lit-loop" ? motionRouteContext(mode.skillPath, input.prompt) : "";
 	const view = route === "lit-adhd" && !keeps ? adhdViewLine(input.prompt, match.raw) : "";
 	// Only a prompt that reached its route through the word `lit` (or `litwork`) gets a skill plan.
-	const plan =
-		!keeps && /^lit(?:work)?$/iu.test(match.raw.split(/\s/u)[0] ?? "") ? skillPlanFor(input.prompt, route) : "";
+	const planned =
+		!keeps && /^lit(?:work)?$/iu.test(match.raw.split(/\s/u)[0] ?? "") ? skillPlanDetail(input.prompt, route) : null;
+	const plan = planned?.context ?? "";
 	const stdout =
 		context === ""
 			? ""
@@ -377,7 +380,8 @@ export function runUserPromptSubmitHook(
 	if (stdout === "") {
 		return { kind: "noop" };
 	}
-	return keeps
-		? { kind: "inject", stdout, mode: route, entry: "continue" }
-		: { kind: "inject", stdout, mode: mode.mode };
+	if (keeps) return { kind: "inject", stdout, mode: route, entry: "continue" };
+	return planned === null
+		? { kind: "inject", stdout, mode: mode.mode }
+		: { kind: "inject", stdout, mode: mode.mode, planned: planned.required };
 }

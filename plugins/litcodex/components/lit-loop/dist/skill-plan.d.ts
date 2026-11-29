@@ -70,3 +70,13 @@ export declare function skillPlanContext(plan: SkillPlan, installed?: ReadonlySe
  * failure leaves the single route alone.
  */
 export declare function skillPlanFor(prompt: string, primary: string, env?: NodeJS.ProcessEnv): string;
+/** A planned skill the Stop check holds the turn to: an installed companion, never the primary. */
+export interface PlannedSkill {
+    readonly id: string;
+    readonly extension: boolean;
+}
+/** The plan block and the companions the turn must load or skip; both empty when there is no plan. */
+export declare function skillPlanDetail(prompt: string, primary: string, env?: NodeJS.ProcessEnv): {
+    readonly context: string;
+    readonly required: readonly PlannedSkill[];
+};

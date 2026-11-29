@@ -29,7 +29,7 @@ import { continueContext, enterRoute, entryNotes, NO_REENTRY } from "./reentry.j
 import { loadRouteContext, loadSkillInvocationContext } from "./route-context.js";
 import { classifySchematicRequest } from "./schematic-route.js";
 import { isExactBareScientificVisualizationPrompt, isScientificVisualizationWhitespaceNearMiss, shouldSuppressScientificVisualizationInjection, } from "./scientific-visualization-route.js";
-import { skillPlanFor } from "./skill-plan.js";
+import { skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
 import { maskMarkdownCode, maskRelayedText, matchLitTrigger } from "./trigger.js";
 const HOOK_EVENT_NAME = "UserPromptSubmit";
@@ -285,7 +285,8 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
     const film = mode.skillName === "lit-loop" ? motionRouteContext(mode.skillPath, input.prompt) : "";
     const view = route === "lit-adhd" && !keeps ? adhdViewLine(input.prompt, match.raw) : "";
     // Only a prompt that reached its route through the word `lit` (or `litwork`) gets a skill plan.
-    const plan = !keeps && /^lit(?:work)?$/iu.test(match.raw.split(/\s/u)[0] ?? "") ? skillPlanFor(input.prompt, route) : "";
+    const planned = !keeps && /^lit(?:work)?$/iu.test(match.raw.split(/\s/u)[0] ?? "") ? skillPlanDetail(input.prompt, route) : null;
+    const plan = planned?.context ?? "";
     const stdout = context === ""
         ? ""
         : formatAdditionalContextOutput([context, ...(keeps ? [] : entryNotes(entry)), view, film, plan, skillRenameNote(match.raw)]
@@ -294,7 +295,9 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
     if (stdout === "") {
         return { kind: "noop" };
     }
-    return keeps
-        ? { kind: "inject", stdout, mode: route, entry: "continue" }
-        : { kind: "inject", stdout, mode: mode.mode };
+    if (keeps)
+        return { kind: "inject", stdout, mode: route, entry: "continue" };
+    return planned === null
+        ? { kind: "inject", stdout, mode: mode.mode }
+        : { kind: "inject", stdout, mode: mode.mode, planned: planned.required };
 }

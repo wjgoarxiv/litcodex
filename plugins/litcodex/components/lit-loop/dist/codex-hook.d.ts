@@ -1,5 +1,6 @@
 import { type LitMode } from "./modes.js";
 import { type ReentryContext } from "./reentry.js";
+import { type PlannedSkill } from "./skill-plan.js";
 /**
  * Accepted stdin event shape AFTER JSON.parse. The declared canonical wire form is snake_case;
  * `isLitUserPromptSubmitInput` additionally accepts the camelCase event-name/transcript keys at
@@ -21,6 +22,8 @@ export type HookDecision = {
     readonly stdout: string;
     readonly mode: LitMode;
     readonly entry?: "continue";
+    /** Set when this prompt's skill plan was worked out: the companions its Stop check holds the turn to. */
+    readonly planned?: readonly PlannedSkill[];
 } | {
     readonly kind: "noop";
 };
