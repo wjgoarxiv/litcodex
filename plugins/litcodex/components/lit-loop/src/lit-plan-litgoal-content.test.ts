@@ -262,6 +262,28 @@ describe("A5: plans say who runs each row", () => {
 		expect(text).toContain("before `goal propose`");
 	});
 
+	it("plan review runs a sixth audit, orchestration, and a missing part returns ITERATE", () => {
+		const plan = reviewWorkSkill.slice(
+			reviewWorkSkill.indexOf("## Plan review"),
+			reviewWorkSkill.indexOf("## Work review"),
+		);
+		expect(plan).toContain("**Orchestration audit**");
+		expect(plan).toContain("sixth audit");
+		expect(plan).toContain("cli.js plan check");
+		expect(plan).toMatch(/executor Codex lacks/u);
+		expect(plan).toMatch(/missing part[^.]*`ITERATE`/u);
+		expect(plan).toContain("PASS | ITERATE | NEEDS-CONTEXT");
+	});
+
+	it("work review checks hand-backs, lane commits, courier rows and taken-over rows", () => {
+		const work = reviewWorkSkill.slice(reviewWorkSkill.indexOf("## Work review"));
+		expect(work).toContain("hand-back file");
+		expect(work).toMatch(/no lane committed/u);
+		expect(work).toMatch(/courier row[^.]*answered or carried forward with a date/u);
+		expect(work).toMatch(/main session took over[^.]*says so/u);
+		expect(reviewWorkSkill).toMatch(/Launch 5 specialized sub-agents/u);
+	});
+
 	it("lit-crucible hands on its dependencies and who could run what", () => {
 		expect(litCrucibleSkill).toContain("`Dependencies`");
 		expect(litCrucibleSkill).toContain("`Who could run what`");

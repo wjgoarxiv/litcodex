@@ -244,6 +244,15 @@ gated unknowns, and applicable **failure, decision, and cleanup branches**. Conf
 output, verification, and that the Final DoneClaim is objectively observable. Check proportionality: concise
 for simple work, SDD-like gates for risky or multi-stage work, no padding.
 
+**Orchestration audit** (the sixth audit, after scope, achievability, atomicity, evidence and dependency
+order): run `node <plugin-root>/components/lit-loop/dist/cli.js plan check <plan>` and read what it names. A
+plan that hands any row to a `multi_agent_v1` subagent, lit-team or the user, or runs two rows together, needs
+the 5-column dependency matrix and a `## Orchestration` section with Executors, Isolation, Concurrency,
+Hand-back, Watchdog, Courier rows and Guard notes; a one-lane plan needs only `Orchestration: single lane`.
+Check that no two rows in the same lane run together, every delegated row has a fallback, every courier row has
+its question, answer file and default, and no row names an executor Codex lacks (only the main session, a
+`multi_agent_v1` subagent, lit-team and the user exist). Any missing part returns `ITERATE` with that part named.
+
 Return exactly **PASS | ITERATE | NEEDS-CONTEXT**. PASS means an executor can finish without inventing a
 load-bearing decision. ITERATE lists only directly repairable plan defects and may revise the plan artifact
 only when the reviewer is authorized to edit that plan. NEEDS-CONTEXT names the smallest missing user decision
@@ -254,6 +263,11 @@ approval. The completed-work five lanes below do not apply to a draft that has n
 
 Use the five-agent orchestration below for implementation, release, or DoneClaim review. This preserves the
 existing blocking five-lane evidence standard.
+
+When the plan delegated rows, the evidence lane also checks its orchestration was kept: each lane's
+hand-back file exists and the row cites it; no lane committed (lanes leave commits to the main session); each courier row
+is answered or carried forward with a date; and a row the main session took over from a silent lane says so in
+the plan. A gap here is a FAIL of that lane with the row named.
 
 # Review Work - 5-Agent Parallel Review Orchestrator
 
