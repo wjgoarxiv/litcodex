@@ -27,6 +27,8 @@ export interface RunView {
 export interface AutopilotOptions {
     readonly env?: NodeJS.ProcessEnv;
     readonly now?: () => number;
+    /** The call came from a subagent lane (its hook input names an `agent_id`): it may run, never park. */
+    readonly lane?: boolean;
 }
 /** This session's active run with its plan read fresh, or null. Never throws. */
 export declare function loadRun(cwd: string, sessionId: string, statuses?: readonly ("active" | "paused")[]): RunView | null;
@@ -89,6 +91,8 @@ export interface ReplayReport {
         readonly step: ParkedStep;
         readonly reason: string;
     }[];
+    /** Steps of the answered tier on the list the user saw. */
+    readonly listed: number;
     readonly drew: boolean;
     /** The stored list no longer matched the digest the hook sealed when it showed it; nothing ran. */
     readonly tampered: boolean;

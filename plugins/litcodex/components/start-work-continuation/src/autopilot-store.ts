@@ -24,6 +24,7 @@ import type { Tier } from "./shell-tier.js";
  */
 export const MAX_B_STEPS = 32;
 export const MAX_X_STEPS = 16;
+export const MAX_HELD_STEPS = 32;
 export const MAX_REFUSED = 64;
 const MAX_FILE_BYTES = 512_000;
 const LOCK_STALE_MS = 10_000;
@@ -166,8 +167,13 @@ export function parkStep(
 			asked,
 		};
 	}
-	const count = work.steps.filter((item) => item.tier === step.tier).length;
-	if (count >= (step.tier === "B" ? MAX_B_STEPS : MAX_X_STEPS)) {
+	// A held step never runs from the list, so it has its own ceiling and never takes a runnable step's place.
+	const count =
+		step.held === null
+			? work.steps.filter((item) => item.held === null && item.tier === step.tier).length
+			: work.steps.filter((item) => item.held !== null).length;
+	const cap = step.held !== null ? MAX_HELD_STEPS : step.tier === "B" ? MAX_B_STEPS : MAX_X_STEPS;
+	if (count >= cap) {
 		return { work: { ...work, overflow: work.overflow + 1 }, outcome: "full", asked: 1 };
 	}
 	const id = `p-${createHash("sha256").update(`${step.cwd}\0${step.command}\0${at}`).digest("hex").slice(0, 12)}`;

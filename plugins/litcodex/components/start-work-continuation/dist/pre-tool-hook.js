@@ -73,7 +73,8 @@ export function runPreToolUseHook(input, options = {}) {
             return deny("LitCodex start-work could not read this run's plan or state, so it could not check this call and did not run it. Stop making tool calls, and tell the user the run's plan is unreadable or has no rows; they can fix the plan or end the run with `lit cancel`.", null);
         }
         try {
-            const parked = guardShellCall(run, command, toolCwd, { env });
+            const lane = typeof input["agent_id"] === "string" && input["agent_id"] !== "";
+            const parked = guardShellCall(run, command, toolCwd, { env, lane });
             if (parked !== null)
                 return deny(parked.reason, parked.ping);
         }

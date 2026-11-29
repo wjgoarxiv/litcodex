@@ -1534,3 +1534,50 @@ describe("final review round", () => {
 		expect(runPreToolUseFallback(JSON.stringify({ session_id: "someone-else", cwd: p.real }).slice(0, -1))).toBe("");
 	});
 });
+
+describe("B6 the parked list holds only steps an answer can run", () => {
+	it("(a) 20 held steps leave room: one new [X] step is stored and shown", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (let index = 0; index < 20; index += 1) denied(bash(p, `cat "$HOME"/held-${index}.txt`));
+		expect(steps(p).filter((step) => step.held !== null)).toHaveLength(20);
+		const target = outsideDir(p, "zz-b6-a");
+		expect(denied(bash(p, `rm -rf ${target}`))).toContain("parked this call (tier X");
+		expect(steps(p).map((step) => step.command)).toContain(`rm -rf ${target}`);
+		const inbox = drawInbox(p);
+		expect(inbox).toContain(`[X] in ${p.real}: \`rm -rf ${target}\``);
+		expect(inbox).toContain("`lit approve x`, typed exactly");
+	});
+
+	// Skip on Windows: a replay runs the parked command through /bin/sh, which a Windows host does not have.
+	it.skipIf(process.platform === "win32")(
+		"(b) an answer runs exactly the listed steps, at most 8 per tier, and says how many of the listed ran",
+		() => {
+			const p = project(TWO_ROWS);
+			startRun(p);
+			for (let index = 0; index < 3; index += 1) denied(bash(p, `cat "$HOME"/held-${index}.txt`));
+			const dirs = Array.from({ length: 10 }, (_, index) => outsideDir(p, `zz-b6-b${index}`));
+			for (const dir of dirs) denied(bash(p, `rm -rf ${dir}`));
+			drawInbox(p);
+			const reply = answer(p, "lit approve x");
+			expect(dirs.filter((dir) => !existsSync(dir))).toEqual(dirs.slice(0, 8));
+			expect(reply).toContain("ran 8 of 8 listed [X] steps");
+			expect(
+				steps(p)
+					.filter((step) => step.held === null)
+					.map((step) => step.command),
+			).toEqual(dirs.slice(8).map((dir) => `rm -rf ${dir}`));
+		},
+	);
+
+	it("(d) a full list says so to the user once", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (let index = 0; index < 16; index += 1) denied(bash(p, `git push origin b${index}`));
+		const pings = [16, 17, 18].map(
+			(index) => (JSON.parse(bash(p, `git push origin b${index}`)) as { systemMessage?: string }).systemMessage,
+		);
+		expect(pings[0]).toContain("the parked list is full");
+		expect(pings.slice(1)).toEqual([undefined, undefined]);
+	});
+});

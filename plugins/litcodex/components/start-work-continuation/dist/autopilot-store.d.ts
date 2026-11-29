@@ -7,6 +7,7 @@ import type { Tier } from "./shell-tier.js";
  */
 export declare const MAX_B_STEPS = 32;
 export declare const MAX_X_STEPS = 16;
+export declare const MAX_HELD_STEPS = 32;
 export declare const MAX_REFUSED = 64;
 export interface ParkedStep {
     readonly id: string;

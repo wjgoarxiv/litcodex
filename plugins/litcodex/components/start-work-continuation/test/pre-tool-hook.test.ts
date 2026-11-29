@@ -8,6 +8,7 @@ import { execPath } from "node:process";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { readAutopilot } from "../src/autopilot-store.js";
 import { runUserPromptSubmitHook } from "../src/codex-hook.js";
 import { runPreToolUseFallback, runPreToolUseHook } from "../src/pre-tool-hook.js";
 import { cleanupProjects, outside, type Project, project, promptInput, startRun } from "./autopilot-fixture.js";
@@ -165,6 +166,19 @@ describe("start-work PreToolUse guard", () => {
 		}
 		expect(reasons["denied repeat"]).toContain("answered `lit deny`");
 		expect(reasons["list full"]).toContain("the parked list is full");
+	});
+
+	it("32d. a lane's call that would park is refused with a hint and not stored", () => {
+		const p = project();
+		startRun(p);
+		const lane = { ...call(p.root, "Bash", { command: "git push origin main" }), agent_id: "agent-lane-1" };
+		const reason = denial(runPreToolUseHook(lane, p.options));
+		expect(reason).toContain("refused this call");
+		expect(reason).toContain("session that started the run");
+		expect(reason).not.toContain("parked this call");
+		expect(readAutopilot(p.root).works["w1"]?.steps ?? []).toEqual([]);
+		// The owner's own call still parks.
+		expect(denial(guard(p, "Bash", { command: "git push origin main" }))).toContain("parked this call");
 	});
 
 	it("33. the CLI denies input that is not JSON and stays silent with exit 0 on foreign input", () => {

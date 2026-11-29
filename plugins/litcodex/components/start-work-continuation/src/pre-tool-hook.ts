@@ -86,7 +86,8 @@ export function runPreToolUseHook(input: unknown, options: StoreOptions = {}): s
 			);
 		}
 		try {
-			const parked = guardShellCall(run, command, toolCwd, { env });
+			const lane = typeof input["agent_id"] === "string" && input["agent_id"] !== "";
+			const parked = guardShellCall(run, command, toolCwd, { env, lane });
 			if (parked !== null) return deny(parked.reason, parked.ping);
 		} catch (error) {
 			if (!(error instanceof Error)) throw error;

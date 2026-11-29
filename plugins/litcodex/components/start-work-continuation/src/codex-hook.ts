@@ -321,7 +321,12 @@ function answerRunWord(word: RunWord, root: string, input: UserPromptSubmitInput
 		return nothingParked(word.kind === "approve" ? "approve" : "approve x");
 	}
 	if (word.kind === "approve" && boundaries > 0) parts.push(answerParked(root, input, "approve", options));
-	const report = replaySnapshot(run, word.kind === "approve" ? "B" : "X");
+	const tier = word.kind === "approve" ? "B" : "X";
+	const report = replaySnapshot(run, tier);
+	if (!report.tampered && report.listed > 0) {
+		const ok = report.ran.filter((item) => item.ok).length;
+		parts.push(`LitCodex ran ${ok} of ${report.listed} listed [${tier}] steps.`);
+	}
 	if (report.tampered) {
 		parts.push(
 			"The parked list in the run state changed outside LitCodex since the user saw it (its digest no longer matches the one LitCodex recorded), so nothing ran. A fresh list follows; the user answers that one.",

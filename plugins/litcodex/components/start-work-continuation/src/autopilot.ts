@@ -18,6 +18,9 @@ import {
 import {
 	type AutopilotFile,
 	emptyWork,
+	MAX_B_STEPS,
+	MAX_HELD_STEPS,
+	MAX_X_STEPS,
 	type ParkedStep,
 	parkStep,
 	readAutopilot,
@@ -89,6 +92,8 @@ export interface RunView {
 export interface AutopilotOptions {
 	readonly env?: NodeJS.ProcessEnv;
 	readonly now?: () => number;
+	/** The call came from a subagent lane (its hook input names an `agent_id`): it may run, never park. */
+	readonly lane?: boolean;
 }
 
 /** This session's active run with its plan read fresh, or null. Never throws. */
@@ -176,6 +181,13 @@ export function guardShellCall(
 			ping: null,
 		};
 	}
+	if (options.lane === true) {
+		return {
+			reason:
+				"LitCodex start-work refused this call: it came from a subagent lane, and a lane's steps are not parked, so it did not run and is not stored. Do not retry it here. Report the exact command and its folder back to the session that started the run, which can park it for the user.",
+			ping: null,
+		};
+	}
 	const at = new Date(options.now?.() ?? Date.now()).toISOString();
 	const nextRow = openRows(run.facts).find((row) => row.blocked === null && row.impossible === null)?.id ?? null;
 	const outcome = updateAutopilot(run.root, (current) => {
@@ -202,9 +214,17 @@ export function guardShellCall(
 		};
 	}
 	if (outcome.outcome === "full") {
+		const kind =
+			assessment.held === null
+				? `${assessment.tier === "B" ? MAX_B_STEPS : MAX_X_STEPS} ${assessment.tier} steps`
+				: `${MAX_HELD_STEPS} held steps`;
 		return {
-			reason: `LitCodex start-work refused this call and could not park it: the parked list is full (${assessment.tier === "B" ? 32 : 16} ${assessment.tier} steps). Continue with rows that do not need it; write \`BLOCKED: <reason>\` under a row that does.`,
-			ping: `LIT: the parked list is full; one more step was refused and not stored.`,
+			reason: `LitCodex start-work refused this call and could not park it: the parked list is full (${kind}). It is not stored. Continue with rows that do not need it; write \`BLOCKED: <reason>\` under a row that does, and once the user answers the list this step can be tried again.`,
+			// The user hears about a full list once; later refusals are counted in the inbox.
+			ping:
+				outcome.work.overflow === 1
+					? "LIT: the parked list is full; one more step was refused and not stored."
+					: null,
 		};
 	}
 	return {
@@ -517,16 +537,26 @@ function stepLine(step: ParkedStep): string {
 }
 
 /**
- * The steps one inbox shows: the first eight parked, in order, as long as their lines fit the step budget. The list
- * an answer replays is drawn from exactly these, so a step that did not fit is never replayed unseen.
+ * The steps one inbox shows: the runnable ones first, in parked order and at most eight per tier, then up to eight
+ * held ones, as long as their lines fit the step budget. The list an answer replays is drawn from exactly these, so
+ * a step that did not fit is never replayed unseen, and a held step never takes a runnable step's place.
  */
 function shownSteps(work: WorkAutopilot): readonly ParkedStep[] {
 	const shown: ParkedStep[] = [];
+	const perTier = { B: 0, X: 0 };
+	let held = 0;
 	let used = 0;
-	for (const step of work.steps.slice(0, INBOX_SHOWN)) {
+	const ordered = [
+		...work.steps.filter((step) => step.held === null),
+		...work.steps.filter((step) => step.held !== null),
+	];
+	for (const step of ordered) {
+		if (step.held === null ? perTier[step.tier] >= INBOX_SHOWN : held >= INBOX_SHOWN) continue;
 		const size = stepLine(step).length + 1;
 		if (used + size > INBOX_STEP_CHARS) break;
 		used += size;
+		if (step.held === null) perTier[step.tier] += 1;
+		else held += 1;
 		shown.push(step);
 	}
 	return shown;
@@ -584,6 +614,8 @@ export interface ReplayReport {
 		readonly note: string;
 	}[];
 	readonly skipped: readonly { readonly step: ParkedStep; readonly reason: string }[];
+	/** Steps of the answered tier on the list the user saw. */
+	readonly listed: number;
 	readonly drew: boolean;
 	/** The stored list no longer matched the digest the hook sealed when it showed it; nothing ran. */
 	readonly tampered: boolean;
@@ -602,12 +634,12 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 	const wanted = snapshot?.steps.filter((item) => item.tier === tier) ?? [];
 	if (snapshot === null || wanted.length === 0) {
 		redraw(run);
-		return { ran: [], skipped: [], drew: true, tampered: false };
+		return { ran: [], skipped: [], listed: 0, drew: true, tampered: false };
 	}
 	if (!snapshotSealed(run.root, run.work.work_id, snapshot)) {
 		// The list in the run state is not the one the hook showed the user: run nothing, show a fresh list instead.
 		redraw(run);
-		return { ran: [], skipped: [], drew: true, tampered: true };
+		return { ran: [], skipped: [], listed: wanted.length, drew: true, tampered: true };
 	}
 	const budgetMs = Math.min(
 		REPLAY_BUDGET_MS,
@@ -679,7 +711,7 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 		return { ...next, snapshot: drawn };
 	});
 	if (drawn !== null) sealSnapshot(run.root, run.work.work_id, drawn);
-	return { ran, skipped, drew: true, tampered: false };
+	return { ran, skipped, listed: wanted.length, drew: true, tampered: false };
 }
 
 /** Draw the next list from what is parked now, store it and seal its digest. */
