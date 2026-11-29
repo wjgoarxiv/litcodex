@@ -229,6 +229,7 @@ Codex의 native goal과 로컬 루프 기록은 별도로 관리됩니다. nativ
 | `lit team <목표>` | **lit-team** | 이 세션이 서브에이전트, fan-out, herdr 창 또는 worktree를 지휘하고, 멈춘 멤버를 깨우고, 합치고, 다시 검증해 보고 하나를 보냄. 멤버는 커밋하지 않음 |
 | `lit-comprehend` 또는 `comprehend` | **lit-comprehend** | 작업 트리 밖에 자체 완결형 설명 자료 생성 |
 | `review-work` 또는 `lit review` | **review-work** | Start Work 전에는 계획 검토, 뒤에는 작업 검토(읽기 전용). 있는 것을 보고 모드를 고르며 `lit review plan` 또는 `lit review work`로 지정 |
+| `review-plan`, `lit plan review` 또는 `lit 계획 리뷰` | **review-work** | 계획 검토로 가는 별도 경로(읽기 전용). 계획의 의존 행렬과 `## Orchestration` 절도 확인 |
 | `litresearch`, `/litresearch` 또는 `lit research` | **litresearch** | 사실·가설·출처·불확실성을 나누는 연구 저널 |
 | `lit start work <plan-name>` | **Start Work** | 승인된 계획을 증거와 함께 실행. 위험한 단계는 보관했다가 끝에 한 번 묻고(`lit approve`, 정확히 `lit approve x`, `lit deny`, `lit skip-row`, `lit pause`/`lit resume`), `## Done when`의 `check:`가 통과하면 스스로 끝납니다. 어느 창에서든 `lit cancel`(`lit 취소`)을 입력하면 실행을 끝냅니다. |
 | 정확히 단독으로 입력한 `handoff` | **lit-handoff** | 비밀값을 보호하는 재개 패킷 생성 또는 갱신 |

@@ -743,9 +743,14 @@ once:
 
 Two limits are worth knowing. LitCodex reads the text of a command, not what a script does, so a script inside the
 project can do whatever its author wrote, a push included. And the steps you approve, like the Done-when check below,
-run from LitCodex's hooks, outside Codex's sandbox. That is why the message shows a short digest of the parked list:
-a list changed in the run state after you saw it does not run, and neither does a check line changed after the run
-started.
+run from LitCodex's hooks, outside Codex's sandbox. That is why LitCodex seals the list it showed you: a list changed
+in the run state after you saw it does not run, and neither does a check line changed after the run started.
+
+The message stays short. It opens with the rows that wait on you, then the parked steps under `Parked steps:`, then
+one line with the answers you can type, and a finished run closes in one sentence. Plain reads (`cat`, `ls`, `git
+status`, `git log`, `ps` without environment flags) inside the run's folders run at once instead of parking. Steps the guard cannot check, and
+steps a subagent lane made, never take a runnable step's place; a held step never runs from the list, so only
+`lit deny` frees the held ones. A lane never commits under the run charter, even when the charter lets the run commit.
 
 If nothing needs you, the run closes by itself. Give the plan a `## Done when` section with a line such as
 ``check: `npm test` ``; once every row is ticked and that check passes, LitCodex marks the run complete and says so in
@@ -776,6 +781,7 @@ machine.
 | `lit team <goal>` | **lit-team** | This session orchestrates: it splits the work, runs sub-agents, herdr panes or worktrees, and returns one verified report |
 | `lit-comprehend` or `comprehend` | **lit-comprehend** | Builds a self-contained explainer outside the worktree |
 | `review-work` or `lit review` | **review-work** | A read-only review of a plan or of finished work |
+| `review-plan` or `lit plan review` | **review-work** | The read-only plan review, which also audits the plan's orchestration |
 | `litresearch`, `/litresearch`, or `lit research` | **litresearch** | A research journal that keeps facts, hypotheses, sources and uncertainty apart |
 | `lit start work <plan-name>` | **Start Work** | Runs an approved plan and keeps its evidence |
 | exact bare `handoff` | **lit-handoff** | Creates or refreshes a continuation packet that leaves secrets out |
@@ -794,12 +800,15 @@ machine.
   for you. `lit adhd detail` gives the full KPI board, and `lit adhd recap` the recap that used to be `lit recap`
   (the old words still open it). `lit continue` brings a paused loop back at its stage.
 - **`litgoal`:** binds an objective and its criteria into the loop state that lit-loop and Start Work run toward.
-- **`lit-plan`:** every plan ends with a `## Done when` check. When you approve the plan, LitCodex turns that check
-  into one Codex `/goal` line and asks `Approve plan, start work and set goal: /goal <condition>? (yes / edit / no)`.
-  An exact `yes` starts the work and sets the goal in one step; a check that already passes is never offered, and
-  then the question only asks whether to start the work.
+- **`lit-plan`:** every plan ends with a `## Done when` check and says who runs each row. A plan that hands a row to
+  another agent carries a dependency matrix and an `## Orchestration` section, and `plan check` fails it without them.
+  When you approve the plan, LitCodex turns the check into one Codex `/goal` line and asks
+  `Approve plan and start work? (yes / yes goal / edit / no)`, with ``Goal for `yes goal`: /goal <condition>`` under
+  it. An exact `yes` starts the work with no goal; an exact `yes goal` starts it and sets the goal in one step. A
+  check that already passes is never offered, and then the question only asks whether to start the work.
 - **`review-work`:** plan review before Start Work, work review after it; it picks the mode from what exists, or you
-  force one with `lit review plan` or `lit review work`.
+  force one with `lit review plan` or `lit review work`. `review-plan` (also `lit plan review` and `lit 계획 리뷰`) is
+  its own route to the plan review, which also checks the plan's orchestration.
 
 </details>
 

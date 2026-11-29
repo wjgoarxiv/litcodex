@@ -259,8 +259,8 @@ A few skills are worth knowing by name:
   closes with a parity run and a report. Nothing is committed for you.
 - **Many skills at once.** A bare `lit` request often needs more than one skill: a short film about a chart needs
   the film skill and the figure skill, a risky redesign needs a pressure test before the plan. The hook now reads the
-  whole request and opens the reply with one `Skill plan: 1 lit-loop (primary) → 2 …` line of at most three skills,
-  the primary first. A skill you have not installed appears once with its install line instead of failing quietly,
+  whole request and opens the reply with one `Skill plan: 1 lit-loop (primary) → 2 …` line: the primary first, then
+  up to eight companions, and any it had to leave out named as left out. A skill you have not installed appears once with its install line instead of failing quietly,
   and a read-only route never gains a companion that writes. `lit +viz +diagram <request>` picks the plan yourself.
   Before the turn ends, the Stop hook asks once that each planned skill be read or skipped with a
   `SKIP <skill>: <reason>` line. That check is a nudge, not proof: any tool call that names the skill's installed
@@ -271,8 +271,9 @@ A few skills are worth knowing by name:
   checks how stable the order is, and the top ten land in `.litcodex/brainstorm/<topic>/`. Nothing is built.
 - **Plans that set their own goal.** A `lit-plan` plan ends with a `## Done when` check, such as `npm test`. When you
   approve it, LitCodex compiles the plan and its check into one Codex `/goal` line, makes sure the check fails today,
-  and asks `Approve plan, start work and set goal: /goal <condition>? (yes / edit / no)`. An exact `yes` starts the
-  work and sets the goal together; if the work cannot start, no goal is set either. `lit cancel` tells you how to
+  and asks `Approve plan and start work? (yes / yes goal / edit / no)`, with ``Goal for `yes goal`: /goal <condition>``
+  under it. An exact `yes` starts the work with no goal; an exact `yes goal` starts the work and sets the goal
+  together. If the work cannot start, no goal is set either. `lit cancel` tells you how to
   clear a goal LitCodex set. Read-only skills never set one.
 - **Where was I.** After a break, `lit adhd` (or `lit rewind`) answers "so what do I do now?" in about six lines:
   what changed since your last look, the one action and its exact input, why and what happens if you skip it, at

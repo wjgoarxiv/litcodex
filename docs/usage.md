@@ -205,6 +205,7 @@ blocked native goal needs the documented recovery step below; a handoff does not
 | `lit team <goal>` | **lit-team** | This session orchestrates sub-agents, a fan-out, herdr panes or worktrees, wakes stalled members, merges, re-verifies and sends one report; no member commits |
 | `lit-comprehend` or `comprehend` | **lit-comprehend** | Build a self-contained explainer outside the worktree |
 | `review-work` or `lit review` | **review-work** | Read-only plan review before Start Work and work review after it; auto-picked from what exists, or forced with `lit review plan` or `lit review work` |
+| `review-plan`, `lit plan review` or `lit 계획 리뷰` | **review-work** | The plan review on its own route: read-only, and it also audits the plan's dependency matrix and `## Orchestration` section |
 | `litresearch`, `/litresearch`, or `lit research` | **litresearch** | Research journal separating facts, hypotheses, sources, and uncertainty |
 | `lit start work <plan-name>` | **Start Work** | Execute an approved plan with durable evidence. Risky steps are parked and asked about once at the end (`lit approve`, exactly `lit approve x`, `lit deny`, `lit skip-row`, `lit pause`/`lit resume`), and the run closes itself when its `## Done when` `check:` passes. Type `lit cancel` (`lit 취소`) to end a run from any window. |
 | exact bare `handoff` | **lit-handoff** | Create or refresh a secret-safe continuation packet |

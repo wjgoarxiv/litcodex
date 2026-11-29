@@ -726,8 +726,14 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
 
 한계도 두 가지 알아 두세요. LitCodex는 명령의 글자를 읽을 뿐 스크립트가 하는 일을 읽지는 않습니다. 그래서 프로젝트
 안의 스크립트는 작성자가 쓴 대로 무엇이든 할 수 있고, push도 예외가 아닙니다. 또 승인한 단계와 아래의 Done-when
-확인은 LitCodex 훅에서 Codex 샌드박스 밖으로 실행됩니다. 메시지에 보관 목록의 짧은 digest가 붙는 이유가 이것입니다.
+확인은 LitCodex 훅에서 Codex 샌드박스 밖으로 실행됩니다. 그래서 LitCodex는 보여 준 목록을 봉인해 둡니다.
 사용자가 본 뒤 실행 상태 안에서 바뀐 목록은 실행되지 않고, 실행이 시작된 뒤 바뀐 check 줄도 실행되지 않습니다.
+
+메시지는 짧습니다. 나를 기다리는 줄이 먼저 나오고, `Parked steps:` 아래에 보관된 단계가, 그다음 칠 수 있는 대답이 한
+줄로 나옵니다. 끝난 실행은 한 문장으로 닫힙니다. 평범한 읽기(`cat`, `ls`, `git status`, `git log`, 환경 옵션이 없는
+`ps`)는 실행 폴더 안이면 보관하지 않고 바로 실행합니다. 가드가 확인할 수 없는 단계와 하위 에이전트 레인이 만든 단계는 실행할 수 있는
+단계의 자리를 차지하지 않습니다. held 단계는 목록에서 실행되지 않으므로 `lit deny`만 그 자리를 비웁니다. 실행 헌장이
+커밋을 허락해도 레인은 커밋하지 않습니다.
 
 사용자가 할 일이 없으면 실행은 스스로 끝납니다. 계획에 `## Done when` 절을 두고 ``check: `npm test` `` 같은 줄을
 넣으세요. 모든 줄이 체크되고 그 확인이 통과하면 LitCodex가 실행을 완료로 표시하고 한 줄로 알려 줍니다. 계획에
@@ -758,6 +764,7 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
 | `lit team <goal>` | **lit-team** | 이 세션이 지휘함: 일을 나누고 서브에이전트, herdr 창 또는 worktree로 돌린 뒤 검증한 보고 하나를 돌려줌 |
 | `lit-comprehend` 또는 `comprehend` | **lit-comprehend** | 작업 트리 밖에 자체 완결형 설명 자료 생성 |
 | `review-work` 또는 `lit review` | **review-work** | 계획이나 끝난 작업을 읽기 전용으로 검토 |
+| `review-plan` 또는 `lit plan review` | **review-work** | 읽기 전용 계획 검토. 계획의 오케스트레이션도 확인 |
 | `litresearch`, `/litresearch` 또는 `lit research` | **litresearch** | 사실·가설·출처·불확실성을 나눠 적는 연구 저널 |
 | `lit start work <plan-name>` | **Start Work** | 승인된 계획을 실행하고 증거를 남김 |
 | 정확히 단독으로 입력한 `handoff` | **lit-handoff** | 비밀값을 빼고 인수인계 문서를 만들거나 갱신 |
@@ -775,12 +782,15 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
   push나 배포는 언제나 `네 확인 필요:` 질문으로만 나옵니다. `lit adhd 자세히`는 전체 KPI 보드를, `lit adhd recap`은
   예전 `lit recap` 리캡을 보여 줍니다(예전 말도 그대로 통합니다). `lit continue`는 멈춘 루프를 그 단계 그대로 되살립니다.
 - **`litgoal`:** 목표와 기준을 lit-loop와 Start Work가 향해 가는 루프 상태에 연결합니다.
-- **`lit-plan`:** 계획마다 마지막에 `## Done when` 확인 명령이 붙습니다. 계획을 승인할 때 LitCodex가 그 확인을 Codex
-  `/goal` 한 줄로 바꿔 `Approve plan, start work and set goal: /goal <조건>? (yes / edit / no)`라고 묻습니다.
-  정확히 `yes`라고 답하면 작업을 시작하면서 목표도 함께 겁니다. 이미 통과하는 확인은 목표로 내놓지 않고, 그때는
-  작업을 시작할지만 묻습니다.
+- **`lit-plan`:** 계획마다 마지막에 `## Done when` 확인 명령이 붙고, 줄마다 누가 하는지 적습니다. 다른 에이전트에게
+  줄을 넘기는 계획에는 의존 행렬과 `## Orchestration` 절이 있어야 하며, 없으면 `plan check`가 실패합니다. 계획을
+  승인할 때 LitCodex가 그 확인을 Codex `/goal` 한 줄로 바꾸고 `Approve plan and start work? (yes / yes goal / edit / no)`
+  라고 묻습니다. 그 아래에 ``Goal for `yes goal`: /goal <조건>`` 줄이 붙습니다. 정확히 `yes`라고 답하면 목표 없이
+  작업만 시작하고, 정확히 `yes goal`이라고 답하면 작업을 시작하면서 목표도 함께 겁니다. 이미 통과하는 확인은 목표로
+  내놓지 않고, 그때는 작업을 시작할지만 묻습니다.
 - **`review-work`:** Start Work 전에는 계획 검토, 뒤에는 작업 검토를 합니다. 있는 것을 보고 모드를 고르며,
-  `lit review plan` 또는 `lit review work`로 직접 지정할 수 있습니다.
+  `lit review plan` 또는 `lit review work`로 직접 지정할 수 있습니다. `review-plan`(또는 `lit plan review`,
+  `lit 계획 리뷰`)은 계획 검토로 가는 별도 경로이며, 계획의 오케스트레이션도 확인합니다.
 
 </details>
 

@@ -8,7 +8,7 @@ This file covers only what differs in this repository.
 ## What this is
 
 LitCodex — the **Codex CLI** port of the lit workflow family. npm package `@litfamily/litcodex`.
-TypeScript, Node ≥22, Vitest, Biome, npm workspaces. Branch `master`.
+TypeScript, Node ≥22, Vitest, Biome, npm workspaces. Branch `main`.
 
 **You are already in the right place.** The git root is this directory. The parent wrapper is only
 holding archives and local state — it has no git history and no package. Every command below must
