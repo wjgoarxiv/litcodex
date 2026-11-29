@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
+	ACTIVATION_FORM,
 	activationMessage,
 	banner,
 	colorize,
@@ -12,6 +13,7 @@ import {
 	standard,
 	supportsBlocks,
 } from "./lit-mark.js";
+import { SUNSET_HORIZON, SUNSET_SMALL } from "./sunset-mark.js";
 
 interface CellRow {
 	text: string;
@@ -23,15 +25,11 @@ const fixtureBytes = readFileSync(fixturePath);
 const fixture = JSON.parse(fixtureBytes.toString("utf8")) as Record<"standard" | "banner" | "micro", CellRow[]>;
 // Independent pin of the selected B study; changing copied rows cannot redefine the oracle.
 const ROWS_SHA256 = "e7f3e2be168bedc5c15836d105ffed570f3bfd8745522502293de8718f503aec";
-const PLAIN_ACTIVATION = [
-	"",
-	"▗▖  ▄▄ █▌".padEnd(12),
-	"▐▌▗█▀▀▀▀▀▀▘".padEnd(12),
-	"▐▌ ▄▌▀▝▀▀▘".padEnd(12),
-	"▐▌▛▘  ▐▌".padEnd(12),
-	"▝▀▀▘  ▝▘".padEnd(12),
-	"🔥 LIT IGNITED · lit-loop 🔥",
-].join("\n");
+const BLOCKS = { LANG: "en_US.UTF-8", TERM: "xterm-256color", COLORTERM: "truecolor" };
+const LABEL = "🔥 LIT IGNITED · lit-loop 🔥";
+/** Terminal cells of one row: the fire emoji takes two, every other glyph here one. */
+const cells = (row: string): number =>
+	[...row].reduce((sum, glyph) => sum + (/\p{Extended_Pictographic}/u.test(glyph) ? 2 : 1), 0);
 const PALETTE: Record<string, { rgb: string; ansi256: number }> = {
 	"#FF6337": { rgb: "255;99;55", ansi256: 203 },
 	"#D7F75B": { rgb: "215;247;91", ansi256: 191 },
@@ -130,29 +128,56 @@ describe("canonical Ignition B LIT mark", () => {
 		expect(supportsBlocks({ LANG: "ko_KR.UTF-8" })).toBe(true);
 		expect(supportsBlocks({ LANG: "C", LC_ALL: "en_US.utf8" })).toBe(true);
 	});
-	it("puts the label under the mark, so no pane a phone has breaks the mark", () => {
-		const rows = activationMessage("lit-scientific-visualization").split("\n");
-		expect(rows.slice(1, 6).map((row) => row.trimEnd())).toEqual(micro.map((row) => row.trimEnd()));
-		expect(rows.slice(6)).toEqual(["🔥 LIT IGNITED · lit-scientific-visualization 🔥"]);
-	});
-	it("prints the same plain activation bytes regardless of terminal color settings", () => {
-		const environments = [
-			{ LANG: "en_US.UTF-8", TERM: "xterm-256color", COLORTERM: "truecolor" },
-			{ LANG: "en_US.UTF-8", TERM: "xterm-256color", COLORTERM: "truecolor", NO_COLOR: "1" },
-			{ LANG: "en_US.UTF-8", TERM: "dumb" },
-			{ LANG: "C" },
-		];
-		for (const env of environments) {
-			const message = activationMessage("lit-loop", env);
-			expect(message).not.toContain("\x1b");
-			expect(message).toBe(PLAIN_ACTIVATION);
-		}
+	it("puts the label under the mark on its own row, so no pane a phone has breaks the mark", () => {
+		const rows = activationMessage("lit-scientific-visualization", BLOCKS).split("\n");
+		expect(rows.at(-1)).toBe("🔥 LIT IGNITED · lit-scientific-visualization 🔥");
+		expect(rows.slice(1, -1).every((row) => !row.includes("LIT IGNITED"))).toBe(true);
 	});
 	it.each([{ NO_COLOR: "" }, { NO_COLOR: "1" }, { CI: "1" }, { TERM: "dumb" }])(
 		"keeps the activation mark escape-free for the existing plain opt-out %j",
 		(env) => {
 			const message = activationMessage("lit-loop", { LANG: "en_US.UTF-8", ...env });
 			expect(message).not.toContain("\x1b");
+		},
+	);
+	it("B11: the plugin's sunset rows equal the CLI's 24-column B-S mono rows", async () => {
+		const data = (await import(
+			new URL("../../../../../packages/litcodex-ai/src/synthwave-data.ts", import.meta.url).href
+		)) as { MONO_ROWS: Record<string, readonly string[]> };
+		expect(SUNSET_SMALL).toEqual(data.MONO_ROWS["B-S"]);
+		expect(Math.max(...SUNSET_SMALL.map(cells))).toBe(24);
+		expect(SUNSET_SMALL[SUNSET_HORIZON]).toMatch(/^━+$/u);
+	});
+	it.each([
+		["colour allowed", BLOCKS],
+		["NO_COLOR set", { ...BLOCKS, NO_COLOR: "1" }],
+	])("B11: with %s the default banner is A1, the sunset down to the horizon and the label under it", (_name, env) => {
+		expect(ACTIVATION_FORM).toBe("A1");
+		const message = activationMessage("lit-loop", env);
+		expect(message).toBe(
+			["", ...SUNSET_SMALL.slice(0, SUNSET_HORIZON + 1).map((row) => row.trimEnd()), LABEL].join("\n"),
+		);
+		expect(message).toBe(activationMessage("lit-loop", env, "A1"));
+		expect(message).not.toContain("\x1b");
+		for (const row of micro) expect(message).not.toContain(row.trimEnd());
+		expect(Math.max(...message.split("\n").map(cells))).toBeLessThanOrEqual(44);
+	});
+	it.each([
+		["colour allowed", BLOCKS],
+		["NO_COLOR set", { ...BLOCKS, NO_COLOR: "1" }],
+	])("B11: with %s candidate A2 draws the whole small mark with the label in place of the tagline", (_name, env) => {
+		const message = activationMessage("lit-loop", env, "A2");
+		expect(message).toBe(["", ...SUNSET_SMALL.map((row) => row.trimEnd()), LABEL].join("\n"));
+		expect(message).not.toContain("\x1b");
+		expect(message).not.toContain("LIT · codex");
+		expect(Math.max(...message.split("\n").map(cells))).toBeLessThanOrEqual(44);
+	});
+	it.each([{ LANG: "C" }, { LANG: "en_US.UTF-8", TERM: "dumb" }])(
+		"B11: without block glyphs (%j) both candidates fall back to LIT",
+		(env) => {
+			for (const form of ["A1", "A2"] as const) {
+				expect(activationMessage("lit-loop", env, form)).toBe(`\nLIT\n${LABEL}`);
+			}
 		},
 	);
 	it("SessionStart and component hooks use their canonical status messages", () => {

@@ -289,8 +289,10 @@ The lockup keeps the 28-column mark field and supports arbitrary product labels 
 README heroes pair the banner with the plain `LIT · codex` product lockup. Markdown omits
 trailing cell padding; terminal exports retain it. Do not edit glyphs independently of the pinned sheet.
 
-Ignition still ships in two places: the activation `systemMessage`, which prints the micro rows as plain
-glyphs with no escape bytes, and the README assets. The `lit-mark.ts` `colorize` helper keeps the Ignition
+Ignition still ships in the README assets. The activation `systemMessage` prints the small mono Synthwave
+rows (size B-S, down to the horizon row, then the `🔥 LIT IGNITED · <discipline> 🔥` label on its own row) as
+plain glyphs with no escape bytes, from the plugin's copy in `lit-loop/src/sunset-mark.ts`, and the single word
+`LIT` above the label where block glyphs are unsupported. The `lit-mark.ts` `colorize` helper keeps the Ignition
 palette (flat orange #FF6337, lime #D7F75B, ivory #F2EFDF; cube 203/191/230 below truecolor; no gradients or
 background) and its compatibility-only `shadow` option, but no CLI screen calls it any more.
 

@@ -1,5 +1,6 @@
 // The Synthwave LIT mark for human-facing CLI screens (install, doctor, help, postinstall).
-// Never put it in hook systemMessage, additionalContext, activation messages or any model-visible text.
+// Never put it in additionalContext or any model-visible text. The one hook use is the activation
+// systemMessage, which draws only the mono B-S rows, copied into the plugin as lit-loop/src/sunset-mark.ts.
 
 import { MONO_ROWS, PIXEL_ROWS, SHARED_COLOURS } from "./synthwave-data.js";
 

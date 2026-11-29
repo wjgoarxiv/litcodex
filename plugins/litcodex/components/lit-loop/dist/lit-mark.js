@@ -1,5 +1,6 @@
 // Approved Ignition B geometry. The independently pinned fixture preserves every cell.
 // Runtime data is product-owned; no external brand path is read when rendering.
+import { SUNSET_HORIZON, SUNSET_SMALL } from "./sunset-mark.js";
 export const standard = [
     "          ▄▖  ▄█▄     ",
     "▗▄▄▖    ▄██▌  ▜█▛     ",
@@ -90,13 +91,18 @@ export function supportsBlocks(env) {
     const locale = env["LC_ALL"] || env["LC_CTYPE"] || env["LANG"];
     return env["TERM"] !== "dumb" && (!locale || /utf-?8/i.test(locale));
 }
-const ACTIVATION_MARK_WIDTH = 12;
-/** Pipe-safe and model-safe; Codex >=0.156 renders hook systemMessage control characters literally. */
-export function activationMessage(discipline, _env = process.env) {
-    const rows = micro.map((row) => row.trimEnd());
-    const width = Math.max(ACTIVATION_MARK_WIDTH, ...rows.map((row) => [...row].length));
-    // Beside the mark the label would wrap in a narrow pane and split it; a hook cannot measure the pane.
-    return `\n${[...rows.map((row) => row.padEnd(width)), `🔥 LIT IGNITED · ${discipline} 🔥`].join("\n")}`;
+export const ACTIVATION_FORM = "A1";
+/**
+ * Pipe-safe and model-safe; Codex >=0.156 renders hook systemMessage control characters literally, so the
+ * banner is the mono sunset mark whatever the colour settings. The leading newline keeps the host's prefix off
+ * the art. Beside the mark the label would wrap in a narrow pane and split it; a hook cannot measure the pane.
+ */
+export function activationMessage(discipline, env = process.env, form = ACTIVATION_FORM) {
+    const label = `🔥 LIT IGNITED · ${discipline} 🔥`;
+    if (!supportsBlocks(env))
+        return `\nLIT\n${label}`;
+    const rows = form === "A1" ? SUNSET_SMALL.slice(0, SUNSET_HORIZON + 1) : SUNSET_SMALL;
+    return `\n${[...rows.map((row) => row.trimEnd()), label].join("\n")}`;
 }
 export function colorMode(opts) {
     const { env } = opts;
