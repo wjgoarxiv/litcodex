@@ -50,7 +50,13 @@ interface ResearchProgress {
 }
 
 export interface WorkflowSignals {
-	readonly work: (Progress & { readonly status: "active" | "paused" | "completed" }) | null;
+	readonly work:
+		| (Progress & {
+				readonly status: "active" | "paused" | "completed";
+				/** The run showed its inbox for this plan state and waits for an answer. */
+				readonly waiting?: boolean;
+		  })
+		| null;
 	readonly goals: Progress | null;
 	readonly plan: "drafting" | "published" | null;
 	readonly research: ResearchProgress | null;
@@ -204,7 +210,7 @@ export function safeTitle(label: string): string | null {
 function activeWorkPlan(
 	repoRoot: string,
 	sessionId: string | null,
-): { readonly status: "active" | "paused" | "completed"; readonly text: string } | null {
+): { readonly status: "active" | "paused" | "completed"; readonly text: string; readonly waiting: boolean } | null {
 	const state = readJson(repoRoot, join(repoRoot, ".litcodex/start-work/state.json"));
 	if (!isRecord(state) || !isRecord(state["works"])) return null;
 	const works = Object.values(state["works"]).filter(isRecord);
@@ -236,7 +242,18 @@ function activeWorkPlan(
 		work["status"] === "paused" && isRecord(work["pending_boundary"])
 			? "active"
 			: (work["status"] as "active" | "paused" | "completed");
-	return { status, text };
+	// The autopilot spends its inbox once per plan state; the plan digest stands in for that state, as in continuingWork.
+	const autopilot = readJson(repoRoot, join(repoRoot, ".litcodex/start-work/autopilot.json"));
+	const id = work["work_id"];
+	const own =
+		isRecord(autopilot) && isRecord(autopilot["works"]) && typeof id === "string" ? autopilot["works"][id] : null;
+	const budget = isRecord(own) && own["paused"] !== true && isRecord(own["budget"]) ? own["budget"] : null;
+	const waiting =
+		status === "active" &&
+		budget !== null &&
+		budget["inbox"] === true &&
+		budget["plan"] === createHash("sha256").update(text).digest("hex");
+	return { status, text, waiting };
 }
 
 function readWork(repoRoot: string, sessionId: string | null): WorkflowSignals["work"] {
@@ -244,7 +261,7 @@ function readWork(repoRoot: string, sessionId: string | null): WorkflowSignals["
 	if (plan === null) return null;
 	const rows = countPlanRows(plan.text);
 	if (rows.total === 0) return null;
-	return { ...rows, status: plan.status };
+	return { ...rows, status: plan.status, ...(plan.waiting && rows.done < rows.total ? { waiting: true } : {}) };
 }
 
 /** The goal records of one lit-loop goals file; null when it has none. */
@@ -407,6 +424,8 @@ export interface WorkflowMap {
 	readonly cells: readonly MapCell[];
 	/** The next open task or goal title, cut the way the Stop line cuts it. */
 	readonly next: string | null;
+	/** Set only while the start-work run waits for an answer to its inbox. */
+	readonly waiting?: true;
 }
 
 function cell(
@@ -486,7 +505,7 @@ export function workflowMapCells(mode: string | null, signals: WorkflowSignals):
 			cells.push(cell(stage, icon, "done"));
 		}
 	});
-	return { family: "main", cells, next };
+	return { family: "main", cells, next, ...(work?.waiting === true ? { waiting: true as const } : {}) };
 }
 
 export function mapCellText(item: MapCell): string {

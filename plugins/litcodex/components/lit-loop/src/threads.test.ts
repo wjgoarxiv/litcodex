@@ -3,6 +3,7 @@
 // session drops out, no row ever prints a placeholder, and the same input repaints to the same bytes.
 
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -10,6 +11,7 @@ import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { cardStatusText, readCardStatus } from "./card-status.js";
 import { displayWidth, type HudView, renderHud } from "./hud.js";
+import { composeCard } from "./hud-card.js";
 import { type LaneEvent, recordLaneEvent } from "./lane-state.js";
 import { writeThreadPointer } from "./live-step.js";
 import { evaluatePlanPersistence, recordLitPlanActivation } from "./plan-persistence.js";
@@ -175,6 +177,83 @@ describe("overflow", () => {
 		const lines = threadLines(view as NonNullable<typeof view>);
 		expect(lines).toEqual(["6 helpers: Agent 1 starting, Agent 2 starting, Agent 3 starting, 3 more"]);
 		expect(THREAD_ROWS).toBe(4);
+	});
+
+	it("B10: with 14 lanes the running one that started last is shown, and the count says 14", () => {
+		const { root } = thread();
+		stack(root, LOOP_GREEN);
+		const id = (n: number): string => `0a1772b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
+		for (let n = 1; n <= 13; n++)
+			recordLaneEvent(root, SID, { type: "started", agentId: id(n), kind: null }, T0 - 20 * 60_000 + n);
+		recordLaneEvent(root, SID, { type: "spawned", agentId: id(14), name: "Runner" }, T0 - 5_000);
+		recordLaneEvent(root, SID, { type: "started", agentId: id(14), kind: "default" }, T0 - 4_000);
+		const view = readThreads(root, SID, T0, null);
+		expect(view?.laneCount).toBe(14);
+		expect(view?.lanes[0]).toMatchObject({ name: "Runner", state: "running" });
+		expect(view?.more).toBe(14 - (view?.lanes.length ?? 0));
+	});
+
+	it("B10: the card says waiting on you while the run waits for an answer", () => {
+		const { root, env } = thread("start-work");
+		mkdirSync(join(root, ".litcodex/plans"), { recursive: true });
+		const plan = "# Plan\n## Todos\n- [x] 1. One\n- [ ] 2. Two\n";
+		writeFileSync(join(root, ".litcodex/plans/boost.md"), plan);
+		mkdirSync(join(root, ".litcodex/start-work"), { recursive: true });
+		writeFileSync(
+			join(root, ".litcodex/start-work/state.json"),
+			JSON.stringify({
+				schema_version: 3,
+				revision: 1,
+				active_work_id: "w1",
+				works: {
+					w1: {
+						work_id: "w1",
+						active_plan: ".litcodex/plans/boost.md",
+						plan_name: "boost",
+						session_ids: [`codex:${SID}`],
+						status: "active",
+						worktree_path: null,
+						last_transition: { kind: "start_work_initialized", at: "2026-10-12T00:00:00.000Z" },
+					},
+				},
+			}),
+		);
+		const said = (): string =>
+			composeCard(
+				{
+					wanted: null,
+					session: { id: SID, folder: "~/w", lastSeen: T0 },
+					status: readCardStatus(SID, env, T0),
+					unreadable: [],
+				},
+				{ width: 110, rows: 30, caps: false, now: T0 },
+			)
+				.paint(0)
+				.map((row) => row.map((cell) => cell.text).join(""))
+				.join("\n");
+		expect(said()).not.toContain("WAITING ON YOU");
+		const budget = {
+			state: "s",
+			blocks: 2,
+			inbox: true,
+			turn: "t",
+			last: "x",
+			plan: createHash("sha256").update(plan).digest("hex"),
+		};
+		const autopilot = (extra: Record<string, unknown>) =>
+			writeFileSync(
+				join(root, ".litcodex/start-work/autopilot.json"),
+				JSON.stringify({
+					version: 1,
+					consents: {},
+					works: { w1: { session: `codex:${SID}`, paused: false, budget, ...extra } },
+				}),
+			);
+		autopilot({});
+		expect(said()).toContain("WAITING ON YOU");
+		// A changed plan is a new state the inbox has not spoken about yet.
+		autopilot({ budget: { ...budget, plan: "0".repeat(64) } });
+		expect(said()).not.toContain("WAITING ON YOU");
 	});
 
 	it("a deep chain still leaves three rows for lanes", () => {

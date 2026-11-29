@@ -645,6 +645,7 @@ function stateWord(view: HudView, look: Look): Cell[] {
 		const told = (status.reviewLanes ?? []).filter((lane) => lane === "pass" || lane === "fail").length;
 		return word(status.reviewLanes ? `REVIEW ${told}/${status.reviewLanes.length}` : "REVIEW", ACCENT);
 	}
+	if (status.map?.waiting === true) return word("WAITING ON YOU", AMBER_INK);
 	if (current?.label === "PAUSED") return word("PAUSED ||", DIM);
 	const stage = (current?.word ?? "live").toUpperCase();
 	return look === "work" ? word(`${stage} ●`, ACCENT) : word("IDLE", DIM);

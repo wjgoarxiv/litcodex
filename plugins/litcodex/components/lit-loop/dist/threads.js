@@ -12,7 +12,7 @@
 // `readThreads` returns null while the stack alone describes the work (the card's own paused-work row then
 // stays as it was): it fires only when a lane or another session is live. At most THREAD_ROWS rows are kept
 // (PARALLEL_ROWS for lanes under a deep chain); the rest are counted as `+N more`. Pure but for its reads.
-import { LANE_IDLE_MS, readLanes, readMainPlan } from "./lane-state.js";
+import { LANE_IDLE_MS, readLaneSet, readMainPlan } from "./lane-state.js";
 import { planProgress } from "./workflow-map.js";
 import { frameNote, gaugeBar, pausedSpine, readOtherStacks, readStack } from "./workflow-stack.js";
 /** The card shows at most this many thread rows; the rest are counted as `+N more`. */
@@ -80,7 +80,7 @@ function laneRow(lane, now) {
 export function readThreads(cwd, sessionId, now, signals) {
     try {
         const stack = readStack(cwd, sessionId);
-        const lanes = readLanes(cwd, sessionId, now);
+        const { lanes, count } = readLaneSet(cwd, sessionId, now);
         const others = readOtherStacks(cwd, sessionId, now);
         if (lanes.length === 0 && others.length === 0)
             return null;
@@ -112,8 +112,8 @@ export function readThreads(cwd, sessionId, now, signals) {
             chain,
             lanes: keptLanes,
             others: keptOthers,
-            laneCount: laneRows.length,
-            more: laneRows.length + otherRows.length - keptLanes.length - keptOthers.length,
+            laneCount: count,
+            more: count + otherRows.length - keptLanes.length - keptOthers.length,
             back: pausedSpine(stack) !== null,
         };
     }

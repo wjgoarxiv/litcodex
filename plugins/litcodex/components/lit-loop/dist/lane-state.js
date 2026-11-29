@@ -189,12 +189,15 @@ export function recordLaneEvent(cwd, sessionId, event, now = Date.now()) {
         // The card shows the last good record; a hook never fails because of it.
     }
 }
-/** The lanes to draw: started, not stale, oldest first; a spawn that never started is not one. */
-export function readLanes(cwd, sessionId, now = Date.now()) {
+/**
+ * The lanes to draw: started and not stale, running ones first, each group oldest first; a spawn that never started
+ * is not one. Counted before the cap, so a busy session never shows fewer lanes than it has.
+ */
+export function readLaneSet(cwd, sessionId, now = Date.now()) {
     try {
         const where = laneDir(cwd, sessionId);
         if (where === null || !plainDirs(cwd, where.rel))
-            return [];
+            return { lanes: [], count: 0 };
         const lanes = [];
         for (const name of readdirSync(where.dir)) {
             const match = /^lane-(.+)\.json$/u.exec(name);
@@ -205,12 +208,17 @@ export function readLanes(cwd, sessionId, now = Date.now()) {
                 continue;
             lanes.push(lane);
         }
-        lanes.sort((a, b) => (a.startedAt ?? a.at) - (b.startedAt ?? b.at) || a.agentId.localeCompare(b.agentId));
-        return lanes.slice(0, MAX_LANES);
+        const idle = (lane) => (now - lane.at > LANE_IDLE_MS ? 1 : 0);
+        lanes.sort((a, b) => idle(a) - idle(b) || (a.startedAt ?? a.at) - (b.startedAt ?? b.at) || a.agentId.localeCompare(b.agentId));
+        return { lanes: lanes.slice(0, MAX_LANES), count: lanes.length };
     }
     catch {
-        return [];
+        return { lanes: [], count: 0 };
     }
+}
+/** The lanes to draw, as `readLaneSet` orders and caps them. */
+export function readLanes(cwd, sessionId, now = Date.now()) {
+    return readLaneSet(cwd, sessionId, now).lanes;
 }
 /** The main thread's last `update_plan` counts, or null when it kept none. */
 export function readMainPlan(cwd, sessionId) {

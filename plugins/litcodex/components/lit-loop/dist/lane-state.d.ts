@@ -49,7 +49,17 @@ export declare function laneKind(value: unknown): string | null;
 export declare function applyLaneEvent(lane: LaneRecord | null, event: LaneEvent, now: number): LaneRecord | null;
 /** Read, apply one event and write back. Never throws. */
 export declare function recordLaneEvent(cwd: string, sessionId: string, event: LaneEvent, now?: number): void;
-/** The lanes to draw: started, not stale, oldest first; a spawn that never started is not one. */
+/** The lanes to draw, at most MAX_LANES, and how many there are in all. */
+export interface LaneSet {
+    readonly lanes: LaneRecord[];
+    readonly count: number;
+}
+/**
+ * The lanes to draw: started and not stale, running ones first, each group oldest first; a spawn that never started
+ * is not one. Counted before the cap, so a busy session never shows fewer lanes than it has.
+ */
+export declare function readLaneSet(cwd: string, sessionId: string, now?: number): LaneSet;
+/** The lanes to draw, as `readLaneSet` orders and caps them. */
 export declare function readLanes(cwd: string, sessionId: string, now?: number): LaneRecord[];
 /** The main thread's last `update_plan` counts, or null when it kept none. */
 export declare function readMainPlan(cwd: string, sessionId: string): LaneCounts | null;

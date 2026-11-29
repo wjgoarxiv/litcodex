@@ -19,8 +19,11 @@ import { runPostToolUseLiveHookCli, runSubagentHookCli } from "./hook-cli.js";
 import { laneScope, planCounts, subagentEvent, toolLaneEvents } from "./lane-events.js";
 import {
 	applyLaneEvent,
+	LANE_IDLE_MS,
 	LANE_STALE_MS,
 	type LaneRecord,
+	MAX_LANES,
+	readLaneSet,
 	readLanes,
 	readMainPlan,
 	recordLaneEvent,
@@ -185,6 +188,22 @@ describe("lane store", () => {
 		recordLaneEvent(cwd, SESSION, { type: "started", agentId: CHILD, kind: null }, 1_000);
 		expect(readLanes(cwd, SESSION, 1_000 + LANE_STALE_MS - 1)).toHaveLength(1);
 		expect(readLanes(cwd, SESSION, 1_000 + LANE_STALE_MS + 1)).toEqual([]);
+	});
+
+	it("B10: puts running lanes first and counts every lane before the cap", () => {
+		const cwd = workspace();
+		const t = 10_000_000;
+		const id = (n: number): string => `0a1772b0-0000-7000-8000-${String(n).padStart(12, "0")}`;
+		// Thirteen lanes started long ago and went quiet; the fourteenth started last and is running.
+		for (let n = 1; n <= 13; n++)
+			recordLaneEvent(cwd, SESSION, { type: "started", agentId: id(n), kind: null }, t + n);
+		const now = t + LANE_IDLE_MS + 1_000;
+		recordLaneEvent(cwd, SESSION, { type: "started", agentId: id(14), kind: null }, now - 10);
+		const set = readLaneSet(cwd, SESSION, now);
+		expect(set.count).toBe(14);
+		expect(set.lanes).toHaveLength(MAX_LANES);
+		expect(set.lanes[0]?.agentId).toBe(id(14));
+		expect(readLanes(cwd, SESSION, now)[0]?.agentId).toBe(id(14));
 	});
 
 	it("keeps the main thread's plan count apart from the lanes", () => {

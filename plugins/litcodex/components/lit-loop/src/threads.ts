@@ -13,7 +13,7 @@
 // stays as it was): it fires only when a lane or another session is live. At most THREAD_ROWS rows are kept
 // (PARALLEL_ROWS for lanes under a deep chain); the rest are counted as `+N more`. Pure but for its reads.
 
-import { LANE_IDLE_MS, type LaneCounts, type LaneRecord, readLanes, readMainPlan } from "./lane-state.js";
+import { LANE_IDLE_MS, type LaneCounts, type LaneRecord, readLaneSet, readMainPlan } from "./lane-state.js";
 import { planProgress, type WorkflowSignals } from "./workflow-map.js";
 import { frameNote, gaugeBar, pausedSpine, readOtherStacks, readStack, type StackFrame } from "./workflow-stack.js";
 
@@ -131,7 +131,7 @@ export function readThreads(
 ): ThreadView | null {
 	try {
 		const stack = readStack(cwd, sessionId);
-		const lanes = readLanes(cwd, sessionId, now);
+		const { lanes, count } = readLaneSet(cwd, sessionId, now);
 		const others = readOtherStacks(cwd, sessionId, now);
 		if (lanes.length === 0 && others.length === 0) return null;
 		const frames = stack.frames;
@@ -173,8 +173,8 @@ export function readThreads(
 			chain,
 			lanes: keptLanes,
 			others: keptOthers,
-			laneCount: laneRows.length,
-			more: laneRows.length + otherRows.length - keptLanes.length - keptOthers.length,
+			laneCount: count,
+			more: count + otherRows.length - keptLanes.length - keptOthers.length,
 			back: pausedSpine(stack) !== null,
 		};
 	} catch {

@@ -11,6 +11,8 @@ interface ResearchProgress {
 export interface WorkflowSignals {
     readonly work: (Progress & {
         readonly status: "active" | "paused" | "completed";
+        /** The run showed its inbox for this plan state and waits for an answer. */
+        readonly waiting?: boolean;
     }) | null;
     readonly goals: Progress | null;
     readonly plan: "drafting" | "published" | null;
@@ -74,6 +76,8 @@ export interface WorkflowMap {
     readonly cells: readonly MapCell[];
     /** The next open task or goal title, cut the way the Stop line cuts it. */
     readonly next: string | null;
+    /** Set only while the start-work run waits for an answer to its inbox. */
+    readonly waiting?: true;
 }
 /** The map as stages, or null when there is nothing true to draw. */
 export declare function workflowMapCells(mode: string | null, signals: WorkflowSignals): WorkflowMap | null;

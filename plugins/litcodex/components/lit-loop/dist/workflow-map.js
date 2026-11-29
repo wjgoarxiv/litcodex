@@ -205,7 +205,16 @@ function activeWorkPlan(repoRoot, sessionId) {
     const status = work["status"] === "paused" && isRecord(work["pending_boundary"])
         ? "active"
         : work["status"];
-    return { status, text };
+    // The autopilot spends its inbox once per plan state; the plan digest stands in for that state, as in continuingWork.
+    const autopilot = readJson(repoRoot, join(repoRoot, ".litcodex/start-work/autopilot.json"));
+    const id = work["work_id"];
+    const own = isRecord(autopilot) && isRecord(autopilot["works"]) && typeof id === "string" ? autopilot["works"][id] : null;
+    const budget = isRecord(own) && own["paused"] !== true && isRecord(own["budget"]) ? own["budget"] : null;
+    const waiting = status === "active" &&
+        budget !== null &&
+        budget["inbox"] === true &&
+        budget["plan"] === createHash("sha256").update(text).digest("hex");
+    return { status, text, waiting };
 }
 function readWork(repoRoot, sessionId) {
     const plan = activeWorkPlan(repoRoot, sessionId);
@@ -214,7 +223,7 @@ function readWork(repoRoot, sessionId) {
     const rows = countPlanRows(plan.text);
     if (rows.total === 0)
         return null;
-    return { ...rows, status: plan.status };
+    return { ...rows, status: plan.status, ...(plan.waiting && rows.done < rows.total ? { waiting: true } : {}) };
 }
 /** The goal records of one lit-loop goals file; null when it has none. */
 function goalList(repoRoot, path) {
@@ -424,7 +433,7 @@ export function workflowMapCells(mode, signals) {
             cells.push(cell(stage, icon, "done"));
         }
     });
-    return { family: "main", cells, next };
+    return { family: "main", cells, next, ...(work?.waiting === true ? { waiting: true } : {}) };
 }
 export function mapCellText(item) {
     const name = stageName(item);
