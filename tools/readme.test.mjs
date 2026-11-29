@@ -201,6 +201,10 @@ describe("readme content invariants", () => {
 			assert.match(source, /<p align="center"><img src="\.\/assets\/readme\/ascii-readme\.svg"/);
 			assert.match(source, /<details>\s*<summary>[^<]+<\/summary>\s*```\n[\s\S]*?```\s*<\/details>/);
 			for (const name of Object.keys(assetPins).filter((name) => !name.endsWith(".txt"))) {
+				if (name.startsWith("ignition-")) {
+					assert.ok(!source.includes(`./assets/readme/${name}`), `media page no longer shows ${name}`);
+					continue;
+				}
 				assert.ok(source.includes(`./assets/readme/${name}`), `media page uses ${name}`);
 			}
 			assert.ok(source.includes("./assets/readme/README.md"), "media page links media and license credits");

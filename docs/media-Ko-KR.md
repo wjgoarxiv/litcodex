@@ -46,8 +46,10 @@ LIT · codex
 </p>
 
 <p align="center">
-<a href="./usage-Ko-KR.md"><img src="./assets/readme/lucide-book-open.svg" width="16" alt="" /> 문서</a> &nbsp; <a href="../README-Ko-KR.md#설치">설치</a> &nbsp; <a href="./assets/readme/ignition-film.mp4"><img src="./assets/readme/lucide-play.svg" width="16" alt="" /> Ignition</a> &nbsp; <a href="../LICENSE"><img src="./assets/readme/lucide-shield-check.svg" width="16" alt="" /> MIT</a>
+<a href="./usage-Ko-KR.md"><img src="./assets/readme/lucide-book-open.svg" width="16" alt="" /> 문서</a> &nbsp; <a href="../README-Ko-KR.md#설치">설치</a> &nbsp; <a href="./assets/promo/promo-ko.mp4"><img src="./assets/readme/lucide-play.svg" width="16" alt="" /> 영상</a> &nbsp; <a href="../LICENSE"><img src="./assets/readme/lucide-shield-check.svg" width="16" alt="" /> MIT</a>
 </p>
+
+[미디어·아이콘 출처](./assets/readme/README.md)
 
 ## 왜 LitCodex인가
 
@@ -67,8 +69,6 @@ LIT · codex
 
 “꺼지지 않는 불”은 **에이전트가 멈춘 뒤에도 이어갈 작업이 남는다는 뜻입니다.**
 
-<p align="center"><img src="./assets/litcodex-ignition-1600.webp" width="49%" alt="LitCodex 시작 편집 이미지" /> <img src="./assets/litcodex-continuity-1600.webp" width="49%" alt="LitCodex 이어가기 편집 이미지" /></p>
-
 ## 움직이는 모습 보기
 
 23초짜리 영상이 작은 작업 하나가 LitCodex를 거치는 과정을 따라갑니다. 요청에 `lit`을 붙이면 요청이 확인 네 개가 있는 목표가 됩니다. 확인 세 개는 증거가 기록되면 초록색으로 바뀌고, 하나는 열린 채로 남습니다. 인수인계(handoff)가 열린 확인을 다음 세션으로 넘기고, 다음 세션에서 마무리합니다. 영상 속 작업과 확인 항목은 영상을 위해 만든 예시입니다.
@@ -77,22 +77,8 @@ LIT · codex
 
 [소리와 함께 영상 보기](./assets/promo/promo-ko.mp4) · [포스터](./assets/promo/promo-ko-poster.png)
 
-## LITFAMILY
-
-![어두운 배경에 일곱 아머드 머신을 배치한 LITFAMILY 일러스트](./assets/litfamily-machines.png)
-
-일곱 제품을 일곱 아머드 머신으로 그린 LIT 패밀리 일러스트입니다.
-
-## Ignition 모션
-
-포스터를 선택하면 10초 영상을 볼 수 있습니다.
-
-<p align="center"><a href="./assets/readme/ignition-film.mp4"><img src="./assets/readme/ignition-poster.png" width="720" alt="Ignition 모션 그래픽 포스터" /></a></p>
-
-[애니메이션 GIF](./assets/readme/ignition-readme.gif) · [미디어·아이콘 출처](./assets/readme/README.md)
-
 ## 링크 미리보기 카드
 
-[`social-preview.png`](./assets/social-preview.png)는 링크 미리보기에 쓰는 1280x640 카드입니다. 워드마크, 모션
-커버의 LitCodex 패널, `lit-pptx` 스킬에 들어 있는 Pretendard 글꼴로 만들었습니다. `docs/assets/`의 다른 파일처럼
-npm 패키지에는 들어가지 않습니다.
+[`social-preview.png`](./assets/social-preview.png)는 링크 미리보기에 쓰는 1280x640 카드입니다. 워드마크와
+"Goals, checks and handoffs for Codex CLI" 문구, npm 패키지 이름을 Pretendard 글꼴로 얹었습니다. `docs/assets/`의
+다른 파일처럼 npm 패키지에는 들어가지 않습니다.

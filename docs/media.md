@@ -46,8 +46,10 @@ LIT · codex
 </p>
 
 <p align="center">
-<a href="./usage.md"><img src="./assets/readme/lucide-book-open.svg" width="16" alt="" /> Docs</a> &nbsp; <a href="../README.md#install">Install</a> &nbsp; <a href="./assets/readme/ignition-film.mp4"><img src="./assets/readme/lucide-play.svg" width="16" alt="" /> Ignition</a> &nbsp; <a href="../LICENSE"><img src="./assets/readme/lucide-shield-check.svg" width="16" alt="" /> MIT</a>
+<a href="./usage.md"><img src="./assets/readme/lucide-book-open.svg" width="16" alt="" /> Docs</a> &nbsp; <a href="../README.md#install">Install</a> &nbsp; <a href="./assets/promo/promo.mp4"><img src="./assets/readme/lucide-play.svg" width="16" alt="" /> Film</a> &nbsp; <a href="../LICENSE"><img src="./assets/readme/lucide-shield-check.svg" width="16" alt="" /> MIT</a>
 </p>
+
+[Media and icon credits](./assets/readme/README.md)
 
 ## Why LitCodex
 
@@ -65,8 +67,6 @@ long after the agent has stopped.
 
 **Where one conversation ends, the next stretch of work can begin.**
 
-<p align="center"><img src="./assets/litcodex-ignition-1600.webp" width="49%" alt="LitCodex ignition editorial cue" /> <img src="./assets/litcodex-continuity-1600.webp" width="49%" alt="LitCodex continuity editorial cue" /></p>
-
 ## Watch it in motion
 
 A 23-second film follows one small task through LitCodex. You add `lit` to a request, and the request becomes a goal with four checks. Three checks turn green once their evidence is recorded, and one stays open. A handoff carries the open check into the next session, where it gets finished. The task and its checks are an example made for the film.
@@ -75,22 +75,8 @@ A 23-second film follows one small task through LitCodex. You add `lit` to a req
 
 [Watch the film with sound](./assets/promo/promo.mp4) · [Poster](./assets/promo/promo-poster.png)
 
-## LITFAMILY
-
-![LITFAMILY editorial illustration with seven armored machines against a dark background](./assets/litfamily-machines.png)
-
-Seven armored machines, one for each product in the LIT family.
-
-## Ignition motion
-
-Select the poster to watch the 10-second film.
-
-<p align="center"><a href="./assets/readme/ignition-film.mp4"><img src="./assets/readme/ignition-poster.png" width="720" alt="Ignition motion graphic poster" /></a></p>
-
-[Animated GIF](./assets/readme/ignition-readme.gif) · [Media and icon credits](./assets/readme/README.md)
-
 ## Link preview card
 
-[`social-preview.png`](./assets/social-preview.png) is the 1280x640 card for link previews, built from the wordmark,
-the LitCodex panel of the motion cover and the Pretendard type that ships with the `lit-pptx` skill. Like the rest
-of `docs/assets/`, it stays out of the npm package.
+[`social-preview.png`](./assets/social-preview.png) is the 1280x640 card for link previews: the wordmark, the line
+"Goals, checks and handoffs for Codex CLI" and the npm package name, set in Pretendard. Like the rest of
+`docs/assets/`, it stays out of the npm package.
