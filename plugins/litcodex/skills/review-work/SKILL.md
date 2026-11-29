@@ -227,6 +227,8 @@ report (`Mode: plan review` or `Mode: work review`).
 The user can force a mode: `lit review plan` or `lit review work`, or `$litcodex:review-work plan` or
 `$litcodex:review-work work`. A forced mode wins. If the target contradicts it (for example `lit review work`
 with no diff and no ticked rows), say so in one line and ask instead of reviewing the wrong thing.
+`review-plan <plan>` (also `$review-plan`, `lit plan review` and `lit 계획 리뷰`) is plan review's own route: the
+mode is forced to plan review and the review is read-only, so it edits nothing, not even the plan.
 
 Without a forced mode, pick from what exists:
 

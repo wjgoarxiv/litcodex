@@ -138,6 +138,8 @@ lane starts and say it on the first line of the report (`Mode: plan review` or `
 
 The user can force a mode: `lit review plan` or `lit review work`, or `$litcodex:review-work plan` or
 `$litcodex:review-work work`. A forced mode wins; if the target contradicts it, say so in one line and ask.
+`review-plan <plan>` (also `$review-plan`, `lit plan review` and `lit 계획 리뷰`) is plan review's own route:
+the mode is forced to plan review and the review is read-only, so it edits nothing, not even the plan.
 Without a forced mode, auto-pick from what exists: a named PR or diff, ticked plan rows or work signals
 (start-work state, lit-loop goals with recorded evidence) mean work review; a plan with no ticked rows and no
 diff means plan review; if neither exists, ask one question (which plan or which change set) and stop.

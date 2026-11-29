@@ -21,7 +21,7 @@ export declare const SUGGESTION_BYTE_BUDGET = 512;
  * relayed text `maskRelayedText` blanks are not the user's words.
  */
 export declare function strippedPrompt(prompt: string): string;
-/** True when the prompt names a route itself: the word `lit`, a slash command or a `$skill` mention. */
+/** True when the prompt names a route itself: the word `lit`, a slash command, a `$skill` mention or `review-plan`. */
 export declare function namesRoute(prompt: string): boolean;
 /** The skills the shipped rules offer for this prompt, in table order. */
 export declare function firedSkills(prompt: string, rules?: readonly SuggestionRule[]): readonly string[];

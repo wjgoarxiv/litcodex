@@ -57,15 +57,16 @@ export const LIT_TRIGGER_TOKENS = Object.freeze([
  *
  * MUST NOT carry the /g or /y flag: a global regex retains `lastIndex` between calls and would
  * make `.test()` return alternating results for the same input. Longest-first alternation
- * (`lit-comprehend|lit-brainstorm|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit`)
+ * (`lit-comprehend|lit-brainstorm|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit`)
  * guarantees a longer family token wins over a bare `lit` at the same start; the trailing-`-`
  * lookahead means `lit work` (space) is a bare `lit` while `litwork` (glued) is the work mode.
  * The `litrecap` / `recap` / `리캡` / `lit-recap` alternatives are ROUTING ALIASES normalized to the
- * `lit-adhd` token (its recap view), and bare `comprehend` normalizes to `lit-comprehend`, by `matchLitTrigger`
- * (they are not members of the token union).
+ * `lit-adhd` token (its recap view), bare `comprehend` normalizes to `lit-comprehend`, and `review-plan`
+ * normalizes to `review-work` with plan review forced, by `matchLitTrigger` (they are not members of the token union).
  * No nested quantifiers / no backreferences ⇒ ReDoS-free.
  */
-export const LIT_TRIGGER_PATTERN = /(?:^|[^\p{L}\p{N}_])(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|lit-rewind|lit-adhd|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit)(?![\p{L}\p{N}_-])/iu;
+export const LIT_TRIGGER_PATTERN = /(?:^|[^\p{L}\p{N}_])(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|lit-rewind|lit-adhd|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit)(?![\p{L}\p{N}_-])/iu;
+const REVIEW_PLAN = { token: "review-work", reviewMode: "plan" };
 const NOT_A_STRING = "lit trigger: prompt must be a string";
 /**
  * Returns true iff `prompt` contains at least one bounded lit trigger.
@@ -99,7 +100,7 @@ export function matchLitTrigger(prompt) {
         return { token: START_WORK, raw: explicitStartWork, index: 0 };
     }
     const searchable = maskRelayedText(prompt);
-    const scan = /(?:^|[^\p{L}\p{N}_])(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|lit-rewind|lit-adhd|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit)(?![\p{L}\p{N}_-])/giu;
+    const scan = /(?:^|[^\p{L}\p{N}_])(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|lit-rewind|lit-adhd|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit)(?![\p{L}\p{N}_-])/giu;
     for (const m of searchable.matchAll(scan)) {
         const raw = m[1];
         if (raw === undefined) {
@@ -114,7 +115,9 @@ export function matchLitTrigger(prompt) {
                 ? "lit-comprehend"
                 : lowered === "lit-rewind"
                     ? "lit-adhd"
-                    : (renamedSkillId(lowered) ?? lowered);
+                    : lowered === "review-plan"
+                        ? REVIEW_PLAN.token
+                        : (renamedSkillId(lowered) ?? lowered);
         if (isSlashCommandOrPathToken(prompt, index, token)) {
             if (index === 1) {
                 return null;
@@ -145,7 +148,8 @@ export function matchLitTrigger(prompt) {
         }
         if (token === "start-work" && !hasValidStartWorkGrammar(prompt))
             continue;
-        return { token, raw: prompt.slice(index, index + raw.length), index };
+        const forced = lowered === "review-plan" ? { reviewMode: REVIEW_PLAN.reviewMode } : {};
+        return { token, raw: prompt.slice(index, index + raw.length), index, ...forced };
     }
     return null;
 }
@@ -191,9 +195,14 @@ function naturalPhraseAfterLit(prompt, searchable, index, rawLength) {
     const start = index + rawLength;
     const rest = searchable.slice(start);
     // Korean route words take a particle ("하이재킹을"), so they use a boundary that only blocks Latin word characters.
-    const hangul = /^(\s+)(하이재킹|하이잭)(?![A-Za-z0-9_-])/u.exec(rest);
+    const hangul = /^(\s+)(하이재킹|하이잭|계획\s+리뷰)(?![A-Za-z0-9_-])/u.exec(rest);
     if (hangul?.[1] !== undefined && hangul[2] !== undefined) {
-        return { token: "lit-hijack", raw: prompt.slice(index, start + hangul[1].length + hangul[2].length), index };
+        const raw = prompt.slice(index, start + hangul[1].length + hangul[2].length);
+        return hangul[2].startsWith("계획") ? { ...REVIEW_PLAN, raw, index } : { token: "lit-hijack", raw, index };
+    }
+    const forced = /^(\s+)(review\s+plan|plan\s+review)(?![\p{L}\p{N}_-])/iu.exec(rest);
+    if (forced?.[1] !== undefined && forced[2] !== undefined) {
+        return { ...REVIEW_PLAN, raw: prompt.slice(index, start + forced[1].length + forced[2].length), index };
     }
     const m = /^(\s+)(start\s+work|deep\s+interview|lit-brainstorm|lit-schematic|lit-hijack|lit-adhd|lit-rewind|lit-crucible|lit-init|hyperplan|init-deep|comprehend|brainstorming|brainstorm|ideation|ideate|ideas?|schematic|hijacking|hijack|adhd|rewind|plan|review|research|goal|recap)(?![\p{L}\p{N}_-])/iu.exec(rest);
     if (m === null || m[1] === undefined || m[2] === undefined) {

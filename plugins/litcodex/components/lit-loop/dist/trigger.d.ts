@@ -15,12 +15,12 @@ export declare const LIT_TRIGGER_TOKENS: readonly LitTriggerToken[];
  *
  * MUST NOT carry the /g or /y flag: a global regex retains `lastIndex` between calls and would
  * make `.test()` return alternating results for the same input. Longest-first alternation
- * (`lit-comprehend|lit-brainstorm|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit`)
+ * (`lit-comprehend|lit-brainstorm|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit`)
  * guarantees a longer family token wins over a bare `lit` at the same start; the trailing-`-`
  * lookahead means `lit work` (space) is a bare `lit` while `litwork` (glued) is the work mode.
  * The `litrecap` / `recap` / `리캡` / `lit-recap` alternatives are ROUTING ALIASES normalized to the
- * `lit-adhd` token (its recap view), and bare `comprehend` normalizes to `lit-comprehend`, by `matchLitTrigger`
- * (they are not members of the token union).
+ * `lit-adhd` token (its recap view), bare `comprehend` normalizes to `lit-comprehend`, and `review-plan`
+ * normalizes to `review-work` with plan review forced, by `matchLitTrigger` (they are not members of the token union).
  * No nested quantifiers / no backreferences ⇒ ReDoS-free.
  */
 export declare const LIT_TRIGGER_PATTERN: RegExp;
@@ -42,6 +42,11 @@ export interface LitTriggerMatch {
      * module will never emit a code-point offset.
      */
     index: number;
+    /**
+     * Set only when the user forced plan review: `review-plan`, `$review-plan`, `lit review plan`, `lit plan review`
+     * or `lit 계획 리뷰`. The token is then `review-work`, and the review stays read-only.
+     */
+    reviewMode?: "plan";
 }
 /**
  * Returns true iff `prompt` contains at least one bounded lit trigger.

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { runUserPromptSubmitHook } from "./codex-hook.js";
 import { suggestionContext } from "./suggest.js";
 import {
 	isLitTriggerPrompt,
@@ -429,5 +430,45 @@ describe("B2: relayed agent and host text is inert", () => {
 	it("a bare tag named in prose and an unclosed block stay visible", () => {
 		expect(matchLitTrigger("Explain the <subagent_notification> wrapper, then lit plan the fix")).not.toBeNull();
 		expect(matchLitTrigger('<teammate-message teammate_id="x"> lit adhd')).not.toBeNull();
+	});
+});
+
+describe("A5: review-plan is a route of its own", () => {
+	const additional = (prompt: string): { mode: unknown; context: string } => {
+		const decision = runUserPromptSubmitHook({ hook_event_name: "UserPromptSubmit", prompt });
+		expect(decision.kind, prompt).toBe("inject");
+		if (decision.kind !== "inject") throw new Error("not inject");
+		const parsed = JSON.parse(decision.stdout) as { hookSpecificOutput: { additionalContext: string } };
+		return { mode: decision.mode, context: parsed.hookSpecificOutput.additionalContext };
+	};
+
+	it.each([
+		"review-plan plans/x.md",
+		"$review-plan .litcodex/plans/x.md",
+		"lit review plan",
+		"lit plan review .litcodex/plans/x.md",
+		"lit 계획 리뷰",
+	])("%s routes to review-work with plan review forced, read-only", (prompt) => {
+		expect(matchLitTrigger(prompt)).toMatchObject({ token: "review-work", reviewMode: "plan" });
+		const { mode, context } = additional(prompt);
+		expect(mode).toBe("review-work");
+		expect(context).toContain("🔥 **LIT IGNITED · review-work** 🔥");
+		expect(context).toContain("Mode: plan review");
+		expect(context).toMatch(/forced[^.]*plan review[^.]*read-only/iu);
+	});
+
+	it("lit plan the fix still plans, and an unforced review picks its own mode", () => {
+		expect(matchLitTrigger("lit plan the fix")?.token).toBe("lit-plan");
+		expect(matchLitTrigger("lit plan the fix")?.reviewMode).toBeUndefined();
+		expect(matchLitTrigger("lit review this diff")?.reviewMode).toBeUndefined();
+		expect(matchLitTrigger("review-work this diff")?.reviewMode).toBeUndefined();
+		expect(matchLitTrigger("/review-plan x")).toBeNull();
+		expect(additional("lit review this diff").context).not.toMatch(/forced[^.]*plan review/iu);
+	});
+
+	it("the catalog line and lit-plan's closing line name review-plan", () => {
+		expect(suggestionContext("help me tidy these notes")).toContain("review-plan");
+		const plan = additional("lit plan the fix").context;
+		expect(plan).toContain("review it with `review-plan` before you answer");
 	});
 });

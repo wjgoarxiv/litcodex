@@ -42,6 +42,7 @@ import {
 import { motionRouteContext } from "./motion-route.js";
 import { continueContext, enterRoute, entryNotes, NO_REENTRY, type ReentryContext } from "./reentry.js";
 import { loadRouteContext, loadSkillInvocationContext } from "./route-context.js";
+import { REVIEW_PLAN_FORCED } from "./route-heads.js";
 import { classifySchematicRequest } from "./schematic-route.js";
 import {
 	isExactBareScientificVisualizationPrompt,
@@ -355,8 +356,11 @@ export function runUserPromptSubmitHook(
 	);
 	// Whether this session already holds the contract comes from the session's saved state (reentry.ts), not the transcript.
 	const decision = shouldSuppressInjection(input.prompt, transcriptPath, mode.openMarker, { transcriptDedupe: false });
+	// A forced plan review still says so when the session already holds the review-work contract.
+	const forced = match.reviewMode === "plan" ? REVIEW_PLAN_FORCED : "";
 	if (decision.suppress) {
-		return { kind: "noop" };
+		const stdout = forced === "" ? "" : formatAdditionalContextOutput(forced, mode.mode);
+		return stdout === "" ? { kind: "noop" } : { kind: "inject", stdout, mode: mode.mode };
 	}
 	const entry = enterRoute(input.prompt, mode.mode, reentry());
 	const keeps = entry.kind === "continue" || (entry.kind === "resume" && entry.active);
@@ -372,7 +376,7 @@ export function runUserPromptSubmitHook(
 		context === ""
 			? ""
 			: formatAdditionalContextOutput(
-					[context, ...(keeps ? [] : entryNotes(entry)), view, film, plan, skillRenameNote(match.raw)]
+					[context, forced, ...(keeps ? [] : entryNotes(entry)), view, film, plan, skillRenameNote(match.raw)]
 						.filter(Boolean)
 						.join("\n"),
 					route,

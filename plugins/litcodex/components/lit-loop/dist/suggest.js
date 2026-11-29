@@ -92,9 +92,11 @@ export function strippedPrompt(prompt) {
         .replace(/`[^`\n]*`/gu, " ")
         .replace(/<([a-z][a-z0-9_-]*)>[\s\S]*?<\/\1>/giu, " ");
 }
-/** True when the prompt names a route itself: the word `lit`, a slash command or a `$skill` mention. */
+/** True when the prompt names a route itself: the word `lit`, a slash command, a `$skill` mention or `review-plan`. */
 export function namesRoute(prompt) {
-    return /\blit\b/iu.test(prompt) || /(?:^|\s)[/$][A-Za-z][\w:-]*/u.test(prompt);
+    return (/\blit\b/iu.test(prompt) ||
+        /(?:^|\s)[/$][A-Za-z][\w:-]*/u.test(prompt) ||
+        /(?:^|[^\p{L}\p{N}_-])review-plan(?![\p{L}\p{N}_-])/iu.test(prompt));
 }
 /** The skills the shipped rules offer for this prompt, in table order. */
 export function firedSkills(prompt, rules = SHIPPED) {
@@ -112,7 +114,7 @@ export function suggestionContext(prompt) {
         return "";
     const fired = firedSkills(prompt);
     if (fired.length === 0) {
-        return `LitCodex skills, none suggested for this prompt; load one only if it clearly fits: ${CATALOG_SKILLS.join(", ")}.`;
+        return `LitCodex skills, none suggested for this prompt; load one only if it clearly fits: ${CATALOG_SKILLS.join(", ")}. \`review-plan <plan>\` reviews a plan read-only.`;
     }
     return `LitCodex suggestion (nothing loads by itself): this prompt may fit ${fired.map((skill) => `\`${skill}\``).join(", ")}, or none. Decide yes or no for each and load only the skills that fit; answer the prompt directly when none does.`;
 }
