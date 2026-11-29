@@ -53,8 +53,11 @@ export declare function buildSkillPlan(args: {
     readonly forced?: PlanHatch | null;
     readonly installed?: ReadonlySet<string>;
 }): SkillPlan | null;
-/** Extensions whose SKILL.md sits in `$CODEX_HOME/skills/<id>` or `~/.agents/skills/<id>`. Never throws. */
-export declare function installedExtensions(env?: NodeJS.ProcessEnv): Set<string>;
+/**
+ * Extensions whose SKILL.md sits in `$CODEX_HOME/skills/<id>`, `~/.agents/skills/<id>`, or the project's own
+ * `.agents/skills/<id>` or `.codex/skills/<id>` (the folders the stub's install check reads). Never throws.
+ */
+export declare function installedExtensions(env?: NodeJS.ProcessEnv, cwd?: string): Set<string>;
 /** `Skill plan: 1 lit-loop (primary) → 2 frontend-ui-ux → 3 …`, naming each missing extension's install line once. */
 export declare function skillPlanLine(plan: SkillPlan): string;
 /**

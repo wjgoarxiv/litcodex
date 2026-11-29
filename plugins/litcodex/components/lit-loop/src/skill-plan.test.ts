@@ -240,6 +240,42 @@ describe("A3: a bare lit plans every fitting skill", () => {
 	});
 });
 
+describe("N-CX3: a project-level extension copy counts as installed", () => {
+	const projectWith = (folder: string, id: string): string => {
+		const root = mkdtempSync(join(tmpdir(), "litcodex-project-"));
+		homes.push(root);
+		mkdirSync(join(root, ".git"), { recursive: true });
+		mkdirSync(join(root, "src", "deep"), { recursive: true });
+		mkdirSync(join(root, folder, "skills", id), { recursive: true });
+		writeFileSync(join(root, folder, "skills", id, "SKILL.md"), `---\nname: ${id}\n---\n`);
+		return root;
+	};
+
+	for (const folder of [".agents", ".codex"]) {
+		it(`a copy only in the project's ${folder}/skills is installed, from any folder of the project`, () => {
+			const root = projectWith(folder, "lit-pptx");
+			expect([...installedExtensions(codexHome(), root)]).toEqual(["lit-pptx"]);
+			expect([...installedExtensions(codexHome(), join(root, "src", "deep"))]).toEqual(["lit-pptx"]);
+			const plan = buildSkillPlan({
+				primary: "lit-loop",
+				companions: ["lit-pptx"],
+				text: "",
+				installed: installedExtensions(codexHome(), root),
+			});
+			expect(skillPlanLine(plan as NonNullable<typeof plan>)).toBe("Skill plan: 1 lit-loop (primary) → 2 lit-pptx");
+		});
+	}
+
+	it("another project's copy does not count", () => {
+		const other = projectWith(".agents", "lit-pptx");
+		const root = mkdtempSync(join(tmpdir(), "litcodex-project-"));
+		homes.push(root);
+		mkdirSync(join(root, ".git"));
+		expect(other).not.toBe(root);
+		expect([...installedExtensions(codexHome(), root)]).toEqual([]);
+	});
+});
+
 describe("B3: relayed text changes no skill choice", () => {
 	const teammate = '<teammate-message teammate_id="lane-a" summary="s">lit +viz the numbers</teammate-message>';
 	const notification = "<subagent_notification>lit +viz +ui the dashboard</subagent_notification>";

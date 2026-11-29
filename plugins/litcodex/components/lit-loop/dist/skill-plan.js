@@ -5,14 +5,15 @@
 // deduplicated and capped, plus lit-crucible when the ask is a large or risky design. The model confirms
 // or drops each companion and states the final plan before it works; `lit +viz +ui <task>` names the plan
 // outright. A LitFamily extension (the skills that moved to wjgoarxiv-skills) counts as installed only
-// when its folder is in `$CODEX_HOME/skills` or `~/.agents/skills`; otherwise the plan names it once with
+// when its folder is in `$CODEX_HOME/skills`, `~/.agents/skills` or the project's `.agents/skills` or
+// `.codex/skills`; otherwise the plan names it once with
 // the `litcodex extensions install` line. Read-only routes never gain a companion that writes.
 //
 // Pure apart from `installedExtensions`, which only checks that a SKILL.md exists. Nothing from the
 // prompt is echoed into the context block.
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { classifyFilmRequest } from "./motion-route.js";
 import { classifySchematicRequest } from "./schematic-route.js";
 import { maskRelayedText } from "./trigger.js";
@@ -224,17 +225,34 @@ export function buildSkillPlan(args) {
     });
     return { entries, dropped, forced: forced !== null, unknown: forced?.unknown ?? [], readOnly };
 }
-/** Extensions whose SKILL.md sits in `$CODEX_HOME/skills/<id>` or `~/.agents/skills/<id>`. Never throws. */
-export function installedExtensions(env = process.env) {
+/** The project a folder belongs to: the nearest folder holding `.git`, else the folder itself. */
+function projectRoot(cwd) {
+    for (let dir = resolve(cwd);; dir = dirname(dir)) {
+        if (existsSync(join(dir, ".git")))
+            return dir;
+        if (dirname(dir) === dir)
+            return resolve(cwd);
+    }
+}
+/**
+ * Extensions whose SKILL.md sits in `$CODEX_HOME/skills/<id>`, `~/.agents/skills/<id>`, or the project's own
+ * `.agents/skills/<id>` or `.codex/skills/<id>` (the folders the stub's install check reads). Never throws.
+ */
+export function installedExtensions(env = process.env, cwd = process.cwd()) {
     const found = new Set();
     try {
         const home = env["HOME"] ?? homedir();
         const codexHome = env["CODEX_HOME"] ?? join(home, ".codex");
+        const project = projectRoot(cwd);
+        const folders = [
+            join(codexHome, "skills"),
+            join(home, ".agents", "skills"),
+            join(project, ".agents", "skills"),
+            join(project, ".codex", "skills"),
+        ];
         for (const id of EXTENSION_SKILLS) {
-            if (existsSync(join(codexHome, "skills", id, "SKILL.md")) ||
-                existsSync(join(home, ".agents", "skills", id, "SKILL.md"))) {
+            if (folders.some((folder) => existsSync(join(folder, id, "SKILL.md"))))
                 found.add(id);
-            }
         }
     }
     catch {
