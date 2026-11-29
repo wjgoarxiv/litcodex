@@ -823,6 +823,31 @@ describe("A4 run charter", () => {
 		expect(readPlanFacts(CHARTER).charters).toEqual([{ branch: "feat/qa", repo: "." }]);
 	});
 
+	it("R3: the charter covers the owner only; a subagent lane's commit is refused and not stored", () => {
+		const p = project(CHARTER);
+		repo(p, "feat/qa");
+		startRun(p);
+		runUserPromptSubmitHook(promptInput(p.root, "start-work", "s1", "go"), p.options);
+		const lane = (command: string): string =>
+			runPreToolUseHook(
+				{
+					hook_event_name: "PreToolUse",
+					session_id: "s1",
+					turn_id: "t",
+					cwd: p.real,
+					tool_name: "Bash",
+					tool_input: { command },
+					agent_id: "agent-lane-1",
+				},
+				p.options,
+			);
+		const reason = denied(lane('git commit -m "z"'));
+		expect(reason).toContain("subagent lane");
+		expect(reason).not.toContain("parked this call");
+		expect(steps(p)).toEqual([]);
+		expect(bash(p, 'git commit -m "y"')).toBe("");
+	});
+
 	it("S-A4-02: a charter inside a code fence grants nothing", () => {
 		expect(readPlanFacts("```\nRun charter: commit on feat/qa in .\n```\n- [ ] 1. a\n").charters).toEqual([]);
 	});
@@ -1564,6 +1589,26 @@ describe("B4 the charter covers git -C on its own repository", () => {
 		const { p, ext } = chartered();
 		expect(bash(p, `git -C ${ext} add f.txt`)).toBe("");
 		expect(bash(p, `git -C ${ext} commit -m x`)).toBe("");
+		expect(steps(p)).toEqual([]);
+	});
+
+	it("R3: a subagent lane gets no charter grant on the chartered repository", () => {
+		const { p, ext } = chartered();
+		const lane = (command: string): string =>
+			runPreToolUseHook(
+				{
+					hook_event_name: "PreToolUse",
+					session_id: "s1",
+					turn_id: "t",
+					cwd: p.real,
+					tool_name: "Bash",
+					tool_input: { command },
+					agent_id: "agent-lane-1",
+				},
+				p.options,
+			);
+		for (const command of [`git -C ${ext} add f.txt`, `git -C ${ext} commit -m x`])
+			expect(denied(lane(command)), command).toContain("subagent lane");
 		expect(steps(p)).toEqual([]);
 	});
 

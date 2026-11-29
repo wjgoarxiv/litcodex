@@ -156,7 +156,12 @@ export function guardShellCall(
 ): { readonly reason: string; readonly ping: string | null } | null {
 	const env = options.env ?? process.env;
 	const file = readAutopilot(run.root);
-	const assessment = assessCommand(command, shellContextFor(run, cwd, file, env));
+	const context = shellContextFor(run, cwd, file, env);
+	// The charter is the owner's consent: a subagent lane never commits under it.
+	const assessment = assessCommand(
+		command,
+		options.lane === true ? { ...context, commitAllowed: () => false } : context,
+	);
 	if (assessment.kind === "pass") return null;
 	if (assessment.kind === "refused") {
 		return {
