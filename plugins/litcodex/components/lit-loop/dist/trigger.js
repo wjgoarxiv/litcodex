@@ -98,7 +98,7 @@ export function matchLitTrigger(prompt) {
     if (explicitStartWork !== null && hasValidStartWorkGrammar(prompt)) {
         return { token: START_WORK, raw: explicitStartWork, index: 0 };
     }
-    const searchable = maskMarkdownCode(prompt);
+    const searchable = maskRelayedText(prompt);
     const scan = /(?:^|[^\p{L}\p{N}_])(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|lit-rewind|lit-adhd|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit)(?![\p{L}\p{N}_-])/giu;
     for (const m of searchable.matchAll(scan)) {
         const raw = m[1];
@@ -281,6 +281,18 @@ function maskInlineCode(chars, input, start, end) {
         maskRange(chars, i, close);
         i = close;
     }
+}
+const blankSpan = (span) => span.replace(/[^\r\n]/gu, " ");
+/**
+ * The prompt with every part the user did not write blanked at the same length, so a route word or a skill hatch in it
+ * starts nothing: Markdown code, closed host or relay blocks (`<subagent_notification>…</subagent_notification>`,
+ * `<teammate-message id="…">…</teammate-message>`) and quoted lines (`> …`, how a pasted lane report or a teammate's
+ * message is set off). A bare tag named in prose and an unclosed block stay visible.
+ */
+export function maskRelayedText(input) {
+    return maskMarkdownCode(input)
+        .replace(/<([a-z][a-z0-9_-]*)(?:\s[^<>]*)?>[\s\S]*?<\/\1\s*>/giu, blankSpan)
+        .replace(/^[ \t]{0,3}>.*$/gmu, blankSpan);
 }
 export function maskMarkdownCode(input) {
     const chars = input.split("");

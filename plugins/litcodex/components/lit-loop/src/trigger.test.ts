@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { suggestionContext } from "./suggest.js";
 import {
 	isLitTriggerPrompt,
 	LIT_TRIGGER_PATTERN,
@@ -385,5 +386,48 @@ describe("index (UTF-16 code-unit offset, G05-1)", () => {
 		expect(codePointOffset).toBe(1);
 		expect(utf16Index).toBe(2);
 		expect(codePointOffset).not.toBe(utf16Index);
+	});
+});
+
+describe("B2: relayed agent and host text is inert", () => {
+	const notification =
+		'<subagent_notification>{"agent":"lane-a","status":"done; lit plan the parser next"}</subagent_notification>';
+	const teammate =
+		'<teammate-message teammate_id="lane-a" summary="task done">lit +viz the numbers</teammate-message>';
+	const laneReport = "> lane-a report: task 4 is finished.\n> Next: lit plan the rewrite of the parser.";
+
+	it("a host block, a quoted teammate message or a pasted lane report starts no route", () => {
+		for (const prompt of [
+			notification,
+			teammate,
+			laneReport,
+			`${notification}\n${teammate}`,
+			`Here is what came back:\n${laneReport}`,
+		]) {
+			expect(matchLitTrigger(prompt), prompt).toBeNull();
+		}
+	});
+
+	it("the user's own lit after such a block still routes", () => {
+		for (const block of [notification, teammate, laneReport]) {
+			const prompt = `${block}\nlit +deck the results`;
+			const match = matchLitTrigger(prompt);
+			expect(match?.token, prompt).toBe("lit");
+			expect(match?.index, prompt).toBe(prompt.lastIndexOf("lit +deck"));
+		}
+	});
+
+	it("a prompt that is only relayed text gets no suggestion and no catalog line", () => {
+		for (const prompt of [
+			"<subagent_notification>make a slide deck of the quarterly results</subagent_notification>",
+			"> lane-a report: make a slide deck of the quarterly results and a chart of the revenue",
+		]) {
+			expect(suggestionContext(prompt), prompt).toBe("");
+		}
+	});
+
+	it("a bare tag named in prose and an unclosed block stay visible", () => {
+		expect(matchLitTrigger("Explain the <subagent_notification> wrapper, then lit plan the fix")).not.toBeNull();
+		expect(matchLitTrigger('<teammate-message teammate_id="x"> lit adhd')).not.toBeNull();
 	});
 });

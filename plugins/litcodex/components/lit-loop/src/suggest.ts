@@ -6,6 +6,8 @@
  * and its skill is still named in the catalog line. Everything here is local text matching: no network, no record.
  */
 
+import { maskRelayedText } from "./trigger.js";
+
 export interface SuggestionRule {
 	readonly skill: string;
 	readonly fires: (text: string) => boolean;
@@ -110,9 +112,12 @@ export const SUGGESTION_BYTE_BUDGET = 512;
 
 const SHIPPED = CANDIDATE_RULES.filter((rule) => SHIPPED_SKILLS.includes(rule.skill));
 
-/** Code fences, inline code and host blocks such as `<environment_context>…</environment_context>` are not the user's words. */
+/**
+ * Code fences, inline code, host blocks such as `<environment_context>…</environment_context>` and the quoted or
+ * relayed text `maskRelayedText` blanks are not the user's words.
+ */
 export function strippedPrompt(prompt: string): string {
-	return prompt
+	return maskRelayedText(prompt)
 		.replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n {0,3}\1[ \t]*$/gmu, " ")
 		.replace(/`[^`\n]*`/gu, " ")
 		.replace(/<([a-z][a-z0-9_-]*)>[\s\S]*?<\/\1>/giu, " ");

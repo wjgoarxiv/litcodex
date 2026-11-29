@@ -15,7 +15,7 @@ import { homedir } from "node:os";
 import { join } from "node:path";
 import { classifyFilmRequest } from "./motion-route.js";
 import { classifySchematicRequest } from "./schematic-route.js";
-import { maskMarkdownCode } from "./trigger.js";
+import { maskRelayedText } from "./trigger.js";
 export const PLAN_CAP = 3;
 /** The skills that moved to wjgoarxiv-skills; the folders here are same-name stubs. */
 export const EXTENSION_SKILLS = new Set([
@@ -104,7 +104,7 @@ const READ_ONLY_PRIMARIES = new Set([
 ]);
 /** Route words inside quotes are the task's material, not a request: blank them like code spans. */
 function routableText(prompt) {
-    return maskMarkdownCode(String(prompt))
+    return maskRelayedText(String(prompt))
         .replace(/"[^"\n]*"|“[^”\n]*”/gu, (span) => " ".repeat(span.length))
         .toLowerCase();
 }
@@ -145,10 +145,13 @@ export function naturalCompanions(prompt) {
         routes.push("structural-search");
     return [...new Set(routes)];
 }
-const HATCH = /(?:^|\s)lit(?:work)?((?:\s+\+[a-z][a-z-]{0,30})+)(?=\s|$)/u;
-/** `lit +viz +ui <task>`: the named skills in the user's order (at most three) and any unknown names. */
+const HATCH = /(?:^|\s)lit(?:work)?((?:\s+\+[a-z][a-z-]{0,30})+)(?=\s|$)/gu;
+/**
+ * `lit +viz +ui <task>`: the named skills in the user's order (at most three) and any unknown names. Only the user's
+ * own text counts (relayed blocks and quoted lines are blanked), and of several hatches the last one wins.
+ */
 export function parsePlanHatch(prompt) {
-    const match = HATCH.exec(maskMarkdownCode(String(prompt)).toLowerCase());
+    const match = [...maskRelayedText(String(prompt)).toLowerCase().matchAll(HATCH)].at(-1);
     if (match?.[1] === undefined)
         return null;
     const skills = [];

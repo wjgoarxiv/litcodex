@@ -50,7 +50,7 @@ import {
 } from "./scientific-visualization-route.js";
 import { skillPlanFor } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
-import { maskMarkdownCode, matchLitTrigger } from "./trigger.js";
+import { maskMarkdownCode, maskRelayedText, matchLitTrigger } from "./trigger.js";
 
 /**
  * Accepted stdin event shape AFTER JSON.parse. The declared canonical wire form is snake_case;
@@ -275,7 +275,7 @@ export function runUserPromptSubmitHook(
 	}
 	// `input` is a narrowed record here; re-read the transcript key (either casing) as a raw value.
 	const transcriptPath = readGuardTranscriptPath(input);
-	const masked = maskMarkdownCode(input.prompt);
+	const masked = maskRelayedText(input.prompt);
 	const explicit = EXPLICIT_SKILL_ROUTES.find(({ route }) => route.test(masked))?.skill;
 	if (explicit !== undefined) {
 		if (hasContextPressureMarker(input.prompt) || transcriptHasContextPressureMarker(transcriptPath))
@@ -290,7 +290,7 @@ export function runUserPromptSubmitHook(
 		}
 	}
 	const match = matchLitTrigger(input.prompt);
-	const renamed = matchRenamedSkillInvocation(maskMarkdownCode(input.prompt), match?.index ?? Infinity);
+	const renamed = matchRenamedSkillInvocation(masked, match?.index ?? Infinity);
 	if (renamed !== null) {
 		const marker = `<${renamed.skillId}-mode>`;
 		if (

@@ -31,7 +31,7 @@ import { classifySchematicRequest } from "./schematic-route.js";
 import { isExactBareScientificVisualizationPrompt, isScientificVisualizationWhitespaceNearMiss, shouldSuppressScientificVisualizationInjection, } from "./scientific-visualization-route.js";
 import { skillPlanFor } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
-import { maskMarkdownCode, matchLitTrigger } from "./trigger.js";
+import { maskMarkdownCode, maskRelayedText, matchLitTrigger } from "./trigger.js";
 const HOOK_EVENT_NAME = "UserPromptSubmit";
 const PRE_TOOL_USE_EVENT_NAME = "PreToolUse";
 const CREATE_GOAL_TOOL_NAME = "create_goal";
@@ -199,7 +199,7 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
     }
     // `input` is a narrowed record here; re-read the transcript key (either casing) as a raw value.
     const transcriptPath = readGuardTranscriptPath(input);
-    const masked = maskMarkdownCode(input.prompt);
+    const masked = maskRelayedText(input.prompt);
     const explicit = EXPLICIT_SKILL_ROUTES.find(({ route }) => route.test(masked))?.skill;
     if (explicit !== undefined) {
         if (hasContextPressureMarker(input.prompt) || transcriptHasContextPressureMarker(transcriptPath))
@@ -216,7 +216,7 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
         }
     }
     const match = matchLitTrigger(input.prompt);
-    const renamed = matchRenamedSkillInvocation(maskMarkdownCode(input.prompt), match?.index ?? Infinity);
+    const renamed = matchRenamedSkillInvocation(masked, match?.index ?? Infinity);
     if (renamed !== null) {
         const marker = `<${renamed.skillId}-mode>`;
         if (hasContextPressureMarker(input.prompt) ||

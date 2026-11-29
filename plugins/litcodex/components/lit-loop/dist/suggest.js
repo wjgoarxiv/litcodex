@@ -5,6 +5,7 @@
  * positives <= 0.10 on the dev half, then once on the sealed held-out half); a rule that failed stays a candidate
  * and its skill is still named in the catalog line. Everything here is local text matching: no network, no record.
  */
+import { maskRelayedText } from "./trigger.js";
 const KNOWLEDGE = /\b(?:what is|what's|what does|what do|explain|define|meaning of|stand for|used for)\b|뭐야|뭔지|뭐지|설명해|무슨 뜻/iu;
 const VERB = /\b(?:plot|graph|visuali[sz]e|draw|sketch|make|create|render|turn|need|show|build|design)\b|그려|그리|만들|시각화/iu;
 const VIZ_NOUN = /\b(?:plots?|charts?|graphs?|histograms?|scatter|heatmaps?|curves?)\b|그래프|플롯|시각화|차트|히스토그램|산점도/iu;
@@ -81,9 +82,12 @@ export const CATALOG_SKILLS = [
 /** Bytes the catalog line or a suggestion note may add to one prompt. */
 export const SUGGESTION_BYTE_BUDGET = 512;
 const SHIPPED = CANDIDATE_RULES.filter((rule) => SHIPPED_SKILLS.includes(rule.skill));
-/** Code fences, inline code and host blocks such as `<environment_context>…</environment_context>` are not the user's words. */
+/**
+ * Code fences, inline code, host blocks such as `<environment_context>…</environment_context>` and the quoted or
+ * relayed text `maskRelayedText` blanks are not the user's words.
+ */
 export function strippedPrompt(prompt) {
-    return prompt
+    return maskRelayedText(prompt)
         .replace(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?\n {0,3}\1[ \t]*$/gmu, " ")
         .replace(/`[^`\n]*`/gu, " ")
         .replace(/<([a-z][a-z0-9_-]*)>[\s\S]*?<\/\1>/giu, " ");

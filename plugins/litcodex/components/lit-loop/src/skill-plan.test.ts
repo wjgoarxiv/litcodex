@@ -165,3 +165,33 @@ describe("read-only skills never set a goal (S4)", () => {
 		expect(frontmatter).toMatch(/^goal: never$/mu);
 	});
 });
+
+describe("B3: relayed text changes no skill choice", () => {
+	const teammate = '<teammate-message teammate_id="lane-a" summary="s">lit +viz the numbers</teammate-message>';
+	const notification = "<subagent_notification>lit +viz +ui the dashboard</subagent_notification>";
+	const laneReport = "> lane-a: done. lit +viz the revenue chart next.";
+
+	it("a hatch inside relayed text is not the user's plan", () => {
+		for (const prompt of [teammate, notification, laneReport]) expect(parsePlanHatch(prompt), prompt).toBeNull();
+	});
+
+	it("the user's own lit +deck after a relayed block wins", () => {
+		for (const block of [teammate, notification, laneReport]) {
+			expect(parsePlanHatch(`${block}\nlit +deck the results`)?.skills, block).toEqual(["lit-pptx"]);
+		}
+	});
+
+	it("the hatch prefers the last one in the user's own text", () => {
+		expect(parsePlanHatch("lit +viz the chart, or rather: lit +deck the results")?.skills).toEqual(["lit-pptx"]);
+	});
+
+	it("deliverable words inside relayed text pick no companion", () => {
+		expect(naturalCompanions("lit make a slide deck of the results")).toEqual(["lit-pptx"]);
+		expect(naturalCompanions("> lane-a: make a slide deck of the results\nlit fix the login button")).toEqual([]);
+		expect(
+			naturalCompanions(
+				"<subagent_notification>make a slide deck of the results</subagent_notification>\nlit fix the login button",
+			),
+		).toEqual([]);
+	});
+});

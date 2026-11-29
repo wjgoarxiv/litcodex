@@ -61,4 +61,11 @@ export declare function isLitTriggerPrompt(prompt: string): boolean;
 export declare function matchLitTrigger(prompt: string): LitTriggerMatch | null;
 /** The plan a typed start-work names, "" where it names none, or null where the line is no start-work. */
 export declare function startWorkSelector(prompt: string): string | null;
+/**
+ * The prompt with every part the user did not write blanked at the same length, so a route word or a skill hatch in it
+ * starts nothing: Markdown code, closed host or relay blocks (`<subagent_notification>…</subagent_notification>`,
+ * `<teammate-message id="…">…</teammate-message>`) and quoted lines (`> …`, how a pasted lane report or a teammate's
+ * message is set off). A bare tag named in prose and an unclosed block stay visible.
+ */
+export declare function maskRelayedText(input: string): string;
 export declare function maskMarkdownCode(input: string): string;

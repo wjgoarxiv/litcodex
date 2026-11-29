@@ -17,7 +17,10 @@ export interface PlanHatch {
     readonly extra: readonly string[];
     readonly unknown: readonly string[];
 }
-/** `lit +viz +ui <task>`: the named skills in the user's order (at most three) and any unknown names. */
+/**
+ * `lit +viz +ui <task>`: the named skills in the user's order (at most three) and any unknown names. Only the user's
+ * own text counts (relayed blocks and quoted lines are blanked), and of several hatches the last one wins.
+ */
 export declare function parsePlanHatch(prompt: string): PlanHatch | null;
 /** A large or risky design: a redesign, architecture or migration word, or three or more deliverables. */
 export declare function wantsCrucible(text: string, ids: readonly string[]): boolean;

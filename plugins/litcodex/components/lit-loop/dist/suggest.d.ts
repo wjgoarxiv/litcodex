@@ -16,7 +16,10 @@ export declare const SHIPPED_SKILLS: readonly string[];
 export declare const CATALOG_SKILLS: readonly string[];
 /** Bytes the catalog line or a suggestion note may add to one prompt. */
 export declare const SUGGESTION_BYTE_BUDGET = 512;
-/** Code fences, inline code and host blocks such as `<environment_context>…</environment_context>` are not the user's words. */
+/**
+ * Code fences, inline code, host blocks such as `<environment_context>…</environment_context>` and the quoted or
+ * relayed text `maskRelayedText` blanks are not the user's words.
+ */
 export declare function strippedPrompt(prompt: string): string;
 /** True when the prompt names a route itself: the word `lit`, a slash command or a `$skill` mention. */
 export declare function namesRoute(prompt: string): boolean;
