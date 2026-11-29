@@ -339,11 +339,11 @@ export function skillPlanFor(prompt, primary, env = process.env) {
     return skillPlanDetail(prompt, primary, env).context;
 }
 /** The plan block and the companions the turn must load or skip; both empty when there is no plan. */
-export function skillPlanDetail(prompt, primary, env = process.env) {
+export function skillPlanDetail(prompt, primary, env = process.env, cwd = process.cwd()) {
     try {
         const forced = parsePlanHatch(prompt);
         const companions = forced === null ? naturalCompanions(prompt) : [];
-        const installed = installedExtensions(env);
+        const installed = installedExtensions(env, cwd);
         const plan = buildSkillPlan({ primary, companions, text: prompt, forced, installed });
         if (plan === null)
             return { context: "", required: [] };

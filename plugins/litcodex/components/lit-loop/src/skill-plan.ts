@@ -387,11 +387,12 @@ export function skillPlanDetail(
 	prompt: string,
 	primary: string,
 	env: NodeJS.ProcessEnv = process.env,
+	cwd: string = process.cwd(),
 ): { readonly context: string; readonly required: readonly PlannedSkill[] } {
 	try {
 		const forced = parsePlanHatch(prompt);
 		const companions = forced === null ? naturalCompanions(prompt) : [];
-		const installed = installedExtensions(env);
+		const installed = installedExtensions(env, cwd);
 		const plan = buildSkillPlan({ primary, companions, text: prompt, forced, installed });
 		if (plan === null) return { context: "", required: [] };
 		const required = plan.entries

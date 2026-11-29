@@ -18,6 +18,7 @@
 // named as files (route-heads.ts), loaded behind a FAIL-SILENT boundary:
 // a directive-load error resolves to "" (→ noop), so a missing dist/directive.md degrades the hook
 // to a silent no-op + exit 0 rather than throwing into the Codex host.
+import { isAbsolute } from "node:path";
 import { isExactBrowserDrivePrompt, shouldSuppressBrowserDriveInjection } from "./browser-drive-route.js";
 import { LitLoopDirectiveError } from "./directive.js";
 import { hasContextPressureMarker, shouldSuppressInjection, transcriptHasContextPressureMarker, transcriptHasDirectiveMarker, } from "./guards.js";
@@ -289,7 +290,12 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
     const film = mode.skillName === "lit-loop" ? motionRouteContext(mode.skillPath, input.prompt) : "";
     const view = route === "lit-adhd" && !keeps ? adhdViewLine(input.prompt, match.raw) : "";
     // Only a prompt that reached its route through the word `lit` (or `litwork`) gets a skill plan.
-    const planned = !keeps && /^lit(?:work)?$/iu.test(match.raw.split(/\s/u)[0] ?? "") ? skillPlanDetail(input.prompt, route) : null;
+    // The project's own extension copies count, so the plan looks from the folder Codex sent, not the hook's.
+    const sent = input["cwd"];
+    const promptCwd = typeof sent === "string" && isAbsolute(sent) ? sent : undefined;
+    const planned = !keeps && /^lit(?:work)?$/iu.test(match.raw.split(/\s/u)[0] ?? "")
+        ? skillPlanDetail(input.prompt, route, process.env, promptCwd)
+        : null;
     const plan = planned?.context ?? "";
     const stdout = context === ""
         ? ""

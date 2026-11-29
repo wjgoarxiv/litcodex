@@ -76,7 +76,7 @@ export interface PlannedSkill {
     readonly extension: boolean;
 }
 /** The plan block and the companions the turn must load or skip; both empty when there is no plan. */
-export declare function skillPlanDetail(prompt: string, primary: string, env?: NodeJS.ProcessEnv): {
+export declare function skillPlanDetail(prompt: string, primary: string, env?: NodeJS.ProcessEnv, cwd?: string): {
     readonly context: string;
     readonly required: readonly PlannedSkill[];
 };

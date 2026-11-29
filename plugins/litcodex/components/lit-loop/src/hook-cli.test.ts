@@ -443,6 +443,15 @@ describe("A3 / B5: Stop checks that each planned skill was loaded or skipped", (
 		expect(blocked(await stop(project, env, t))).toBe(false);
 	});
 
+	it("R4: an extension copy only in the prompt's project counts as installed", async () => {
+		const { project, codexHome, env } = setup();
+		rmSync(join(codexHome, "skills", "lit-pptx"), { recursive: true, force: true });
+		mkdirSync(join(project, ".agents", "skills", "lit-pptx"), { recursive: true });
+		writeFileSync(join(project, ".agents", "skills", "lit-pptx", "SKILL.md"), "---\nname: lit-pptx\n---\n");
+		await prompt(project, env);
+		expect(JSON.parse(readFileSync(record(project), "utf8")).skills).toEqual([{ id: "lit-pptx", extension: true }]);
+	});
+
 	it("a read of the installed extension copy, or a SKIP line, lets the turn end", async () => {
 		const { project, codexHome, env } = setup();
 		await prompt(project, env);
