@@ -17,8 +17,10 @@ export function runStopHook(input, _legacyFs) {
     const transcript = inspectTranscript(input.transcript_path);
     if (transcript !== "clear")
         return "";
+    // A Stop in a sub folder of the project acts on the run that folder belongs to.
+    const root = findLifecycleRoot(input.cwd, { wantSession: input.session_id });
     const run = loadRun(input.cwd, input.session_id);
-    const continuation = readContinuationState(input.cwd, input.session_id);
+    const continuation = readContinuationState(root, input.session_id);
     if (run !== null) {
         const stopInput = input;
         const directive = () => {
@@ -26,7 +28,7 @@ export function runStopHook(input, _legacyFs) {
                 return START_WORK_CONTINUATION_DIRECTIVE;
             let revision = continuation.revision;
             try {
-                revision = advanceStopLease(stopInput.cwd, {
+                revision = advanceStopLease(root, {
                     sessionId: stopInput.session_id,
                     turnId: stopInput.turn_id,
                     progressToken: continuation.progressToken,
@@ -47,7 +49,7 @@ export function runStopHook(input, _legacyFs) {
     if (continuation === null)
         return "";
     try {
-        const lease = advanceStopLease(input.cwd, {
+        const lease = advanceStopLease(root, {
             sessionId: input.session_id,
             turnId: input.turn_id,
             progressToken: continuation.progressToken,
@@ -117,10 +119,10 @@ function answerCancel(root, input, options) {
  * and protected steps are never granted. `lit deny` refuses them all for the rest of the run. Both are optional:
  * the run keeps going either way.
  */
-function answerParked(input, answer, options) {
+function answerParked(root, input, answer, options) {
     try {
-        reconcileLifecycleState(input.cwd, options);
-        const inspected = inspectLifecycleState(input.cwd);
+        reconcileLifecycleState(root, options);
+        const inspected = inspectLifecycleState(root);
         if (!inspected.ok || inspected.state.active_work_id === null)
             return nothingParked(answer);
         const work = selectWorkForSession(inspected.state, input.session_id, ["active"]);
@@ -128,12 +130,12 @@ function answerParked(input, answer, options) {
         if (work === null || parked.length === 0)
             return nothingParked(answer);
         if (answer === "deny") {
-            const result = denyParkedBoundaries(input.cwd, { sessionId: input.session_id, turnId: input.turn_id }, options);
+            const result = denyParkedBoundaries(root, { sessionId: input.session_id, turnId: input.turn_id }, options);
             if (result.outcome === "nothing")
                 return nothingParked(answer);
             return `The user typed \`lit deny\`, so these parked steps of start-work ${inert(result.workId)} are refused for the rest of this run: ${listOf(result.boundaries)}. Continue with the plan without them; when a row cannot be finished without one, write \`BLOCKED: <reason>\` under that row and continue with the next row.`;
         }
-        return approveParked(input, work, parked, options);
+        return approveParked(root, input, work, parked, options);
     }
     catch (error) {
         if (!(error instanceof Error))
@@ -141,7 +143,7 @@ function answerParked(input, answer, options) {
         return REFUSED;
     }
 }
-function approveParked(input, work, parked, options) {
+function approveParked(root, input, work, parked, options) {
     const granted = [];
     const gone = [];
     const remaining = [];
@@ -159,10 +161,10 @@ function approveParked(input, work, parked, options) {
         }
         const key = digest([work.work_id, entry.boundary_id, input.session_id, input.turn_id].join("\0"));
         try {
-            const inspected = inspectLifecycleState(input.cwd);
+            const inspected = inspectLifecycleState(root);
             if (!inspected.ok)
                 throw new LifecycleStoreError(inspected.code, inspected.message);
-            transitionWork(input.cwd, {
+            transitionWork(root, {
                 action: "resume",
                 expectedRevision: inspected.state.revision,
                 sessionId: input.session_id,
@@ -186,7 +188,7 @@ function approveParked(input, work, parked, options) {
                 throw error;
             const code = error instanceof LifecycleStoreError ? error.code : "STATE_UNREADABLE";
             if (code === "BOUNDARY_INVALID" &&
-                dropVanishedParkedBoundary(input.cwd, input.session_id, entry.boundary_id, options)) {
+                dropVanishedParkedBoundary(root, input.session_id, entry.boundary_id, options)) {
                 gone.push(boundary);
                 continue;
             }
@@ -210,7 +212,7 @@ function approveParked(input, work, parked, options) {
  * last list the user was shown; `lit approve x`, typed exactly, replays its [X] steps; `lit deny` refuses both;
  * `lit skip-row [N]`, `lit pause` and `lit resume` steer the run. Nothing typed here ever runs a held step.
  */
-function answerRunWord(word, input, options) {
+function answerRunWord(word, root, input, options) {
     const run = loadRun(input.cwd, input.session_id);
     const said = (text) => `The user typed \`${inert(input.prompt.trim()).slice(0, 40)}\`. ${text}`;
     if (word.kind === "approve-x-inexact") {
@@ -218,7 +220,7 @@ function answerRunWord(word, input, options) {
     }
     if (run === null) {
         if (word.kind === "approve" || word.kind === "deny")
-            return answerParked(input, word.kind, options);
+            return answerParked(root, input, word.kind, options);
         return said("This session has no start-work in progress, so nothing changed. Tell the user that in one sentence.");
     }
     if (word.kind === "pause" || word.kind === "resume") {
@@ -236,7 +238,7 @@ function answerRunWord(word, input, options) {
     }
     const parts = [];
     if (word.kind === "deny") {
-        const boundaries = (run.work.parked_boundaries ?? []).length > 0 ? answerParked(input, "deny", options) : "";
+        const boundaries = (run.work.parked_boundaries ?? []).length > 0 ? answerParked(root, input, "deny", options) : "";
         const dropped = denySteps(run);
         if (boundaries === "" && dropped.length === 0)
             return nothingParked("deny");
@@ -253,7 +255,7 @@ function answerRunWord(word, input, options) {
         return nothingParked(word.kind === "approve" ? "approve" : "approve x");
     }
     if (word.kind === "approve" && boundaries > 0)
-        parts.push(answerParked(input, "approve", options));
+        parts.push(answerParked(root, input, "approve", options));
     const report = replaySnapshot(run, word.kind === "approve" ? "B" : "X");
     if (report.tampered) {
         parts.push("The parked list in the run state changed outside LitCodex since the user saw it (its digest no longer matches the one LitCodex recorded), so nothing ran. A fresh list follows; the user answers that one.");
@@ -339,7 +341,7 @@ export function runUserPromptSubmitHook(input, options = {}) {
     if (word?.kind === "cancel")
         return withNote(answerCancel(root, input, options));
     if (word !== null)
-        return withNote(answerRunWord(word, input, options));
+        return withNote(answerRunWord(word, root, input, options));
     const route = parseExplicitStartWorkPrompt(input.prompt);
     let shown = null;
     if (route !== null) {
@@ -356,7 +358,7 @@ export function runUserPromptSubmitHook(input, options = {}) {
                 throw error;
         }
     }
-    resumeFromExactRoute(input, options);
+    resumeFromExactRoute(root, input, options);
     // Codex accepts a zero-byte successful UserPromptSubmit hook. The lit-loop handler owns the
     // additionalContext directive for this same prompt; this lifecycle handler must not steal it.
     if (note === null)
@@ -365,13 +367,13 @@ export function runUserPromptSubmitHook(input, options = {}) {
     return JSON.stringify(shown === null ? context : { ...context, systemMessage: shown });
 }
 /** The exact `start-work … --resume <boundary> --grant <grant>` line grants one parked step. */
-function resumeFromExactRoute(input, options) {
+function resumeFromExactRoute(root, input, options) {
     const route = parseExplicitStartWorkPrompt(input.prompt);
     if (route === null || route.resumeBoundaryId === null || route.grantId === null)
         return;
     try {
-        reconcileLifecycleState(input.cwd, options);
-        const inspected = inspectLifecycleState(input.cwd);
+        reconcileLifecycleState(root, options);
+        const inspected = inspectLifecycleState(root);
         if (!inspected.ok || inspected.state.active_work_id === null)
             return;
         const transitionId = `prompt-resume:${digest([inspected.state.active_work_id, route.resumeBoundaryId, route.grantId, input.session_id, input.turn_id].join("\0"))}`;
@@ -395,7 +397,7 @@ function resumeFromExactRoute(input, options) {
             action: pending.action,
             root: pending.root,
         };
-        transitionWork(input.cwd, {
+        transitionWork(root, {
             action: "resume",
             expectedRevision: inspected.state.revision,
             sessionId: input.session_id,

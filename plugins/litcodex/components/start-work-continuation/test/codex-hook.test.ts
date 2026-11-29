@@ -5,13 +5,25 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { EXPECTED_HOOKS, START_WORK_CONTINUATION_COMPONENT_DIR } from "../../../src/metadata.js";
-import { runStopHook } from "../src/codex-hook.js";
+import { runStopHook, runUserPromptSubmitHook } from "../src/codex-hook.js";
+import { readLifecycleState } from "../src/lifecycle-store.js";
 import type { ReadonlyFileSystem, StopInput } from "../src/types.js";
+import {
+	boundaryFor,
+	cleanupProjects,
+	contextOf,
+	outside,
+	type Project,
+	pause,
+	project,
+	promptInput,
+	startRun,
+} from "./autopilot-fixture.js";
 
 const WORKSPACE = mkdtempSync(join(tmpdir(), "start-work-legacy-hook-"));
 const WORK_STATE_PATH = join(WORKSPACE, ".litcodex", "start-work", "state.json");
 const PLAN_PATH = join(WORKSPACE, ".litcodex", "plans", "plan.md");
-const LEDGER_PATH = join(WORKSPACE, ".litcodex", "lit-loop", "ledger.jsonl");
+const LEDGER_PATH = join(realpathSync(WORKSPACE), ".litcodex", "lit-loop", "ledger.jsonl");
 
 describe("start-work Stop hook", () => {
 	it("#given active hook metadata #when continuation hooks are inspected #then explicit resume, root Stop and the path guard are registered", () => {
@@ -81,7 +93,8 @@ describe("start-work Stop hook", () => {
 		expect(parsed.decision).toBe("block");
 		expect(parsed.reason).toContain('"planName":"launch-plan"');
 		expect(parsed.reason).toContain(`"planPath":${JSON.stringify(realpathSync(PLAN_PATH))}`);
-		expect(parsed.reason).toContain(`"workStatePath":${JSON.stringify(WORK_STATE_PATH)}`);
+		// The run is read from the canonical project folder, as the guard and the autopilot already read it.
+		expect(parsed.reason).toContain(`"workStatePath":${JSON.stringify(realpathSync(WORK_STATE_PATH))}`);
 		expect(parsed.reason).toContain('"remainingCount":2,"totalCount":3');
 		expect(parsed.reason).toContain('"nextTaskLabel":"First"');
 		expect(parsed.reason).toContain(`"worktreePath":${JSON.stringify(realpathSync(WORKSPACE))}`);
@@ -322,6 +335,102 @@ describe("start-work Stop hook", () => {
 
 		// then
 		expect(output).toBe("");
+	});
+});
+
+describe("a run followed from a sub folder of its project", () => {
+	afterAll(cleanupProjects);
+
+	const subFolder = (p: Project): string => {
+		const dir = join(p.root, "src", "deep");
+		mkdirSync(dir, { recursive: true });
+		return dir;
+	};
+	const parkedOf = (p: Project) => readLifecycleState(p.root)?.works["w1"]?.parked_boundaries ?? [];
+	const subStop = (cwd: string, turn: string) => ({
+		hook_event_name: "Stop",
+		session_id: "s1",
+		turn_id: turn,
+		transcript_path: null,
+		cwd,
+		model: "m",
+		permission_mode: "default",
+		stop_hook_active: false,
+	});
+
+	it("#given a parked step #when `lit approve` is typed in a sub folder #then the run's step is granted", () => {
+		// given
+		const p = project();
+		startRun(p);
+		const target = boundaryFor(outside(p, "approve-target"));
+		pause(p, target);
+
+		// when
+		const out = contextOf(runUserPromptSubmitHook(promptInput(subFolder(p), "lit approve"), p.options));
+
+		// then
+		expect(out).toContain(target.root);
+		expect(parkedOf(p)).toEqual([]);
+		expect(readLifecycleState(p.root)?.works["w1"]?.authority_grants?.map((g) => g.boundary_id)).toEqual([
+			target.boundary_id,
+		]);
+	});
+
+	it("#given a parked step #when `lit deny` is typed in a sub folder #then the run's step is refused", () => {
+		// given
+		const p = project();
+		startRun(p);
+		pause(p, boundaryFor(outside(p, "deny-target")));
+
+		// when
+		const out = contextOf(runUserPromptSubmitHook(promptInput(subFolder(p), "lit deny"), p.options));
+
+		// then
+		expect(out).toContain("refused for the rest of this run");
+		expect(parkedOf(p)).toEqual([]);
+		expect(readLifecycleState(p.root)?.works["w1"]?.denied_boundaries).toHaveLength(1);
+	});
+
+	it("#given a parked step #when the exact resume line is typed in a sub folder #then the run holds that grant", () => {
+		// given
+		const p = project();
+		startRun(p);
+		const target = boundaryFor(outside(p, "resume-target"));
+		pause(p, target);
+
+		// when
+		runUserPromptSubmitHook(
+			promptInput(subFolder(p), `start-work --resume ${target.boundary_id} --grant g-sub`),
+			p.options,
+		);
+
+		// then
+		expect(readLifecycleState(p.root)?.works["w1"]?.authority_grants?.map((g) => g.grant_id)).toEqual(["g-sub"]);
+	});
+
+	it("#given an active run #when Stop fires in a sub folder #then the run's continuation lease is issued", () => {
+		// given
+		const p = project();
+		startRun(p);
+
+		// when
+		const out = runStopHook(subStop(subFolder(p), "t1"));
+
+		// then
+		expect(parseBlockOutput(out).reason).toContain('"workId":"w1"');
+		expect(readLifecycleState(p.root)?.works["w1"]?.continuation_lease?.turn_id).toBe("t1");
+	});
+
+	it("#given a folder that owns no run #when `lit approve` is typed there #then it keeps today's answer", () => {
+		// given
+		const p = project(null);
+
+		// when
+		const out = contextOf(runUserPromptSubmitHook(promptInput(subFolder(p), "lit approve"), p.options));
+
+		// then
+		expect(out).toContain("so the run is unchanged");
+		expect(readLifecycleState(p.root)).toBeNull();
 	});
 });
 
