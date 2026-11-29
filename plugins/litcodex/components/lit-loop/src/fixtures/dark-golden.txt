@@ -249,7 +249,7 @@
 03 │ skills  start-work                                │
    1xff2d95 1x 6x8b949e 1x 1x0b0e14/b48cff! 2x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 2x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 31x 1x8adbc4
 04 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main ──────╯
-   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 2x91cece 5x8adbc4
+   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 2x91cece 5x8adbc4
 == hud turn 54
 00 ╭─  🔥 LIT  · start-work ─────────────── YOUR TURN ─╮
    2x9a6420 1x 1x0b0e14/ffaf3c! 2x0b0e14/ffb446! 1x0b0e14/ffbf59! 1x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 3xf2a639 4xffaf3c 4xffba50 4xffbf59 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffcf77
@@ -260,7 +260,7 @@
 03 │ skills  start-work                                │
    1x9a6420 1x 6x8b949e 1x 1x0b0e14/ffaf3c! 2x0b0e14/ffb446! 1x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffcf77! 2x0b0e14/ffd480! 1x0b0e14/ffd98a! 31x 1xffcf77
 04 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main ──────╯
-   2x9a6420 1x 3x8b949e 1x 3xffaf3c! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4xffaf3c 1x 2xffc96d 5xffcf77
+   2x9a6420 1x 3x8b949e 1x 3xffaf3c! 1x 1xb48cff 1x7d6a9c 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4xffaf3c 1x 2xffc96d 5xffcf77
 == hud done 54
 00 ╭─  🔥 LIT  · start-work ────────────────── DONE ✓ ─╮
    2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/55e595! 1x0b0e14/64eca0! 1x0b0e14/7cf5b0! 1x0b0e14/93f9bf! 1x0b0e14/a2fbca! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 3x74f2ab 4x7cf5b0 4x8bf8ba 4x93f9bf 3x9afac5 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xa9fdcf
@@ -271,7 +271,7 @@
 03 │ skills  start-work                                │
    1x3ddc84 1x 6x8b949e 1x 1x0b0e14/b48cff! 2x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 2x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 31x 1xa9fdcf
 04 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main ──────╯
-   2x3ddc84 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 2xa2fbca 5xa9fdcf
+   2x3ddc84 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 2xa2fbca 5xa9fdcf
 == hud working 80
 00 ╭─  🔥 LIT  · start-work ──────────────────────────────────────────── WORK ● ─╮
    2xff2d95 1x 1x0b0e14/ffa033! 2x0b0e14/ff8c40! 1x0b0e14/ff7e48! 1x0b0e14/ff6a55! 1x0b0e14/ff5568! 1x0b0e14/ff4875! 1x0b0e14/ff3388! 1x 1x8b949e 1x 10x7cf5b0! 1x 3xd068d7 8xc774e5 4xbd80f2 4xb48cff 4xad99f5 4xa6a6eb 8x9fb3e1 4x98c1d8 4x91cece 1x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
@@ -286,7 +286,7 @@
 05 │                 -----        --   ---~~~~.     ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆     .~~~~ │
    1xff2d95 17x 2x834b9d 1x774685 2x7c4680 8x 2xb1466e 3x 1x985158 1xb1575f 1xb15d5a 1xcb6c59 1xff7e62! 1xff875a! 1xcb7353 1x7e5845 5x 1xff448c/1a1030 1xff3d8b/1a1030 1xff358b/1a1030 2xff2d8a/1a1030 1xff358b/1a1030 1xff3d8b/1a1030 2xff448c/1a1030 1xff3d8b/1a1030 1xff358b/1a1030 2xff2d8a/1a1030 1xff358b/1a1030 1xff3d8b/1a1030 2xff448c/1a1030 1xff3d8b/1a1030 5x 1x7e5845 2xe57d56 2xcb6c59 1x 1x83e8ba
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main ─────────────────────── ~/beta ─╯
-   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 2xd69499 2xe9c772 2xf4cd5e 2xdbc683 2xc3bfa8 2xcfc396 2xe7ca70 2xbfc7a3 2xccca91 2xe4d16b 2xf1d25b 1xd3ac6f 1x 6xe6edf3 1x 2x83e8ba
+   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 2xd69499 2xe9c772 2xf4cd5e 2xdbc683 2xc3bfa8 2xcfc396 2xe7ca70 2xbfc7a3 2xccca91 2xe4d16b 2xf1d25b 1xd3ac6f 1x 6xe6edf3 1x 2x83e8ba
 == hud turn 80
 00 ╭─  🔥 LIT  · start-work ───────────────────────────────────────── YOUR TURN ─╮
    2x9a6420 1x 1x0b0e14/ffaf3c! 2x0b0e14/ffb446! 1x0b0e14/ffbf59! 1x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 3xd99332 8xe69c35 4xf2a639 4xffaf3c 4xffb446 4xffba50 8xffbf59 4xffc463 2xffc96d 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffd480
@@ -301,7 +301,7 @@
 05 │  --                 -----.      .-~.  ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.    │
    1x9a6420 2x 1x453b2f 1x4a3c2b 17x 1x7e592b 2x835c2a 1x885f2a 1xa16b27 1x7b592e 6x 1x755934 1xa3702f 1xbd802e 1x775b36 2x 1x926c37 2xac7c38 1xc88d39 2xffaf3c! 1xffb446 1x987847 1x7e6844 18xe8962d/1a1030 1xb18949 1xe5aa4e 1xcb9544 2x98733d 1xaf7f3a 1x7b603a 4x 1xffd480
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main ─────────────────────── ~/beta ─╯
-   2x9a6420 1x 3x8b949e 1x 3xffaf3c! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4xffaf3c 1x 2xffa241 4xffc34e 2xffcd4e 10xffd24a 2xffce5c 2xffcb64 1xffb761 1x 6xe6edf3 1x 2xffd480
+   2x9a6420 1x 3x8b949e 1x 3xffaf3c! 1x 1xb48cff 1x7d6a9c 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4xffaf3c 1x 2xffa241 4xffc34e 2xffcd4e 10xffd24a 2xffce5c 2xffcb64 1xffb761 1x 6xe6edf3 1x 2xffd480
 == hud done 80
 00 ╭─  🔥 LIT  · start-work ──────────────────────────────────────────── DONE ✓ ─╮
    2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/55e595! 1x0b0e14/64eca0! 1x0b0e14/7cf5b0! 1x0b0e14/93f9bf! 1x0b0e14/a2fbca! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 3x64eca0 8x6cefa5 4x74f2ab 4x7cf5b0 4x84f6b5 4x8bf8ba 8x93f9bf 4x9afac5 4xa2fbca 1xa9fdcf 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xb1fed4
@@ -316,7 +316,7 @@
 05 │  --                 -----.      .-~.  ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.    │
    1x3ddc84 2x 1x453e73 1x4a4080 17x 1x8e4991 2x94498b 1x9a4886 1xb64b8d 1x8a4472 6x 1x7e4754 1xb15264 1xcb5e66 1x7e4a51 2x 1x985a50 2xb1694f 1xcb7a4d 2xff9a4a! 1xffa24f 1x987149 1x7e6246 18xff3d8b/1a1030 1xb17f4b 1xe59c51 1xcb874b 2x986844 1xb16f4a 1x7e5448 4x 1xb1fed4
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main ─────────────────────── ~/beta ─╯
-   2x3ddc84 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 2x84f6b5 4x8bf8ba 8x93f9bf 4x9afac5 4xa2fbca 1xa9fdcf 1x 6xe6edf3 1x 2xb1fed4
+   2x3ddc84 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 2x84f6b5 4x8bf8ba 8x93f9bf 4x9afac5 4xa2fbca 1xa9fdcf 1x 6xe6edf3 1x 2xb1fed4
 == hud working 110
 00 ╭─  🔥 LIT  · start-work ────────────────────────────────────────────────────────────────────────── WORK ● ─╮
    2xff2d95 1x 1x0b0e14/ffa033! 2x0b0e14/ff8c40! 1x0b0e14/ff7e48! 1x0b0e14/ff6a55! 1x0b0e14/ff5568! 1x0b0e14/ff4875! 1x0b0e14/ff3388! 1x 1x8b949e 1x 10x7cf5b0! 1x 7xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
@@ -331,7 +331,7 @@
 05 │                .-                 -----        --   ---~~~~.     ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆     .~~~~~-. .--...   │
    1xff2d95 16x 2x453e73 17x 2x834b9d 1x774685 2x7c4680 8x 2xb1466e 3x 1x985158 1xb1575f 1xb15d5a 1xcb6c59 1xff7e62! 1xff875a! 1xcb7353 1x7e5845 5x 1xff448c/1a1030 1xff3d8b/1a1030 1xff358b/1a1030 2xff2d8a/1a1030 1xff358b/1a1030 1xff3d8b/1a1030 2xff448c/1a1030 1xff3d8b/1a1030 1xff358b/1a1030 2xff2d8a/1a1030 1xff358b/1a1030 1xff3d8b/1a1030 2xff448c/1a1030 1xff3d8b/1a1030 5x 1x7e5845 2xe57d56 2xcb6c59 1xe56d65 1xcb5e66 1x64434b 1x 1x7e4754 1xb14b69 1xb1466e 1x984364 1x7a405e 1x8e446e 3x 1x83e8ba
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main · ~/beta ───────────────────────────────── 5s ago · 019a0000 ─╯
-   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1xc78dce 4xd08db6 4xc297c7 2xd69499 2xebc475 2xf4cd5e 2xdec286 2xc3bfa8 2xcfc396 2xe7ca70 2xc3bfa8 2xccca91 2xe5ce6e 2xf2d05c 2xd8a277 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
+   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1xc78dce 4xd08db6 4xc297c7 2xd69499 2xebc475 2xf4cd5e 2xdec286 2xc3bfa8 2xcfc396 2xe7ca70 2xc3bfa8 2xccca91 2xe5ce6e 2xf2d05c 2xd8a277 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
 == hud turn 110
 00 ╭─  🔥 LIT  · start-work ─────────────────────────────────────────────────────────────────────── YOUR TURN ─╮
    2x9a6420 1x 1x0b0e14/ffaf3c! 2x0b0e14/ffb446! 1x0b0e14/ffbf59! 1x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 7xcd8a2e 8xd99332 8xe69c35 4xf2a639 8xffaf3c 8xffb446 4xffba50 8xffbf59 8xffc463 4xffc96d 4xffcf77 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffd480
@@ -346,7 +346,7 @@
 05 │                    --                 -----.      .-~.  ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .--~~~-  .   │
    1x9a6420 20x 1x453b2f 1x4a3c2b 17x 1x7e592b 2x835c2a 1x885f2a 1xa16b27 1x7b592e 6x 1x755934 1xa3702f 1xbd802e 1x775b36 2x 1x926c37 2xac7c38 1xc88d39 2xffaf3c! 1xffb446 1x987847 1x7e6844 18xe8962d/1a1030 1xb18949 1xe5aa4e 1xcb9544 2x98733d 1xaf7f3a 1x7b603a 3x 1x785d37 2x8e6733 1xba7c2c 1xe89326! 1xe48f22 1x88602e 2x 1x6c5232 3x 1xffd480
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main · ~/beta ───────────────────────────────── 5s ago · 019a0000 ─╯
-   2x9a6420 1x 3x8b949e 1x 3xffaf3c! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4xffaf3c 1x 1x8b949e 1x 6xe6edf3 1x 3xffab3c 2xffa73c 2xffa241 2xff9d40 2xffa241 2xffbf48 2xffc34e 2xffcc4c 10xffd24a 2xffcb57 2xffc85d 2xffb054 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xffd480
+   2x9a6420 1x 3x8b949e 1x 3xffaf3c! 1x 1xb48cff 1x7d6a9c 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4xffaf3c 1x 1x8b949e 1x 6xe6edf3 1x 3xffab3c 2xffa73c 2xffa241 2xff9d40 2xffa241 2xffbf48 2xffc34e 2xffcc4c 10xffd24a 2xffcb57 2xffc85d 2xffb054 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xffd480
 == hud done 110
 00 ╭─  🔥 LIT  · start-work ────────────────────────────────────────────────────────────────────────── DONE ✓ ─╮
    2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/55e595! 1x0b0e14/64eca0! 1x0b0e14/7cf5b0! 1x0b0e14/93f9bf! 1x0b0e14/a2fbca! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 7x5de99a 8x64eca0 8x6cefa5 4x74f2ab 8x7cf5b0 8x84f6b5 4x8bf8ba 8x93f9bf 8x9afac5 4xa2fbca 7xa9fdcf 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xb1fed4
@@ -361,7 +361,7 @@
 05 │                    --                 -----.      .-~.  ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .--~~~-  .   │
    1x3ddc84 20x 1x453e73 1x4a4080 17x 1x8e4991 2x94498b 1x9a4886 1xb64b8d 1x8a4472 6x 1x7e4754 1xb15264 1xcb5e66 1x7e4a51 2x 1x985a50 2xb1694f 1xcb7a4d 2xff9a4a! 1xffa24f 1x987149 1x7e6246 18xff3d8b/1a1030 1xb17f4b 1xe59c51 1xcb874b 2x986844 1xb16f4a 1x7e5448 3x 1x7e4e4e 2x985158 1xcb576c 1xff627b! 1xff5883 1x984364 2x 1x774061 3x 1xb1fed4
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main · ~/beta ───────────────────────────────── 5s ago · 019a0000 ─╯
-   2x3ddc84 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 5x7cf5b0 8x84f6b5 4x8bf8ba 8x93f9bf 8x9afac5 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xb1fed4
+   2x3ddc84 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 5x7cf5b0 8x84f6b5 4x8bf8ba 8x93f9bf 8x9afac5 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xb1fed4
 == hud idle 110
 00 ╭─  🔥 LIT  · start-work ──────────────────────────────────────────────────────────────────────────── IDLE ─╮
    2x983269 1x 1x0b0e14/ffa033! 2x0b0e14/ff8c40! 1x0b0e14/ff7e48! 1x0b0e14/ff6a55! 1x0b0e14/ff5568! 1x0b0e14/ff4875! 1x0b0e14/ff3388! 1x 1x8b949e 1x 10xe6edf3! 1x 7x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x5a8f7c 1x 4x8b949e! 1x 2x5a8f7c
@@ -376,7 +376,7 @@
 05 │                    --                 -----.      .-~.  ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .--~~~-  .   │
    1x983269 20x 1x383951 1x3a3a56 17x 1x533d5d 2x563d5a 1x583d58 1x623e5b 1x523b51 6x 1x4d3c46 1x60414c 1x6a454c 1x4d3e45 2x 1x574444 2x604944 1x6a5043 2x7e5c42! 1x7e5f44 1x574c42 1x4d4740 18x7e395a/1a1030 1x605142 1x745c45 1x6a5442 2x574940 1x604b42 1x4d4141 3x 1x4d3f43 2x574047 1x6a424f 1x7e4754! 1x7e4357 1x573b4c 2x 1x4b3a4b 3x 1x5a8f7c
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main · ~/beta ───────────────────────────────── 5s ago · 019a0000 ─╯
-   2x983269 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3x5a4f68 2x635262 2x745954 2x7d5b4e 2x745954 2x6b635c 2x6a655b 2x85784d 10x988444 2x716f54 2x5e645c 2x675d55 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
+   2x983269 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3x5a4f68 2x635262 2x745954 2x7d5b4e 2x745954 2x6b635c 2x6a655b 2x85784d 10x988444 2x716f54 2x5e645c 2x675d55 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
 == hud paused 110
 00 ╭─  🔥 LIT  · start-work ─────────────────────────────────────────────────────────────────────── PAUSED || ─╮
    2x983269 1x 1x0b0e14/ffa033! 2x0b0e14/ff8c40! 1x0b0e14/ff7e48! 1x0b0e14/ff6a55! 1x0b0e14/ff5568! 1x0b0e14/ff4875! 1x0b0e14/ff3388! 1x 1x8b949e 1x 10xe6edf3! 1x 7x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 4x5d8981 1x 6x8b949e! 1x 2x8b949e! 1x 2x5a8f7c
@@ -391,7 +391,7 @@
 05 │                    --                 -----.      .-~.  ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .--~~~-  .   │
    1x983269 20x 1x383951 1x3a3a56 17x 1x533d5d 2x563d5a 1x583d58 1x623e5b 1x523b51 6x 1x4d3c46 1x60414c 1x6a454c 1x4d3e45 2x 1x574444 2x604944 1x6a5043 2x7e5c42! 1x7e5f44 1x574c42 1x4d4740 18x7e395a/1a1030 1x605142 1x745c45 1x6a5442 2x574940 1x604b42 1x4d4141 3x 1x4d3f43 2x574047 1x6a424f 1x7e4754! 1x7e4357 1x573b4c 2x 1x4b3a4b 3x 1x5a8f7c
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main · ~/beta ───────────────────────────────── 5s ago · 019a0000 ─╯
-   2x983269 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3x5a4f68 2x635262 2x745954 2x7d5b4e 2x745954 2x6b635c 2x6a655b 2x85784d 10x988444 2x716f54 2x5e645c 2x675d55 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
+   2x983269 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3x5a4f68 2x635262 2x745954 2x7d5b4e 2x745954 2x6b635c 2x6a655b 2x85784d 10x988444 2x716f54 2x5e645c 2x675d55 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
 == hud review 110
 00 ╭─  🔥 LIT  · review-work ───────────────────────────────────────────────────────────────────────── REVIEW ─╮
    2xff2d95 1x 1x0b0e14/ffa033! 2x0b0e14/ff8c40! 1x0b0e14/ff7e48! 1x0b0e14/ff6a55! 1x0b0e14/ff5568! 1x0b0e14/ff4875! 1x0b0e14/ff3388! 1x 1x8b949e 1x 11x7cf5b0! 1x 6xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 6x7cf5b0! 1x 2x83e8ba
@@ -406,7 +406,7 @@
 05 │                .-                 -----        --   ---~~~~.     ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆     .~~~~~-. .--...   │
    1xff2d95 16x 2x453e73 17x 2x834b9d 1x774685 2x7c4680 8x 2xb1466e 3x 1x985158 1xb1575f 1xb15d5a 1xcb6c59 1xff7e62! 1xff875a! 1xcb7353 1x7e5845 5x 1xff448c/1a1030 1xff3d8b/1a1030 1xff358b/1a1030 2xff2d8a/1a1030 1xff358b/1a1030 1xff3d8b/1a1030 2xff448c/1a1030 1xff3d8b/1a1030 1xff358b/1a1030 2xff2d8a/1a1030 1xff358b/1a1030 1xff3d8b/1a1030 2xff448c/1a1030 1xff3d8b/1a1030 5x 1x7e5845 2xe57d56 2xcb6c59 1xe56d65 1xcb5e66 1x64434b 1x 1x7e4754 1xb14b69 1xb1466e 1x984364 1x7a405e 1x8e446e 3x 1x83e8ba
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main · ~/beta ───────────────────────────────── 5s ago · 019a0000 ─╯
-   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1xc78dce 4xd08db6 4xc297c7 2xd69499 2xebc475 2xf4cd5e 2xdec286 2xc3bfa8 2xcfc396 2xe7ca70 2xc3bfa8 2xccca91 2xe5ce6e 2xf2d05c 2xd8a277 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
+   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1xc78dce 4xd08db6 4xc297c7 2xd69499 2xebc475 2xf4cd5e 2xdec286 2xc3bfa8 2xcfc396 2xe7ca70 2xc3bfa8 2xccca91 2xe5ce6e 2xf2d05c 2xd8a277 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
 == hud rewind 110
 00 ╭─  🔥 LIT  · lit-adhd ───────────────────────────────────────────────────────────────────────── REWIND << ─╮
    2xff5f5f 1x 1x0b0e14/ff8787! 2x0b0e14/ffad87! 1x0b0e14/dde192! 1x0b0e14/96e1c3! 1x0b0e14/87cef4! 1x0b0e14/bca9ff! 1x0b0e14/ff87c3! 1x 1x8b949e 1x 8xe6edf3! 1x 1xff9b5f 4xffaf5f 4xffc35f 4xffd75f 4xe1d769 4xb4d778 4x96d782 4x82d791 4x78d7a5 4x6ed7b9 4x64d7cd 4x5fd2dc 4x5fc8e6 4x5fbef0 4x5fb4fa 4x69aaff 4x7da0ff 4x9196ff 4xa58cff 1x 1xff9b9b! 1xffae9b! 1xffcd9b! 1xe3e6a4! 1xb1e6ba! 1x9ee6e0! 1x 1xb4c1ff! 1xdaaef3! 1x 2xe16ecd
@@ -421,7 +421,7 @@
 05 │                    --                 -----.      .-~.  ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .--~~~-  .   │
    1xff5f5f 20x 1xcb8257 1xcb8957 17x 1x9eaf66 2x93af69 2x88af6d 1x7daf71 6x 2x66af8b 2x62af93 2x 2x5bafa2 2x57afa9 1x53afb1! 1x53abb4! 1x53abb4 2x53a7b8 1xffad87/1a1030 1xffc387/1a1030 1xffd287/1a1030 1xf4e18b/1a1030 1xdde192/1a1030 1xbce19e/1a1030 1xa1e1ad/1a1030 1x9ae1bc/1a1030 1x8fe1d2/1a1030 1x87e1e1/1a1030 1x87d6ec/1a1030 1x87cef4/1a1030 1x87c3ff/1a1030 1x9eb8ff/1a1030 1xadb0ff/1a1030 1xc3a5ff/1a1030 1xd29ef0/1a1030 1xe992da/1a1030 1x7182cf 2x797ecf 2x807acf 2x8877cf 3x 2x9e6bc0 2xa668b8 1xad64b1! 1xad64b1 1xb560a9 2x 1xbc5ca2 3x 1xe16ecd
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main · ~/beta ───────────────────────────────── 5s ago · 019a0000 ─╯
-   2xff5f5f 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1x78d7a5 4x6ed7b9 4x64d7cd 4x5fd2dc 4x5fc8e6 4x5fbef0 4x5fb4fa 4x69aaff 4x7da0ff 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xe16ecd
+   2xff5f5f 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1x78d7a5 4x6ed7b9 4x64d7cd 4x5fd2dc 4x5fc8e6 4x5fbef0 4x5fb4fa 4x69aaff 4x7da0ff 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xe16ecd
 == hud lanes 110
 00 ╭─  🔥 LIT  · lit-loop ──────────────────────────────────────────────────────────────────────────── WORK ● ─╮
    2xff2d95 1x 1x0b0e14/ffa033! 2x0b0e14/ff8c40! 1x0b0e14/ff7e48! 1x0b0e14/ff6a55! 1x0b0e14/ff5568! 1x0b0e14/ff4875! 1x0b0e14/ff3388! 1x 1x8b949e 1x 8x7cf5b0! 1x 1xe351bd 8xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
@@ -440,7 +440,7 @@
 07 │ skills  lit-loop                  -----        --   ---~~~~.     ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆     .~~~~~-. .--...   │
    1xff2d95 1x 6x8b949e 1x 1x0b0e14/b48cff! 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 17x 2x834b9d 1x774685 2x7c4680 8x 2xb1466e 3x 1x985158 1xb1575f 1xb15d5a 1xcb6c59 1xff7e62! 1xff875a! 1xcb7353 1x7e5845 5x 1xff448c/1a1030 1xff3d8b/1a1030 1xff358b/1a1030 2xff2d8a/1a1030 1xff358b/1a1030 1xff3d8b/1a1030 2xff448c/1a1030 1xff3d8b/1a1030 1xff358b/1a1030 2xff2d8a/1a1030 1xff358b/1a1030 1xff3d8b/1a1030 2xff448c/1a1030 1xff3d8b/1a1030 5x 1x7e5845 2xe57d56 2xcb6c59 1xe56d65 1xcb5e66 1x64434b 1x 1x7e4754 1xb14b69 1xb1466e 1x984364 1x7a405e 1x8e446e 3x 1x83e8ba
 08 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main · ~/beta ───────────────────────────────── 5s ago · 019a0000 ─╯
-   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1xc78dce 4xd08db6 4xc297c7 2xd69499 2xebc475 2xf4cd5e 2xdec286 2xc3bfa8 2xcfc396 2xe7ca70 2xc3bfa8 2xccca91 2xe5ce6e 2xf2d05c 2xd8a277 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
+   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1xc78dce 4xd08db6 4xc297c7 2xd69499 2xebc475 2xf4cd5e 2xdec286 2xc3bfa8 2xcfc396 2xe7ca70 2xc3bfa8 2xccca91 2xe5ce6e 2xf2d05c 2xd8a277 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
 == hud ready 110
 00 ╭─  🔥 LIT  · ready ──────────────────────────────────────────────────────────────────────────────── READY ─╮
    2x983269 1x 1x0b0e14/ffa033! 2x0b0e14/ff8c40! 1x0b0e14/ff7e48! 1x0b0e14/ff6a55! 1x0b0e14/ff5568! 1x0b0e14/ff4875! 1x0b0e14/ff3388! 1x 1x8b949e 1x 5xe6edf3! 1x 4x8a447d 8x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x 5x8b949e! 1x 2x5a8f7c
@@ -453,7 +453,7 @@
 04 │                    --                 -----.      .-~.  ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .--~~~-  .   │
    1x983269 20x 1x383951 1x3a3a56 17x 1x533d5d 2x563d5a 1x583d58 1x623e5b 1x523b51 6x 1x4d3c46 1x60414c 1x6a454c 1x4d3e45 2x 1x574444 2x604944 1x6a5043 2x7e5c42! 1x7e5f44 1x574c42 1x4d4740 18x7e395a/1a1030 1x605142 1x745c45 1x6a5442 2x574940 1x604b42 1x4d4141 3x 1x4d3f43 2x574047 1x6a424f 1x7e4754! 1x7e4357 1x573b4c 2x 1x4b3a4b 3x 1x5a8f7c
 05 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main · ~/beta ───────────────────────────────── 5s ago · 019a0000 ─╯
-   2x983269 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 4x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3x5a4f68 2x635262 2x745954 2x7d5b4e 2x745954 2x6b635c 2x6a655b 2x85784d 10x988444 2x716f54 2x5e645c 2x675d55 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
+   2x983269 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3x5a4f68 2x635262 2x745954 2x7d5b4e 2x745954 2x6b635c 2x6a655b 2x85784d 10x988444 2x716f54 2x5e645c 2x675d55 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
 == hud waiting 110
 00 ╭─  🔥 LIT  · waiting for a LIT session ────────────────────────────────────────────────────────── WAITING ─╮
    2x983269 1x 1x0b0e14/ffa033! 2x0b0e14/ff8c40! 1x0b0e14/ff7e48! 1x0b0e14/ff6a55! 1x0b0e14/ff5568! 1x0b0e14/ff4875! 1x0b0e14/ff3388! 1x 1x8b949e 1x 7xe6edf3! 1x 3xe6edf3! 1x 1xe6edf3! 1x 3xe6edf3! 1x 7xe6edf3! 1x 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 6x5d8981 1x 7x8b949e! 1x 2x5a8f7c
@@ -479,7 +479,7 @@
 05 │                .-                 -----        --   ---~~~~.     ▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆     .~~~~~-. .--...   │
    1xff2d95 16x 2x453e73 17x 2x834b9d 1x774685 2x7c4680 8x 2xb1466e 3x 1x985158 1xb1575f 1xb15d5a 1xcb6c59 1xff7e62! 1xff875a! 1xcb7353 1x7e5845 5x 1xff448c/1a1030 1xff3d8b/1a1030 1xff358b/1a1030 2xff2d8a/1a1030 1xff358b/1a1030 1xff3d8b/1a1030 2xff448c/1a1030 1xff3d8b/1a1030 1xff358b/1a1030 2xff2d8a/1a1030 1xff358b/1a1030 1xff3d8b/1a1030 2xff448c/1a1030 1xff3d8b/1a1030 5x 1x7e5845 2xe57d56 2xcb6c59 1xe56d65 1xcb5e66 1x64434b 1x 1x7e4754 1xb14b69 1xb1466e 1x984364 1x7a405e 1x8e446e 3x 1x83e8ba
 06 ╰─ ctx 24%     · 5h 22% · 1w 54% · git main · ~/beta ───────────────────────────────── 5s ago · 019a0000 ─╯
-   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 3x/2a2340 1x2a2340 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1xc78dce 4xd08db6 4xc297c7 2xd69499 2xebc475 2xf4cd5e 2xdec286 2xc3bfa8 2xcfc396 2xe7ca70 2xc3bfa8 2xccca91 2xe5ce6e 2xf2d05c 2xd8a277 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
+   2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x/433d62 2x/2a2340 1x2a2340 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1xc78dce 4xd08db6 4xc297c7 2xd69499 2xebc475 2xf4cd5e 2xdec286 2xc3bfa8 2xcfc396 2xe7ca70 2xc3bfa8 2xccca91 2xe5ce6e 2xf2d05c 2xd8a277 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
 == run working 54
 34  🔥 LIT  start-work · 1:00
    1x0b0e14/ffa033! 2x0b0e14/ff8c40! 1x0b0e14/ff7e48! 1x0b0e14/ff6a55! 1x0b0e14/ff5568! 1x0b0e14/ff4875! 1x0b0e14/ff3388! 1x 10x7cf5b0! 1x 1x8b949e 1x 4xe6edf3

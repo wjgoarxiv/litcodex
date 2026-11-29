@@ -13,6 +13,8 @@
 //   low window shows two lines and lost the items.
 // - footer, no terminal size: a line ends at its last lit cell, because blank cells behind it made Codex end the line
 //   in "…". Only blanks went.
+// - ctx gauge: the cell being filled brightens toward lit at every percent, because the bar moved only every 20 %. Only
+//   that cell's colour changed; the glyphs keep their steps.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";

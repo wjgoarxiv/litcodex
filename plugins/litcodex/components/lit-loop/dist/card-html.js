@@ -193,7 +193,7 @@ function bar(done,total){
  return b;
 }
 function useColor(p){return p>=90?token("--red"):p>=70?token("--amber"):null;}
-function mini(p){var b=el("span","mini"),on=Math.round(p/10),warn=useColor(p),fill=warn||token("--acc");for(var i=0;i<10;i++){var c=el("i");if(i<on)c.style.background=warn||!rewound()?fill:wheel(i/9);b.appendChild(c);}return b;}
+function mini(p){var b=el("span","mini"),q=Math.max(0,Math.min(100,Math.round(p))),on=Math.floor(q/10),part=q%10,warn=useColor(p),fill=warn||token("--acc");for(var i=0;i<10;i++){var c=el("i"),hue=warn||!rewound()?fill:wheel(i/9);if(i<on)c.style.background=hue;else if(i===on&&part>0)c.style.background="linear-gradient(90deg,"+hue+" "+part*10+"%,transparent "+part*10+"%)";b.appendChild(c);}return b;}
 function spinner(soft){
  var ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
  svg.setAttribute("class","spin"+(soft?" soft":""));svg.setAttribute("viewBox","0 0 16 16");svg.setAttribute("width","12");svg.setAttribute("height","12");svg.setAttribute("aria-hidden","true");

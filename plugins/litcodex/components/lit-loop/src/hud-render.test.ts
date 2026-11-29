@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import type { CardStatus } from "./card-status.js";
 import { cells, displayWidth, fit, type HudView, litPill, renderHud } from "./hud.js";
+import { composeCard } from "./hud-card.js";
+import { type Cell, rowText } from "./hud-paint.js";
 import { workflowMapCells } from "./workflow-map.js";
 
 const NOW = 1_800_000_000_000;
@@ -240,5 +242,51 @@ describe("hud LIT pill", () => {
 					expect(displayWidth(line.replace(SGR, ""))).toBeLessThanOrEqual(width);
 			}
 		}
+	});
+});
+
+describe("A4: the context gauge moves at every percent", () => {
+	/** The five ctx bar cells of the card's bottom rule at `ctx` percent. */
+	const gaugeAt = (ctx: number): Cell[] => {
+		const card = status({
+			state: "ignited",
+			mode: "start-work",
+			ignitedAt: NOW - 60_000,
+			usage: { ctx, fiveHour: null, week: null },
+		});
+		const rows = composeCard(view(card), { width: 110, rows: 30, caps: false, now: NOW }).paint(0);
+		const bottom = rows.at(-1) ?? [];
+		return bottom.filter((cell) => cell.text === "▰" || cell.text === "▱");
+	};
+
+	it("colour on: 101 percents draw 101 different bars, the filling cell brightening step by step", () => {
+		const drawn = new Set<string>();
+		for (let ctx = 0; ctx <= 100; ctx++) {
+			const gauge = gaugeAt(ctx);
+			expect(gauge, `ctx ${ctx}`).toHaveLength(5);
+			drawn.add(rowText(gauge));
+		}
+		expect(drawn.size).toBe(101);
+	});
+
+	it("colour off: no escape byte, the glyphs keep today's steps, and 0 and 100 are empty and full", () => {
+		for (let ctx = 0; ctx <= 100; ctx++) {
+			const glyphs = gaugeAt(ctx)
+				.map((cell) => cell.text)
+				.join("");
+			const lit = Math.round(ctx / 20);
+			expect(glyphs, `ctx ${ctx}`).toBe(`${"▰".repeat(lit)}${"▱".repeat(5 - lit)}`);
+			expect(glyphs).not.toContain("\u001b");
+		}
+		expect(
+			gaugeAt(0)
+				.map((cell) => cell.text)
+				.join(""),
+		).toBe("▱▱▱▱▱");
+		expect(
+			gaugeAt(100)
+				.map((cell) => cell.text)
+				.join(""),
+		).toBe("▰▰▰▰▰");
 	});
 });

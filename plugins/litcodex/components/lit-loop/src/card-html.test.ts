@@ -387,9 +387,11 @@ describe("LIT card script", () => {
 			const [ctx, five, week] = host.card.querySelectorAll(".mini");
 			const lit = (bar: FakeElement | undefined) =>
 				(bar?.children ?? []).map((cell) => cell.style["background"]).filter(Boolean);
-			expect(lit(ctx)).toEqual([palette["--acc"], palette["--acc"]]);
-			expect(new Set(lit(five))).toEqual(new Set([palette["--amber"]]));
-			expect(new Set(lit(week))).toEqual(new Set([palette["--red"]]));
+			// ctx 17 %: one whole cell, then the second one 70 % filled.
+			expect(lit(ctx)).toEqual([palette["--acc"], `linear-gradient(90deg,${palette["--acc"]} 70%,transparent 70%)`]);
+			const hue = (fill: unknown): string => String(fill).replace(/^linear-gradient\(90deg,(\S+) .*$/u, "$1");
+			expect(new Set(lit(five).map(hue))).toEqual(new Set([palette["--amber"]]));
+			expect(new Set(lit(week).map(hue))).toEqual(new Set([palette["--red"]]));
 		}
 	});
 
@@ -660,16 +662,19 @@ describe("LIT card rewind look", () => {
 				.filter(Boolean);
 		const ctx = filled(adhd, 0);
 		const five = filled(adhd, 1);
+		// 6 %: the first cell 60 % filled; 13 %: one whole cell and a 30 % one.
 		expect(ctx).toHaveLength(1);
-		expect(five).toHaveLength(1);
+		expect(five).toHaveLength(2);
 		const week = filled(adhd, 2);
 		expect(week).toHaveLength(2);
 		expect(new Set(week).size).toBe(2);
-		expect(ctx[0]).toBe("#ff2d95");
+		expect(ctx[0]).toBe("linear-gradient(90deg,#ff2d95 60%,transparent 60%)");
 		const plain = bootCard({ bridge: "mcp", poll: working({ usage }), now: T0 });
 		await plain.advance(0);
 		expect(filled(plain, 2).length).toBe(2);
-		expect(new Set(filled(plain, 2)).size).toBe(1);
+		expect(
+			new Set(filled(plain, 2).map((fill) => String(fill).replace(/^linear-gradient\(90deg,(\S+) .*$/u, "$1"))).size,
+		).toBe(1);
 	});
 
 	it("keeps the warning colours on a use bar that is nearly full, rainbow or not", async () => {
@@ -681,7 +686,17 @@ describe("LIT card rewind look", () => {
 		await host.advance(0);
 		const [ctx, five, week] = host.card
 			.querySelectorAll(".mini")
-			.map((bar) => new Set(bar.children.map((cell) => cell.style["background"]).filter(Boolean)));
+			// The partly filled cell's gradient is drawn in the same colour as the whole cells.
+			.map(
+				(bar) =>
+					new Set(
+						bar.children
+							.map((cell) =>
+								String(cell.style["background"] ?? "").replace(/^linear-gradient\(90deg,(\S+) .*$/u, "$1"),
+							)
+							.filter(Boolean),
+					),
+			);
 		expect(ctx?.size).toBe(1);
 		expect(five?.size).toBe(1);
 		expect((week?.size ?? 0) > 1).toBe(true);
@@ -780,5 +795,26 @@ describe("review look", () => {
 		const container = host.card.querySelector(".review-lanes");
 		expect(container).not.toBeNull();
 		expect(container?.children.length).toBe(5);
+	});
+});
+
+describe("A4: the HTML context mini bar moves at every percent", () => {
+	it("101 percents draw 101 different 10-cell bars, the last one partly filled; 0 and 100 are empty and full", async () => {
+		const drawn = new Set<string>();
+		const backgrounds = async (ctx: number): Promise<string[]> => {
+			const host = bootCard({ bridge: "mcp", poll: working({ usage: { ctx, fiveHour: 0, week: 0 } }), now: T0 });
+			await host.advance(0);
+			const cells = host.card.querySelectorAll(".mini")[0]?.children ?? [];
+			expect(cells).toHaveLength(10);
+			return cells.map((cell) => String(cell.style["background"] ?? ""));
+		};
+		for (let ctx = 0; ctx <= 100; ctx++) drawn.add((await backgrounds(ctx)).join("|"));
+		expect(drawn.size).toBe(101);
+		expect((await backgrounds(0)).filter(Boolean)).toEqual([]);
+		expect((await backgrounds(100)).filter((fill) => fill !== "" && !fill.includes("gradient"))).toHaveLength(10);
+		const part = await backgrounds(37);
+		expect(part.slice(0, 3).every((fill) => fill !== "" && !fill.includes("gradient"))).toBe(true);
+		expect(part[3]).toContain("70%");
+		expect(part.slice(4).filter(Boolean)).toEqual([]);
 	});
 });

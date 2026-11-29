@@ -409,6 +409,38 @@ function ageOf(lastSeen, now) {
     const minutes = Math.floor(seconds / 60);
     return minutes < 60 ? `${minutes}m` : `${Math.floor(minutes / 60)}h`;
 }
+/** `from` to `to` at `share`, exactly (the eight-step `mix` would hide most percents). */
+function blend(from, to, share) {
+    const channel = (shift) => {
+        const a = (from >> shift) & 0xff;
+        const b = (to >> shift) & 0xff;
+        return Math.round(a + (b - a) * share) << shift;
+    };
+    return channel(16) | channel(8) | channel(0);
+}
+/**
+ * The ctx bar over five cells at every percent: whole cells lit, and the cell being filled brightens toward lit in
+ * one step per percent. Its glyph turns at half, so without colour the bar keeps the rounded steps it always had.
+ */
+function gauge(percent, stops, caps) {
+    const p = Math.max(0, Math.min(100, Math.round(percent)));
+    const full = Math.floor(p / 20);
+    const share = (p % 20) / 20;
+    const row = bar(5, full, stops, caps);
+    const dark = row[full];
+    const lit = bar(5, full + 1, stops, caps)[full];
+    if (share === 0 || dark === undefined || lit === undefined)
+        return row;
+    const shade = (from, to) => from === undefined || to === undefined ? to : blend(from, to, share);
+    const fg = shade(dark.fg, lit.fg);
+    const bg = shade(dark.bg, lit.bg);
+    row[full] = {
+        text: caps ? lit.text : share >= 0.5 ? lit.text : dark.text,
+        ...(fg === undefined ? {} : { fg }),
+        ...(bg === undefined ? {} : { bg }),
+    };
+    return row;
+}
 /** The figures of the bottom rule, left to right, each only when it is known. */
 function figures(view, look, now, caps) {
     const { status, session } = view;
@@ -417,13 +449,12 @@ function figures(view, look, now, caps) {
     const tint = look === "turn" ? AMBER_INK : ACCENT;
     if (usage !== null && usage.ctx !== null) {
         const hot = usage.ctx >= 90;
-        const filled = Math.max(0, Math.min(5, Math.round(usage.ctx / 20)));
         const color = usage.ctx >= 70 ? level(usage.ctx) : tint;
         parts.push({
             cells: [
                 ...words("ctx ", hot ? RED : DIM, hot ? { bold: true } : {}),
                 ...words(`${usage.ctx}% `, color, { bold: true }),
-                ...bar(5, filled, usage.ctx >= 70 ? [color, color] : [VIOLET, tint], caps),
+                ...gauge(usage.ctx, usage.ctx >= 70 ? [color, color] : [VIOLET, tint], caps),
             ],
         });
     }
