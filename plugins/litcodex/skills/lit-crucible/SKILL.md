@@ -315,6 +315,9 @@ Return a compact lit-crucible bundle with these headings:
 - `Distilled insight bundle`
 - `Rejected approaches`
 - `Required evidence`
+- `Dependencies`: which pieces of work must finish before others, and which share a checkout or host
+- `Who could run what`: which pieces the main session keeps, which could go to a `multi_agent_v1` subagent,
+  lit-team or the user, and what each needs to know, so `lit-plan` can fill its matrix and `## Orchestration`
 - `lit-plan handoff`
 
 End with either `READY FOR lit-plan` and the bundle, or `BLOCKED BEFORE lit-plan` with one precise

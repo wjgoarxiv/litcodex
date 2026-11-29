@@ -91,11 +91,37 @@ Wave 3 (after Wave 2):
 
 Critical path: Task 1 -> Task 2 -> Task 6
 
+Orchestration: single lane
+(Keep that line only when the main session runs every row itself, one after another. Once a row goes to a multi_agent_v1 subagent, lit-team or the user, or two rows run together, delete it and write the matrix and the `## Orchestration` section below instead; a plan with both fails `plan check`.)
+
 ### Dependency matrix
-| Task | Depends on | Blocks | Can parallelize with |
-|------|------------|--------|----------------------|
-| 1    | none       | 2, 3   | 4                    |
-| ...  |            |        |                      |
+| Row | Needs first | Same lane as | Runs with | Who must act besides Codex |
+|-----|-------------|--------------|-----------|----------------------------|
+| 1   | none        | main checkout | none     | none                       |
+| ... |             |              |           |                            |
+
+Same lane as names what the row writes to or occupies (a checkout, a real host, a signed-in account); rows in one lane never list each other under Runs with.
+
+## Orchestration
+### Executors
+| Row | Executor | Why | Fallback |
+|-----|----------|-----|----------|
+| 1   | main session | shares the checkout | none |
+Executors Codex has: main session, a multi_agent_v1 subagent (name its agent file or role, such as litcodex-executor), lit-team, the user. Never name another. Every delegated row names a fallback, usually the main session.
+### Isolation
+Which rows share a checkout; a second writer gets its own worktree and every lane its own scratch folder.
+### Concurrency
+How many rows run together and what they queue on.
+### Hand-back
+The file each lane writes its result to; a chat reply alone is no hand-back.
+### Watchdog
+How long a lane may stay silent, one wake-up message, then the main session takes the row over.
+### Courier rows
+none (or | Row | Question | Where to ask | Answer file | Meanwhile | If no answer |)
+### Guard notes
+What an active start-work run forbids lanes, and every row that needs the user's yes.
+
+Run `node <plugin-root>/components/lit-loop/dist/cli.js plan check .litcodex/plans/<slug>.md` before `goal propose`; it exits 1 and names each missing part until the plan is complete.
 
 ## Todos
 - [ ] N. <title>

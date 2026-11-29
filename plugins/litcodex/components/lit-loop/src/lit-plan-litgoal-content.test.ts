@@ -236,3 +236,34 @@ describe("lit-plan skill (skills/lit-plan/SKILL.md)", () => {
 		expect(combined).toContain("run the same gap analysis directly");
 	});
 });
+
+describe("A5: plans say who runs each row", () => {
+	const MATRIX = "| Row | Needs first | Same lane as | Runs with | Who must act besides Codex |";
+	const PARTS = ["Executors", "Isolation", "Concurrency", "Hand-back", "Watchdog", "Courier rows", "Guard notes"];
+	const EXECUTORS = ["main session", "multi_agent_v1", "lit-team", "the user"];
+	const surfaces: readonly [string, string][] = [
+		["skills/lit-plan/SKILL.md", litPlanSkill],
+		["directives/lit-plan.md", litPlan],
+		["agents/litcodex-plan.toml", litPlanAgent],
+	];
+
+	it.each(surfaces)("%s carries the 5-column matrix, the single-lane line and the seven parts", (_name, text) => {
+		expect(text).toContain(MATRIX);
+		expect(text).toContain("Orchestration: single lane");
+		expect(text).toContain("## Orchestration");
+		for (const part of PARTS) expect(text).toContain(`### ${part}`);
+		for (const executor of EXECUTORS) expect(text).toContain(executor);
+		expect(text).not.toContain("| Todo | Depends on | Blocks | Can parallelize with |");
+		expect(text).not.toContain("| Task | Depends on | Blocks | Can parallelize with |");
+	});
+
+	it.each(surfaces)("%s runs `plan check` before `goal propose`", (_name, text) => {
+		expect(text).toContain("cli.js plan check .litcodex/plans/<slug>.md");
+		expect(text).toContain("before `goal propose`");
+	});
+
+	it("lit-crucible hands on its dependencies and who could run what", () => {
+		expect(litCrucibleSkill).toContain("`Dependencies`");
+		expect(litCrucibleSkill).toContain("`Who could run what`");
+	});
+});

@@ -359,8 +359,24 @@ automatic interview-to-plan transition.
 Wave 1 (no deps): ...
 Wave 2 (after 1): ...
 Critical path: ...
+Orchestration: single lane
+> Keep that line only when the main session runs every row itself. Once a row goes to a multi_agent_v1 subagent, lit-team or the user, or two rows run together, delete it and fill the matrix and `## Orchestration` below.
 ### Dependency matrix
-| Todo | Depends on | Blocks | Can parallelize with |
+| Row | Needs first | Same lane as | Runs with | Who must act besides Codex |
+
+## Orchestration
+> A single-lane plan deletes this whole section and keeps the line above; a plan with both fails `plan check`.
+### Executors
+| Row | Executor | Why | Fallback |
+> Executors: main session, a multi_agent_v1 subagent (its agent file or role), lit-team, the user. A delegated row names a fallback.
+### Isolation
+### Concurrency
+### Hand-back
+### Watchdog
+### Courier rows
+none
+### Guard notes
+> Run `node <plugin-root>/components/lit-loop/dist/cli.js plan check .litcodex/plans/<slug>.md` before `goal propose`; it names each missing part.
 
 ## Todos
 - [ ] N. <title>

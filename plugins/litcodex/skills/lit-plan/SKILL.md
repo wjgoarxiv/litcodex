@@ -248,6 +248,10 @@ Pipe the plan text on stdin. The route reuses `analyzePlanProgress`, rejects mal
 atomically creates `.litcodex/plans/<slug>.md`. It treats plan text as inert data and writes no
 start-work lifecycle authority state. Do not write the target directly.
 
+Run `node <plugin-root>/components/lit-loop/dist/cli.js plan check .litcodex/plans/<slug>.md` before `goal propose`.
+It exits 1 and names each missing part when a plan that delegates lacks the dependency matrix or the
+`## Orchestration` section; fix the plan and run it again until it exits 0.
+
 Then ask once whether to start the plan and let Codex's native `/goal` drive it. Run
 
 ```text
@@ -310,6 +314,38 @@ Record adversarial classes with explicit keys when they apply: `stale_state`,
 or untracked paths as `dirty_worktree` risk, keep them out of task scope, and require verifiers to
 reject any plan that would overwrite user changes. Passing logs, subagent summaries, and grep hits
 are claims until a verifier confirms the exact command, artifact, and assertion ran.
+
+## Orchestration: who runs each row
+
+Before work starts, a plan says what each row waits for, who runs it, where, and how its result comes back,
+so parallel rows never share a writer and nobody waits on a silent helper. `plan check` enforces this.
+
+**One lane.** When the main session runs every row itself, one after another, write the single line
+`Orchestration: single lane` and nothing more. A shared wave label alone delegates nothing.
+
+**More than one lane.** As soon as a row goes to a `multi_agent_v1` subagent, lit-team or the user, or two
+rows run at the same time, drop that line and write both of these:
+
+1. The dependency matrix, one line per row:
+
+   | Row | Needs first | Same lane as | Runs with | Who must act besides Codex |
+
+   `Same lane as` names what the row writes to or occupies (a checkout, a real host, a signed-in account).
+   Rows in the same lane never list each other under `Runs with`: one writer per checkout, one run per host.
+   The last column holds a yes the user must give, a screen only they can see, or `none`.
+2. A `## Orchestration` section with seven parts, each under its own heading:
+   - `### Executors`: a table `| Row | Executor | Why | Fallback |`. Codex's executors are the `main session`,
+     a `multi_agent_v1` subagent (name its agent file or role, such as `litcodex-executor`), `lit-team`, and
+     `the user`. Never name an executor this session lacks. Every delegated row names a `Fallback`, usually
+     the main session.
+   - `### Isolation`: which rows share a checkout; a second writer gets its own worktree, and every lane its
+     own scratch folder.
+   - `### Concurrency`: how many rows run together and what they queue on.
+   - `### Hand-back`: the file each lane writes its result to; a chat reply alone is no hand-back.
+   - `### Watchdog`: how long a lane may stay silent, one wake-up message, then the main session takes over.
+   - `### Courier rows`: `none`, or `| Row | Question | Where to ask | Answer file | Meanwhile | If no answer |`
+     for work Codex cannot reach; such a row waits as `BLOCKED: waiting on <answer file>`.
+   - `### Guard notes`: what an active start-work run forbids lanes, and every row that needs the user's yes.
 
 ## Codex tool mapping
 
