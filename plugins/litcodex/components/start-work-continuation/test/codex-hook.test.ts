@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { EXPECTED_HOOKS, START_WORK_CONTINUATION_COMPONENT_DIR } from "../../../src/metadata.js";
+import { readAutopilot } from "../src/autopilot-store.js";
 import { runStopHook, runUserPromptSubmitHook } from "../src/codex-hook.js";
 import { readLifecycleState } from "../src/lifecycle-store.js";
 import type { ReadonlyFileSystem, StopInput } from "../src/types.js";
@@ -18,6 +19,7 @@ import {
 	project,
 	promptInput,
 	startRun,
+	stateBytes,
 } from "./autopilot-fixture.js";
 
 const WORKSPACE = mkdtempSync(join(tmpdir(), "start-work-legacy-hook-"));
@@ -419,6 +421,37 @@ describe("a run followed from a sub folder of its project", () => {
 		// then
 		expect(parseBlockOutput(out).reason).toContain('"workId":"w1"');
 		expect(readLifecycleState(p.root)?.works["w1"]?.continuation_lease?.turn_id).toBe("t1");
+	});
+
+	it("#given an active run with a parked step #when a lane's Stop carries the owner's session #then nothing changes", () => {
+		// given
+		const p = project();
+		startRun(p);
+		pause(p, boundaryFor(outside(p, "lane-target")));
+		const before = { state: stateBytes(p), autopilot: JSON.stringify(readAutopilot(p.root)) };
+
+		// when
+		const outputs = ["t1", "t2", "t3"].map((turn) =>
+			runStopHook({ ...subStop(p.root, turn), agent_id: "agent-lane-1" }),
+		);
+
+		// then
+		expect(outputs).toEqual(["", "", ""]);
+		expect(stateBytes(p)).toBe(before.state);
+		expect(JSON.stringify(readAutopilot(p.root))).toBe(before.autopilot);
+		expect(readLifecycleState(p.root)?.works["w1"]?.continuation_lease).toBeUndefined();
+	});
+
+	it("#given an active run #when the owner's own Stop has an empty agent id #then it still continues the run", () => {
+		// given
+		const p = project();
+		startRun(p);
+
+		// when
+		const out = runStopHook({ ...subStop(p.root, "t1"), agent_id: "" });
+
+		// then
+		expect(parseBlockOutput(out).reason).toContain('"workId":"w1"');
 	});
 
 	it("#given a folder that owns no run #when `lit approve` is typed there #then it keeps today's answer", () => {

@@ -55,6 +55,8 @@ const O_NOFOLLOW = typeof constants.O_NOFOLLOW === "number" ? constants.O_NOFOLL
 
 export function runStopHook(input: unknown, _legacyFs?: ReadonlyFileSystem): string {
 	if (!isStopInput(input)) return "";
+	// A lane's Stop carries the owner's session id while the owner's turn is still running: it drives nothing.
+	if (input.agent_id !== undefined && input.agent_id !== "") return "";
 	const transcript = inspectTranscript(input.transcript_path);
 	if (transcript !== "clear") return "";
 	// A Stop in a sub folder of the project acts on the run that folder belongs to.
@@ -666,7 +668,8 @@ function isStopInput(value: unknown): value is StopInput {
 		boundedString(value["model"]) &&
 		boundedString(value["permission_mode"]) &&
 		typeof value["stop_hook_active"] === "boolean" &&
-		optionalString(value["last_assistant_message"])
+		optionalString(value["last_assistant_message"]) &&
+		optionalString(value["agent_id"])
 	);
 }
 

@@ -10,6 +10,8 @@ export type StopInput = {
     readonly permission_mode: string;
     readonly stop_hook_active: boolean;
     readonly last_assistant_message?: string;
+    /** Set on a subagent's Stop, which carries the owner's session id. */
+    readonly agent_id?: string;
 };
 export type UserPromptSubmitInput = {
     readonly hook_event_name: "UserPromptSubmit";
