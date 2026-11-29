@@ -70,6 +70,7 @@ interface Segment {
 type Parsed = { readonly segments: readonly Segment[]; readonly held: string | null };
 
 const READERS = new Set([
+	"ps",
 	"cat",
 	"head",
 	"tail",
@@ -489,7 +490,16 @@ function assess(command: string, context: ShellContext): Inner {
 				const refusal = protectedWord(inner.includes("/") ? inner : `./${inner}`, dir, homes, context.env);
 				if (refusal !== null) return { kind: "refused", reason: refusal };
 			}
-			const gitForm = gitWritingForm(args);
+			// `git -C <folder> <sub>` is judged by its own subcommand, in that folder.
+			const movedTo = args[0]?.value === "-C" ? movedFolder(args[1], dir, homes) : null;
+			const own = movedTo === null ? args : args.slice(2);
+			const gitForm = gitWritingForm(own);
+			if (movedTo !== null && GIT_READS.has(own[0]?.value ?? "") && !insideAny(movedTo, context.roots)) {
+				return {
+					kind: "refused",
+					reason: `\`git -C\` reads ${movedTo}, outside the run's granted folders (a read there is never stored, so read inside the granted folders instead)`,
+				};
+			}
 			if (gitForm !== null) {
 				const refusal = refuseWrites(args, dir, homes, context.env);
 				if (refusal !== null) return refusal;
@@ -500,6 +510,11 @@ function assess(command: string, context: ShellContext): Inner {
 			assessGit(args, dir, context, homes, note, () => {
 				tierB = false;
 			});
+			continue;
+		}
+		if (name === "gh" && ghRead(args)) {
+			tierB = false;
+			for (const write of segment.writes) writeCheck(write, dir, context, homes, note, false);
 			continue;
 		}
 		if (OUTWARD_TOOLS.has(name)) {
@@ -588,11 +603,11 @@ function assessGit(
 ): void {
 	const first = args[0];
 	if (first === undefined) return;
-	// `git -C <folder> add|commit` is the same call made in that folder, so it is checked there; any other `-C` form
+	// `git -C <folder> add|commit|<read>` is the same call made in that folder, so it is checked there; any other `-C` form
 	// (a second global option, another subcommand, an empty or missing folder) stays unfollowed.
 	const moved = first.value === "-C" ? movedFolder(args[1], dir, homes) : null;
 	const movedSub = args[2]?.value;
-	if (moved !== null && (movedSub === "add" || movedSub === "commit")) {
+	if (moved !== null && (movedSub === "add" || movedSub === "commit" || GIT_READS.has(movedSub ?? ""))) {
 		assessGit(args.slice(2), moved, context, homes, note, notB);
 		return;
 	}
@@ -671,6 +686,37 @@ function assessGit(
 		return;
 	}
 	note(`\`git ${sub}\` may push, rewrite or reach outside`, true);
+}
+
+/**
+ * A GitHub CLI call that only reads: `gh api <path>` (a GET: no method, field or input flag), `gh pr list`,
+ * `gh pr view [N]` and `gh run view [N]`, with only output-shaping flags. Anything else stays outward.
+ */
+function ghRead(args: readonly Word[]): boolean {
+	const values = args.map((word) => word.value);
+	const [group, verb] = values;
+	const form =
+		group === "api"
+			? { operands: 1, start: 1 }
+			: (group === "pr" && (verb === "list" || verb === "view")) || (group === "run" && verb === "view")
+				? { operands: verb === "list" ? 0 : 1, start: 2 }
+				: null;
+	if (form === null) return false;
+	const valued = group === "api" ? ["--jq", "-q"] : ["--jq", "-q", "--json", "-R", "--repo"];
+	let operands = 0;
+	for (let index = form.start; index < values.length; index += 1) {
+		const value = values[index] ?? "";
+		if (valued.includes(value)) {
+			if (index + 1 >= values.length) return false;
+			index += 1;
+			continue;
+		}
+		if (valued.some((flag) => flag.startsWith("--") && value.startsWith(`${flag}=`))) continue;
+		if (value.startsWith("-")) return false;
+		operands += 1;
+	}
+	// GraphQL always posts, so `gh api graphql` is never a plain read.
+	return group === "api" ? operands === 1 && values[1] !== "graphql" : operands <= form.operands;
 }
 
 /** The existing folder a `git -C <folder>` word names, or null for a missing, empty or unresolved word. */
@@ -828,11 +874,20 @@ function runnerHeld(name: string, args: readonly Word[]): string | null {
 			name === "perl" ||
 			name === "ruby" ||
 			name === "php") &&
-		args.some((word) => /^-(?:e|c|p|r|-eval|-print)$/u.test(word.value))
+		interpreterFlags(args).some((word) => /^-(?:e|c|p|r|-eval|-print)$/u.test(word.value))
 	) {
 		return `\`${name}\` with inline code hides what it runs`;
 	}
 	return null;
+}
+
+/**
+ * The interpreter's own flags: the words before its script operand (see `scriptOperand`). What follows the script
+ * is the script's argument list, so a `-e` there is an operand, not inline code.
+ */
+function interpreterFlags(args: readonly Word[]): readonly Word[] {
+	const cut = args.findIndex((word) => word.value === "--" || !word.value.startsWith("-"));
+	return cut < 0 ? args : args.slice(0, cut);
 }
 
 /** The script file an interpreter runs: its first operand after the flags, or null when it runs none. */

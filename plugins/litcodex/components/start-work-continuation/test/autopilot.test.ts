@@ -1598,6 +1598,55 @@ describe("B4 the charter covers git -C on its own repository", () => {
 	});
 });
 
+describe("B7 plain reads run instead of parking", () => {
+	it("git -C <granted folder> reads, GitHub reads, ps and a script's own -e operand run", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (const command of [
+			`git -C ${p.real} grep -n foo`,
+			`git -C ${p.real} log --oneline -3`,
+			`git -C ${p.real} show HEAD`,
+			`git -C ${p.real} diff`,
+			`git -C ${p.real} status --short`,
+			"gh api repos/o/r/pulls",
+			"gh api repos/o/r/pulls --jq '.[].number'",
+			"gh pr list",
+			"gh pr view 12 --json title",
+			"gh run view 34",
+			"ps -Ao pid,command",
+			"node script.mjs -e x",
+		])
+			expect(bash(p, command), command).toBe("");
+		expect(steps(p)).toEqual([]);
+	});
+
+	it("GitHub calls that write still park", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (const command of [
+			"gh api -X POST repos/o/r/issues",
+			"gh api --method=PATCH repos/o/r",
+			"gh api repos/o/r/issues -f title=x",
+			"gh api repos/o/r/issues -F title=x",
+			"gh api repos/o/r/issues --input body.json",
+			"gh pr view 12 --web",
+			"gh pr merge 12",
+		])
+			expect(denied(bash(p, command)), command).toContain("parked this call (tier X");
+	});
+
+	it("a git read outside the granted folders is refused with a hint and not stored", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		const elsewhere = outsideDir(p, "zz-b7-elsewhere");
+		const reason = denied(bash(p, `git -C ${elsewhere} log`));
+		expect(reason).toContain("refused this call");
+		expect(reason).toContain("outside the run's granted folders");
+		expect(reason).toContain("BLOCKED");
+		expect(steps(p)).toEqual([]);
+	});
+});
+
 describe("B6 the parked list holds only steps an answer can run", () => {
 	it("(a) 20 held steps leave room: one new [X] step is stored and shown", () => {
 		const p = project(TWO_ROWS);
