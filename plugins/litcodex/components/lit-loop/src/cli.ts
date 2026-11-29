@@ -28,6 +28,7 @@ import {
 	runUserPromptSubmitHookCli,
 } from "./hook-cli.js";
 import { loopCommand } from "./loop-cli.js";
+import { planCommand } from "./plan-check.js";
 import { rewindCommand, stageCommand } from "./rewind-cli.js";
 
 const UNKNOWN_COMMAND = "lit-loop: unknown command\n";
@@ -70,6 +71,8 @@ export async function main(
 	if (command === "stage") return stageCommand(argv.slice(3), { stdout, stderr });
 	// `goal propose <plan>` compiles a lit-plan's Done when block into the one goal question (S4).
 	if (command === "goal") return goalCommand(argv.slice(3), { stdout, stderr });
+	// `plan check <plan>` says whether a delegating plan names who runs each row, before `goal propose` asks.
+	if (command === "plan") return planCommand(argv.slice(3), { stdout, stderr });
 
 	stderr.write(UNKNOWN_COMMAND);
 	return 1;
