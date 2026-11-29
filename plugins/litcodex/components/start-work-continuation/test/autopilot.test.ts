@@ -1535,6 +1535,69 @@ describe("final review round", () => {
 	});
 });
 
+describe("B4 the charter covers git -C on its own repository", () => {
+	function repo(dir: string, branch: string): void {
+		mkdirSync(join(dir, ".git", "refs", "heads"), { recursive: true });
+		writeFileSync(join(dir, ".git", "HEAD"), `ref: refs/heads/${branch}\n`);
+	}
+	/** A project whose consented charter names a repository beside it, `../ext`, on `feat/qa`. */
+	function chartered(): { readonly p: Project; readonly ext: string } {
+		const p = project("Run charter: commit on feat/qa in ../ext\n\n## Todos\n- [ ] 1. First\n");
+		const ext = outsideDir(p, "ext");
+		repo(ext, "feat/qa");
+		startRun(p);
+		runUserPromptSubmitHook(promptInput(p.root, "start-work", "s1", "go"), p.options);
+		return { p, ext };
+	}
+	const inFolder = (p: Project, command: string, workdir: string): string =>
+		runPreToolUseHook(
+			{
+				hook_event_name: "PreToolUse",
+				session_id: "s1",
+				turn_id: "t",
+				cwd: p.real,
+				tool_name: "Bash",
+				tool_input: { command, workdir },
+			},
+			p.options,
+		);
+
+	it("git -C <chartered repo> add and commit run on the charter branch", () => {
+		const { p, ext } = chartered();
+		expect(bash(p, `git -C ${ext} add f.txt`)).toBe("");
+		expect(bash(p, `git -C ${ext} commit -m x`)).toBe("");
+		expect(steps(p)).toEqual([]);
+	});
+
+	it("git add of a named file inside a chartered repository root runs there", () => {
+		const { p, ext } = chartered();
+		expect(inFolder(p, "git add f.txt", ext)).toBe("");
+		expect(inFolder(p, 'git commit -m "x"', ext)).toBe("");
+	});
+
+	it("a -F message file outside the repository parks; one inside it runs", () => {
+		const { p, ext } = chartered();
+		writeFileSync(join(ext, "msg.txt"), "x\n");
+		writeFileSync(join(p.real, "msg.txt"), "x\n");
+		expect(bash(p, `git -C ${ext} commit -F ${join(ext, "msg.txt")}`)).toBe("");
+		expect(denied(bash(p, `git -C ${ext} commit -F ${join(p.real, "msg.txt")}`))).toContain("parked");
+	});
+
+	it("git -C <repo> push still parks as [X], and other -C forms stay unfollowed", () => {
+		const { p, ext } = chartered();
+		expect(denied(bash(p, `git -C ${ext} push origin feat/qa`))).toContain("parked this call (tier X");
+		for (const command of [
+			`git -C ${ext} -c core.hooksPath=x commit -m x`,
+			`git -C ${ext} -C ${ext} commit -m x`,
+			"git -C '' commit -m x",
+			`git -C ${join(ext, "missing")} commit -m x`,
+		])
+			expect(denied(bash(p, command)), command).toContain("parked");
+		repo(ext, "main");
+		expect(denied(bash(p, `git -C ${ext} commit -m x`))).toContain("parked");
+	});
+});
+
 describe("B6 the parked list holds only steps an answer can run", () => {
 	it("(a) 20 held steps leave room: one new [X] step is stored and shown", () => {
 		const p = project(TWO_ROWS);

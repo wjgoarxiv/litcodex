@@ -588,6 +588,14 @@ function assessGit(
 ): void {
 	const first = args[0];
 	if (first === undefined) return;
+	// `git -C <folder> add|commit` is the same call made in that folder, so it is checked there; any other `-C` form
+	// (a second global option, another subcommand, an empty or missing folder) stays unfollowed.
+	const moved = first.value === "-C" ? movedFolder(args[1], dir, homes) : null;
+	const movedSub = args[2]?.value;
+	if (moved !== null && (movedSub === "add" || movedSub === "commit")) {
+		assessGit(args.slice(2), moved, context, homes, note, notB);
+		return;
+	}
 	if (first.value.startsWith("-")) {
 		note("git with a global option (`-C`, `-c`, …) is not followed", true);
 		notB();
@@ -631,8 +639,18 @@ function assessGit(
 			notB();
 			return;
 		}
+		const charteredRepo = dir === null ? null : charteredRepoOf(dir, context);
 		for (const file of files) {
 			const path = resolveIn(dir, file.value, homes);
+			// A consented charter grants its own repository: a named file in its work tree is staged there.
+			if (
+				charteredRepo !== null &&
+				path !== null &&
+				!file.value.startsWith(":") &&
+				insideAny(path, [charteredRepo]) &&
+				!inGit(path, charteredRepo)
+			)
+				continue;
 			if (path === null || !insideAny(path, [context.project]) || inGit(path, context.project)) {
 				note("`git add` names a path outside the project", true);
 				notB();
@@ -655,18 +673,42 @@ function assessGit(
 	note(`\`git ${sub}\` may push, rewrite or reach outside`, true);
 }
 
+/** The existing folder a `git -C <folder>` word names, or null for a missing, empty or unresolved word. */
+function movedFolder(word: Word | undefined, dir: string | null, homes: readonly string[]): string | null {
+	if (word === undefined || word.flag !== null || word.value === "") return null;
+	const path = resolveIn(dir, word.value, homes);
+	if (path === null) return null;
+	try {
+		return lstatSync(canonicalOf(path)).isDirectory() ? path : null;
+	} catch {
+		return null;
+	}
+}
+
+/** The root of `dir`'s repository when a consented charter covers it on its checked-out branch, else null. */
+function charteredRepoOf(dir: string, context: ShellContext): string | null {
+	if (context.commitAllowed === undefined) return null;
+	const repo = repoOf(dir);
+	if (repo === null) return null;
+	const branch = headBranch(repo.gitDir);
+	return branch !== null && context.commitAllowed(repo.root, branch) ? repo.root : null;
+}
+
 function commitAllowedHere(
 	rest: readonly Word[],
 	dir: string | null,
 	context: ShellContext,
 ): { readonly ok: true } | { readonly ok: false; readonly reason: string } {
 	const no = (reason: string) => ({ ok: false as const, reason });
+	const messageFiles: string[] = [];
 	for (let index = 0; index < rest.length; index += 1) {
 		const value = rest[index]?.value ?? "";
+		if (value === "-F" || value === "--file") messageFiles.push(rest[index + 1]?.value ?? "");
 		if (value === "-m" || value === "-F" || value === "--message" || value === "--file") {
 			index += 1;
 			continue;
 		}
+		if (value.startsWith("--file=")) messageFiles.push(value.slice("--file=".length));
 		if (/^--(?:message|file)=/u.test(value)) continue;
 		if (/^-[aq]+$/u.test(value) || value === "--all" || value === "--quiet") continue;
 		if (/^-[aq]*m./u.test(value)) continue;
@@ -677,6 +719,12 @@ function commitAllowedHere(
 	if (repo === null) return no("a commit outside a Git repository");
 	const branch = headBranch(repo.gitDir);
 	if (branch === null) return no("a commit on a detached HEAD");
+	for (const file of messageFiles) {
+		// Git reads `-F` relative to the folder it runs in; the message must come from the repository being committed.
+		const path = file === "" ? null : resolveIn(dir, file, []);
+		if (path === null || !insideAny(path, [repo.root]) || inGit(path, repo.root))
+			return no(`the commit message file ${file} is outside the repository ${repo.root}`);
+	}
 	return context.commitAllowed(repo.root, branch)
 		? { ok: true }
 		: no(`a commit on \`${branch}\` in ${repo.root} is not covered by a consented \`Run charter:\` line`);
