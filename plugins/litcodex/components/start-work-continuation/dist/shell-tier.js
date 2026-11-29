@@ -736,18 +736,20 @@ function assessRunner(name, args, dir, context, homes, note) {
             note(`\`${name}\` runs outside the run's granted roots`, true);
         return;
     }
-    const isScript = (value) => {
-        if (!inRoots(value))
+    // A real file (or, with `dirOk`, a folder) inside the roots: never `-`, a link, a FIFO or a device.
+    const isEntry = (value, dirOk = false) => {
+        if (value === "-" || !inRoots(value))
             return false;
         const path = resolveIn(dir, value, homes);
         try {
-            return path !== null && lstatSync(path).isFile();
+            const stat = path === null ? null : lstatSync(path);
+            return stat !== null && (stat.isFile() || (dirOk && stat.isDirectory()));
         }
         catch {
             return false;
         }
     };
-    const runnerNote = assessRunnerForm(name, first, args, inRoots, isScript, note);
+    const runnerNote = assessRunnerForm(name, first, args, inRoots, isEntry, note);
     if (runnerNote !== null) {
         note(runnerNote, true);
         return;
@@ -756,10 +758,10 @@ function assessRunner(name, args, dir, context, homes, note) {
         note(`\`${name}\` runs outside the run's granted roots`, true);
 }
 /** Why a runner call parks, or null when it is one of the forms that run; may note a hold itself. */
-function assessRunnerForm(name, first, args, inRoots, isScript, note) {
+function assessRunnerForm(name, first, args, inRoots, isEntry, note) {
     const key = interpreterKey(name);
     if (key !== null) {
-        const verdict = interpreterVerdict(name, key, args, inRoots, isScript);
+        const verdict = interpreterVerdict(name, key, args, isEntry);
         if (verdict?.held !== undefined)
             note(verdict.held, true, true);
         return verdict === null ? null : (verdict.held ?? verdict.reason ?? null);
@@ -825,6 +827,17 @@ function looksLikeInlineCode(code, value) {
         return true;
     return /^-[^-]/u.test(value) && [...value.slice(1)].some((letter) => code.includes(letter));
 }
+const NUMBER = (value) => /^\d+$/u.test(value);
+const NAME = (value) => /^[\w.:-]+$/u.test(value);
+const ANY_TEXT = (value) => value !== "";
+/** A folder added to the module search path: only one inside the run's roots, or a module there would load. */
+const ROOT_FOLDER = (value, isEntry) => isEntry(value, true);
+/** A node test reporter is imported as code: a built-in name or a real file inside the roots, never a URL or package. */
+const TEST_REPORTER = (value, isEntry) => ["spec", "tap", "dot", "junit", "lcov"].includes(value) || (/^\.{0,2}\//u.test(value) && isEntry(value));
+/** A python warning filter imports a dotted category, so the category field must be a bare built-in name. */
+const WARNING_FILTER = (value) => /^[\w]*(?::[^:]*(?::\w*(?::[^:]*(?::\d*)?)?)?)?$/u.test(value);
+/** Python `-X` options that load nothing. */
+const PYTHON_X = (value) => /^(?:dev|utf8(?:=[01])?|importtime|tracemalloc(?:=\d+)?|faulthandler|warn_default_encoding|no_debug_ranges|frozen_modules=(?:on|off)|int_max_str_digits=\d+)$/u.test(value);
 const INTERPRETER_FLAGS = {
     node: {
         long: [
@@ -837,33 +850,123 @@ const INTERPRETER_FLAGS = {
             "--experimental-vm-modules",
             "--experimental-strip-types",
         ],
-        longValue: [
-            "--title",
-            "--input-type",
-            "--conditions",
-            "--stack-size",
-            "--max-old-space-size",
-            "--test-reporter",
-            "--test-name-pattern",
-            "--test-concurrency",
-            "--test-timeout",
-        ],
+        longValue: {
+            "--title": ANY_TEXT,
+            "--input-type": (value) => value === "module" || value === "commonjs",
+            "--conditions": NAME,
+            "--stack-size": NUMBER,
+            "--max-old-space-size": NUMBER,
+            "--test-reporter": TEST_REPORTER,
+            "--test-name-pattern": ANY_TEXT,
+            "--test-concurrency": NUMBER,
+            "--test-timeout": NUMBER,
+        },
         short: "",
-        shortValue: "C",
+        shortValue: { C: NAME },
         code: "ecpr",
     },
-    python: { long: [], longValue: [], short: "BIEsSuOPq", shortValue: "WX", code: "c" },
-    perl: { long: [], longValue: [], short: "wWTt", shortValue: "I", code: "ecpnlE0" },
-    ruby: { long: [], longValue: ["--encoding"], short: "w", shortValue: "IE", code: "ecpnl0" },
-    php: { long: [], longValue: [], short: "nq", shortValue: "", code: "ecprBRE" },
+    python: { long: [], longValue: {}, short: "BIEsSuOPq", shortValue: { W: WARNING_FILTER, X: PYTHON_X }, code: "c" },
+    perl: { long: [], longValue: {}, short: "wWTt", shortValue: { I: ROOT_FOLDER }, code: "ecpnlE0" },
+    ruby: {
+        long: [],
+        longValue: { "--encoding": NAME },
+        short: "w",
+        shortValue: { I: ROOT_FOLDER, E: NAME },
+        code: "ecpnl0",
+    },
+    php: { long: [], longValue: {}, short: "nq", shortValue: {}, code: "ecprBRE" },
+    // tsx and ts-node read flags of their own (`ts-node -C <compiler>` loads a module), so they get none: a script only.
+    ts: { long: [], longValue: {}, short: "", shortValue: {}, code: "ecpr" },
 };
+/**
+ * The arguments `python -m pytest` and `python -m unittest` may take: they load plugins, configs and test folders,
+ * so every word is checked. Paths (and a pytest node id's file part) must be files or folders inside the roots.
+ */
+const TEST_MODULE_FLAGS = {
+    pytest: {
+        long: ["--quiet", "--verbose", "--exitfirst", "--lf", "--ff", "--no-header", "--strict-markers"],
+        longValue: {
+            "--tb": (value) => /^(?:auto|long|short|line|native|no)$/u.test(value),
+            "--maxfail": NUMBER,
+            "--durations": NUMBER,
+        },
+        short: "qvxsl",
+        shortValue: {
+            k: ANY_TEXT,
+            m: ANY_TEXT,
+            r: (value) => /^[a-zA-Z]+$/u.test(value),
+            // `-p name` imports a plugin; only switching one off is allowed.
+            p: (value) => /^no:[\w.-]+$/u.test(value),
+        },
+        code: "",
+    },
+    unittest: {
+        long: ["--verbose", "--quiet", "--failfast", "--buffer", "--catch"],
+        longValue: {},
+        short: "vqfbc",
+        shortValue: { k: ANY_TEXT, s: ROOT_FOLDER, t: ROOT_FOLDER, p: (value) => /^[\w.*?-]+$/u.test(value) },
+        code: "",
+    },
+};
+/** The words after `python -m pytest|unittest`, read against that module's allow-list. */
+function testModuleArgsSafe(module, args, isEntry) {
+    const spec = TEST_MODULE_FLAGS[module];
+    for (let index = 0; index < args.length; index += 1) {
+        const value = args[index]?.value ?? "";
+        if (!value.startsWith("-") || value === "-") {
+            if (module === "unittest" && value === "discover" && index === 0)
+                continue;
+            // unittest names test modules by dotted name; pytest names files, folders or `file::test` ids.
+            if (module === "unittest" && /^[A-Za-z_][\w.]*$/u.test(value))
+                continue;
+            if (!isEntry(value.split("::")[0] ?? "", true))
+                return false;
+            continue;
+        }
+        if (value.startsWith("--")) {
+            const equals = value.indexOf("=");
+            const flag = equals < 0 ? value : value.slice(0, equals);
+            const check = spec.longValue[flag];
+            if (check !== undefined) {
+                const given = equals < 0 ? args[index + 1]?.value : value.slice(equals + 1);
+                if (given === undefined || !check(given, isEntry))
+                    return false;
+                if (equals < 0)
+                    index += 1;
+                continue;
+            }
+            if (equals < 0 && spec.long.includes(flag))
+                continue;
+            return false;
+        }
+        const letters = value.slice(1);
+        for (let at = 0; at < letters.length; at += 1) {
+            const letter = letters[at] ?? "";
+            const check = spec.shortValue[letter];
+            if (check !== undefined) {
+                const attached = letters.slice(at + 1);
+                const given = attached === "" ? args[index + 1]?.value : attached;
+                if (given === undefined || !check(given, isEntry))
+                    return false;
+                if (attached === "")
+                    index += 1;
+                break;
+            }
+            if (!spec.short.includes(letter))
+                return false;
+        }
+    }
+    return true;
+}
 /** Python modules whose `-m` form runs the repo's own tests: everything after the module is its own argument. */
 const PYTHON_TEST_MODULES = new Set(["pytest", "unittest"]);
 function interpreterKey(name) {
     if (name.startsWith("python"))
         return "python";
-    if (name === "node" || name === "tsx" || name === "ts-node")
+    if (name === "node")
         return "node";
+    if (name === "tsx" || name === "ts-node")
+        return "ts";
     return name === "perl" || name === "ruby" || name === "php" ? name : null;
 }
 /**
@@ -872,31 +975,40 @@ function interpreterKey(name) {
  * arguments. `node --test` runs with no script, on paths inside the roots; `python -m pytest|unittest` runs too.
  * Returns null to run, `{ held }` for a word that looks like inline code, or `{ reason }` to park as X.
  */
-function interpreterVerdict(name, key, args, inRoots, isScript) {
+function interpreterVerdict(name, key, args, isEntry) {
     const spec = INTERPRETER_FLAGS[key];
     // An unknown flag may take the next word as its value, so any later word may be the inline code.
     const unknown = (word) => args.some((arg) => looksLikeInlineCode(spec.code, arg.value))
         ? { held: `\`${name}\` with inline code hides what it runs` }
         : { reason: `\`${name}\` with the flag \`${word}\`, which the guard does not know` };
+    const badValue = (flag) => args.some((arg) => looksLikeInlineCode(spec.code, arg.value))
+        ? { held: `\`${name}\` with inline code hides what it runs` }
+        : { reason: `\`${name} ${flag}\` with a value the guard does not accept (it may load code)` };
     let testMode = false;
     for (let index = 0; index < args.length; index += 1) {
         const value = args[index]?.value ?? "";
         if (value === "--" || !value.startsWith("-") || value === "-") {
+            // `-` is standard input, never a script file, even when a file of that name exists.
             const script = value === "--" ? (args[index + 1]?.value ?? "") : value;
             if (testMode) {
-                const paths = args.slice(index).filter((word) => !word.value.startsWith("-"));
-                return paths.every((word) => inRoots(word.value))
+                // node reads its own options only before the first path, so a flag after one is not checked: park it.
+                const rest = args.slice(value === "--" ? index + 1 : index);
+                return rest.every((word) => word.value !== "-" && !word.value.startsWith("-") && isEntry(word.value, true))
                     ? null
-                    : { reason: `\`${name} --test\` on a path outside the run's granted roots` };
+                    : { reason: `\`${name} --test\` on a path that is not a file or folder inside the run's granted roots` };
             }
-            if (isScript(script))
+            if (script !== "-" && isEntry(script))
                 return null;
             return { reason: `\`${name}\` without a real script file inside the run's granted roots` };
         }
         if (value.startsWith("--")) {
             const equals = value.indexOf("=");
             const flag = equals < 0 ? value : value.slice(0, equals);
-            if (spec.longValue.includes(flag)) {
+            const check = spec.longValue[flag];
+            if (check !== undefined) {
+                const given = equals < 0 ? args[index + 1]?.value : value.slice(equals + 1);
+                if (given === undefined || !check(given, isEntry))
+                    return badValue(flag);
                 if (equals < 0)
                     index += 1;
                 continue;
@@ -910,15 +1022,22 @@ function interpreterVerdict(name, key, args, inRoots, isScript) {
         }
         if (key === "python" && value === "-m") {
             const module = args[index + 1]?.value ?? "";
-            return PYTHON_TEST_MODULES.has(module)
+            if (!PYTHON_TEST_MODULES.has(module))
+                return { reason: `\`${name} -m ${module}\` runs a module the guard does not follow` };
+            return testModuleArgsSafe(module, args.slice(index + 2), isEntry)
                 ? null
-                : { reason: `\`${name} -m ${module}\` runs a module the guard does not follow` };
+                : { reason: `\`${name} -m ${module}\` with an argument the guard does not accept (it may load code)` };
         }
         const letters = value.slice(1);
         for (let at = 0; at < letters.length; at += 1) {
             const letter = letters[at] ?? "";
-            if (spec.shortValue.includes(letter)) {
-                if (at === letters.length - 1)
+            const check = spec.shortValue[letter];
+            if (check !== undefined) {
+                const attached = letters.slice(at + 1);
+                const given = attached === "" ? args[index + 1]?.value : attached;
+                if (given === undefined || !check(given, isEntry))
+                    return badValue(`-${letter}`);
+                if (attached === "")
                     index += 1;
                 break;
             }
@@ -1065,10 +1184,11 @@ function readerWritingForm(name, args) {
 }
 /**
  * True unless a `ps` call fits its known safe grammar. Every word is a cluster, dashed or bare (BSD style), made only
- * of letters that never show process environments (`PS_LETTERS`), or a value: a value letter (`PS_VALUE_LETTERS`)
- * takes the rest of its cluster (`-p1234`) or, when it ends the cluster, the next word if that word has no dash
- * (`-o user,pid`, `-U me`). `e` and `E` are not on the list, so any cluster holding one before its value parks, as
- * does a digit inside a cluster, a long option or any letter the grammar does not know.
+ * of letters that never show process environments (`PS_LETTERS`), or a value: a value letter (`PS_VALUES`) takes
+ * the rest of its cluster (`-p1234`, which must have the value's shape) or, when it ends the cluster, the next word
+ * if that word has no dash and has the shape (`-o user,pid`, `-U me`). Any other word is read as letters. `e` and
+ * `E` are not on the list, so any cluster holding one before its value parks, as does a digit inside a cluster, a
+ * long option or any letter the grammar does not know.
  */
 function psShowsEnvironment(values) {
     for (let index = 0; index < values.length; index += 1) {
@@ -1078,10 +1198,19 @@ function psShowsEnvironment(values) {
             return true;
         for (let at = 0; at < letters.length; at += 1) {
             const letter = letters[at] ?? "";
-            if (PS_VALUE_LETTERS.includes(letter)) {
-                const next = values[index + 1];
-                if (at === letters.length - 1 && next !== undefined && !next.startsWith("-"))
-                    index += 1;
+            const shape = PS_VALUES[letter];
+            if (shape !== undefined) {
+                const attached = letters.slice(at + 1);
+                if (attached !== "") {
+                    if (!shape.test(attached))
+                        return true;
+                }
+                else {
+                    // The next word is a value only when it has the value's shape; otherwise it is read as letters.
+                    const next = values[index + 1];
+                    if (next !== undefined && !next.startsWith("-") && shape.test(next))
+                        index += 1;
+                }
                 break;
             }
             if (!PS_LETTERS.includes(letter))
@@ -1095,8 +1224,19 @@ function psShowsEnvironment(values) {
  * no value, so Linux `-u <user>` parks when its user holds a letter outside this list.
  */
 const PS_LETTERS = "AacdfhjLlMmrSTuvwxXH";
-/** `ps` letters whose value is the rest of the cluster or the next word without a dash. */
-const PS_VALUE_LETTERS = "oOpUGgtkN";
+/**
+ * `ps` letters that take a value on both macOS and Linux, with the value's shape: process ids, column lists, user
+ * names, tty names. The value is the rest of the cluster or the next word. `N`, `g`, `G` and `k` differ between
+ * the two systems, so they are on neither list and park.
+ */
+const PS_COLUMNS = /^[A-Za-z0-9%=_,]+$/u;
+const PS_VALUES = {
+    p: /^\d+(?:,\d+)*$/u,
+    o: PS_COLUMNS,
+    O: PS_COLUMNS,
+    U: /^[A-Za-z0-9_][\w.-]*(?:,[A-Za-z0-9_][\w.-]*)*$/u,
+    t: /^[A-Za-z0-9_/?][\w/?.-]*(?:,[A-Za-z0-9_/?][\w/?.-]*)*$/u,
+};
 /**
  * The folders a recursive reader walks: its path operands, or `null` for the current folder when it names none.
  * Empty when the call does not recurse.

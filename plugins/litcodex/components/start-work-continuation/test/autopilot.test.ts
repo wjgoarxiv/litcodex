@@ -1191,6 +1191,7 @@ describe("S-SEC tier table", () => {
 		mkdirSync(join(p.real, "scripts"), { recursive: true });
 		mkdirSync(join(p.real, "tools"), { recursive: true });
 		writeFileSync(join(p.real, "scripts", "x.mjs"), "x\n");
+		mkdirSync(join(p.real, "test"), { recursive: true });
 		writeFileSync(join(p.real, "tools", "a.py"), "x\n");
 		for (const command of [
 			"sed -n '1,5p' a.txt",
@@ -1792,6 +1793,7 @@ describe("B7 plain reads run instead of parking", () => {
 		writeFileSync(join(p.real, "app.py"), "x\n");
 		writeFileSync(join(p.real, "app.rb"), "x\n");
 		writeFileSync(join(p.real, "app.pl"), "x\n");
+		mkdirSync(join(p.real, "lib"), { recursive: true });
 		for (const command of [
 			"node --disable-warning package.json -e x",
 			"perl -0pe x",
@@ -1818,6 +1820,99 @@ describe("B7 plain reads run instead of parking", () => {
 			"python3 -m unittest",
 			"perl -w -I lib app.pl -e x",
 			"ruby -w -I lib app.rb",
+		])
+			expect(bash(p, command), command).toBe("");
+	});
+
+	it("R10 P1/P2: a flag value that is loaded as code, and `-` as a script, park", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		writeFileSync(join(p.real, "-"), "x\n");
+		writeFileSync(join(p.real, "rep.mjs"), "x\n");
+		writeFileSync(join(p.real, "app.py"), "x\n");
+		writeFileSync(join(p.real, "app.pl"), "x\n");
+		mkdirSync(join(p.real, "lib"), { recursive: true });
+		for (const command of [
+			`node --test --test-reporter='data:text/javascript,import("node:child_process")'`,
+			"node --test --test-reporter=/tmp/rep.mjs",
+			"node --test --test-reporter some-package",
+			"node --test --test-reporter-destination=/tmp/out",
+			"node -",
+			"node -- -",
+			"python3 -",
+			"python3 -- -",
+			"perl -",
+			"ruby -",
+			"python3 -W error::pkg.Cat app.py",
+			"python3 -X presite=pkg app.py",
+			"perl -I /tmp app.pl",
+			"node --conditions 'a b' --test",
+			"node --stack-size abc --test",
+		])
+			expect(denied(bash(p, command)), command).toContain("parked this call");
+		for (const command of [
+			"node --test --test-reporter=spec",
+			"node --test --test-reporter tap",
+			"node --test --test-reporter=./rep.mjs",
+			"node --test --test-timeout=5000 --test-name-pattern=foo",
+			"python3 -W ignore::DeprecationWarning app.py",
+			"python3 -X dev -X utf8 app.py",
+			"perl -I lib app.pl",
+		])
+			expect(bash(p, command), command).toBe("");
+	});
+
+	it("R10 audit: ts-node and tsx take no flags, and pytest or unittest arguments that load code park", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		writeFileSync(join(p.real, "script.mjs"), "x\n");
+		mkdirSync(join(p.real, "tests"), { recursive: true });
+		writeFileSync(join(p.real, "tests", "test_a.py"), "x\n");
+		for (const command of [
+			"ts-node -C evil script.mjs",
+			"tsx --conditions dev script.mjs",
+			"python3 -m pytest /tmp",
+			"python3 -m pytest -p evil_plugin",
+			"python3 -m pytest -c /tmp/x.cfg",
+			"python3 -m pytest --rootdir=/tmp",
+			"python3 -m unittest discover -s /tmp",
+		])
+			expect(denied(bash(p, command)), command).toContain("parked this call");
+		for (const command of [
+			"tsx script.mjs",
+			"ts-node script.mjs",
+			"python3 -m pytest -q tests",
+			"python3 -m pytest tests/test_a.py::test_x -k fast --tb=short",
+			"python3 -m pytest -p no:cacheprovider -x",
+			"python3 -m unittest discover -s tests",
+			"python3 -m unittest tests.test_a -v",
+		])
+			expect(bash(p, command), command).toBe("");
+	});
+
+	it("R10 P3: a ps letter takes a value only where both systems agree, and every value is checked by shape", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (const command of [
+			"ps -N e",
+			"ps -gE",
+			"ps -g e",
+			"ps -k e",
+			"ps -G e",
+			"ps -p e",
+			"ps -pe",
+			"ps -o e,%cpu -E",
+		])
+			expect(denied(bash(p, command)), command).toContain("parked this call");
+		for (const command of [
+			"ps -o user,pid -p 1234",
+			"ps -U me",
+			"ps -Ao pid,command",
+			"ps -p1234",
+			"ps -p 1,2,3",
+			"ps -o pid= -p 1",
+			"ps -t ttys001",
+			"ps axo pid,%cpu,command",
 		])
 			expect(bash(p, command), command).toBe("");
 	});

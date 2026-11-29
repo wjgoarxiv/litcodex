@@ -52,13 +52,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `git add` with a glob or a pathspec magic (`'src/*'`, `':(top)'`) counts as wide and parks.
 - `ps` is read against a safe grammar. It runs only when every word is a cluster of letters known not to show
   process environments, with their values (`ps aux`, `ps -Ao pid,command`, `ps -o user,pid -p 1234`, `ps -U me`,
-  `ps -p1234`). `e` or `E` before a value, a digit inside a cluster (`ps Ep1234`), a long option or an unknown letter
-  parks.
+  `ps -p1234`). Only `p`, `o`, `O`, `U` and `t` take a value, since they do on both macOS and Linux, and each value
+  must have its shape (ids, column names, user or tty names); any other word is read as letters. `e` or `E` before a
+  value, a digit inside a cluster (`ps Ep1234`), `N`, `g`, `G`, `k`, a long option or an unknown letter parks.
 - Interpreters (`node`, `tsx`, `ts-node`, `python`, `perl`, `ruby`, `php`) are read against an allow-list of flags.
   A call runs only when every word before the script is a listed flag with its value and the script is a real file
-  inside the run's roots. The words after the script are its own arguments. `node --test` on paths in the roots and
-  `python -m pytest` or `unittest` also run. Any other flag, an unknown cluster (`perl -0pe`, `ruby -0e`) or a missing
-  script parks; inline code (`-e`, `-c`, `--eval`) is held.
+  inside the run's roots. The words after the script are its own arguments. A flag value that is loaded is checked:
+  a node `--test-reporter` is a built-in name or a file in the roots, a perl or ruby `-I` folder is in the roots, a
+  python `-W` category has no dot and `-X` is one of the options that load nothing. `-` is never a script. `tsx` and
+  `ts-node` take a script and no flags. `node --test` on files or folders in the roots, and `python -m pytest` or
+  `unittest` with allow-listed arguments and test paths in the roots, also run. Any other flag, an unknown cluster
+  (`perl -0pe`, `ruby -0e`) or a missing script parks; inline code (`-e`, `-c`, `--eval`) is held.
 - Relayed agent and host text in a prompt is inert: it cannot pick a route or a skill.
 - A skill copied into the project's `.agents/skills` or `.codex/skills` counts as installed. The hook finds the
   project from the hook input's `cwd`, also when that differs from the folder the hook process started in.
