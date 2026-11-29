@@ -284,6 +284,15 @@ describe("A5: plans say who runs each row", () => {
 		expect(reviewWorkSkill).toMatch(/Launch 5 specialized sub-agents/u);
 	});
 
+	it.each([...surfaces, ["skills/review-work/SKILL.md", reviewWorkSkill] as [string, string]])(
+		"R6: %s says what `plan check` enforces: only a row handed to another agent needs the section",
+		(_name, text) => {
+			const flat = text.replace(/\s+/gu, " ");
+			expect(flat).toContain("`plan check` requires them only when a row goes to another agent");
+			expect(flat).not.toMatch(/lit-team or the user, or (?:runs )?two rows/u);
+		},
+	);
+
 	it("lit-crucible hands on its dependencies and who could run what", () => {
 		expect(litCrucibleSkill).toContain("`Dependencies`");
 		expect(litCrucibleSkill).toContain("`Who could run what`");

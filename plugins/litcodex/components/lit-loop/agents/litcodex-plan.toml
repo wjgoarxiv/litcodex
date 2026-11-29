@@ -92,7 +92,7 @@ Wave 3 (after Wave 2):
 Critical path: Task 1 -> Task 2 -> Task 6
 
 Orchestration: single lane
-(Keep that line only when the main session runs every row itself, one after another. Once a row goes to a multi_agent_v1 subagent, lit-team or the user, or two rows run together, delete it and write the matrix and the `## Orchestration` section below instead; a plan with both fails `plan check`.)
+(Keep that line while no row goes to another agent. Once a row goes to a multi_agent_v1 subagent or lit-team, delete it and write the matrix and the `## Orchestration` section below instead; `plan check` requires them only when a row goes to another agent, and a plan with both fails it. A row the user does, or rows run side by side, may keep the line.)
 
 ### Dependency matrix
 | Row | Needs first | Same lane as | Runs with | Who must act besides Codex |

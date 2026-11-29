@@ -248,9 +248,11 @@ for simple work, SDD-like gates for risky or multi-stage work, no padding.
 
 **Orchestration audit** (the sixth audit, after scope, achievability, atomicity, evidence and dependency
 order): run `node <plugin-root>/components/lit-loop/dist/cli.js plan check <plan>` and read what it names. A
-plan that hands any row to a `multi_agent_v1` subagent, lit-team or the user, or runs two rows together, needs
-the 5-column dependency matrix and a `## Orchestration` section with Executors, Isolation, Concurrency,
-Hand-back, Watchdog, Courier rows and Guard notes; a one-lane plan needs only `Orchestration: single lane`.
+plan that hands any row to a `multi_agent_v1` subagent or lit-team needs the 5-column dependency matrix and a
+`## Orchestration` section with Executors, Isolation, Concurrency, Hand-back, Watchdog, Courier rows and Guard
+notes; `plan check` requires them only when a row goes to another agent. Any other plan may say only
+`Orchestration: single lane`, even with a row the user does or rows run side by side; there, check by reading
+that nothing two rows write collides.
 Check that no two rows in the same lane run together, every delegated row has a fallback, every courier row has
 its question, answer file and default, and no row names an executor Codex lacks (only the main session, a
 `multi_agent_v1` subagent, lit-team and the user exist). Any missing part returns `ITERATE` with that part named.

@@ -326,8 +326,10 @@ so parallel rows never share a writer and nobody waits on a silent helper. `plan
 **One lane.** When the main session runs every row itself, one after another, write the single line
 `Orchestration: single lane` and nothing more. A shared wave label alone delegates nothing.
 
-**More than one lane.** As soon as a row goes to a `multi_agent_v1` subagent, lit-team or the user, or two
-rows run at the same time, drop that line and write both of these:
+**More than one lane.** As soon as a row's Parallelization line hands it to a `multi_agent_v1` subagent or
+lit-team, drop that line and write both of these; `plan check` requires them only when a row goes to another agent.
+A row the user does, or two rows the main session runs side by side, may keep the single line; write both parts
+anyway when they help the executor see who waits for whom.
 
 1. The dependency matrix, one line per row:
 
