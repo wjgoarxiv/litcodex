@@ -6,11 +6,57 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A bare `lit` plans every skill the request needs. The hook opens the reply with one `Skill plan:` line: the
+  primary first, then up to eight companions, plus lit-crucible for a large or risky design. A skill you have not
+  installed is named once with its install line, and `lit +viz +diagram <request>` picks the plan yourself. Before the
+  turn ends, the Stop hook asks once that each planned skill be read or skipped with `SKIP <skill>: <reason>`. That
+  check is a nudge: any tool call naming the installed copy counts as a read.
+- Plans say who runs each row. `cli.js plan check` requires the dependency matrix and an `## Orchestration` section
+  (Executors, Isolation, Concurrency, Hand-back, Watchdog, Courier rows, Guard notes) when a row goes to another agent.
+  Plan review audits them.
+- `review-plan` is a route of its own (also `lit review plan`, `lit plan review` and `lit 계획 리뷰`). It goes to the
+  read-only plan review, and its forced line reaches the session even when the activation context is held back.
+- `yes goal`. The plan question is now `Approve plan and start work? (yes / yes goal / edit / no)`, with
+  ``Goal for `yes goal`: /goal <condition>`` under it. An exact `yes` starts the work with no goal; an exact `yes goal`
+  starts it and sets Codex's native goal in one step.
+
 ### Changed
 
 - Dependabot no longer opens version-update pull requests (`open-pull-requests-limit: 0` for npm and GitHub Actions);
   security updates are unchanged. The publish checklist asks for a manual dependency look at each release, and at
   least monthly.
+- The `lit` activation banner draws the sunset mark: its rows down to the horizon, then the mode label. A terminal
+  without block glyphs gets plain `LIT` and the label.
+- The Start Work inbox is shorter. It lists the rows that wait on you, then the steps an answer runs under
+  `Parked steps:`, then one line of answers, and a finished run closes in one sentence. The list stays sealed by its
+  digest under `CODEX_HOME`; the digest is no longer printed.
+- Plain reads inside the run's folders (`cat`, `ls`, `git status`, `git log`, `ps` without environment flags) run at
+  once instead of parking.
+- Every guard refusal says first that it is on purpose, not a crash.
+- The context gauge moves at every percent. Running lanes come first in the HUD, and every lane is counted once.
+- The HTML card says `WAITING ON YOU` in amber when the run waits on you, as the text card already did.
+- `AGENTS.md` names the branch `main`.
+
+### Fixed
+
+- Start Work answers and the Stop lease follow the run when Codex works from a sub folder, and the skill-plan Stop
+  finds a Start Work run from a sub folder too.
+- A subagent's Stop leaves the owner's run alone, and a subagent lane never commits under the run charter.
+- The guard checks a shell call in the tool's own folder.
+- The run charter covers `git -C <repo> add` and `commit` on its own repository.
+- Held steps and steps a lane made never fill the parked list. When `lit deny`, `lit skip-row` or a replay frees
+  room, the overflow count starts over, so a later full list is said again. A full held list says that only
+  `lit deny` frees it.
+- `git add` with a glob or a pathspec magic (`'src/*'`, `':(top)'`) counts as wide and parks.
+- `ps` with environment flags still parks.
+- Inline code after an interpreter flag's value (`python -W ignore -c …`) still parks.
+- Relayed agent and host text in a prompt is inert: it cannot pick a route or a skill.
+- A skill copied into the project's `.agents/skills` or `.codex/skills` counts as installed, also when the prompt
+  names a project other than the session's folder.
+- The planning and review docs said a row for the user, or two rows run together, also needed the orchestration
+  section. They now match `plan check`: only a row handed to another agent needs it.
 
 ## [1.0.53] - 2026-11-27
 
