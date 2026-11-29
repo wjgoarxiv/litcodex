@@ -262,6 +262,9 @@ A few skills are worth knowing by name:
   whole request and opens the reply with one `Skill plan: 1 lit-loop (primary) → 2 …` line of at most three skills,
   the primary first. A skill you have not installed appears once with its install line instead of failing quietly,
   and a read-only route never gains a companion that writes. `lit +viz +diagram <request>` picks the plan yourself.
+  Before the turn ends, the Stop hook asks once that each planned skill be read or skipped with a
+  `SKIP <skill>: <reason>` line. That check is a nudge, not proof: any tool call that names the skill's installed
+  copy counts as a read.
 - **Ideas at scale.** `lit ultra-brainstorm <topic>` (or `ultra-brainstorm <topic>`) asks one question first: how many
   idea agents to run, 100 suggested, with the token cost beside it. Each agent runs the cheapest model at low
   effort with one of 32 lenses and returns five ideas at most; reducers merge them, a judge scores the survivors and

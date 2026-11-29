@@ -379,6 +379,17 @@ describe("LIT card script", () => {
 		expect(waiting.right()?.textContent ?? "").not.toMatch(/WORK|IGNITED/u);
 	});
 
+	it("R7d: says WAITING ON YOU in amber when the run's map waits on the user, as the text card does", async () => {
+		const base = working({ working: false, step: null }) as { map: Record<string, unknown> };
+		const host = bootCard({ bridge: "mcp", poll: { ...base, map: { ...base.map, waiting: true } }, now: T0 });
+		await host.advance(0);
+		expect(host.right()?.textContent).toBe("WAITING ON YOU");
+		expect(host.right()?.style["color"]).toBe("var(--amber)");
+		const plain = bootCard({ bridge: "mcp", poll: working({ working: false, step: null }), now: T0 });
+		await plain.advance(0);
+		expect(plain.right()?.textContent ?? "").not.toContain("WAITING ON YOU");
+	});
+
 	it("draws usage in a calm accent below 70 %, amber from 70 % and red from 90 %", async () => {
 		for (const theme of ["dark", "light"] as const) {
 			const host = bootCard({ bridge: "mcp", theme, poll: working(), now: T0 });

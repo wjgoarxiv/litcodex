@@ -146,8 +146,11 @@ export function guardShellCall(run, command, cwd, options = {}) {
         const kind = assessment.held === null
             ? `${assessment.tier === "B" ? MAX_B_STEPS : MAX_X_STEPS} ${assessment.tier} steps`
             : `${MAX_HELD_STEPS} held steps`;
+        const frees = assessment.held === null
+            ? "once the user answers the list this step can be tried again"
+            : "held steps never run from the list, so only `lit deny` frees held steps";
         return {
-            reason: `LitCodex start-work refused this call and could not park it: the parked list is full (${kind}). It is not stored. Continue with rows that do not need it; write \`BLOCKED: <reason>\` under a row that does, and once the user answers the list this step can be tried again.`,
+            reason: `LitCodex start-work refused this call and could not park it: the parked list is full (${kind}). It is not stored. Continue with rows that do not need it; write \`BLOCKED: <reason>\` under a row that does; ${frees}.`,
             // The user hears about a full list once; later refusals are counted in the inbox.
             ping: outcome.work.overflow === 1
                 ? "LIT: the parked list is full; one more step was refused and not stored."
@@ -560,7 +563,9 @@ export function replaySnapshot(run, tier, options = {}) {
             .filter((item) => item.ok && item.step.row !== null)
             .map((item) => ({ row: item.step.row ?? "", command: item.step.command }));
         const released = [...(current.released ?? []), ...freed].slice(-32);
-        const next = { ...current, steps, released };
+        // Steps that ran leave the list; once there is room again, the overflow count starts over.
+        const overflow = steps.length < current.steps.length ? 0 : current.overflow;
+        const next = { ...current, steps, released, overflow };
         drawn = snapshotOf(next);
         return { ...next, snapshot: drawn };
     });
@@ -623,7 +628,7 @@ export function denySteps(run) {
             ...current.refused,
             ...current.steps.map((step) => ({ command: step.command, cwd: step.cwd })),
         ].slice(-64);
-        return { ...current, steps: [], snapshot: null, refused };
+        return { ...current, steps: [], snapshot: null, refused, overflow: 0 };
     });
     sealRefusals(run.root, run.work.work_id, dropped);
     return dropped;
@@ -641,7 +646,7 @@ export function skipRowsOf(run, only) {
     save(run, (current) => {
         const steps = current.steps.filter((step) => step.row === null || !skipped.has(step.row.toLowerCase()));
         dropped = current.steps.length - steps.length;
-        return { ...current, steps, snapshot: null };
+        return { ...current, steps, snapshot: null, overflow: dropped > 0 ? 0 : current.overflow };
     });
     return { ids, dropped };
 }

@@ -222,6 +222,7 @@ function head(s){
  if(s.state==="complete"){add(h,el("span","right ok",doneWord(s)+" ✓"));return h;}
  if(s.look==="turn"){var tr=el("span","right");tr.style.color="var(--amber)";tr.appendChild(el("span",null,"YOUR TURN"));h.appendChild(tr);return h;}
  if(s.look==="review"&&s.reviewLanes){var cnt=s.reviewLanes.filter(function(l){return l==="pass"||l==="fail";}).length;var rr=el("span","right acc");rr.appendChild(el("span",null,"REVIEW "+cnt+"/5"));h.appendChild(rr);return h;}
+ if(s.map&&s.map.waiting===true){var wr=el("span","right");wr.style.color="var(--amber)";wr.appendChild(el("span",null,"WAITING ON YOU"));h.appendChild(wr);return h;}
  var r=el("span","right acc");if(!s.map)r.appendChild(el("span",null,"IGNITED"));
  if(s.working){if(s.turnStartedAt)r.appendChild(turnClock(s.turnStartedAt));r.appendChild(el("i","dot"));}
  if(r.childNodes.length)h.appendChild(r);return h;

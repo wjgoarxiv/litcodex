@@ -1773,6 +1773,14 @@ describe("B7 plain reads run instead of parking", () => {
 			expect(bash(p, command), command).toBe("");
 	});
 
+	it("R7b: git add with a pathspec magic or a glob counts as wide and parks; a named file still runs", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (const command of ["git add ':(top)'", "git add 'src/*'", "git add 'a?.txt'", "git add 'src/[ab].ts'"])
+			expect(denied(bash(p, command)), command).toContain("parked this call");
+		expect(bash(p, "git add a.txt")).toBe("");
+	});
+
 	it("a git read outside the granted folders is refused with a hint and not stored", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
@@ -1829,5 +1837,29 @@ describe("B6 the parked list holds only steps an answer can run", () => {
 		);
 		expect(pings[0]).toContain("the parked list is full");
 		expect(pings.slice(1)).toEqual([undefined, undefined]);
+	});
+
+	it("R7a: an answer that frees room resets the overflow count, so a later full list is said again", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (let index = 0; index < 17; index += 1) bash(p, `git push origin b${index}`);
+		expect(workOf(readAutopilot(p.root), "w1", "codex:s1").overflow).toBe(1);
+		drawInbox(p);
+		answer(p, "lit deny");
+		expect(workOf(readAutopilot(p.root), "w1", "codex:s1").overflow).toBe(0);
+		expect(drawInbox(p)).not.toContain("could not be parked");
+		for (let index = 0; index < 16; index += 1) bash(p, `git push origin c${index}`);
+		const ping = (JSON.parse(bash(p, "git push origin c16")) as { systemMessage?: string }).systemMessage;
+		expect(ping).toContain("the parked list is full");
+	});
+
+	it("R7a: a full held list says only `lit deny` frees it", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (let index = 0; index < 32; index += 1) bash(p, `cat "$HOME"/held-${index}.txt`);
+		const reason = denied(bash(p, `cat "$HOME"/held-32.txt`));
+		expect(reason).toContain("the parked list is full (32 held steps)");
+		expect(reason).toContain("only `lit deny` frees held steps");
+		expect(reason).not.toContain("once the user answers the list");
 	});
 });

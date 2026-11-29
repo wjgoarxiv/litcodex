@@ -577,7 +577,10 @@ function assessGit(args, dir, context, homes, note, notB) {
     if (sub === "add") {
         const files = rest.filter((word) => !word.value.startsWith("-"));
         const flags = rest.filter((word) => word.value.startsWith("-") && word.value !== "--");
-        const wide = flags.length > 0 || files.length === 0 || files.some((word) => word.value === "." || word.value === "*");
+        // A glob or a pathspec magic (`:(top)`, `:/`) stages more than the words name.
+        const wide = flags.length > 0 ||
+            files.length === 0 ||
+            files.some((word) => word.value === "." || /[*?[]/u.test(word.value) || word.value.startsWith(":"));
         if (wide) {
             note("`git add` without named files", false);
             notB();
