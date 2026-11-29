@@ -7,7 +7,7 @@
 // One block per plan names whatever is still neither; a re-entry Stop, a turn that ends on a question, a subagent's
 // Stop and an active start-work run pass. Every fs failure passes.
 import { closeSync, fstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, writeFileSync, } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import { litLoopDir, resolveLoopScope } from "./state-paths.js";
 const VERSION = 1;
 const TAIL_BYTES = 4 * 1024 * 1024;
@@ -145,10 +145,22 @@ function skipped(skill, words) {
     const line = new RegExp(`^\\s*SKIP\\s+(?:litcodex:)?${literal(skill.id)}\\s*:\\s*\\S`, "mu");
     return words.some((text) => line.test(text));
 }
-/** True while this session owns an active start-work run; that run's own Stop decides the turn. */
+/**
+ * True while this session owns an active start-work run in `cwd` or a folder above it, as start-work finds its
+ * run from a sub folder; that run's own Stop decides the turn.
+ */
 function startWorkActive(cwd, sessionId) {
+    for (let dir = resolve(cwd), level = 0; level < 64; dir = dirname(dir), level += 1) {
+        if (ownsActiveRun(dir, sessionId))
+            return true;
+        if (dirname(dir) === dir)
+            break;
+    }
+    return false;
+}
+function ownsActiveRun(dir, sessionId) {
     try {
-        const state = JSON.parse(readFileSync(join(cwd, ".litcodex", "start-work", "state.json"), "utf8"));
+        const state = JSON.parse(readFileSync(join(dir, ".litcodex", "start-work", "state.json"), "utf8"));
         if (!isRecordValue(state) || !isRecordValue(state["works"]))
             return false;
         const id = state["active_work_id"];

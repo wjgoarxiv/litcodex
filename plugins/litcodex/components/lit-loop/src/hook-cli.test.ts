@@ -487,6 +487,29 @@ describe("A3 / B5: Stop checks that each planned skill was loaded or skipped", (
 		expect(blocked(await stop(project, env, transcript(project)))).toBe(false);
 	});
 
+	it("R5: the project's active start-work run is found from a sub folder, so its Stop decides the turn", async () => {
+		const inSub = (): { project: string; sub: string; env: NodeJS.ProcessEnv } => {
+			const { project, env } = setup();
+			const sub = join(project, "src", "deep");
+			mkdirSync(sub, { recursive: true });
+			return { project, sub, env };
+		};
+		const control = inSub();
+		await prompt(control.sub, control.env);
+		expect(blocked(await stop(control.sub, control.env, transcript(control.project)))).toBe(true);
+		const { project, sub, env } = inSub();
+		await prompt(sub, env);
+		mkdirSync(join(project, ".litcodex", "start-work"), { recursive: true });
+		writeFileSync(
+			join(project, ".litcodex", "start-work", "state.json"),
+			JSON.stringify({
+				active_work_id: "w1",
+				works: { w1: { work_id: "w1", status: "active", session_ids: [`codex:${SESSION}`] } },
+			}),
+		);
+		expect(blocked(await stop(sub, env, transcript(project)))).toBe(false);
+	});
+
 	it("a turn that ends on a question passes, and the plan carries to the next prompt", async () => {
 		const { project, env } = setup();
 		await prompt(project, env);

@@ -18,7 +18,7 @@ import {
 	rmSync,
 	writeFileSync,
 } from "node:fs";
-import { isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, resolve } from "node:path";
 import type { PlannedSkill } from "./skill-plan.js";
 import { litLoopDir, resolveLoopScope } from "./state-paths.js";
 
@@ -163,10 +163,21 @@ function skipped(skill: PlannedSkill, words: readonly string[]): boolean {
 	return words.some((text) => line.test(text));
 }
 
-/** True while this session owns an active start-work run; that run's own Stop decides the turn. */
+/**
+ * True while this session owns an active start-work run in `cwd` or a folder above it, as start-work finds its
+ * run from a sub folder; that run's own Stop decides the turn.
+ */
 function startWorkActive(cwd: string, sessionId: string): boolean {
+	for (let dir = resolve(cwd), level = 0; level < 64; dir = dirname(dir), level += 1) {
+		if (ownsActiveRun(dir, sessionId)) return true;
+		if (dirname(dir) === dir) break;
+	}
+	return false;
+}
+
+function ownsActiveRun(dir: string, sessionId: string): boolean {
 	try {
-		const state: unknown = JSON.parse(readFileSync(join(cwd, ".litcodex", "start-work", "state.json"), "utf8"));
+		const state: unknown = JSON.parse(readFileSync(join(dir, ".litcodex", "start-work", "state.json"), "utf8"));
 		if (!isRecordValue(state) || !isRecordValue(state["works"])) return false;
 		const id = state["active_work_id"];
 		const work = typeof id === "string" ? state["works"][id] : undefined;
