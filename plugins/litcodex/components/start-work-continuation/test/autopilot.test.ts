@@ -1716,6 +1716,7 @@ describe("B7 plain reads run instead of parking", () => {
 	it("git -C <granted folder> reads, GitHub reads, ps and a script's own -e operand run", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
+		writeFileSync(join(p.real, "script.mjs"), "x\n");
 		for (const command of [
 			`git -C ${p.real} grep -n foo`,
 			`git -C ${p.real} log --oneline -3`,
@@ -1769,7 +1770,43 @@ describe("B7 plain reads run instead of parking", () => {
 			"node --title t -e x",
 		])
 			expect(denied(bash(p, command)), command).toContain("hides what it runs");
+		writeFileSync(join(p.real, "script.mjs"), "x\n");
+		writeFileSync(join(p.real, "script.py"), "x\n");
 		for (const command of ["node script.mjs -e x", "python3 -W ignore script.py -c x"])
+			expect(bash(p, command), command).toBe("");
+	});
+
+	it("R8 M1: a dash word is never a ps value, and a cluster is read for e or E up to its first value", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (const command of ["ps -Ep1234", "ps -u -E", "ps -A -M -E"])
+			expect(denied(bash(p, command)), command).toContain("parked this call");
+		for (const command of ["ps -o user,pid -p 1234", "ps -U me", "ps -Ao pid,command", "ps -p1234"])
+			expect(bash(p, command), command).toBe("");
+	});
+
+	it("R8 M2: inline code after an unlisted value flag, a cluster or a capital code flag parks", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (const command of [
+			"node --disable-warning X -e x",
+			"node --unhandled-rejections strict -e x",
+			"node --inspect-port 9230 -e x",
+			"node -pe x",
+			"perl -le x",
+			"perl -ne x",
+			"perl -E x",
+			"ruby -ne x",
+			"tsx -e x",
+			"ts-node -e x",
+			"php -B x",
+			"php -R x",
+			"php -E x",
+		])
+			expect(denied(bash(p, command)), command).toContain("hides what it runs");
+		writeFileSync(join(p.real, "script.mjs"), "x\n");
+		writeFileSync(join(p.real, "app.py"), "x\n");
+		for (const command of ["node script.mjs -e x", "python3 -m pytest -p no:cacheprovider", "python3 app.py -c x"])
 			expect(bash(p, command), command).toBe("");
 	});
 

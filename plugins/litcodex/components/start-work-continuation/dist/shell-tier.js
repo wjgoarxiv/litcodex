@@ -736,7 +736,18 @@ function assessRunner(name, args, dir, context, homes, note) {
             note(`\`${name}\` runs outside the run's granted roots`, true);
         return;
     }
-    const runnerNote = assessRunnerForm(name, first, args, inRoots, note);
+    const isScript = (value) => {
+        if (!inRoots(value))
+            return false;
+        const path = resolveIn(dir, value, homes);
+        try {
+            return path !== null && lstatSync(path).isFile();
+        }
+        catch {
+            return false;
+        }
+    };
+    const runnerNote = assessRunnerForm(name, first, args, inRoots, isScript, note);
     if (runnerNote !== null) {
         note(runnerNote, true);
         return;
@@ -745,8 +756,8 @@ function assessRunner(name, args, dir, context, homes, note) {
         note(`\`${name}\` runs outside the run's granted roots`, true);
 }
 /** Why a runner call parks, or null when it is one of the forms that run; may note a hold itself. */
-function assessRunnerForm(name, first, args, inRoots, note) {
-    const held = runnerHeld(name, args);
+function assessRunnerForm(name, first, args, inRoots, isScript, note) {
+    const held = runnerHeld(name, args, isScript);
     if (held !== null) {
         note(held, true, true);
         return held;
@@ -791,31 +802,64 @@ function assessRunnerForm(name, first, args, inRoots, note) {
     }
     return `\`${name}\` runs code the guard does not follow`;
 }
-/** Inline code or a nested shell: the hold reason, or null. */
-function runnerHeld(name, args) {
+/** Inline code or a nested shell: the hold reason, or null. `isScript` says a word is a real file in the roots. */
+function runnerHeld(name, args, isScript) {
     if ((name === "bash" || name === "sh" || name === "zsh") &&
         args.some((word) => /^-[a-z]*c[a-z]*$/u.test(word.value))) {
         return `a nested shell (\`${name} -c\`) hides the command it runs`;
     }
-    if ((name === "node" ||
-        name === "deno" ||
-        name === "bun" ||
-        name.startsWith("python") ||
-        name === "perl" ||
-        name === "ruby" ||
-        name === "php") &&
-        interpreterFlags(name, args).some((word) => /^-(?:e|c|p|r|-eval|-print)$/u.test(word.value))) {
+    const letters = CODE_LETTERS[interpreterKey(name)];
+    if (letters !== undefined &&
+        interpreterFlags(name, args, isScript).some((word) => inlineCode(name, letters, word.value)))
         return `\`${name}\` with inline code hides what it runs`;
-    }
     return null;
+}
+/** Per interpreter: the short letters that take inline code, and the short letters whose value ends a cluster. */
+const CODE_LETTERS = {
+    node: { code: "ecpr", value: "C" },
+    deno: { code: "ecpr", value: "" },
+    bun: { code: "ecpr", value: "" },
+    python: { code: "c", value: "WX" },
+    perl: { code: "ecprE", value: "ImMdDx" },
+    ruby: { code: "ecpr", value: "ICEFx" },
+    php: { code: "ecprBRE", value: "dzcf" },
+};
+function interpreterKey(name) {
+    if (name.startsWith("python"))
+        return "python";
+    return name === "tsx" || name === "ts-node" ? "node" : name;
+}
+/** `-e`, `--eval`, `--print`, or a code letter in a short cluster before its first value letter (`-pe`, `-le`). */
+function inlineCode(name, letters, value) {
+    if (/^--(?:eval|print)(?:=|$)/u.test(value))
+        return interpreterKey(name) !== "python";
+    if (!/^-[a-zA-Z]/u.test(value))
+        return false;
+    for (const letter of value.slice(1)) {
+        if (letters.code.includes(letter))
+            return true;
+        if (letters.value.includes(letter) || !/[a-zA-Z]/u.test(letter))
+            return false;
+    }
+    return false;
 }
 /**
  * The interpreter's own flags: the words before its script operand (see `scriptOperand`). What follows the script
- * is the script's argument list, so a `-e` there is an operand, not inline code.
+ * is the script's argument list, so a `-e` there is an operand, not inline code. The value-flag list cannot name
+ * every flag, so a cut only counts when the word there is a real file in the run's roots; otherwise every word is
+ * read as a flag. Python's `-m <module>` ends its own flags as well.
  */
-function interpreterFlags(name, args) {
-    const cut = args.findIndex((word, index) => word.value === "--" || (!word.value.startsWith("-") && !takesValue(name, args[index - 1]?.value ?? "")));
-    return cut < 0 ? args : args.slice(0, cut);
+function interpreterFlags(name, args, isScript) {
+    const key = interpreterKey(name);
+    const cut = args.findIndex((word, index) => word.value === "--" ||
+        (key === "python" && word.value === "-m") ||
+        (!word.value.startsWith("-") && !takesValue(name, args[index - 1]?.value ?? "")));
+    if (cut < 0)
+        return args;
+    const at = args[cut]?.value ?? "";
+    if (at === "--" || at === "-m" || isScript(at))
+        return args.slice(0, cut);
+    return args;
 }
 /** Interpreter flags whose value is the next word (`python3 -W ignore`), so that word is neither script nor stop. */
 const VALUE_FLAGS = {
@@ -979,15 +1023,16 @@ function readerWritingForm(name, args) {
     return null;
 }
 /**
- * True when a `ps` call asks for process environments: `e` or `E` in a dash cluster (`-E`, `-wwE`, macOS `-e`) or
- * in a bare letter cluster (`ps e`, `ps auxe`, Linux style). A word that is the value of a flag such as `-o user`
- * is not a cluster.
+ * True when a `ps` call asks for process environments: `e` or `E` in a dash cluster before its first digit or value
+ * letter (`-E`, `-wwE`, `-Ep1234`, macOS `-e`), or in a bare letter cluster (`ps e`, `ps auxe`, Linux style). Only a
+ * bare word can be a flag's value (`-o user`, `-U me`); a dash word is always read as flags.
  */
 function psShowsEnvironment(values) {
     return values.some((value, index) => {
-        const previous = values[index - 1] ?? "";
-        const isValue = /^-[a-zA-Z]*[oOpUuGgtkMN]$/u.test(previous);
-        return !isValue && /^-?[a-zA-Z]+$/u.test(value) && /[eE]/u.test(value);
+        if (value.startsWith("-"))
+            return !value.startsWith("--") && /[eE]/u.test(/^-[^0-9oOpUGgtkN]*/u.exec(value)?.[0] ?? "");
+        const isValue = /^-[a-zA-Z]*[oOpUGgtkN]$/u.test(values[index - 1] ?? "");
+        return !isValue && /^[a-zA-Z]+$/u.test(value) && /[eE]/u.test(value);
     });
 }
 /**

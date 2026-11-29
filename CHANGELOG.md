@@ -50,11 +50,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   room, the overflow count starts over, so a later full list is said again. A full held list says that only
   `lit deny` frees it.
 - `git add` with a glob or a pathspec magic (`'src/*'`, `':(top)'`) counts as wide and parks.
-- `ps` with environment flags still parks.
-- Inline code after an interpreter flag's value (`python -W ignore -c …`) still parks.
+- `ps` with environment flags still parks, also inside a cluster with a value (`-Ep1234`) or after a flag such as
+  `-u` or `-M`.
+- Inline code still parks after an interpreter flag's value (`python -W ignore -c …`), after a value flag the guard
+  does not list (a run of flags only ends at a real script file in the run's roots), in a short cluster (`node -pe`,
+  `perl -le`, `ruby -ne`), as `perl -E` or php `-B`, `-R` and `-E`, and with `tsx` or `ts-node -e`.
 - Relayed agent and host text in a prompt is inert: it cannot pick a route or a skill.
-- A skill copied into the project's `.agents/skills` or `.codex/skills` counts as installed, also when the prompt
-  names a project other than the session's folder.
+- A skill copied into the project's `.agents/skills` or `.codex/skills` counts as installed. The hook finds the
+  project from the hook input's `cwd`, also when that differs from the folder the hook process started in.
 - The planning and review docs said a row for the user, or two rows run together, also needed the orchestration
   section. They now match `plan check`: only a row handed to another agent needs it.
 
