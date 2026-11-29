@@ -1704,6 +1704,15 @@ describe("B7 plain reads run instead of parking", () => {
 			expect(denied(bash(p, command)), command).toContain("parked this call (tier X");
 	});
 
+	it("R1: ps with a flag that prints process environments parks; plain listings run", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (const command of ["ps e", "ps eww", "ps auxe", "ps -E", "ps -wwE -p 1234", "ps -p 1234 e", "ps -eo pid"])
+			expect(denied(bash(p, command)), command).toContain("parked this call");
+		for (const command of ["ps", "ps aux", "ps -Ao pid,command", "ps -o user,pid -p 1234", "ps -U me"])
+			expect(bash(p, command), command).toBe("");
+	});
+
 	it("a git read outside the granted folders is refused with a hint and not stored", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);

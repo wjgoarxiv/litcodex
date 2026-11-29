@@ -1027,7 +1027,21 @@ function readerWritingForm(name: string, args: readonly Word[]): string | null {
 		return "`jq` reading the environment or file names";
 	if (name === "find" && values.some((value) => /^-(?:delete|exec|execdir|ok|okdir|fprint\w*|fls)$/u.test(value)))
 		return "`find` with an action deletes, writes or runs other programs";
+	if (name === "ps" && psShowsEnvironment(values)) return "`ps` printing other processes' environments";
 	return null;
+}
+
+/**
+ * True when a `ps` call asks for process environments: `e` or `E` in a dash cluster (`-E`, `-wwE`, macOS `-e`) or
+ * in a bare letter cluster (`ps e`, `ps auxe`, Linux style). A word that is the value of a flag such as `-o user`
+ * is not a cluster.
+ */
+function psShowsEnvironment(values: readonly string[]): boolean {
+	return values.some((value, index) => {
+		const previous = values[index - 1] ?? "";
+		const isValue = /^-[a-zA-Z]*[oOpUuGgtkMN]$/u.test(previous);
+		return !isValue && /^-?[a-zA-Z]+$/u.test(value) && /[eE]/u.test(value);
+	});
 }
 
 /**
