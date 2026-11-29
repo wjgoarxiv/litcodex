@@ -2,7 +2,7 @@
 // setting is denied, and a session whose run was cancelled elsewhere is told to stop. Everything else is silent.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { execPath } from "node:process";
 import { fileURLToPath } from "node:url";
@@ -10,7 +10,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { runUserPromptSubmitHook } from "../src/codex-hook.js";
 import { runPreToolUseHook } from "../src/pre-tool-hook.js";
-import { cleanupProjects, type Project, project, promptInput, startRun } from "./autopilot-fixture.js";
+import { cleanupProjects, outside, type Project, project, promptInput, startRun } from "./autopilot-fixture.js";
 
 afterEach(cleanupProjects);
 
@@ -100,6 +100,31 @@ describe("start-work PreToolUse guard", () => {
 		runUserPromptSubmitHook(promptInput(p.root, "lit cancel", "s2"), p.options);
 		const reason = denial(guard(p, "Bash", { command: "ls" }));
 		expect(reason).toContain("was ended by `lit cancel` from another Codex session");
+	});
+
+	it("32b. a shell call is checked in its own folder: tool_input.workdir, then tool_input.cwd, against the hook cwd", () => {
+		const p = project(
+			"Run charter: commit on feat/qa in .\n\n## Todos\n- [ ] 1. First\n\n## Final verification wave\n- [ ] F1. Verify\n",
+		);
+		const repo = (dir: string): void => {
+			mkdirSync(join(dir, ".git", "refs", "heads"), { recursive: true });
+			writeFileSync(join(dir, ".git", "HEAD"), "ref: refs/heads/feat/qa\n");
+		};
+		repo(p.real);
+		const other = outside(p, "other-repo");
+		repo(other);
+		mkdirSync(join(p.real, "sub"), { recursive: true });
+		startRun(p);
+		runUserPromptSubmitHook(promptInput(p.root, "start-work", "s1", "go"), p.options);
+		const commit = 'git commit -m "x"';
+		// The charter names this project, so a commit in it runs; the same commit in another repository does not.
+		expect(guard(p, "Bash", { command: commit })).toBe("");
+		expect(guard(p, "Bash", { command: commit, workdir: "sub" })).toBe("");
+		expect(denial(guard(p, "Bash", { command: commit, workdir: other }))).toContain("parked");
+		expect(denial(guard(p, "Bash", { command: commit, cwd: other }))).toContain("parked");
+		expect(denial(guard(p, "Bash", { command: commit, workdir: "../other-repo" }))).toContain("parked");
+		// A relative path word resolves from the tool's folder.
+		expect(denial(guard(p, "Bash", { command: "cat ./.env", workdir: other }))).toContain(join(other, ".env"));
 	});
 
 	it("33. the CLI denies input that is not JSON and stays silent with exit 0 on foreign input", () => {

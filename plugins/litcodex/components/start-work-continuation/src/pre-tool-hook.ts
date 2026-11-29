@@ -60,7 +60,8 @@ export function runPreToolUseHook(input: unknown, options: StoreOptions = {}): s
 	) {
 		return "";
 	}
-	for (const target of targetsOf(tool, input["tool_input"], cwd, env)) {
+	const toolCwd = tool === "Bash" ? toolFolder(input["tool_input"], cwd) : cwd;
+	for (const target of targetsOf(tool, input["tool_input"], toolCwd, env)) {
 		const reason =
 			protectedReason(target.path, target.kind, env) ??
 			(target.kind === "write" ? containedReason(target.path, env, [root]) : null);
@@ -85,7 +86,7 @@ export function runPreToolUseHook(input: unknown, options: StoreOptions = {}): s
 			);
 		}
 		try {
-			const parked = guardShellCall(run, command, cwd, { env });
+			const parked = guardShellCall(run, command, toolCwd, { env });
 			if (parked !== null) return deny(parked.reason, parked.ping);
 		} catch (error) {
 			if (!(error instanceof Error)) throw error;
@@ -149,6 +150,13 @@ function jsonField(raw: string, name: string): string | null {
 interface Target {
 	readonly path: string;
 	readonly kind: "read" | "write";
+}
+
+/** The folder a shell call runs in: `tool_input.workdir`, then `tool_input.cwd`, resolved against the hook `cwd`. */
+function toolFolder(toolInput: unknown, cwd: string): string {
+	if (!isRecord(toolInput)) return cwd;
+	const folder = toolInput["workdir"] ?? toolInput["cwd"];
+	return bounded(folder) ? resolve(cwd, folder) : cwd;
 }
 
 function targetsOf(tool: string, toolInput: unknown, cwd: string, env: NodeJS.ProcessEnv): Target[] {

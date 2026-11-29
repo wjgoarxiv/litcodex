@@ -52,7 +52,8 @@ export function runPreToolUseHook(input, options = {}) {
         !active.session_ids.includes(`codex:${sessionId}`)) {
         return "";
     }
-    for (const target of targetsOf(tool, input["tool_input"], cwd, env)) {
+    const toolCwd = tool === "Bash" ? toolFolder(input["tool_input"], cwd) : cwd;
+    for (const target of targetsOf(tool, input["tool_input"], toolCwd, env)) {
         const reason = protectedReason(target.path, target.kind, env) ??
             (target.kind === "write" ? containedReason(target.path, env, [root]) : null);
         if (reason !== null) {
@@ -72,7 +73,7 @@ export function runPreToolUseHook(input, options = {}) {
             return deny("LitCodex start-work could not read this run's plan or state, so it could not check this call and did not run it. Stop making tool calls, and tell the user the run's plan is unreadable or has no rows; they can fix the plan or end the run with `lit cancel`.", null);
         }
         try {
-            const parked = guardShellCall(run, command, cwd, { env });
+            const parked = guardShellCall(run, command, toolCwd, { env });
             if (parked !== null)
                 return deny(parked.reason, parked.ping);
         }
@@ -129,6 +130,13 @@ function jsonField(raw, name) {
     catch {
         return null;
     }
+}
+/** The folder a shell call runs in: `tool_input.workdir`, then `tool_input.cwd`, resolved against the hook `cwd`. */
+function toolFolder(toolInput, cwd) {
+    if (!isRecord(toolInput))
+        return cwd;
+    const folder = toolInput["workdir"] ?? toolInput["cwd"];
+    return bounded(folder) ? resolve(cwd, folder) : cwd;
 }
 function targetsOf(tool, toolInput, cwd, env) {
     if (tool === "Bash") {
