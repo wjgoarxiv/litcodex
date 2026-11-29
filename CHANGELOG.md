@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.54] - 2026-11-30
+
 ### Added
 
 - A bare `lit` plans every skill the request needs. The hook opens the reply with one `Skill plan:` line: the
