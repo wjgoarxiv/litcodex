@@ -1,4 +1,4 @@
-import { type AutopilotFile, type ParkedStep, type Snapshot, type WorkAutopilot } from "./autopilot-store.js";
+import { type AutopilotFile, type ParkedStep, type WorkAutopilot } from "./autopilot-store.js";
 import { type CanonicalPlan, type WorkStateEntry } from "./lifecycle-store.js";
 import { type PlanFacts } from "./plan-rows.js";
 import { type ShellContext } from "./shell-tier.js";
@@ -59,7 +59,7 @@ export interface StopEvent {
 export declare function driveStop(run: RunView, event: StopEvent, directive: () => string, options?: AutopilotOptions): StopResult;
 /** The native goal's objective: it always ends itself. */
 export declare function nativeGoalObjective(run: Pick<RunView, "work">): string;
-export declare function inboxText(run: RunView, file: AutopilotFile, stuck?: readonly string[], snapshot?: Snapshot | null): string;
+export declare function inboxText(run: RunView, file: AutopilotFile, stuck?: readonly string[]): string;
 export type RunWord = {
     readonly kind: "approve";
 } | {

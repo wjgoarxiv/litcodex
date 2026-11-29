@@ -2,8 +2,8 @@ import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
 import { lstatSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { checkKey, consentDigest, pinCheck, pinnedCheck, readSeal, refusalSealed, sealRefusals, sealSnapshot, snapshotDigest, snapshotSealed, writeSeal, } from "./autopilot-seal.js";
-import { emptyWork, MAX_B_STEPS, MAX_HELD_STEPS, MAX_X_STEPS, parkStep, readAutopilot, updateAutopilot, withWork, workOf, } from "./autopilot-store.js";
+import { checkKey, consentDigest, pinCheck, pinnedCheck, readSeal, refusalSealed, sealRefusals, sealSnapshot, snapshotSealed, writeSeal, } from "./autopilot-seal.js";
+import { autopilotPathFor, emptyWork, MAX_B_STEPS, MAX_HELD_STEPS, MAX_X_STEPS, parkStep, readAutopilot, updateAutopilot, withWork, workOf, } from "./autopilot-store.js";
 import { findLifecycleRoot } from "./lifecycle-root.js";
 import { inspectLifecycleState, resolveCanonicalPlan, selectWorkForSession, transitionWork, } from "./lifecycle-store.js";
 import { openRows, readPlanFacts, skipRows } from "./plan-rows.js";
@@ -203,7 +203,7 @@ export function driveStop(run, event, directive, options = {}) {
         const fresh = readAutopilot(run.root);
         const snapshot = snapshotOf(workOf(fresh, run.work.work_id, `codex:${run.sessionId}`));
         sealSnapshot(run.root, run.work.work_id, snapshot);
-        const text = inboxText(run, fresh, lanes.stuck, snapshot);
+        const text = inboxText(run, fresh, lanes.stuck);
         return spend("wrap-up", message(text), "inbox", snapshot);
     };
     const pinned = pinnedCheck(run.root, checkKey(run.sessionId, run.plan.relativePath), run.facts.check);
@@ -283,14 +283,17 @@ function complete(run, work, command, event) {
         return { decision: "silent", stdout: "" };
     }
     const aside = work.steps;
-    save(run, (current) => ({ ...current, steps: [], snapshot: null, budget: null, check: null }));
+    // The set-aside steps stay in the run's store, so a closing line that only counts them still points at their text.
+    save(run, (current) => ({ ...current, snapshot: null, budget: null, check: null }));
     const checkText = command === null ? "the plan has no Done-when check" : `\`${inert(command)}\` passed`;
     const asideText = aside.length === 0
         ? ""
-        : ` ${aside.length} set-aside step${aside.length === 1 ? " was" : "s were"} not run: ${aside.map((step) => `${codeSpan(step.command)} in ${inert(step.cwd)}`).join("; ")}.`;
+        : aside.length <= 3
+            ? `, and ${aside.length} set-aside step${aside.length === 1 ? "" : "s"} did not run: ${aside.map((step) => codeSpan(step.command)).join(", ")}`
+            : `, and ${aside.length} set-aside steps did not run; they are listed in ${inert(autopilotPathFor(run.root))}`;
     return {
         decision: "done",
-        stdout: message(`${inert(run.work.plan_name)} is complete: every row is ticked and ${checkText}.${asideText}`),
+        stdout: message(`${inert(run.work.plan_name)} is complete: every row is ticked and ${checkText}${asideText}.`),
     };
 }
 /** Notes appended to the first continuation of a state: what is parked, the charter, the native goal. */
@@ -315,9 +318,8 @@ export function nativeGoalObjective(run) {
     return `Finish the start-work plan ${run.work.plan_name} until every row is ticked and its Done-when check passes, or the latest reply starts with WAITING-ON-USER:, or after 30 turns`;
 }
 // ── inbox ───────────────────────────────────────────────────────────────────
-export function inboxText(run, file, stuck = [], snapshot) {
+export function inboxText(run, file, stuck = []) {
     const work = workOf(file, run.work.work_id, `codex:${run.sessionId}`);
-    const list = snapshot === undefined ? work.snapshot : snapshot;
     const open = openRows(run.facts);
     const lines = [`LitCodex start-work ${inert(run.work.plan_name)} needs your answer.`];
     const waiting = open.filter((row) => row.impossible === null);
@@ -352,20 +354,22 @@ export function inboxText(run, file, stuck = [], snapshot) {
     const split = lines.length;
     const shown = shownSteps(work);
     if (shown.length > 0) {
-        lines.push(list === null || list.steps.length === 0
-            ? "Parked steps:"
-            : `Parked steps (List ${snapshotDigest(list)}; an answer runs only the list with this digest):`);
-        for (const step of shown)
-            lines.push(stepLine(step));
+        lines.push("Parked steps:");
+        shown.forEach((step, index) => {
+            lines.push(stepLine(step, run.project, index + 1));
+        });
     }
-    const more = work.steps.length - shown.length;
+    const more = work.steps.filter((step) => step.held === null).length - shown.length;
     if (more > 0)
         lines.push(`(${more} more parked, not shown here; they are not part of this list)`);
+    const held = heldLine(work.steps);
+    if (held !== null)
+        lines.push(held);
     if (work.overflow > 0)
         lines.push(`(${work.overflow} more could not be parked because the list was full)`);
     const answers = [];
-    const hasB = shown.some((step) => step.tier === "B" && step.held === null);
-    const hasX = shown.some((step) => step.tier === "X" && step.held === null);
+    const hasB = shown.some((step) => step.tier === "B");
+    const hasX = shown.some((step) => step.tier === "X");
     if (hasB || boundaries.length > 0)
         answers.push("`lit approve` runs the [B] steps above and grants the path boundaries");
     if (hasX)
@@ -375,7 +379,7 @@ export function inboxText(run, file, stuck = [], snapshot) {
     if (open.some((row) => row.blocked !== null || row.impossible !== null))
         answers.push("`lit skip-row` (or `lit skip-row N`) ticks waiting rows as skipped");
     answers.push("`lit pause` stops this autopilot and `lit resume` restarts it");
-    lines.push(`Answers: ${answers.join("; ")}.`);
+    lines.push("Answer with one of:", ...answers.map((item) => `- ${item}`));
     // The parked list and the answers are never cut; only the rows and notes above them give way to the ceiling.
     const head = lines.slice(0, split).join("\n");
     const tail = lines.slice(split).join("\n");
@@ -385,37 +389,52 @@ export function inboxText(run, file, stuck = [], snapshot) {
 function rowLine(row) {
     return `${row.id}. ${clip(inert(row.label.replace(/^F?\d+\.\s*/iu, "")), 120)}`;
 }
-function stepLine(step) {
-    const tag = step.held === null ? `[${step.tier}]` : "[held]";
-    const held = step.held === null ? "" : ` (held, never replayed: ${clip(step.held, 200)})`;
+/** One numbered list entry; the folder is named only when the step was parked outside the project root. */
+function stepLine(step, project, number) {
     const result = step.last_result === undefined ? "" : ` (last try: ${clip(step.last_result, 200)})`;
-    return `- ${tag} in ${clip(step.cwd, 400)}: ${codeSpan(step.command)}${held}${result}`;
+    return `${number}. [${step.tier}] ${codeSpan(step.command)}${folderNote(step.cwd, project)}${result}`;
+}
+function folderNote(cwd, project) {
+    if (cwd === project)
+        return "";
+    const rel = relative(project, cwd);
+    const inside = rel !== "" && rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel);
+    return ` (in ${clip(inside ? rel : cwd, 400)})`;
 }
 /**
- * The steps one inbox shows: the runnable ones first, in parked order and at most eight per tier, then up to eight
- * held ones, as long as their lines fit the step budget. The list an answer replays is drawn from exactly these, so
- * a step that did not fit is never replayed unseen, and a held step never takes a runnable step's place.
+ * Held steps never run from the list, so they are only counted, by reason, on one line; the operand a reason quotes
+ * is left out, and every held step's full text stays in the run's store.
+ */
+function heldLine(steps) {
+    const held = steps.filter((step) => step.held !== null);
+    if (held.length === 0)
+        return null;
+    const counts = new Map();
+    for (const step of held) {
+        const reason = clip((step.held ?? "").replace(/\s*\([^)]*\)/gu, ""), 120);
+        counts.set(reason, (counts.get(reason) ?? 0) + 1);
+    }
+    const reasons = [...counts].slice(0, 3).map(([reason, count]) => `${reason} (${count})`);
+    const extra = counts.size > 3 ? `; ${counts.size - 3} more reasons` : "";
+    return `${held.length} held step${held.length === 1 ? " is" : "s are"} not on this list and never run from it: ${reasons.join("; ")}${extra}.`;
+}
+/**
+ * The steps one inbox numbers: the runnable ones, in parked order and at most eight per tier, as long as they fit the
+ * step budget (measured on the command and the full folder, so it never depends on how the folder is shown). The list
+ * an answer replays is exactly these, so a step that did not fit is never replayed unseen.
  */
 function shownSteps(work) {
     const shown = [];
     const perTier = { B: 0, X: 0 };
-    let held = 0;
     let used = 0;
-    const ordered = [
-        ...work.steps.filter((step) => step.held === null),
-        ...work.steps.filter((step) => step.held !== null),
-    ];
-    for (const step of ordered) {
-        if (step.held === null ? perTier[step.tier] >= INBOX_SHOWN : held >= INBOX_SHOWN)
+    for (const step of work.steps) {
+        if (step.held !== null || perTier[step.tier] >= INBOX_SHOWN)
             continue;
-        const size = stepLine(step).length + 1;
+        const size = codeSpan(step.command).length + clip(step.cwd, 400).length + 24;
         if (used + size > INBOX_STEP_CHARS)
             break;
         used += size;
-        if (step.held === null)
-            perTier[step.tier] += 1;
-        else
-            held += 1;
+        perTier[step.tier] += 1;
         shown.push(step);
     }
     return shown;
@@ -423,9 +442,7 @@ function shownSteps(work) {
 function snapshotOf(work) {
     return {
         list_id: randomUUID(),
-        steps: shownSteps(work)
-            .filter((step) => step.held === null)
-            .map((step) => ({ id: step.id, command: step.command, cwd: step.cwd, tier: step.tier })),
+        steps: shownSteps(work).map((step) => ({ id: step.id, command: step.command, cwd: step.cwd, tier: step.tier })),
     };
 }
 /** The whole typed prompt as a run answer, or null. Only a typed prompt event may carry one. */

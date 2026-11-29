@@ -272,7 +272,7 @@ describe("A1 turn-end decision", () => {
 		store(p, ["touch fresh.txt"]);
 		const out = runStopHook(stop(p, "t1"));
 		expect(out).toContain("is complete");
-		expect(out).toContain("1 set-aside step was not run: `touch fresh.txt`");
+		expect(out).toContain("1 set-aside step did not run: `touch fresh.txt`");
 		expect(existsSync(join(p.root, "fresh.txt"))).toBe(false);
 	});
 
@@ -425,7 +425,7 @@ describe("A2 park instead of stop", () => {
 		startRun(p);
 		denied(bash(p, 'cat "$HOME"/notes.txt'));
 		denied(bash(p, "git push origin main"));
-		expect(drawInbox(p)).toContain("held, never replayed: an expansion");
+		expect(drawInbox(p)).toContain("1 held step is not on this list and never run from it: an expansion");
 		answer(p, "lit approve");
 		answer(p, "lit approve x", "u2");
 		answer(p, "lit approve", "u3");
@@ -481,7 +481,7 @@ describe("A3 one inbox and its answers", () => {
 		const inbox = runStopHook(stop(p, "t3"));
 		const message = (JSON.parse(inbox) as { systemMessage: string }).systemMessage;
 		expect(message).toContain("1. First: BLOCKED: needs the API key");
-		expect(message).toContain("[X] in");
+		expect(message).toContain("1. [X] `git push origin main`");
 		expect(message).toContain("`git push origin main`");
 		expect(message).toContain("`lit approve x`, typed exactly");
 		expect(runStopHook(stop(p, "t4"))).toBe("");
@@ -678,13 +678,11 @@ describe("A3 one inbox and its answers", () => {
 		expect(steps(p)).toHaveLength(2);
 	});
 
-	it("C-4 / H2: the inbox shows the list digest; a list changed in the run state is never replayed", () => {
+	it("C-4 / H2: a list changed in the run state is never replayed", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
 		store(p, ["node harmless.mjs"], "X");
-		const inbox = drawInbox(p);
-		const shown = /List ([0-9a-f]{12})/u.exec(inbox)?.[1];
-		expect(shown).toBeDefined();
+		expect(drawInbox(p)).toContain("1. [X] `node harmless.mjs`");
 		updateAutopilot(p.root, (file) => {
 			const work = workOf(file, "w1", "codex:s1");
 			const forged = "touch forged.txt";
@@ -792,7 +790,7 @@ describe("A3 one inbox and its answers", () => {
 		const snapshot = workOf(readAutopilot(p.root), "w1", "codex:s1").snapshot;
 		expect(snapshot?.steps.length ?? 0).toBeGreaterThan(0);
 		for (const step of snapshot?.steps ?? []) expect(reply).toContain(step.command);
-		expect(reply).toMatch(/List [0-9a-f]{12}/u);
+		expect(reply).toContain("Parked steps:");
 		expect(reply.length).toBeLessThanOrEqual(ANSWER_MAX_CHARS);
 	});
 
@@ -1598,6 +1596,77 @@ describe("B4 the charter covers git -C on its own repository", () => {
 	});
 });
 
+describe("B9 a short inbox and a one-sentence closing line", () => {
+	const base = (p: Project): string => join(p.real, "..");
+	const masked = (p: Project, text: string): string => text.replaceAll(realpathSync(base(p)), "<base>");
+
+	it("golden: numbered runnable steps, folder only when not the project, held steps on one line, one answer per line", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		mkdirSync(join(p.real, "sub"), { recursive: true });
+		const gone = outsideDir(p, "zz-g1");
+		denied(bash(p, 'cat "$HOME"/a.txt'));
+		denied(bash(p, 'cat "$HOME"/b.txt'));
+		denied(bash(p, `rm -rf ${gone}`));
+		denied(bash(p, "git push origin main", join(p.real, "sub")));
+		expect(masked(p, drawInbox(p))).toBe(
+			[
+				"LitCodex start-work plan needs your answer.",
+				"Waiting rows:",
+				"- 1. First",
+				"- 2. Second",
+				"Parked steps:",
+				"1. [X] `rm -rf <base>/zz-g1`",
+				"2. [X] `git push origin main` (in sub)",
+				"2 held steps are not on this list and never run from it: an expansion is not read by the word parser (2).",
+				"Answer with one of:",
+				"- `lit approve x`, typed exactly, runs the [X] steps above",
+				"- `lit deny` drops every parked step",
+				"- `lit pause` stops this autopilot and `lit resume` restarts it",
+			].join("\n"),
+		);
+	});
+
+	it("golden: at most 8 steps per tier are numbered; the rest are counted", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (let index = 0; index < 10; index += 1) denied(bash(p, `git push origin b${index}`));
+		const inbox = drawInbox(p);
+		expect(inbox).toContain("8. [X] `git push origin b7`");
+		expect(inbox).not.toContain("9. [X]");
+		expect(inbox).toContain("(2 more parked, not shown here; they are not part of this list)");
+		expect(inbox).not.toMatch(/List [0-9a-f]{12}/u);
+	});
+
+	it("golden: the closing line is one sentence naming up to three set-aside steps", () => {
+		const p = project(TICKED);
+		check(p);
+		startRun(p);
+		store(p, ["touch a.txt", "touch b.txt", "touch c.txt"]);
+		const message = (JSON.parse(runStopHook(stop(p, "t1"))) as { systemMessage: string }).systemMessage;
+		expect(message).toBe(
+			"plan is complete: every row is ticked and `node check.mjs` passed, and 3 set-aside steps did not run: `touch a.txt`, `touch b.txt`, `touch c.txt`.",
+		);
+	});
+
+	it("golden: above three set-aside steps the closing line gives the count and where they are listed", () => {
+		const p = project(TICKED);
+		check(p);
+		startRun(p);
+		store(p, ["touch a.txt", "touch b.txt", "touch c.txt", "touch d.txt"]);
+		const message = (JSON.parse(runStopHook(stop(p, "t1"))) as { systemMessage: string }).systemMessage;
+		expect(message).toBe(
+			`plan is complete: every row is ticked and \`node check.mjs\` passed, and 4 set-aside steps did not run; they are listed in ${join(p.root, ".litcodex", "start-work", "autopilot.json")}.`,
+		);
+		expect(steps(p).map((step) => step.command)).toEqual([
+			"touch a.txt",
+			"touch b.txt",
+			"touch c.txt",
+			"touch d.txt",
+		]);
+	});
+});
+
 describe("B7 plain reads run instead of parking", () => {
 	it("git -C <granted folder> reads, GitHub reads, ps and a script's own -e operand run", () => {
 		const p = project(TWO_ROWS);
@@ -1657,7 +1726,7 @@ describe("B6 the parked list holds only steps an answer can run", () => {
 		expect(denied(bash(p, `rm -rf ${target}`))).toContain("parked this call (tier X");
 		expect(steps(p).map((step) => step.command)).toContain(`rm -rf ${target}`);
 		const inbox = drawInbox(p);
-		expect(inbox).toContain(`[X] in ${p.real}: \`rm -rf ${target}\``);
+		expect(inbox).toContain(`1. [X] \`rm -rf ${target}\``);
 		expect(inbox).toContain("`lit approve x`, typed exactly");
 	});
 
