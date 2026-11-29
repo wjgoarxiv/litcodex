@@ -91,9 +91,11 @@ describe("goal pipeline (S4)", () => {
 	it("asks once, and only when the check is false now", () => {
 		const cwd = project();
 		const asked = proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1) });
-		expect(asked.line).toMatch(
-			/^Approve plan, start work and set goal: \/goal Every row in .+ \(yes \/ edit \/ no\)$/u,
-		);
+		const [question, goal, ...rest] = asked.line.split("\n");
+		expect(question).toBe("Approve plan and start work? (yes / yes goal / edit / no)");
+		expect(goal).toBe(`Goal for \`yes goal\`: /goal ${asked.consent?.condition}`);
+		expect(goal).toMatch(/^Goal for `yes goal`: \/goal Every row in /u);
+		expect(rest).toEqual([]);
 		expect(existsSync(join(cwd, GOAL_DIR, "consent.json"))).toBe(true);
 	});
 
@@ -119,21 +121,52 @@ describe("goal pipeline (S4)", () => {
 		expect(existsSync(join(cwd, GOAL_DIR, "consent.json"))).toBe(false);
 	});
 
-	it("R1: an exact yes bound to a fresh consent starts the work and arms the goal", () => {
+	it("A6: an exact yes to a question with a goal starts the work with no goal and writes no owner.json", () => {
+		const cwd = project();
+		const now = Date.parse("2026-11-18T10:00:00Z");
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		const answer = planAnswer({ cwd, prompt: " YES ", sessionId: "s1", now });
+		expect(answer?.start).toBe("start-work retry");
+		expect(answer?.context).toContain("No goal comes with it");
+		expect(answer?.context).not.toContain("create_goal");
+		expect(ownedGoal(cwd)).toBeNull();
+		expect(existsSync(join(cwd, GOAL_DIR, "owner.json"))).toBe(false);
+		expect(planAnswer({ cwd, prompt: "yes goal", sessionId: "s1", now: now + 1000 })).toBeNull();
+	});
+
+	it("A6: `yes goal` is an answer only as the exact two words", () => {
+		expect(consentAnswer("yes goal")).toBe("yes goal");
+		expect(consentAnswer("  Yes   GOAL ")).toBe("yes goal");
+		expect(consentAnswer("yes goal please")).toBeNull();
+		expect(consentAnswer("yesgoal")).toBeNull();
+		expect(consentAnswer("goal")).toBeNull();
+	});
+
+	it("A6: `yes goal` on a plan with no usable goal starts the work alone", () => {
+		const cwd = project(PLAN.replace("`npm test`", "`it works`"));
+		const now = Date.parse("2026-11-18T10:00:00Z");
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		const answer = planAnswer({ cwd, prompt: "yes goal", sessionId: "s1", now });
+		expect(answer?.start).toBe("start-work retry");
+		expect(answer?.context).not.toContain("create_goal");
+		expect(ownedGoal(cwd)).toBeNull();
+	});
+
+	it("R1: an exact `yes goal` bound to a fresh consent starts the work and arms the goal", () => {
 		const cwd = project();
 		const now = Date.parse("2026-11-18T10:00:00Z");
 		const asked = proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
 		expect(consentAnswer("yes please")).toBeNull();
 		expect(planAnswer({ cwd, prompt: "yes please", sessionId: "s1", now })).toBeNull();
-		const answer = planAnswer({ cwd, prompt: " YES ", sessionId: "s1", now: now + 1000 });
+		const answer = planAnswer({ cwd, prompt: " YES GOAL ", sessionId: "s1", now: now + 1000 });
 		expect(answer?.start).toBe("start-work retry");
 		expect(answer?.context).toContain(
 			`create_goal\` with exactly ${JSON.stringify({ objective: asked.consent?.condition })}`,
 		);
 		expect(answer?.context).toContain(GOAL_STATUS.yours);
 		expect(ownedGoal(cwd)?.condition).toBe(asked.consent?.condition);
-		// The consent is spent: a second yes starts and arms nothing.
-		expect(planAnswer({ cwd, prompt: "yes", sessionId: "s1", now: now + 2000 })).toBeNull();
+		// The consent is spent: a second answer starts and arms nothing.
+		expect(planAnswer({ cwd, prompt: "yes goal", sessionId: "s1", now: now + 2000 })).toBeNull();
 	});
 
 	it("R1: yes on a plan with no goal starts the work alone", () => {
@@ -152,7 +185,7 @@ describe("goal pipeline (S4)", () => {
 		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
 		const answer = planAnswer({
 			cwd,
-			prompt: "yes",
+			prompt: "yes goal",
 			sessionId: "s1",
 			now,
 			startCheck: () => "another start-work run is active; finish or cancel it first",
@@ -211,14 +244,17 @@ describe("goal pipeline (S4)", () => {
 		expect(goalCancelContext(cwd)).toBeNull();
 		const now = Date.now();
 		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
-		planAnswer({ cwd, prompt: "yes", sessionId: "s1", now });
+		planAnswer({ cwd, prompt: "yes goal", sessionId: "s1", now });
 		const cancel = goalCancelContext(cwd);
 		expect(cancel).toContain("Codex lets only you clear it: /goal clear");
 		expect(cancel).toContain("Any other goal is the user's own");
 		expect(ownedGoal(cwd)).toBeNull();
 	});
 
-	it("R1 reaches the prompt hook: `yes` routes the start-work route and injects the native goal steps", async () => {
+	it.each([
+		["yes goal", true],
+		["yes", false],
+	])("R1 reaches the prompt hook: `%s` routes the start-work route; native goal steps: %s", async (prompt, armed) => {
 		const cwd = project();
 		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1) });
 		const stdin = new PassThrough();
@@ -227,11 +263,11 @@ describe("goal pipeline (S4)", () => {
 		stdout.on("data", (chunk) => {
 			out += chunk.toString();
 		});
-		stdin.end(JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s1", cwd, prompt: "yes" }));
+		stdin.end(JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "s1", cwd, prompt }));
 		expect(await runUserPromptSubmitHookCli(stdin, stdout, new PassThrough(), cwd)).toBe(0);
-		expect(out).toContain("create_goal");
 		expect(out).toContain("LIT IGNITED · start-work");
-		expect(ownedGoal(cwd)).not.toBeNull();
+		expect(out.includes("create_goal")).toBe(armed);
+		expect(ownedGoal(cwd) !== null).toBe(armed);
 	});
 
 	it("removes every 'continue without the goal tools' fallback sentence", () => {

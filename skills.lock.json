@@ -550,12 +550,12 @@
 		},
 		"lit-plan": {
 			"skillMd": {
-				"bytes": 29582,
-				"sha256": "68bee1ff05026cb9526606c74b250b1772f9733deea5569f43dfa878434e9930"
+				"bytes": 29711,
+				"sha256": "98529a46e6544e3c3aa4b5c40934442fd8e52cc38c264281c67eafe9f8cc9058"
 			},
 			"files": 5,
-			"bytes": 45886,
-			"sha256": "fa1f2fcec8c7a8361e7cc593752119b3519e1b5857cb9522858c71de62bb829a"
+			"bytes": 46015,
+			"sha256": "82f09d2b7ecc563fc15c8fb7f4c3a8876e1f9c60f48411c0cd2c36936790be49"
 		},
 		"lit-pptx": {
 			"skillMd": {

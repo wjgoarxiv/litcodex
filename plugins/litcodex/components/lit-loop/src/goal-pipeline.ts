@@ -34,7 +34,8 @@ export const FALSIFY_TIMEOUT_MS = 120_000;
 
 /** Fixed status lines, one per outcome. The CLI and the hook print these and nothing else. */
 export const GOAL_STATUS = Object.freeze({
-	asked: (condition: string) => `Approve plan, start work and set goal: /goal ${condition}? ${answerChoice("plan")}`,
+	asked: (condition: string) =>
+		`Approve plan and start work? ${answerChoice("plan")}\nGoal for \`yes goal\`: /goal ${condition}`,
 	askStart: `Approve plan and start work? ${answerChoice("start")}`,
 	notStarted: (reason: string) => `Work not started and no goal set: ${reason}`,
 	loopAsked: (condition: string) => `Set goal for this lit-loop: /goal ${condition}? ${answerChoice("loop")}`,
@@ -387,10 +388,12 @@ export function proposeLoopGoal(args: {
 	return { line: GOAL_STATUS.loopAsked(built.condition), consent, asked: "loop" };
 }
 
-/** `yes`, `edit` and `no` (exactly, any case) answer the goal question; anything else is no answer. */
-export function consentAnswer(prompt: string): "yes" | "edit" | "no" | null {
-	const text = prompt.trim().toLowerCase();
-	return text === "yes" || text === "edit" || text === "no" ? text : null;
+/** `yes`, `yes goal`, `edit` and `no` (exactly, any case) answer the goal question; anything else is no answer. */
+export type ConsentAnswer = "yes" | "yes goal" | "edit" | "no";
+
+export function consentAnswer(prompt: string): ConsentAnswer | null {
+	const text = prompt.trim().toLowerCase().replace(/\s+/gu, " ");
+	return text === "yes" || text === "yes goal" || text === "edit" || text === "no" ? text : null;
 }
 
 function writeGoalFile(cwd: string, name: string, record: unknown): boolean {
@@ -497,9 +500,9 @@ export const defaultStartCheck: StartCheck = (cwd, plan, sessionId) => {
 };
 
 /**
- * The answer to the plan question (R1), or null when no live question is open. An exact `yes` both starts the
- * plan's start-work run (the hook routes `start-work <slug>` exactly as if the user had typed it) and arms the
- * goal; when the run cannot start, the goal is not armed either. Every answer drops the consent.
+ * The answer to the plan question (R1), or null when no live question is open. An exact `yes` starts the plan's
+ * start-work run with no goal (the hook routes `start-work <slug>` exactly as if the user had typed it); `yes goal`
+ * starts it and arms the goal; when the run cannot start, the goal is not armed either. Every answer drops the consent.
  */
 export function planAnswer(args: {
 	readonly cwd: string;
@@ -540,9 +543,9 @@ export function planAnswer(args: {
 		};
 	}
 	const start = `start-work ${basename(plan).replace(/\.md$/u, "")}`;
-	if (consent.condition === null) {
+	if (consent.condition === null || answer === "yes") {
 		return {
-			context: `LitCodex plan: the user approved the plan with yes; this prompt starts its work as \`${start}\`. No goal comes with it.`,
+			context: `LitCodex plan: the user approved the plan with ${answer}; this prompt starts its work as \`${start}\`. No goal comes with it.`,
 			start,
 		};
 	}
@@ -563,7 +566,7 @@ export function planAnswer(args: {
 	}
 	return {
 		context: [
-			`LitCodex plan: the user approved the plan, its work and its goal with yes. This prompt starts the work as \`${start}\`; first set the goal with Codex's native goal tools:`,
+			`LitCodex plan: the user approved the plan, its work and its goal with yes goal. This prompt starts the work as \`${start}\`; first set the goal with Codex's native goal tools:`,
 			...nativeGoalSteps(consent.condition, consent.id, "the start-work run below"),
 			`Later, only while \`get_goal\` reports exactly this objective: when every row of ${plan} is ticked and its check exits 0, call \`update_goal\` with \`{"status": "complete"}\` and say \`${GOAL_STATUS.met(consent.id)}\`. On \`lit cancel\` or a BLOCKED stop, say \`${GOAL_STATUS.clearByUser(consent.id)}\`.`,
 		].join("\n"),
@@ -580,11 +583,11 @@ function nativeGoalSteps(condition: string, id: string, next: string): string[] 
 	];
 }
 
-/** The answer to a lit-loop question: `yes` arms the goal and starts nothing; `no` and `edit` set nothing. */
+/** The answer to a lit-loop question: `yes` (or `yes goal`) arms the goal and starts nothing; `no` and `edit` set nothing. */
 function loopAnswer(
 	cwd: string,
 	consent: GoalConsent,
-	answer: "yes" | "edit" | "no",
+	answer: ConsentAnswer,
 	sessionId: string | null,
 	now: number,
 ): PlanAnswer | null {

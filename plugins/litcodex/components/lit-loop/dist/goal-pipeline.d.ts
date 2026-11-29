@@ -133,8 +133,9 @@ export declare function proposeLoopGoal(args: {
     readonly consent?: GoalConsent;
     readonly asked?: GoalQuestion;
 };
-/** `yes`, `edit` and `no` (exactly, any case) answer the goal question; anything else is no answer. */
-export declare function consentAnswer(prompt: string): "yes" | "edit" | "no" | null;
+/** `yes`, `yes goal`, `edit` and `no` (exactly, any case) answer the goal question; anything else is no answer. */
+export type ConsentAnswer = "yes" | "yes goal" | "edit" | "no";
+export declare function consentAnswer(prompt: string): ConsentAnswer | null;
 /** A typed `start-work` answers the question of the plan it names; one that names none, the question of its own session. */
 export declare function startAnswers(cwd: string, prompt: string, sessionId: string | undefined): void;
 /** The consent the user is answering: fresh, and its hash still binds its condition. */
@@ -161,9 +162,9 @@ export type StartCheck = (cwd: string, plan: string, sessionId: string | null) =
 /** The production start check: the plan is still open and no start-work run is under way in this project. */
 export declare const defaultStartCheck: StartCheck;
 /**
- * The answer to the plan question (R1), or null when no live question is open. An exact `yes` both starts the
- * plan's start-work run (the hook routes `start-work <slug>` exactly as if the user had typed it) and arms the
- * goal; when the run cannot start, the goal is not armed either. Every answer drops the consent.
+ * The answer to the plan question (R1), or null when no live question is open. An exact `yes` starts the plan's
+ * start-work run with no goal (the hook routes `start-work <slug>` exactly as if the user had typed it); `yes goal`
+ * starts it and arms the goal; when the run cannot start, the goal is not armed either. Every answer drops the consent.
  */
 export declare function planAnswer(args: {
     readonly cwd: string;

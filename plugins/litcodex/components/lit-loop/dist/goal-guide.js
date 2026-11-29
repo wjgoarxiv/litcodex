@@ -5,10 +5,11 @@
 // prompt hook appends the plain guide to its systemMessage, which Codex shows as terminal text.
 const ANSWERS = {
     plan: {
-        title: "approve plan · start work · set goal",
+        title: "approve plan · start work · goal if you want it",
         answers: [
+            { word: "yes", reply: "Starts the work now, with no goal", plain: "start the work, with no goal" },
             {
-                word: "yes",
+                word: "yes goal",
                 reply: "Starts the work now and has Codex set this goal",
                 plain: "start the work and set this goal",
             },
@@ -19,6 +20,7 @@ const ANSWERS = {
             },
             { word: "no", reply: "Nothing starts", plain: "nothing starts" },
         ],
+        alone: "Type the answer alone.",
     },
     start: {
         title: "approve plan · start work",
@@ -46,7 +48,7 @@ export const answerChoice = (question) => `(${ANSWERS[question].answers.map((ans
 const goalSpan = (condition) => `\`\` /goal ${condition} \`\``;
 /** The guide for a model-written reply: a quoted Markdown block with one table row per answer. */
 export function markdownGuide(question, condition) {
-    const { title, answers } = ANSWERS[question];
+    const { title, answers, alone = TYPE_ALONE } = ANSWERS[question];
     const lines = [
         `**▶ Answer: ${title}**`,
         "",
@@ -55,14 +57,13 @@ export function markdownGuide(question, condition) {
         "|---|---|",
         ...answers.map((answer) => `| **\`${answer.word}\`** | ${answer.reply} |`),
         "",
-        TYPE_ALONE,
+        alone,
     ];
     return lines.map((line) => (line === "" ? ">" : `> ${line}`)).join("\n");
 }
 /** The guide for plain terminal text: aligned lines, no Markdown. */
 export function plainGuide(question) {
-    return [
-        ...ANSWERS[question].answers.map((answer) => `  ${answer.word.padEnd(5)}→ ${answer.plain}`),
-        `  ${TYPE_ALONE}`,
-    ].join("\n");
+    const { answers, alone = TYPE_ALONE } = ANSWERS[question];
+    const width = Math.max(5, ...answers.map((answer) => answer.word.length + 1));
+    return [...answers.map((answer) => `  ${answer.word.padEnd(width)}→ ${answer.plain}`), `  ${alone}`].join("\n");
 }

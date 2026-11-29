@@ -51,25 +51,25 @@ function propose(cwd: string, argv: readonly string[]): string {
 }
 
 describe("goal question answer guide", () => {
-	it("Given a plan with a failing check, When `goal propose` runs, Then the unchanged question is followed by a three-row Markdown guide", () => {
+	it("Given a plan with a failing check, When `goal propose` runs, Then the question offers `yes goal`, names the goal on the next line, and a four-row Markdown guide follows", () => {
 		const out = propose(planProject(), ["propose", ".litcodex/plans/retry.md"]);
-		const [question, blank, ...guide] = out.trimEnd().split("\n");
-		expect(question).toMatch(
-			/^Approve plan, start work and set goal: \/goal Every row in .+ \(yes \/ edit \/ no\)$/u,
-		);
+		const [question, goal, blank, ...guide] = out.trimEnd().split("\n");
+		expect(question).toBe("Approve plan and start work? (yes / yes goal / edit / no)");
+		expect(goal).toMatch(/^Goal for `yes goal`: \/goal Every row in .+$/u);
 		expect(blank).toBe("");
 		expect(guide).toEqual([
-			"> **▶ Answer: approve plan · start work · set goal**",
+			"> **▶ Answer: approve plan · start work · goal if you want it**",
 			">",
-			`> Goal: \`\` /goal ${question?.slice("Approve plan, start work and set goal: /goal ".length, -"? (yes / edit / no)".length)} \`\``,
+			`> Goal: \`\` /goal ${goal?.slice("Goal for `yes goal`: /goal ".length)} \`\``,
 			">",
 			"> | Type | What happens |",
 			"> |---|---|",
-			"> | **`yes`** | Starts the work now and has Codex set this goal |",
+			"> | **`yes`** | Starts the work now, with no goal |",
+			"> | **`yes goal`** | Starts the work now and has Codex set this goal |",
 			"> | **`edit`** | Change the goal's check first; nothing starts yet |",
 			"> | **`no`** | Nothing starts |",
 			">",
-			"> Type the word alone.",
+			"> Type the answer alone.",
 		]);
 	});
 
