@@ -411,6 +411,19 @@ it("the cleanup receipt says gone only after a second look, and tells a live ser
 	assert.equal(retireTmuxServer(`litcodex-qa-test-${process.pid}-again`).gone, true);
 });
 
+it("retireTmuxServer looks again, bounded, at a server that still answers a moment after kill-server (Linux reaps late)", async () => {
+	const { retireTmuxServer } = await import("./qa-real-host.mjs");
+	const socket = `litcodex-qa-test-${process.pid}-late`;
+	let looks = 0;
+	const late = () => ++looks <= 4;
+	assert.deepEqual(retireTmuxServer(socket, { answers: late }), { socket, wasAlive: true, gone: true });
+	assert.ok(looks >= 5, "it looked again until nothing answered");
+	const started = Date.now();
+	const stuck = retireTmuxServer(socket, { answers: () => true, waitMs: 200 });
+	assert.deepEqual(stuck, { socket, wasAlive: true, gone: false });
+	assert.ok(Date.now() - started >= 200 && Date.now() - started < 3000, "the wait is bounded");
+});
+
 it("--route takes exec or tui and nothing else", () => {
 	assert.equal(run("--dry", "--route", "tui").status, 0);
 	assert.equal(run("--dry", "--route", "exec").status, 0);

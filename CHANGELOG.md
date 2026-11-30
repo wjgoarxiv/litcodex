@@ -6,16 +6,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.55] - 2026-12-01
+
+### Added
+
+- `litcodex doctor` ends with a `HUD_COLOUR:` line that says what `litcodex hud`, the `litcodex run` panel and the status
+  line draw in this shell, and why. In a terminal window that is too small for a card it also says how big the card
+  needs to be.
+- `LITCODEX_HUD_COLORS=256` or `truecolor` (`24bit` means the same) asks for the HUD card at that colour depth when your
+  terminal does not announce it.
+- `npm run qa:host` checks LitCodex against the real Codex, with its dry run, a headless route, a terminal route and
+  screenshots of every HUD surface. It is for maintainers and is not part of the npm package.
+
 ### Fixed
 
-- `litcodex statusline` printed 24-bit colour on a terminal that announces only 256. It now takes the line to the
-  256-colour palette there; a terminal that announces nothing keeps the colour it had.
-- `litcodex hud` and the `litcodex run` panel drew plain lines on a terminal that announces 256 colours. They now draw the
-  same card with the nearest 256-colour values and no 24-bit escape. Terminal.app keeps the plain lines until it answers
-  that its background is dark; `LITCODEX_HUD_COLORS=256|truecolor` asks for the card anyway. `litcodex doctor` ends with a
-  `HUD_COLOUR:` line that says what this shell gets and why. Over SSH, where `COLORTERM` is usually not forwarded and
-  `TERM` is `xterm-256color`, the status line now prints 256 colours instead of 24-bit; set
-  `LITCODEX_HUD_COLORS=truecolor` to keep the 24-bit colours there.
+- `litcodex hud` and the `litcodex run` panel drew plain lines on a terminal that announces only 256 colours. They now
+  draw the same card with the nearest 256-colour values, and never a 24-bit escape. Terminal.app, which is 256-colour and
+  light by default, keeps the plain lines until it answers that its background is dark; set `LITCODEX_HUD_COLORS=256` to
+  get the card there from the start.
+- `litcodex statusline` printed 24-bit colour on a terminal that announces only 256. It now uses 256 colours there. Over
+  SSH, where `COLORTERM` is usually not forwarded and `TERM` is `xterm-256color`, the status line therefore prints 256
+  colours instead of 24-bit; set `LITCODEX_HUD_COLORS=truecolor` to keep the 24-bit colours. A terminal that announces
+  nothing keeps the colour it had.
 - The sunset footer no longer names the folder or the branch twice when an item of your own status line already shows it.
 - The sunset footer's short context figure now says what it is: `ctx 82% left` instead of `ctx 82%`, so a fresh thread's
   `ctx 100% left` no longer reads as a full window. The item is five cells wider, so on a narrow footer the context

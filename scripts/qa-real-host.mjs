@@ -784,10 +784,14 @@ function tmuxAnswers(socket) {
  * kill-server normally ended it already). `killed`: cleanup had to end it. `gone`: true only after a second look
  * found nothing answering on that socket. A stale socket file left in tmux's folder is not a server.
  */
-export function retireTmuxServer(socket) {
-	const wasAlive = tmuxAnswers(socket);
+export function retireTmuxServer(socket, { answers = tmuxAnswers, waitMs = 2000 } = {}) {
+	const wasAlive = answers(socket);
 	if (wasAlive) spawnSync("tmux", ["-L", socket, "kill-server"], { stdio: "ignore" });
-	return { socket, wasAlive, gone: !tmuxAnswers(socket) };
+	// A server told to end can answer for a moment longer (Linux reaps it late, macOS at once): look again, bounded.
+	let gone = !answers(socket);
+	for (const deadline = Date.now() + waitMs; !gone && Date.now() < deadline; gone = !answers(socket))
+		Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+	return { socket, wasAlive, gone };
 }
 
 export { newCleanup, runCleanup };
