@@ -17,6 +17,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `TERM` is `xterm-256color`, the status line now prints 256 colours instead of 24-bit; set
   `LITCODEX_HUD_COLORS=truecolor` to keep the 24-bit colours there.
 - The sunset footer no longer names the folder or the branch twice when an item of your own status line already shows it.
+- The sunset footer's short context figure now says what it is: `ctx 82% left` instead of `ctx 82%`, so a fresh thread's
+  `ctx 100% left` no longer reads as a full window. The item is five cells wider, so on a narrow footer the context
+  figure appears five columns later, and the step or the last item of your status line gives way first.
 
 ## [1.0.54] - 2026-11-30
 

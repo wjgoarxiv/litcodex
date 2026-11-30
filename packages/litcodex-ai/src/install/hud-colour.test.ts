@@ -26,6 +26,21 @@ describe("hudColourLine", () => {
 		expect(middle).toContain("the run panel draws four rows (the card needs 60x24)");
 	});
 
+	it.each([
+		[{ TERM: "xterm-256color" }, /^HUD_COLOUR: card in 256 colours \(TERM=xterm-256color announces/u],
+		[
+			{ TERM: "xterm-256color", TERM_PROGRAM: "Apple_Terminal" },
+			/^HUD_COLOUR: plain form \(Terminal\.app.*LITCODEX_HUD_COLORS=256/u,
+		],
+		[
+			{ TERM: "xterm" },
+			/^HUD_COLOUR: nothing announced \(TERM=xterm announces neither.*hud and run draw plain lines and the status line keeps its 24-bit colour/u,
+		],
+		[{}, /^HUD_COLOUR: nothing announced \(TERM=unset announces neither/u],
+	])("words the reason for %j", (env, line) => {
+		expect(hudColourLine(env)).toMatch(line);
+	});
+
 	it("keeps the colour reason when there is no colour at all", () => {
 		expect(hudColourLine({ NO_COLOR: "1" }, { columns: 30, rows: 10 })).toMatch(
 			/^HUD_COLOUR: no colour \(NO_COLOR is set/u,

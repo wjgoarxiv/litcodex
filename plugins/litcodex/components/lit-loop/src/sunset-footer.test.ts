@@ -252,9 +252,11 @@ describe("the items of a thread before its first turn", () => {
 		const rows = said("기능/한글-#12");
 		expect(rows[1]).toMatch(/^shop /u);
 		expect(rows.join("\n").split("기능/한글-#12")).toHaveLength(2);
-		expect(rows.join("\n").replaceAll("\u2060", "")).toContain(
-			"기능/한글-#12  ctx 100%  context 0% used  t1  Ask for approval",
-		);
+		expect(rows.join("\n").replaceAll("\u2060", "")).toContain("기능/한글-#12  ctx 100% left  context 0% used  t1");
+		expect(rows.join("\n")).not.toContain("Ask for approval");
+		const fewer = { ...fresh(), config: { statusline_items: ["git-branch", "context-remaining", "approval-mode"] } };
+		const roomy = footerTree(fewer, { now: 1_000, size: at(114), caps: false, status: null, branch: "main" });
+		expect(lines(roomy).join("\n")).toMatch(/main\s·\scontext\s100%\sleft\s·\sAsk\sfor\sapproval/u);
 		const named = { ...fresh(), thread: { ...fresh().thread, name: "한글 이름" } };
 		expect(text(draw(named, at(114), null))).toContain("한글\u00a0이름");
 	});
@@ -270,7 +272,7 @@ describe("the items of a thread before its first turn", () => {
 
 	it("come second where no terminal says how low it is, so a low one keeps them", () => {
 		const rows = said("main", null).map((line) => line.slice(22));
-		expect(rows[1]).toContain("ctx 100%");
+		expect(rows[1]).toContain("ctx 100% left");
 		expect(rows[2]).toMatch(/^shop/u);
 		expect(rows.join("\n").split("main")).toHaveLength(2);
 		const lit = lines(draw(snapshot(), null, status({ map: tasks(2, 5) })));
@@ -310,18 +312,48 @@ describe("what gives way on a short line", () => {
 			for (let columns = 40; columns <= 63; columns++) {
 				const idle = plain(state, at(columns), status())[0] ?? "";
 				const busy = plain(state, at(columns), status({ step: { tool, startedAt: 4_000 } }))[0] ?? "";
-				if (idle.includes("ctx 82%")) expect(busy, String(columns)).toContain("ctx 82%");
+				if (idle.includes("ctx 82% left")) expect(busy, String(columns)).toContain("ctx 82% left");
 				expect(displayWidth(busy)).toBeLessThanOrEqual(columns - 4);
 			}
 	});
 
 	it("shows the context before the model while work runs and only one of them fits", () => {
 		const state = snapshot("working", ["model", "context-remaining", "project-name"]);
+		const alone = snapshot("working", ["context-remaining"]);
 		for (let columns = 39; columns <= 63; columns++) {
 			const busy = plain(state, at(columns), status())[0] ?? "";
-			if (/gpt-6|shop/u.test(busy)) expect(busy, String(columns)).toMatch(/ctx 82%|context 82% left/u);
+			const fits = (plain(alone, at(columns), status())[0] ?? "").includes("left");
+			if (fits && /gpt-6|shop/u.test(busy)) expect(busy, String(columns)).toMatch(/ctx 82% left|context 82% left/u);
 		}
-		expect(plain(state, at(40), status())[0]).toContain("ctx 82%");
+		expect(plain(state, at(44), status())[0]).toContain("ctx 82% left");
+		expect(plain(state, at(43), status())[0]).not.toContain("left");
+	});
+
+	it("never shows the context share without saying it is what is left, fits every row, and keeps the items in order", () => {
+		const state = snapshot("working", [
+			"model-with-reasoning",
+			"five-hour-limit",
+			"weekly-limit",
+			"context-remaining",
+			"project-name",
+		]);
+		const order = ["gpt-6", "5h ", "1w ", "ctx |context ", "shop"].map((words) => new RegExp(words, "u"));
+		let seen = 0;
+		for (const size of [null, ...Array.from({ length: 171 }, (_, index) => at(30 + index))])
+			for (const card of [null, status()]) {
+				const rows = plain(state, size, card);
+				for (const row of rows) {
+					expect(row).not.toMatch(/\bctx \d+%(?! left)/u);
+					if (size !== null) expect(displayWidth(row)).toBeLessThanOrEqual(Math.max(10, size.columns - 4));
+				}
+				if (rows.length === 3) {
+					const items = rows.find((row) => row.includes("gpt-6")) ?? "";
+					const found = order.map((word) => items.search(word)).filter((index) => index >= 0);
+					expect(found, `${size?.columns} ${items}`).toEqual([...found].sort((a, b) => a - b));
+				}
+				if (/ctx \d+% left/u.test(rows.join("\n"))) seen++;
+			}
+		expect(seen).toBeGreaterThan(0);
 	});
 
 	it("cuts a first item that is too long to half the room, and keeps the next one", () => {
@@ -398,7 +430,7 @@ describe("what the footer says", () => {
 
 	it("keeps the user's own status line items, in short words when the full ones do not fit", () => {
 		expect(said(snapshot())).toContain("gpt-6 high · 5h 78% left · 1w 46% left · context 82% left");
-		expect(said(snapshot(), { columns: 80, rows: 40 })).toContain("gpt-6 high  5h 78%  1w 46%  ctx 82%");
+		expect(said(snapshot(), { columns: 80, rows: 40 })).toContain("gpt-6 high  5h 78%  1w 46%  ctx 82% left");
 		expect(said(snapshot("ready", ["context-used", "model"]))).toContain("context 18% used · gpt-6");
 	});
 

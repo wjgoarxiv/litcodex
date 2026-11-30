@@ -161,7 +161,7 @@ function itemWords(id: string, state: Record<string, unknown>, branch: string | 
 			return as(policy === null ? null : (APPROVALS.get(policy) ?? policy), "status-mode");
 		}
 		case "context-remaining":
-			return as(short ? `ctx ${left}%` : `context ${left}% left`, "status-usage");
+			return as(short ? `ctx ${left}% left` : `context ${left}% left`, "status-usage");
 		case "context-used":
 			return as(`context ${Math.round(used)}% used`, "status-usage");
 		case "context-window-size":
