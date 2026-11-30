@@ -15,7 +15,7 @@
 // trigger; an older or foreign HANDOFF file is ignored. Every file failure is fail-open: the worst case
 // is that nothing happens.
 
-import { closeSync, constants, fstatSync, lstatSync, openSync, readSync } from "node:fs";
+import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, unlinkSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import {
 	AUTO_HANDOFF_DIR,
@@ -31,6 +31,10 @@ import { normalizeSessionId } from "./state-paths.js";
 export const HANDOFF_MARKER_LABEL = "Auto-handoff session:";
 export const SAVED_LINE_RUN_COMPACT = "Handoff saved. Run /compact now.";
 export const SAVED_LINE_HOST_COMPACTS = "Handoff saved. Codex compacts the conversation next.";
+/** The one command that lets Codex compact by itself; it is the only thing that ever writes the project key. */
+export const AUTO_ON_COMMAND = "lit-handoff auto on";
+/** On the default alone the host will not compact by itself, so the line also names the command that makes it. */
+export const SAVED_LINE_RUN_COMPACT_OFFER = `${SAVED_LINE_RUN_COMPACT} To let Codex do this itself, send \`${AUTO_ON_COMMAND}\`.`;
 export const RELOAD_EXCERPT_CHARS = 3000;
 
 const STATE_VERSION = 1;
@@ -193,8 +197,13 @@ export function buildHandoffInstruction(
 	percent: number,
 	threshold: number,
 	hostCompacts: boolean,
+	offerAutoOn = false,
 ): string {
-	const line = hostCompacts ? SAVED_LINE_HOST_COMPACTS : SAVED_LINE_RUN_COMPACT;
+	const line = hostCompacts
+		? SAVED_LINE_HOST_COMPACTS
+		: offerAutoOn
+			? SAVED_LINE_RUN_COMPACT_OFFER
+			: SAVED_LINE_RUN_COMPACT;
 	return [
 		`Automatic handoff: this conversation has used ${percentText(percent)}% of the context window, past the ${threshold}% set for automatic handoff.`,
 		"Save the handoff now, before anything else:",
@@ -248,6 +257,7 @@ export function evaluateAutoHandoffStop(input: AutoHandoffStopInput): AutoHandof
 				reading.percent,
 				state.percent,
 				hostCompactsAt(input.repoRoot, state.percent, input.env),
+				state.source === "default",
 			),
 		};
 	} catch {
@@ -393,13 +403,56 @@ export function claimReloadContext(
 		if (!state.active) return null;
 		const path = sessionPath(repoRoot, sessionId);
 		if (path === null) return null;
-		const session = readSession(path, sessionId);
-		if (session.phase !== "compacted" && !(allowFired && session.phase === "fired")) return null;
-		if (!writeSession(repoRoot, path, { ...session, phase: "reloaded" })) return null;
-		return { text: buildReloadContext(repoRoot, session), release: () => void writeSession(repoRoot, path, session) };
+		const waiting = (session: AutoHandoffSession): boolean =>
+			session.phase === "compacted" || (allowFired && session.phase === "fired");
+		if (!waiting(readSession(path, sessionId))) return null;
+		// Reading the phase and then writing the next one lets two hooks that run at the same moment both bring the
+		// handoff back. The step is taken under an exclusive create: one caller gets it, the others return at once.
+		const unlock = lockReload(path);
+		if (unlock === null) return null;
+		try {
+			const session = readSession(path, sessionId);
+			if (!waiting(session)) return null;
+			if (!writeSession(repoRoot, path, { ...session, phase: "reloaded" })) return null;
+			return {
+				text: buildReloadContext(repoRoot, session),
+				release: () => void writeSession(repoRoot, path, session),
+			};
+		} finally {
+			unlock();
+		}
 	} catch {
 		return null;
 	}
+}
+
+/** A lock left by a process that died inside the step is older than this; the next caller may remove it. */
+const RELOAD_LOCK_STALE_MS = 10_000;
+
+/** Exclusive create of `<record>.reload`: its remover for the one caller that made it, null for everyone else. */
+function lockReload(path: string): (() => void) | null {
+	const lock = `${path}.reload`;
+	for (let attempt = 0; attempt < 2; attempt += 1) {
+		try {
+			closeSync(openSync(lock, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW, 0o600));
+			return () => {
+				try {
+					unlinkSync(lock);
+				} catch {
+					// Already gone.
+				}
+			};
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "EEXIST") return null;
+			try {
+				if (Date.now() - lstatSync(lock).mtimeMs <= RELOAD_LOCK_STALE_MS) return null;
+				unlinkSync(lock);
+			} catch {
+				return null;
+			}
+		}
+	}
+	return null;
 }
 
 /** The reload text, claimed for good. Use `claimReloadContext` when the text might not reach the output. */

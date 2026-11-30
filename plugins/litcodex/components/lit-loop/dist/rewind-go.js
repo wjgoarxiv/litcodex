@@ -2,11 +2,12 @@
 //
 // The whole prompt `go`, `lit go`, `ㄱㄱ`, `고` or `진행` is read only when this session has a next-step note
 // (`.litcodex/adhd/next-<session>.json`, written by the brief) and it is at most 30 minutes old. The note is
-// bound to the session by its file name and deleted as soon as it is read, so one brief buys one `go`. The
+// bound to the session by its file name and claimed by a rename the moment it is taken, so one brief buys one `go`. The
 // step is checked again against the saved state before it runs, and a boundary waiting for an answer is
 // never started this way. A `go` that fits becomes the ordinary prompt of that step (`lit continue` or
 // `start-work <plan>`), so it goes through the same routes, stack and contracts as if the user had typed it.
-import { rmSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { lstatSync, renameSync, rmSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { clean } from "./control-chars.js";
 import { plainDirsOrMissing, readSmallJson } from "./live-step.js";
@@ -31,16 +32,26 @@ function readNote(cwd, sessionId) {
     if (id === null || !isAbsolute(cwd) || !plainDirsOrMissing(cwd, ADHD_DIR))
         return null;
     const path = join(cwd, ADHD_DIR, `next-${id}.json`);
-    const record = readSmallJson(path, MAX_NOTE_BYTES);
-    if (record === null)
-        return null;
-    // Read once: the note is gone before it is judged, whatever the outcome.
+    // Take once: the note is renamed to a name only this call has before it is read. Of several hooks that find it at
+    // the same moment one rename succeeds and the others find nothing, so one brief buys one `go`.
+    const taken = `${path}.taken-${process.pid}-${randomUUID()}`;
     try {
-        rmSync(path, { force: true });
+        if (!lstatSync(path).isFile())
+            return null;
+        renameSync(path, taken);
     }
     catch {
-        // A note that cannot be removed still expires on its own.
+        return null;
     }
+    const record = readSmallJson(taken, MAX_NOTE_BYTES);
+    try {
+        rmSync(taken, { force: true });
+    }
+    catch {
+        // A note that cannot be removed is never read again, since its name is no longer the note's.
+    }
+    if (record === null)
+        return null;
     if (typeof record !== "object" || Array.isArray(record))
         return null;
     const fields = record;

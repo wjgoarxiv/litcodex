@@ -1,6 +1,10 @@
 export declare const HANDOFF_MARKER_LABEL = "Auto-handoff session:";
 export declare const SAVED_LINE_RUN_COMPACT = "Handoff saved. Run /compact now.";
 export declare const SAVED_LINE_HOST_COMPACTS = "Handoff saved. Codex compacts the conversation next.";
+/** The one command that lets Codex compact by itself; it is the only thing that ever writes the project key. */
+export declare const AUTO_ON_COMMAND = "lit-handoff auto on";
+/** On the default alone the host will not compact by itself, so the line also names the command that makes it. */
+export declare const SAVED_LINE_RUN_COMPACT_OFFER = "Handoff saved. Run /compact now. To let Codex do this itself, send `lit-handoff auto on`.";
 export declare const RELOAD_EXCERPT_CHARS = 3000;
 declare const STATE_VERSION = 1;
 export type AutoHandoffPhase = "idle" | "fired" | "compacted" | "reloaded";
@@ -37,7 +41,7 @@ export type AutoHandoffStopDecision = {
     readonly decision: "block";
     readonly reason: string;
 };
-export declare function buildHandoffInstruction(sessionId: string, percent: number, threshold: number, hostCompacts: boolean): string;
+export declare function buildHandoffInstruction(sessionId: string, percent: number, threshold: number, hostCompacts: boolean, offerAutoOn?: boolean): string;
 /**
  * Decide the Stop for one turn. Fires at most once per crossing: the record moves to "fired" before the
  * instruction is returned, `stop_hook_active` never fires again, and the record is re-armed only after

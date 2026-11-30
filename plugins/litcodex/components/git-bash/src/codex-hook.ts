@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -67,9 +67,8 @@ export function applyGitBashPreToolUseReminder(payload: PreToolUsePayload, optio
 	if (!isWindowsHost(options)) return "";
 
 	const markerPath = reminderMarkerPath(payload.session_id, options.pluginDataRoot);
-	if (hasReminderMarker(markerPath)) return "";
 	mkdirSync(dirname(markerPath), { recursive: true });
-	writeFileSync(markerPath, `${new Date().toISOString()}\n`);
+	if (!createReminderMarker(markerPath)) return "";
 
 	const output: PreToolUseHookOutput = {
 		hookSpecificOutput: {
@@ -121,8 +120,15 @@ function isWindowsHost(options: GitBashHookOptions): boolean {
 	return env["OS"] === "Windows_NT" || env["ComSpec"] !== undefined || env["SystemRoot"] !== undefined;
 }
 
-function hasReminderMarker(path: string): boolean {
-	return existsSync(path);
+/** Makes the marker with an exclusive create: of several calls that start together, exactly one makes it and so adds the reminder. */
+function createReminderMarker(path: string): boolean {
+	try {
+		writeFileSync(path, `${new Date().toISOString()}\n`, { flag: "wx" });
+		return true;
+	} catch (error) {
+		if ((error as NodeJS.ErrnoException).code === "EEXIST") return false;
+		throw error;
+	}
 }
 
 function reminderMarkerPath(sessionId: string, pluginDataRoot?: string): string {
