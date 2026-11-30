@@ -76,3 +76,7 @@ AGENTS.md
 /docs/assets/
 /docs/release/
 /RELEASE_CHECKLIST.md
+
+# The real-host QA harness drives the signed-in Codex of a maintainer; it and its tests have no use in a user install.
+scripts/qa-real-host*.mjs
+scripts/qa-hud-shots*.mjs

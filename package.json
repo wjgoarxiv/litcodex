@@ -46,6 +46,7 @@
 		"qa:provider-cache-ab": "node scripts/run-provider-cache-ab.mjs",
 		"qa:marketplace-repair-installed": "npm run build && node scripts/run-marketplace-repair-probe.mjs",
 		"qa:codex-host-locked": "node scripts/verify-locked-codex.mjs",
+		"qa:host": "node scripts/qa-real-host.mjs",
 		"qa:uiux-installed:doctor": "npm run build && node scripts/run-uiux-installed-probe.mjs --scope doctor",
 		"qa:uiux-installed": "npm run build && node scripts/run-uiux-installed-probe.mjs --scope full",
 		"qa:lit-fetch-ab": "node tools/run-lit-fetch-ab.mjs --json",
