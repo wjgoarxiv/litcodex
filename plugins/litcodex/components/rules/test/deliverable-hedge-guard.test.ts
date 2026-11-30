@@ -468,6 +468,44 @@ describe("internal paths are read from the project root down", () => {
 		expect(postOutput(nested(true), "plans/report.md")).toBe("");
 		expect(postOutput(nested(false), "docs/report.md")).toBe("");
 	});
+
+	describe("a path spelled with ~", () => {
+		/** A project at `<home>/plans/app`, with the shell's own `~` pointing at that home. */
+		function underHome(file: string, run: (output: string) => void): void {
+			const home = workspace();
+			const root = join(home, "plans", "app");
+			mkdirSync(join(root, ".git"), { recursive: true });
+			mkdirSync(join(root, file, ".."), { recursive: true });
+			writeFileSync(join(root, file), BLOCK_TEXT, "utf8");
+			const saved = process.env["HOME"];
+			process.env["HOME"] = home;
+			try {
+				run(
+					runHumanizerPostToolUse({
+						hook_event_name: "PostToolUse",
+						cwd: root,
+						tool_name: "Bash",
+						tool_input: { command: `python3 make_report.py --output ~/plans/app/${file}` },
+					}),
+				);
+			} finally {
+				if (saved === undefined) delete process.env["HOME"];
+				else process.env["HOME"] = saved;
+			}
+		}
+
+		it("is expanded to the home folder, so a project under ~/plans is still checked", () => {
+			underHome("docs/report.md", (output) => {
+				expect(hookOutput(output).hookSpecificOutput.additionalContext).toContain(
+					"Fix the changed passages and rebuild the artifact.",
+				);
+			});
+		});
+
+		it("still skips the project's own plans/ when it is spelled with ~", () => {
+			underHome("plans/report.md", (output) => expect(output).toBe(""));
+		});
+	});
 });
 
 type PledgeCases = {

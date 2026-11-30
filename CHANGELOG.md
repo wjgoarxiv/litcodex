@@ -18,7 +18,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   project that merely lives under a folder named `plans`, `evidence` or `.lit…`, because it judged the whole path. It
   now reads an absolute path from the project root (the folder with the `.git`) down, so such a project is checked,
   while its own `plans/`, `evidence/` and `.litcodex/` stay skipped. A project with no `.git` above it is judged by its
-  whole path, as before, and a relative name or text from stdin is judged as given.
+  whole path, as before, and a relative name or text from stdin is judged as given. A `~/…` output path in a shell
+  command is expanded to the home folder first, so a project under `~/plans/…` is checked too. The guard takes the
+  project root from the session's folder, the scanner from the file's own, so a `.git` inside a `plans/` folder (a clone
+  kept there) is a project of its own for the scanner and not for the guard. A relative file name in a `plans/` or
+  `.lit…` subfolder of the project is now skipped, because that folder is internal.
+- If a hook died while it held the lock that brings the handoff back after a compaction, the lock now goes only after
+  10 s, and it is taken over by moving it aside after checking it is the same file, so two late hooks cannot both take
+  it over and both bring the handoff back.
 
 ### Changed
 

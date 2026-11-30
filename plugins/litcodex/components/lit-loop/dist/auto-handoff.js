@@ -380,17 +380,51 @@ function lockReload(path) {
         catch (error) {
             if (error.code !== "EEXIST")
                 return null;
-            try {
-                if (Date.now() - lstatSync(lock).mtimeMs <= RELOAD_LOCK_STALE_MS)
-                    return null;
-                unlinkSync(lock);
-            }
-            catch {
+            if (!reclaimStaleReloadLock(lock))
                 return null;
-            }
         }
     }
     return null;
+}
+/**
+ * Remove a stale lock. False when it is fresh, or when another process is already removing it. Removing by name
+ * could remove the fresh lock a faster caller had just made, so one process at a time may remove a given stale
+ * file (an exclusive token named after it), and inside the token the file is checked again to be the same one
+ * and still stale. While the stale file stands, nobody else can make a lock at that path.
+ */
+function reclaimStaleReloadLock(lock) {
+    try {
+        const observed = lstatSync(lock);
+        if (!isStale(observed))
+            return false;
+        const token = `${lock}.takeover-${observed.ino}`;
+        try {
+            closeSync(openSync(token, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW, 0o600));
+        }
+        catch (error) {
+            // A token older than the stale limit was left by a process that died while removing; clear it for the next call.
+            if (error.code === "EEXIST" && isStale(lstatSync(token)))
+                unlinkSync(token);
+            return false;
+        }
+        try {
+            const current = lstatSync(lock);
+            if (current.ino !== observed.ino || current.dev !== observed.dev || !isStale(current))
+                return false;
+            unlinkSync(lock);
+            return true;
+        }
+        finally {
+            unlinkSync(token);
+        }
+    }
+    catch {
+        return false;
+    }
+}
+function isStale(stat) {
+    const age = Date.now() - stat.mtimeMs;
+    return stat.isFile() && age > RELOAD_LOCK_STALE_MS;
 }
 /** The reload text, claimed for good. Use `claimReloadContext` when the text might not reach the output. */
 export function takeReloadContext(repoRoot, sessionId, env, allowFired) {

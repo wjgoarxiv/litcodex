@@ -1,5 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, lstatSync, readFileSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, dirname, extname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 const MAX_TEXT_BYTES = 4 * 1024 * 1024;
@@ -307,7 +308,8 @@ function shellOutputPaths(command) {
     let foundPath = false;
     const pattern = /(?:>>?|\d?>|--output(?:=|\s+)|\s-o\s+)(?:\s*)(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([^\s;&|<>]+))/giu;
     for (const match of command.matchAll(pattern)) {
-        const path = (match[1] ?? match[2] ?? match[3])?.trim();
+        const typed = (match[1] ?? match[2] ?? match[3])?.trim();
+        const path = typed === undefined ? undefined : expandHome(typed);
         if (path)
             foundPath = true;
         if (path && WRITABLE_EXTENSIONS.has(extname(path).toLowerCase()))
@@ -316,6 +318,16 @@ function shellOutputPaths(command) {
     if (paths.size === 0 && intent && !foundPath)
         return null;
     return [...paths].slice(0, MAX_PATHS + 1);
+}
+/**
+ * The shell turns a leading `~` or `~/` into `$HOME`, so the file is judged and read where it is written.
+ * A quoted `~` is literal to the shell; treating it as home only errs toward scanning.
+ */
+function expandHome(path) {
+    const home = process.env["HOME"] || homedir();
+    if (path === "~")
+        return home;
+    return path.startsWith("~/") ? join(home, path.slice(2)) : path;
 }
 function heredocBody(command) {
     const marker = /<<(-?)\s*(?:"([^"\r\n]+)"|'([^'\r\n]+)'|([A-Za-z_][A-Za-z0-9_]*))/u.exec(command);
@@ -643,10 +655,6 @@ function addedLineIndexes(before, after) {
     }
     return additions;
 }
-/**
- * The session project. Codex reports the session cwd in the hook payload and sets no project variable for hooks,
- * so the project is the git work tree above that cwd, or the cwd itself outside git.
- */
 /** The nearest folder at or above `cwd` that holds a `.git`, else null. */
 function gitRoot(cwd) {
     const base = realpathSync(cwd);
@@ -657,6 +665,10 @@ function gitRoot(cwd) {
             return null;
     }
 }
+/**
+ * The session project. Codex reports the session cwd in the hook payload and sets no project variable for hooks,
+ * so the project is the git work tree above that cwd, or the cwd itself outside git.
+ */
 function projectRoot(cwd) {
     return gitRoot(cwd) ?? realpathSync(cwd);
 }
