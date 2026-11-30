@@ -1,6 +1,6 @@
 // src/run-panel.ts — the LIT panel `litcodex run` draws in the rows below Codex.
 //
-// On a dark truecolor terminal of at least 60×24 it is the sunset card of `litcodex hud` (hud-card.ts), seven rows or
+// On a dark terminal of 24-bit or 256 colours, at least 60×24, it is the sunset card of `litcodex hud` (hud-card.ts), seven rows or
 // nine in a high window; its sun and sea move while LIT works. Anywhere else it is four plain rows (screen-card.ts):
 // the route with the turn's clock, the stage path, the running step, and the open checklist row. The session is the
 // newest one whose thread pointer names the folder `litcodex run` started in and whose LIT activity is newer than the
@@ -14,7 +14,7 @@ import { type CardStatus, clock, readCardStatus, spokenMap } from "./card-status
 import { clean, cleanStatus, fit, type HudView, listSessions, tilde, unreadableSince } from "./hud.js";
 import { composeCard, type HudCard } from "./hud-card.js";
 import { roundGlyphs } from "./hud-glyphs.js";
-import { type Cell, changedRuns, rowText } from "./hud-paint.js";
+import { type Cell, changedRuns, in256, rowText } from "./hud-paint.js";
 import { renderScreenCard } from "./screen-card.js";
 import { stateOf } from "./state-colours.js";
 import { type ChecklistRow, readChecklist } from "./workflow-map.js";
@@ -61,6 +61,8 @@ export interface RunPanelOptions {
 	readonly light?: boolean;
 	/** The pills end round, as the saved choice says. */
 	readonly caps?: boolean;
+	/** 256 takes the colours to that palette. */
+	readonly depth?: 256;
 	readonly now: number;
 }
 
@@ -142,17 +144,18 @@ export function renderRunPanel(view: RunPanelView, options: RunPanelOptions): st
 	const line = fit(step.text, width);
 	const stepRow = tinted ? `${step.live ? ACCENT : DIM}${line}${RESET}` : line;
 	const last = view.checklist === null ? "" : (card.at(-1) ?? "");
-	return [card[0] ?? "", hasMap ? (card[1] ?? "") : "", stepRow, alert === "" ? last : alert];
+	const rows = [card[0] ?? "", hasMap ? (card[1] ?? "") : "", stepRow, alert === "" ? last : alert];
+	return options.depth === 256 ? rows.map(in256) : rows;
 }
 
 /** The sunset card of `litcodex hud` as the panel: whole frames, and between them only the cells that moved. */
 export interface RunScene {
 	/** Reads the records and lays the card out for `rows` × `width`. */
 	read(size: { readonly rows: number; readonly width: number }): void;
-	/** Every row, each `width` cells at most. */
-	rows(): string[];
+	/** Every row, each `width` cells at most; `256` takes the colours to that palette. */
+	rows(depth?: 256): string[];
 	/** The escapes that bring the drawn rows, the first on screen row `top` + 1, to this moment; "" when none changed. */
-	changes(top: number): string;
+	changes(top: number, depth?: 256): string;
 	readonly moving: boolean;
 }
 
@@ -176,19 +179,21 @@ export function createRunScene(env: NodeJS.ProcessEnv, cwd: string, since: numbe
 			const view: HudView = { wanted: null, session: session ?? null, status, unreadable: unreadable ?? [] };
 			card = composeCard(view, { width, rows, caps, now: now(), docked: true });
 		},
-		rows(): string[] {
+		rows(depth): string[] {
 			advance();
 			drawn = card?.paint(seconds) ?? [];
 			// The frame's right edge is placed by column over an erased end, so odd-width text never moves it.
-			return drawn.map(
+			const rows = drawn.map(
 				(row) => `${rowText(row.slice(0, -1), true)}\u001b[K\u001b[${row.length}G${rowText(row.slice(-1), true)}`,
 			);
+			return depth === 256 ? rows.map(in256) : rows;
 		},
-		changes(top): string {
+		changes(top, depth): string {
 			advance();
 			const before = drawn;
 			drawn = card?.paint(seconds) ?? [];
-			return drawn.map((row, y) => changedRuns(before[y] ?? [], row, top + y)).join("");
+			const text = drawn.map((row, y) => changedRuns(before[y] ?? [], row, top + y)).join("");
+			return depth === 256 ? in256(text) : text;
 		},
 		get moving(): boolean {
 			return card?.moving === true;

@@ -205,12 +205,27 @@ function nearest(red: number, green: number, blue: number): number {
 		: 16 + 36 * cube[0] + 6 * cube[1] + cube[2];
 }
 
-/** Painted text with its 24-bit colours taken to the 256-colour palette. */
+/**
+ * Painted text with its 24-bit colours taken to the 256-colour palette. Only the colours of an escape sequence change:
+ * a `38;2;r;g;b` run in the words themselves (a task name, say) stays as it is.
+ */
 export function in256(text: string): string {
-	return text.replace(
-		/([34]8);2;(\d+);(\d+);(\d+)/gu,
-		(_all, layer, red, green, blue) => `${layer};5;${nearest(Number(red), Number(green), Number(blue))}`,
-	);
+	return text.replace(/\u001b\[([0-9;]*)m/gu, (_sequence, params: string) => {
+		const parts = params.split(";");
+		const out: string[] = [];
+		for (let at = 0; at < parts.length; at++) {
+			const part = parts[at] ?? "";
+			const mode = parts[at + 1];
+			if ((part === "38" || part === "48") && mode === "2" && at + 4 < parts.length) {
+				out.push(part, "5", String(nearest(Number(parts[at + 2]), Number(parts[at + 3]), Number(parts[at + 4]))));
+				at += 4;
+			} else if ((part === "38" || part === "48") && mode === "5" && at + 2 < parts.length) {
+				out.push(part, "5", parts[at + 2] ?? "");
+				at += 2;
+			} else out.push(part);
+		}
+		return `\u001b[${out.join(";")}m`;
+	});
 }
 
 /** The row as text: cells that look alike share one escape, and (unless `whole`) trailing blanks are dropped. */

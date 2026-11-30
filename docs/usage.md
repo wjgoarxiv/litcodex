@@ -280,7 +280,7 @@ card and the HUD say `↻ restart to <version>`; restart Codex to load it.
 | `--once` | Print one plain frame and exit |
 | `--help` | Show the command's usage |
 
-On a dark truecolor terminal at least 40 columns wide the HUD is one framed card:
+On a dark terminal at least 40 columns wide that announces 24-bit or 256 colours the HUD is one framed card:
 
 - The title holds the running skill, or the stack of paused and running ones, and a state word at its right end.
 - The first two rows hold the stage map with the live child agents, and the task gauge, the next task and the running
@@ -292,9 +292,14 @@ On a dark truecolor terminal at least 40 columns wide the HUD is one framed card
   to three rows for them when the window has the rows. A low window keeps the title and the newest rows.
 
 It moves while LIT works and for two seconds after a recorded completion, and stands still otherwise. Moving it reads
-no record and adds about 18 KB a second of terminal output. Narrower windows, a light background, terminals without
-truecolor, `NO_COLOR` and `--once` get the card as plain lines. `COLORTERM` or Windows Terminal's `WT_SESSION` counts as
-truecolor.
+no record and adds about 18 KB a second of terminal output. Narrower windows, a light background, terminals that
+announce neither, `NO_COLOR` and `--once` get the card as plain lines. `COLORTERM` or Windows Terminal's `WT_SESSION`
+counts as truecolor; a `TERM` ending in `256color` without either gets the same card with the nearest 256-colour
+values, and never a 24-bit escape. Terminal.app is 256-colour and light by default, so with no `COLORFGBG` it keeps the
+plain lines until the terminal answers that its background is dark. `LITCODEX_HUD_COLORS=256` or `truecolor` (`24bit`
+means the same) asks for the card at that depth anyway; over SSH, where `COLORTERM` is usually not forwarded, `truecolor`
+brings the 24-bit colours back. `litcodex doctor` says what this shell gets, and why, on its `HUD_COLOUR:` line; the same
+decision covers `litcodex run` and `litcodex statusline`.
 
 In colour the HUD asks the terminal once for its background (OSC 11), and no answer counts as dark unless `COLORFGBG`
 says light. The answer arrives on the keyboard, so the HUD holds the keyboard raw while it runs and gives it back on the
@@ -384,10 +389,10 @@ that rewrites every scroll region (`ESC[r`, `ESC[;r`, `ESC[t;br`) to end at Code
 an unfinished escape sequence (CSI, an OSC or DCS string until BEL or ST, a lone ESC) or UTF-8 character at the
 end of a read until the rest arrives. A held tail is written after 50 ms even when it is still unfinished.
 
-On a dark truecolor terminal of at least 60 columns and 24 rows the panel is the framed card of `litcodex hud`: seven
+On a dark terminal of at least 60 columns and 24 rows that announces 24-bit or 256 colours the panel is the framed card of `litcodex hud`: seven
 rows, or nine from 34 terminal rows on. It moves about ten times a second while LIT works and for two seconds after a
 recorded completion; moving it reads no record, and only changed rows are written. Elsewhere (a smaller window, a light
-background, no truecolor, `NO_COLOR`) it is four rows: the route with the turn's
+background, a terminal that announces neither 256 colours nor truecolor, `NO_COLOR`) it is four rows: the route with the turn's
 clock, the stage map, the running step and one checklist row. Codex asks the terminal for its background by itself; the
 panel reads that answer as it passes, asks nothing of its own, and falls back to `COLORFGBG`. It is drawn inside a cursor save and restore after each read that ends between whole sequences, never while
 Codex holds a saved cursor of its own (`ESC7` or `ESC[s` not yet restored), and on its own timer when its text

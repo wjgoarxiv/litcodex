@@ -101,6 +101,29 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 		expect(existsSync(at.glyphs)).toBe(false);
 	});
 
+	it("doctor says what the HUD draws on this terminal and why, on one line before ROUND_ENDS", () => {
+		const cases: readonly (readonly [NodeJS.ProcessEnv, RegExp])[] = [
+			[{}, /^HUD_COLOUR: card in 256 colours \(TERM=xterm-256color announces/u],
+			[{ COLORTERM: "truecolor" }, /^HUD_COLOUR: card in 24-bit colour \(COLORTERM=truecolor announces/u],
+			[{ TERM_PROGRAM: "Apple_Terminal" }, /^HUD_COLOUR: plain form \(Terminal\.app.*LITCODEX_HUD_COLORS=256/u],
+			[
+				{ TERM: "xterm" },
+				/^HUD_COLOUR: nothing announced \(TERM=xterm announces neither.*hud and run draw plain lines and the status line keeps its 24-bit colour/u,
+			],
+			[{ NO_COLOR: "1" }, /^HUD_COLOUR: no colour \(NO_COLOR is set/u],
+		];
+		for (const [more, line] of cases) {
+			const at = box(more);
+			const doctor = at.run("doctor");
+			const found = doctor.lines.filter((text) => text.startsWith("HUD_COLOUR: "));
+			expect(found, doctor.out).toHaveLength(1);
+			expect(found[0]).toMatch(line);
+			expect(doctor.lines.at(-2)).toBe(found[0]);
+			expect(doctor.lines.at(-1)).toMatch(/^ROUND_ENDS: /u);
+			expect(JSON.parse(at.run("doctor", "--json").out)).toMatchObject({ hudColour: found[0] });
+		}
+	});
+
 	it("adds the next steps and ROUND_ENDS to the JSON result and keeps it one line", () => {
 		const at = box();
 		const install = at.run("install", "--yes", "--json", "--round", "--sunset-footer");

@@ -314,8 +314,11 @@ them and the window's height caps its size as well (large from 48 rows, medium f
 `LIT - codex cli`, all ASCII. `--json` and `--no-tui` print no banner. The mark never
 enters hook output, activation messages or any model-visible text. Functional progress and spinner colours
 keep their own existing policy. `litcodex hud` puts a ` 🔥 LIT ` pill (dark bold ink on a gradient from
-chrome stop 1 to stop 4) at the head of its first line on truecolor terminals only; every other depth keeps
-its earlier frame. A truecolor terminal whose COLORFGBG does not name a light background and whose window is at least 40 columns wide
+chrome stop 1 to stop 4) at the head of its first line on terminals that announce truecolor or 256 colours (the
+latter with the nearest palette entries, never a 24-bit escape); a terminal that announces neither keeps exactly its
+earlier frame. One decision (`color-depth.ts`, `LITCODEX_HUD_COLORS`, Terminal.app taken as light until the
+terminal answers) serves the card, the `litcodex run` panel, the status line and the `HUD_COLOUR:` line of doctor.
+A terminal of those depths whose COLORFGBG does not name a light background and whose window is at least 40 columns wide
 gets one framed card instead, one column short of the window and at most 120: a title with the brand pill, the
 breadcrumb and a state word; the stage map in words with the live lanes; the task gauge, next task and running tool;
 thread rows in aligned columns; notices; the LIT skill in use; and a bottom rule with context use, limits, branch,

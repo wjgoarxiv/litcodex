@@ -1,4 +1,4 @@
-// src/hud-card.ts — the framed LIT card of `litcodex hud` on a dark truecolor terminal.
+// src/hud-card.ts — the framed LIT card of `litcodex hud` on a dark terminal of 24-bit or 256 colours.
 //
 //   ╭─ (🔥 LIT) · lit-loop || > start-work ──────────────────────── WORK ● ─╮
 //   │ interview ✓ ━━ plan ✓ ━━ ( work 2/5 ) ━━ review · ── done · ●● 2 lanes │

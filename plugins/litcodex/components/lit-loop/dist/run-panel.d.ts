@@ -31,6 +31,8 @@ export interface RunPanelOptions {
     readonly light?: boolean;
     /** The pills end round, as the saved choice says. */
     readonly caps?: boolean;
+    /** 256 takes the colours to that palette. */
+    readonly depth?: 256;
     readonly now: number;
 }
 /** What the panel shows now for a run started in `cwd` at `since`. Never throws and never writes. */
@@ -44,10 +46,10 @@ export interface RunScene {
         readonly rows: number;
         readonly width: number;
     }): void;
-    /** Every row, each `width` cells at most. */
-    rows(): string[];
+    /** Every row, each `width` cells at most; `256` takes the colours to that palette. */
+    rows(depth?: 256): string[];
     /** The escapes that bring the drawn rows, the first on screen row `top` + 1, to this moment; "" when none changed. */
-    changes(top: number): string;
+    changes(top: number, depth?: 256): string;
     readonly moving: boolean;
 }
 export declare function createRunScene(env: NodeJS.ProcessEnv, cwd: string, since: number, now: () => number): RunScene;

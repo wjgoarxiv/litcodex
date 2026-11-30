@@ -14,5 +14,7 @@ export declare function statuslineText(status: CardStatus | null, options: {
     readonly width: number;
     readonly color: boolean;
     readonly light?: boolean;
+    /** 256 takes the colours to that palette. */
+    readonly depth?: 256;
 }): string;
 export declare function statuslineCommand(_args: readonly string[], io: StatuslineIo): Promise<number>;

@@ -42,7 +42,10 @@ export declare function cut(row: readonly Cell[], width: number): Cell[];
 export declare function pill(text: string, stops: readonly Color[], caps: boolean, ink?: Color, bold?: boolean): Cell[];
 /** The escapes that turn `before` into `after` on screen row `y`: only the runs of cells that changed. */
 export declare function changedRuns(before: readonly Cell[], after: readonly Cell[], y: number): string;
-/** Painted text with its 24-bit colours taken to the 256-colour palette. */
+/**
+ * Painted text with its 24-bit colours taken to the 256-colour palette. Only the colours of an escape sequence change:
+ * a `38;2;r;g;b` run in the words themselves (a task name, say) stays as it is.
+ */
 export declare function in256(text: string): string;
 /** The row as text: cells that look alike share one escape, and (unless `whole`) trailing blanks are dropped. */
 export declare function rowText(row: readonly Cell[], whole?: boolean): string;

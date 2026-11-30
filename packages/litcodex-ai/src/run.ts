@@ -33,8 +33,9 @@ import { createRequire } from "node:module";
 import { constants as osConstants } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { colorChoice } from "@litcodex/lit-loop/dist/color-depth.js";
 import { cardCaps } from "@litcodex/lit-loop/dist/glyph-choice.js";
-import { createGroundReader, drawsTruecolor } from "@litcodex/lit-loop/dist/ground.js";
+import { createGroundReader } from "@litcodex/lit-loop/dist/ground.js";
 import { lightBackground } from "@litcodex/lit-loop/dist/hud-scene.js";
 import { createScreenFilter } from "@litcodex/lit-loop/dist/run-filter.js";
 import {
@@ -55,8 +56,8 @@ import { runFooterArgs } from "./sunset.js";
 export const RUN_HELP_TEXT = `litcodex run [-- <codex args>...]
 
 Start Codex with a live LIT panel in the bottom rows of this terminal. Codex runs in a pseudo-terminal
-that much shorter, in this folder; the panel follows the newest LIT turn started here. A dark truecolor
-terminal of at least 60×24 gets the moving sunset card of \`litcodex hud\` (7 rows, 9 in a high window);
+that much shorter, in this folder; the panel follows the newest LIT turn started here. A dark terminal of
+at least 60×24 that announces 24-bit or 256 colours gets the moving sunset card of \`litcodex hud\` (7 rows, 9 in a high window);
 others get four rows: the skill and its clock, the stages, the running step and the open checklist row.
 Everything after \`--\` goes to Codex unchanged (the sunset footer, when on, rests meanwhile), and Codex's exit code is the command's.
 
@@ -264,15 +265,15 @@ export async function runCommand(args: readonly string[], io: RunIo): Promise<nu
 	return drive(child, io, { rows, columns });
 }
 
-/** Colour is drawn in 24 bits, so a terminal that does not announce it gets the plain panel. */
+/** A terminal that announces 24-bit or 256 colours gets colour; one that announces neither gets the plain panel. */
 function colorAllowed(env: NodeJS.ProcessEnv): boolean {
-	const noColor = env["NO_COLOR"];
-	return (noColor === undefined || noColor === "") && drawsTruecolor(env);
+	const { depth } = colorChoice(env);
+	return depth === "truecolor" || depth === "256";
 }
 
-/** A dark truecolor terminal, the one `litcodex hud` draws its sunset on. */
+/** A dark terminal of those, the one `litcodex hud` draws its sunset on. */
 function sceneAllowed(env: NodeJS.ProcessEnv): boolean {
-	return colorAllowed(env) && !lightBackground(env);
+	return colorAllowed(env) && !(lightBackground(env) || colorChoice(env).assumeLight);
 }
 
 /** Pumps bytes both ways, draws the panel and resolves the exit code once the terminal is given back. */
@@ -281,8 +282,9 @@ function drive(child: PtyProcess, io: RunIo, size: { rows: number; columns: numb
 	const signals: Events = io.signals ?? process;
 	const startedAt = now();
 	const color = colorAllowed(io.env);
+	const depth = colorChoice(io.env).depth === "256" ? 256 : undefined;
 	const caps = cardCaps(io.env);
-	let light = lightBackground(io.env);
+	let light = lightBackground(io.env) || colorChoice(io.env).assumeLight;
 	const sceneOn = (): boolean => color && !light;
 	let { rows, columns } = size;
 	let panelOn = true;
@@ -301,10 +303,17 @@ function drive(child: PtyProcess, io: RunIo, size: { rows: number; columns: numb
 	const render = (): string[] => {
 		if (scene !== null && drawsScene()) {
 			scene.read({ rows: height, width: columns - 1 });
-			return scene.rows();
+			return scene.rows(depth);
 		}
 		const view = readRunPanel(io.env, io.cwd, startedAt, now());
-		return renderRunPanel(view, { width: columns - 1, color, light, caps, now: now() });
+		return renderRunPanel(view, {
+			width: columns - 1,
+			color,
+			light,
+			caps,
+			now: now(),
+			...(depth === 256 ? { depth } : {}),
+		});
 	};
 	let lines = render();
 	let shown = lines.join("\n");
@@ -317,7 +326,7 @@ function drive(child: PtyProcess, io: RunIo, size: { rows: number; columns: numb
 		if (scene !== null && drawsScene()) {
 			if (now() - drawnAt < FRAME_MS) return;
 			drawnAt = now();
-			lines = scene.rows();
+			lines = scene.rows(depth);
 		}
 		owed = false;
 		if (filter.regionLost) {
@@ -426,7 +435,7 @@ function drive(child: PtyProcess, io: RunIo, size: { rows: number; columns: numb
 						if (!drawsScene()) return;
 						if (owed || filter.regionLost) return draw();
 						if (!scene.moving || !panelOn || !filter.atBoundary || filter.cursorSaved) return;
-						const moved = scene.changes(childRows);
+						const moved = scene.changes(childRows, depth);
 						if (moved !== "") write(`\u001b7${moved}\u001b8`);
 					}, FRAME_MS);
 		/** Stops Codex and waits for it, up to the grace period, before the terminal is taken back. */

@@ -1,7 +1,7 @@
 // src/hud-scene.ts — when `litcodex hud` draws its card, and the plain lines it keeps in a window too narrow
 // for one.
 //
-// The card (hud-card.ts) needs a dark truecolor terminal of at least CARD_MIN columns. A narrower one keeps
+// The card (hud-card.ts) needs a dark terminal of 24-bit or 256 colours, at least CARD_MIN columns wide. A narrower one keeps
 // the card's text lines with their pills, drawn here; every other terminal keeps the frame hud.ts prints.
 import { clean } from "./control-chars.js";
 import { BOLD, BRAND, cells, displayWidth, fit, lineText, PILL_TEXT, RAINBOW, } from "./hud.js";

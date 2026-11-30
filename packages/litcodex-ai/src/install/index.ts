@@ -42,6 +42,7 @@ import { type ExecuteDeps, executeInstallPlan } from "./execute.js";
 import { extensionsDoctorLine, extensionsNoticeLine } from "./extensions.js";
 import { announceExtensions } from "./extensions-notice.js";
 import { listPayloadEntries, readRegularFileBuffer } from "./file-walk.js";
+import { hudColourLine } from "./hud-colour.js";
 import { addIconFont, type IconFontResult, iconFontPlanLine, removeIconFont } from "./icon-font.js";
 import {
 	CardAbort,
@@ -763,10 +764,15 @@ export function runDoctorCli(args: readonly string[], io: RouteIo = defaultIo())
 		env: homeEnv(io, resolveCodexHome(io.env)),
 		tty: Boolean((io.stdout as NodeJS.WriteStream).isTTY),
 	});
-	if (json) io.stdout.write(`${JSON.stringify({ ...report, roundEnds })}\n`);
+	const out = io.stdout as NodeJS.WriteStream;
+	const hudColour = hudColourLine(
+		io.env,
+		out.isTTY === true && out.columns > 0 && out.rows > 0 ? { columns: out.columns, rows: out.rows } : undefined,
+	);
+	if (json) io.stdout.write(`${JSON.stringify({ ...report, hudColour, roundEnds })}\n`);
 	else
 		io.stdout.write(
-			`${renderDoctorText(report)}\n${extensionsDoctorLine({ env: io.env, cwd: io.repoRoot })}\n${roundEnds}\n`,
+			`${renderDoctorText(report)}\n${extensionsDoctorLine({ env: io.env, cwd: io.repoRoot })}\n${hudColour}\n${roundEnds}\n`,
 		);
 	return report.ok ? 0 : 4;
 }

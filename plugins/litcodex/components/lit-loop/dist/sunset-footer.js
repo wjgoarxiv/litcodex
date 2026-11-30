@@ -331,19 +331,21 @@ export function footerTree(snapshot, options) {
     if (width < MIN_SCENE_WIDTH || rows < MIN_SCENE_ROWS) {
         return row([...pill, textLine(wordNodes(oneLine(state, branch, said, width - brand.length - 1)))]);
     }
-    // The map is LIT's; a thread without LIT gets its folder and branch there.
-    const cwd = str(record(record(state["thread"])["workspace"])["cwd"]);
-    const place = [cwd === null ? null : basename(cwd), branch].filter((part) => part !== null);
     const map = status !== null && status.state !== "ready" ? spokenMap(status) : null;
     const at = open ? 2 * SUN_CLEAR + SUN_WIDTH : 0;
     const limit = open ? width - at : Math.max(20, sunLeft(width) - SUN_CLEAR);
+    const info = infoWords(state, branch, itemIds(state), limit, open);
+    // The map is LIT's; a thread without LIT gets its folder and branch there, unless an item of the user's own line
+    // already shows that word.
+    const cwd = str(record(record(state["thread"])["workspace"])["cwd"]);
+    const named = new Set(info.map((word) => word.text));
+    const place = [cwd === null ? null : basename(cwd), branch].filter((part) => part !== null && !named.has(part));
     const cut = open || (map !== null && displayWidth(workflowMapText(map)) > limit);
     const second = map !== null
         ? [{ text: workflowMapText(cut ? fromCurrent(map) : map), color: "status-progress" }]
         : [{ text: place.join(" · "), color: "status-path" }];
     const first = cutWords([{ text: " ", color: "primary" }, ...head], limit - brand.length);
     const step = limit - brand.length - wordsWidth(first);
-    const info = infoWords(state, branch, itemIds(state), limit, open);
     // Codex draws fewer lines in a low window, so the items stand above the folder where its height is not known.
     const below = open && map === null ? [info, cutWords(second, limit)] : [cutWords(second, limit), info];
     const lines = [

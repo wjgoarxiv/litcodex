@@ -44,6 +44,16 @@ it("a silent fallback on a 256-colour terminal (plain text, or bold and dim only
 	}
 });
 
+it("a card surface in 256 colours needs a background fill: a tint on plain lines is a silent fallback", () => {
+	const filled = "\u001b[38;5;16;48;5;215m🔥 LIT\u001b[0m · lit-loop";
+	assert.match(stripAnsi(filled), /LIT · lit-loop/u);
+	assert.equal(judgeCapture({ ansi: filled, mode: "256color", fields: FIELDS, fill: true }).verdict, "PASS");
+	const tint = judgeCapture({ ansi: P256, mode: "256color", fields: FIELDS, fill: true });
+	assert.equal(tint.verdict, "FAIL");
+	assert.match(tint.reason, /no 48;5 background/u);
+	assert.equal(judgeCapture({ ansi: P256, mode: "256color", fields: FIELDS }).verdict, "PASS");
+});
+
 it("a capture whose seed command failed is a FAIL that keeps the seed's own reason", () => {
 	const kept = withSeed("the product command that seeds this capture (litcodex screen-status on) exited 1: boom", {
 		verdict: "PASS",
@@ -62,7 +72,8 @@ it("the card and the panel are drawn with the product's own detection, not optio
 	const panel = /const PANEL_DRAWER = `([\s\S]*?)`;/u.exec(source)[1];
 	assert.match(card, /screenLook\(process\.env\)/u);
 	assert.ok(!/depth:\s*256/u.test(source), "no forced depth: the 256 mode goes through `screen-status 256`");
-	assert.match(panel, /drawsTruecolor\(env\)/u);
+	assert.match(panel, /colorChoice\(env\)/u);
+	assert.match(panel, /createRunScene\(env/u);
 	assert.match(panel, /cardCaps\(env\)/u);
 	assert.ok(!/color:\s*mode/u.test(source), "the panel's colour is not switched by the script");
 });

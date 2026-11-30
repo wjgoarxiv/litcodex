@@ -14,6 +14,7 @@ const PRIVATE_USE = /[-]|[\u{F0000}-\u{10FFFD}]/u;
 /** The `38;2;` and `48;2;` forms, wherever they stand inside one SGR sequence. */
 const TRUECOLOR = /\u001b\[(?:[0-9;:]*;)?[34]8[;:]2[;:]/u;
 const PALETTE_256 = /\u001b\[(?:[0-9;:]*;)?[34]8[;:]5[;:]/u;
+const BACKGROUND_256 = /\u001b\[(?:[0-9;:]*;)?48[;:]5[;:]/u;
 
 export const stripAnsi = (text) => String(text).replace(ANSI_SEQUENCE, "");
 
@@ -22,9 +23,10 @@ export const stripAnsi = (text) => String(text).replace(ANSI_SEQUENCE, "");
  * Mode `truecolor` needs 24-bit sequences. Mode `256color` needs 256-colour sequences and no 24-bit ones: a surface that
  * falls back to plain text or bold and dim there, silently, FAILs, because the colour a 256-colour terminal can show is
  * then missing without a word. Mode `basic-glyphs` is the "no icon font" mode: the truecolor rule plus no private-use
- * glyph in the text. Mode `below-limit` only asks for something drawn with the fields.
+ * glyph in the text. Mode `below-limit` only asks for something drawn with the fields. A surface with `fill` draws pills
+ * or a frame, so its 256-colour capture also needs a 48;5 background: a tint on plain lines is a silent fallback too.
  */
-export function judgeCapture({ ansi, mode, fields }) {
+export function judgeCapture({ ansi, mode, fields, fill = false }) {
 	const text = stripAnsi(ansi);
 	if (text.trim() === "") return { verdict: "FAIL", reason: "draws nothing: the capture is empty" };
 	const missing = fields.filter((field) => !field.test(text)).map((field) => String(field));
@@ -40,6 +42,12 @@ export function judgeCapture({ ansi, mode, fields }) {
 				verdict: "FAIL",
 				reason:
 					"a 256-colour terminal got no 38;5 / 48;5 sequences (a silent fallback to plain or bold and dim text)",
+			};
+		}
+		if (fill && !BACKGROUND_256.test(ansi)) {
+			return {
+				verdict: "FAIL",
+				reason: "256-colour text only, no 48;5 background: the pills and the frame of the card are missing",
 			};
 		}
 		return { verdict: "PASS", reason: "256-colour sequences, no 24-bit ones" };

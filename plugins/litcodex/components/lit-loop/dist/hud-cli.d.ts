@@ -1,4 +1,4 @@
-export declare const HUD_HELP_TEXT = "litcodex hud [--session <id>] [--once]\n\nWatch the LIT card of your newest Codex session from a second terminal window or tab.\nIt reads LIT's own records and, for the context and limit figures, the end of that session's Codex log.\nIt never writes a file and never touches Codex. Ctrl-C quits.\n\nOptions:\n  --session <id>   Follow this session (an exact id or a unique prefix) instead of the newest.\n  --once           Print one plain frame and exit.\n  --help           Show this help.\n\nLITCODEX_HUD_GLYPHS=auto|round|square sets the ends of pills and gauges (auto looks for an icon font); nerd and basic\nmean round and square. Without it the choice saved by litcodex install --glyphs holds.\n";
+export declare const HUD_HELP_TEXT = "litcodex hud [--session <id>] [--once]\n\nWatch the LIT card of your newest Codex session from a second terminal window or tab.\nIt reads LIT's own records and, for the context and limit figures, the end of that session's Codex log.\nIt never writes a file and never touches Codex. Ctrl-C quits.\n\nOptions:\n  --session <id>   Follow this session (an exact id or a unique prefix) instead of the newest.\n  --once           Print one plain frame and exit.\n  --help           Show this help.\n\nLITCODEX_HUD_GLYPHS=auto|round|square sets the ends of pills and gauges (auto looks for an icon font); nerd and basic\nmean round and square. Without it the choice saved by litcodex install --glyphs holds.\nThe card is drawn in 24-bit colour where COLORTERM announces it and in 256 colours where TERM announces those.\nLITCODEX_HUD_COLORS=256|truecolor|24bit asks for it at that depth (24bit means truecolor); litcodex doctor says what this shell gets, on its HUD_COLOUR line.\n";
 export interface HudOutput {
     write(text: string): unknown;
     readonly isTTY?: boolean;
@@ -12,6 +12,8 @@ export interface HudLoopOptions {
     readonly out: HudOutput;
     readonly color: boolean;
     readonly truecolor?: boolean;
+    /** Every colour goes out in the 256-colour palette. */
+    readonly to256?: boolean;
     readonly light?: boolean;
     /** Draw the sunset: a dark truecolor terminal. */
     readonly scene?: boolean;

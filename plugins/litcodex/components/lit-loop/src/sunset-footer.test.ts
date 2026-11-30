@@ -155,7 +155,7 @@ describe("the sunset footer's shape", () => {
 			const tree = draw(named, null, null);
 			const name = (folder.split("/").at(-1) ?? "").normalize("NFC");
 			const unbroken = Array.from(new Intl.Segmenter().segment(name), (part) => part.segment).join("\u2060");
-			expect(raw(tree).split(unbroken)).toHaveLength(4);
+			expect(raw(tree).split(unbroken)).toHaveLength(3);
 			expect(text(tree)).toContain(name);
 			expect(raw(draw(named, undefined, null))).not.toContain("\u2060");
 			expect(countNodes(tree)).toBeLessThan(256);
@@ -250,7 +250,8 @@ describe("the items of a thread before its first turn", () => {
 
 	it("are the ones Codex itself would show", () => {
 		const rows = said("기능/한글-#12");
-		expect(rows[1]).toMatch(/^shop · 기능\/한글-#12 /u);
+		expect(rows[1]).toMatch(/^shop /u);
+		expect(rows.join("\n").split("기능/한글-#12")).toHaveLength(2);
 		expect(rows.join("\n").replaceAll("\u2060", "")).toContain(
 			"기능/한글-#12  ctx 100%  context 0% used  t1  Ask for approval",
 		);
@@ -270,7 +271,8 @@ describe("the items of a thread before its first turn", () => {
 	it("come second where no terminal says how low it is, so a low one keeps them", () => {
 		const rows = said("main", null).map((line) => line.slice(22));
 		expect(rows[1]).toContain("ctx 100%");
-		expect(rows[2]).toMatch(/^shop · main/u);
+		expect(rows[2]).toMatch(/^shop/u);
+		expect(rows.join("\n").split("main")).toHaveLength(2);
 		const lit = lines(draw(snapshot(), null, status({ map: tasks(2, 5) })));
 		expect(lit[1]?.slice(22)).toMatch(/^●\swork/u);
 		expect(lit[2]).toContain("gpt");
@@ -375,6 +377,23 @@ describe("what the footer says", () => {
 			/LIT {2}ready .*shop · main/u,
 		);
 		expect(said(snapshot("ready"), undefined, null)).toContain("shop");
+	});
+
+	it("names the folder and the branch once: a status line item that shows one takes it off the third row", () => {
+		const count = (rows: string[], word: string): number => rows.join("\n").split(word).length - 1;
+		for (const size of [null, at(80), at(110)]) {
+			const named = lines(draw(snapshot("ready", ["model", "project-name"]), size, null));
+			expect(count(named, "shop"), String(size?.columns)).toBe(1);
+			expect(named).toHaveLength(3);
+			const both = lines(
+				draw(snapshot("ready", ["project-name", "git-branch"]), size, status({ state: "ready", mode: null })),
+			);
+			expect(count(both, "shop")).toBe(1);
+			expect(count(both, "main")).toBe(1);
+			const unnamed = lines(draw(snapshot("ready", ["model"]), size, status({ state: "ready", mode: null })));
+			expect(count(unnamed, "shop")).toBe(1);
+			expect(count(unnamed, "main")).toBe(1);
+		}
 	});
 
 	it("keeps the user's own status line items, in short words when the full ones do not fit", () => {

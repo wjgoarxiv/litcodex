@@ -8,7 +8,9 @@
 // Stdin is capped at 64 KiB and read for at most 200 ms. Nothing is written but the line; any problem
 // prints an empty line, and the exit code is always 0.
 import { clock } from "./card-status.js";
+import { colorChoice } from "./color-depth.js";
 import { cleanStatus, fit, LIGHT_INK, listSessions, readHud } from "./hud.js";
+import { in256 } from "./hud-paint.js";
 import { lightBackground } from "./hud-scene.js";
 import { workflowMapText } from "./workflow-map.js";
 const MAX_STDIN_BYTES = 64 * 1024;
@@ -97,9 +99,10 @@ export function statuslineText(status, options) {
     const light = options.light === true;
     const inks = light ? LIGHT_INK : { turn: AMBER, done: GREEN, live: ACCENT };
     const tint = inks[look === "turn" || look === "done" ? look : "live"];
-    return line.startsWith(route)
+    const painted = line.startsWith(route)
         ? `${BOLD}${tint}${route}${RESET}${light ? "" : DIM}${line.slice(route.length)}${RESET}`
         : `${BOLD}${tint}${line}${RESET}`;
+    return options.depth === 256 ? in256(painted) : painted;
 }
 export async function statuslineCommand(_args, io) {
     try {
@@ -107,11 +110,13 @@ export async function statuslineCommand(_args, io) {
         const now = (io.now ?? Date.now)();
         const view = readHud(io.env, wantedSession(io.env, input), now);
         const columns = Number.parseInt(io.env["COLUMNS"] ?? "", 10);
-        const noColor = io.env["NO_COLOR"];
+        // A terminal that announces nothing keeps the 24-bit colour this line has always drawn: a host may drop TERM.
+        const choice = colorChoice(io.env);
         const line = statuslineText(view.status, {
             width: Number.isFinite(columns) && columns > 0 ? columns : DEFAULT_WIDTH,
-            color: noColor === undefined || noColor === "",
-            light: lightBackground(io.env),
+            color: choice.depth !== "none",
+            light: lightBackground(io.env) || choice.assumeLight,
+            ...(choice.depth === "256" ? { depth: 256 } : {}),
         });
         io.stdout.write(`${line}\n`);
     }

@@ -1,8 +1,9 @@
 // src/hud-cli.ts — `litcodex hud`: the LIT card, kept live in a second terminal window.
 //
 // One 1 s timer reads the small, size-capped LIT records (hud.ts), builds the frame and writes it only
-// when its text changed; a running step changes it once a second through its clock. On a dark truecolor
-// terminal it draws the framed card (hud-card.ts) with its sunset; only while LIT works, or for the moment a
+// when its text changed; a running step changes it once a second through its clock. On a dark terminal that announces
+// 24-bit or 256 colours (color-depth.ts) it draws the framed card (hud-card.ts) with its sunset, in 256 colours
+// where only those are announced; only while LIT works, or for the moment a
 // plan completes, does a second timer redraw it, from the card already composed and only the cells that
 // changed, so it reads nothing. For the card's usage figures it looks at the end of the thread's own Codex
 // rollout, at most once in five seconds and only after the file changed. On a terminal the frame is drawn in place
@@ -12,11 +13,12 @@
 // command resolves its exit code and never calls `process.exit`; it writes no file and starts no process.
 
 import { createUsageReader } from "./card-status.js";
-import { createGroundReader, drawsTruecolor, GROUND_QUERY } from "./ground.js";
+import { COLORS_ENV, colorChoice } from "./color-depth.js";
+import { createGroundReader, GROUND_QUERY } from "./ground.js";
 import { type HudView, hudLines, readHud, renderHud } from "./hud.js";
 import { composeCard, type HudCard } from "./hud-card.js";
 import { roundGlyphs } from "./hud-glyphs.js";
-import { type Cell, changedRuns, rowText } from "./hud-paint.js";
+import { type Cell, changedRuns, in256, rowText } from "./hud-paint.js";
 import { CARD_MIN, lightBackground, narrowLines, sceneMood } from "./hud-scene.js";
 
 const TICK_MS = 1_000;
@@ -50,6 +52,8 @@ Options:
 
 LITCODEX_HUD_GLYPHS=auto|round|square sets the ends of pills and gauges (auto looks for an icon font); nerd and basic
 mean round and square. Without it the choice saved by litcodex install --glyphs holds.
+The card is drawn in 24-bit colour where COLORTERM announces it and in 256 colours where TERM announces those.
+${COLORS_ENV}=256|truecolor|24bit asks for it at that depth (24bit means truecolor); litcodex doctor says what this shell gets, on its HUD_COLOUR line.
 `;
 
 export interface HudOutput {
@@ -66,6 +70,8 @@ export interface HudLoopOptions {
 	readonly out: HudOutput;
 	readonly color: boolean;
 	readonly truecolor?: boolean;
+	/** Every colour goes out in the 256-colour palette. */
+	readonly to256?: boolean;
 	readonly light?: boolean;
 	/** Draw the sunset: a dark truecolor terminal. */
 	readonly scene?: boolean;
@@ -88,6 +94,7 @@ export interface HudLoop {
  */
 export function createHudLoop(options: HudLoopOptions): HudLoop {
 	if (options.scene === true && options.out.isTTY === true) return createSceneLoop(options);
+	const paint = (text: string): string => (options.to256 === true ? in256(text) : text);
 	let last: string | null = null;
 	let lastSize = "";
 	return {
@@ -111,7 +118,9 @@ export function createHudLoop(options: HudLoopOptions): HudLoop {
 			if (frame === last) return false;
 			last = frame;
 			options.out.write(
-				tty ? `${HOME}${frame.split("\n").join(`${CLEAR_LINE}\n`)}${CLEAR_LINE}${CLEAR_BELOW}` : `${frame}\n`,
+				paint(
+					tty ? `${HOME}${frame.split("\n").join(`${CLEAR_LINE}\n`)}${CLEAR_LINE}${CLEAR_BELOW}` : `${frame}\n`,
+				),
 			);
 			return true;
 		},
@@ -130,7 +139,15 @@ function cardRow(row: readonly Cell[]): string {
 
 /** The same writer with the card and its sunset; after the first frame it rewrites only what changed. */
 function createSceneLoop(options: HudLoopOptions): HudLoop {
-	const { out } = options;
+	const out: HudOutput = {
+		write: (text: string) => options.out.write(options.to256 === true ? in256(text) : text),
+		get columns() {
+			return options.out.columns;
+		},
+		get rows() {
+			return options.out.rows;
+		},
+	};
 	// Looked up once: fonts and the terminal do not change under a running HUD.
 	const caps = roundGlyphs(options.env);
 	const usageOf = createUsageReader(options.env);
@@ -261,11 +278,6 @@ function parseArgs(args: readonly string[]): HudArgs {
 	return { help, once, session };
 }
 
-function colorAllowed(env: NodeJS.ProcessEnv): boolean {
-	const noColor = env["NO_COLOR"];
-	return noColor === undefined || noColor === "";
-}
-
 export async function hudCommand(args: readonly string[], io: HudIo): Promise<number> {
 	const parsed = parseArgs(args);
 	if (typeof parsed === "string") {
@@ -282,18 +294,23 @@ export async function hudCommand(args: readonly string[], io: HudIo): Promise<nu
 		return 0;
 	}
 	const tty = io.stdout.isTTY === true;
-	const color = tty && colorAllowed(io.env);
-	const truecolor = color && drawsTruecolor(io.env);
-	let light = lightBackground(io.env);
+	const choice = colorChoice(io.env);
+	const color = tty && choice.depth !== "none";
+	// The card, and the pill that heads the plain lines, need a terminal that announces 256 colours or more. One that
+	// announces nothing gets exactly the plain lines the release drew, 24-bit tints included.
+	const cardAllowed = color && (choice.depth === "truecolor" || choice.depth === "256");
+	const to256 = color && choice.depth === "256";
+	let light = lightBackground(io.env) || choice.assumeLight;
 	const open = (): HudLoop =>
 		createHudLoop({
 			env: io.env,
 			wanted: parsed.session,
 			out: io.stdout,
 			color,
-			truecolor,
+			truecolor: cardAllowed,
+			to256,
 			light,
-			scene: truecolor && !light,
+			scene: cardAllowed && !light,
 			now,
 		});
 	let loop = open();

@@ -1567,6 +1567,7 @@ export const HUD_SURFACES = [
 		surface: "hud",
 		host: false,
 		what: "`litcodex hud`: the LIT card kept live in a second terminal window",
+		fill: true,
 		fields: [/\bLIT\b/u, /lit-loop/u],
 		below: `a ${HUD_BELOW.columns}x${HUD_BELOW.rows} window (the card needs 40 columns)`,
 	},
@@ -1574,13 +1575,15 @@ export const HUD_SURFACES = [
 		surface: "card",
 		host: false,
 		what: "the LIT card the hooks print inside the Codex screen (screen-card.ts `workflowCard`, drawn with the look the product's own `screen-status` choice gives, as the hook does; `screen-status on`, and `screen-status 256` for the 256-colour mode, are run by the script against the throwaway home)",
+		fill: true,
 		fields: [/\bLIT\b/u, /lit-loop/u],
 		below: "width 16 (the card keeps at least 20)",
 	},
 	{
 		surface: "panel",
 		host: false,
-		what: "the panel `litcodex run` draws under Codex (run-panel.ts `readRunPanel` and `renderRunPanel`, with the colour and pill ends the product decides itself: `drawsTruecolor` and `cardCaps` on the terminal's own environment, the width of the pane)",
+		what: "the panel `litcodex run` draws under Codex (run-panel.ts `readRunPanel` and `renderRunPanel`, with the colour and pill ends the product decides itself: `colorChoice` and `cardCaps` on the terminal's own environment, the sunset card or the four plain rows by the size of the pane)",
+		fill: true,
 		fields: [/\bLIT\b/u, /lit-loop/u],
 		below: "a 36x10 window (`litcodex run` keeps at least 40x12 and otherwise runs plain Codex)",
 	},
@@ -1639,18 +1642,36 @@ const card = workflowCard(ws, "qa-hud", "lit-loop", "turn started", options);
 process.stdout.write((card ?? "(the card is empty)") + "\\n");
 `;
 
-/** The panel as `litcodex run` draws it: colour from `drawsTruecolor` and NO_COLOR, pill ends from `cardCaps`, the pane's width. */
+/**
+ * The panel as `litcodex run` draws it: the product's own colour decision (`colorChoice`), the sunset card where the
+ * window and the ground allow it (`panelRows`, `createRunScene`) and the four plain rows elsewhere, pill ends from
+ * `cardCaps`, the pane's size.
+ */
 const PANEL_DRAWER = `import { pathToFileURL } from "node:url";
-const [, , panelModule, groundModule, glyphModule, ws] = process.argv;
-const { readRunPanel, renderRunPanel } = await import(pathToFileURL(panelModule).href);
-const { drawsTruecolor } = await import(pathToFileURL(groundModule).href);
+const [, , panelModule, depthModule, sceneModule, glyphModule, ws] = process.argv;
+const { readRunPanel, renderRunPanel, createRunScene, panelRows } = await import(pathToFileURL(panelModule).href);
+const { colorChoice } = await import(pathToFileURL(depthModule).href);
+const { lightBackground } = await import(pathToFileURL(sceneModule).href);
 const { cardCaps } = await import(pathToFileURL(glyphModule).href);
 const env = process.env;
 const now = Date.now();
-const color = (env.NO_COLOR === undefined || env.NO_COLOR === "") && drawsTruecolor(env);
-const view = readRunPanel(env, ws, 0, now);
-const rows = renderRunPanel(view, { width: (process.stdout.columns ?? 80) - 1, color, caps: cardCaps(env), now });
-process.stdout.write(rows.join("\\n") + "\\n");
+const columns = process.stdout.columns ?? 80;
+const rows = process.stdout.rows ?? 24;
+const choice = colorChoice(env);
+const color = choice.depth === "truecolor" || choice.depth === "256";
+const depth = choice.depth === "256" ? 256 : undefined;
+const light = lightBackground(env) || choice.assumeLight;
+const height = panelRows({ rows, columns }, color && !light);
+let drawn;
+if (color && !light && height > 4) {
+  const scene = createRunScene(env, ws, 0, () => now);
+  scene.read({ rows: height, width: columns - 1 });
+  drawn = scene.rows(depth);
+} else {
+  const view = readRunPanel(env, ws, 0, now);
+  drawn = renderRunPanel(view, { width: columns - 1, color, light, caps: cardCaps(env), now, ...(depth === undefined ? {} : { depth }) });
+}
+process.stdout.write(drawn.join("\\n") + "\\n");
 `;
 
 /** The shell line that draws one surface in one mode, and the environment it runs in. */
@@ -1680,7 +1701,13 @@ function hudCommand({ spec, mode, entry, size }, { home, ws, cli, drawers }) {
 		return { env: base, command: `${cd} && ${node} ${shell(drawers.card)} ${modules.map(shell).join(" ")}` };
 	}
 	if (spec.surface === "panel") {
-		const modules = [join(dist, "run-panel.js"), join(dist, "ground.js"), join(dist, "glyph-choice.js"), ws];
+		const modules = [
+			join(dist, "run-panel.js"),
+			join(dist, "color-depth.js"),
+			join(dist, "hud-scene.js"),
+			join(dist, "glyph-choice.js"),
+			ws,
+		];
 		return { env: base, command: `${cd} && ${node} ${shell(drawers.panel)} ${modules.map(shell).join(" ")}` };
 	}
 	const host = shell(process.env["CODEX_BIN"]?.trim() || HOST_COMMAND);
@@ -1798,6 +1825,7 @@ async function hud(options, state) {
 				ansi,
 				mode,
 				fields: mode === "below-limit" ? (spec.belowFields ?? spec.fields) : spec.fields,
+				fill: spec.fill === true,
 			});
 			({ verdict, reason } = withSeed(seedNote, judged));
 			if (drawn.note !== undefined) [verdict, reason] = ["BLOCKED", drawn.note];
