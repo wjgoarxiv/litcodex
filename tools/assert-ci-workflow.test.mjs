@@ -425,6 +425,21 @@ describe("assert-ci-workflow validator", () => {
 		writeEvidence("task-09-missing-manifest.json", report);
 	});
 
+	it("a missing workflow file fails closed, in the report and in the CLI exit code", () => {
+		const root = makeFixture();
+		rmSync(join(root, ".github", "workflows", "ci.yml"));
+		const report = runCiCheck({ repoRoot: root });
+		assert.equal(report.ok, false);
+		assert.ok(report.drifts.some((d) => d.code === "LITCODEX_CI_WORKFLOW_MISSING"));
+		const res = spawnSync(process.execPath, [cliScript, "--json", "--repo-root", root], {
+			encoding: "utf8",
+			shell: false,
+		});
+		assert.equal(res.status, 2);
+		assert.equal(JSON.parse(res.stdout.trim().split("\n")[0]).ok, false);
+		writeEvidence("task-09-missing-workflow.json", report);
+	});
+
 	it("rejects non-JSON manifest", () => {
 		const root = makeFixture();
 		writeFileSync(join(root, "tools", "ci-gate-manifest.json"), "{broken");
