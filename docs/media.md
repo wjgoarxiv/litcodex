@@ -77,6 +77,7 @@ A 23-second film follows one small task through LitCodex. You add `lit` to a req
 
 ## Link preview card
 
-[`social-preview.png`](./assets/social-preview.png) is the 1280x640 card for link previews: the wordmark, the line
-"Goals, checks and handoffs for Codex CLI" and the npm package name, set in Pretendard. Like the rest of
-`docs/assets/`, it stays out of the npm package.
+[`social-preview.png`](./assets/social-preview.png) is the 1280x640 card for link previews, drawn in the same sunset
+look as the README cover: the LIT card with its stage path, a pixel LITFAMILY wordmark, a striped half-sunk sun, the
+row of seven product names with CODEX lit, and a `litcodex hud` prompt. Like the rest of `docs/assets/`, it stays out
+of the npm package.

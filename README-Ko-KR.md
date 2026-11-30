@@ -442,34 +442,75 @@ LitCodex는 설치하거나 업그레이드할 때 이 내용을 한 번 알려 
 
 </details>
 
-## 만들 수 있는 것
+## 눈으로 보는 LitCodex
 
-스킬의 스크립트를 이 컴퓨터에서 직접 돌려 만든 그림 네 장입니다. 발표자료, 페이지, P&ID는 이제 wjgoarxiv-skills에
-있는 스킬로 만든 것이고, 그림 속 수치는 모두 예시 자료입니다.
+LitCodex는 문서를 대신 써 주지 않습니다. 대신 일 자체를 그립니다. 실행이 어디까지 왔는지, 무엇을 기다리는지,
+내 허락 없이는 하지 않을 일이 무엇인지. 아래 그림은 모두 버려도 되는 프로젝트에서 체크아웃을 돌려 얻은 제품의
+실제 출력이고, 터미널 창 모양으로 그렸습니다.
 
-### 어디까지 했더라
+### 계획이 돌아가는 동안의 카드
 
-프롬프트: `lit adhd`. `lit-adhd`는 최근 Codex 세션을 읽어 내게 답을 기다리는 일, 돌아가는 일, 끝난 일과 다음 한 걸음을 펼칩니다. 이 브리핑은 예시 세션으로 만들었고 Codex 터미널이 그렸습니다.
+`litcodex hud`는 두 번째 창에 LIT 카드를 띄워 둡니다. 단계 길에는 work 2/5가 알약 모양으로 보이고, 다음 작업
+이름이 나오고, Bash 단계의 시간이 흐르고, 보조 레인 두 개가 나란히 돌고, 노을 아래에 컨텍스트와 사용 한도 게이지가
+있습니다.
+
+<p align="center"><img src="./docs/assets/gallery/hud-midrun.webp" width="900" alt="터미널 창에 뜬 litcodex hud의 LIT 카드. 위쪽에 LIT · lit-loop, 오른쪽에 WORK와 2 lanes, 단계 길 interview, plan, 알약 모양의 work 2/5, review, done이 있고, task 2/5 줄에 다음 작업 Handle escaped quotes inside a quoted field와 실행 중인 Bash 단계, Hypatia와 Noether라는 보조 레인 두 개, 줄무늬 노을이 보이며, 아래 테두리에 ctx 23%, 5h 31%, 1w 58%, git main이 있다." /></p>
+
+턴이 질문으로 끝나면 같은 카드가 호박색으로 바뀌고 YOUR TURN이라고 알립니다. 계획이 끝나면 초록색으로 바뀌고
+DONE이라고 알립니다.
+
+<p align="center"><img src="./docs/assets/gallery/hud-turn.webp" width="900" alt="호박색 LIT 카드. 오른쪽에 YOUR TURN, work에서 멈춘 단계 길, 마지막 Bash 단계와 턴 길이, 노을, 아래 테두리에 ctx 41%, 5h 12%, 1w 33%가 있다." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/hud-done.webp" width="900" alt="초록색 LIT 카드. 오른쪽에 DONE, interview, plan, work, review, done 단계가 모두 체크되어 있고 task 5/5, 노을 위로 별이 떠 있다." /></p>
+
+### Codex 안에서
+
+`litcodex sunset on`을 켜면 Codex가 자기 맨 아래 줄에 노을을 그립니다. 이미 골라 둔 상태 항목 옆에 LIT 알약, 단계
+길, 해가 함께 나옵니다.
+
+<p align="center"><img src="./docs/assets/gallery/footer-wide.webp" width="900" alt="LitCodex가 그린 Codex 맨 아래 줄. LIT 알약, Bash 단계와 함께 working 중인 lit-loop, work 2/5가 있는 단계 길, 오른쪽의 픽셀 노을이 있고, 그 아래에 상태 항목 gpt-6 high, 5h 69%, 1w 42%, ctx 77%, main이 있다." /></p>
+
+`lit loop <목표>`는 LIT 마크와 점화 줄, 한 단어로 받아들일 수 있는 목표로 시작하고, 이어서 계획의 실제 줄이 담긴
+카드를 보여 줍니다. Stop마다 카드는 남은 것을 알려 줍니다. 아직 열린 줄이거나, 내가 답할 질문입니다.
+
+<p align="center"><img src="./docs/assets/gallery/activation.webp" width="665" alt="프롬프트 lit loop make the CSV parser keep commas inside quoted fields에 대한 UserPromptSubmit 응답. 큰 LIT 마크, LIT IGNITED · lit-loop 줄, npm test를 확인 기준으로 삼은 목표 제안과 yes 또는 no 답, 그 아래 work 2/5 단계 길과 계획의 줄이 담긴 카드가 보인다." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/stop-continue.webp" width="638" alt="작은 LIT 카드가 담긴 Stop 응답. lit-loop, 2/5 tasks done, continuing with: Handle escaped quotes inside a quoted field." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/turn-stop.webp" width="638" alt="호박색 작은 LIT 카드가 담긴 Stop 응답. lit-loop, your turn, answer the question above." /></p>
+
+### 긴 실행도 나를 한 번만 기다립니다
+
+`lit start work`는 혼자 계속 갑니다. 태그, 배포, 푸시는 실행하지 않고 세워 두며, 그 목록 전체가 끝에 받은편지함 하나로
+돌아옵니다. 정리할 답 네 가지도 함께 옵니다. 모든 줄이 체크되고 계획의 확인이 통과하면 실행은 스스로 닫힙니다.
+
+<p align="center"><img src="./docs/assets/gallery/guard-ping.webp" width="638" alt="한 줄에 하나씩 나온 PreToolUse 응답 세 개. LIT parked (tier X) git tag v0.3.1, LIT parked (tier X) npm publish --access public, LIT parked (tier X) git push origin main --tags." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/inbox.webp" width="900" alt="Stop 훅이 낸 실행 끝 받은편지함. 실행이 답을 기다린다는 말, 기다리는 줄 두 개, 세워 둔 단계 git tag, npm publish, git push의 전체 명령, 그리고 답 lit approve x, lit deny, lit skip-row, lit pause 또는 lit resume이 있다." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/done.webp" width="900" alt="실행을 닫는 Stop 응답. quoted-commas is complete, 모든 줄이 체크되었고 node ok.mjs가 통과했다." /></p>
+
+### 쉬었다 돌아왔을 때
+
+`lit adhd`는 다섯 줄로 답합니다. 지금 할 일, 어디서 할지, 그리고 왜인지.
+
+<p align="center"><img src="./docs/assets/gallery/adhd-verdict-ko.webp" width="728" alt="터미널 창에 뜬 한국어 lit adhd 카드. 처음 봄, 기준 없음. 지금 할 일: project에서 그 세션의 질문에 답하기. 입력: 없음, project에서 직접. 이유: 그 세션이 네 답을 기다림, 안 하면 그 세션이 계속 기다림. 읽음 2/2 세션." /></p>
+
+`lit adhd 자세히`는 더 긴 화면을 엽니다. 세션마다의 카드, 로드맵, 끝난 세션, 다음 한 걸음이 나옵니다. 이 그림은
+예시 세션으로 만들었습니다.
 
 <p align="center"><img src="./docs/assets/gallery/adhd-brief.webp" width="720" alt="Codex 터미널에 나온 lit adhd 브리핑. 세션 여섯 개 중 하나는 답을 기다리고 하나는 실행 중이라는 제목, 세션마다 목표와 단계와 다음 걸음이 든 카드, 진행 막대가 있는 로드맵, 끝난 세션 네 개의 표, 상자에 담은 추천 다음 단계가 보인다." /></p>
 
-### 발표자료
+단계 길은 호스트 상태 줄 명령에 쓸 한 줄로도 나옵니다. `litcodex statusline`.
 
-프롬프트: `lit 구 주거 실태 설문을 10장 브리핑 덱으로, 뉴스룸 스타일로`. `lit-pptx`는 Markdown을 PowerPoint에서 바로 고칠 수 있는 덱으로 만들고, Pretendard를 넣은 뒤 넘침, 대비, 빈 슬라이드를 검사합니다. 스킬에 들어 있는 뉴스룸 예시를 쪽 이미지로 그린 것입니다.
+<p align="center"><img src="./docs/assets/gallery/statusline.webp" width="900" alt="litcodex statusline의 한 줄. LIT 불꽃, lit-loop, 단계 길 interview, plan, work 2/5, review, done, 그리고 Bash 0:00." /></p>
 
-<p align="center"><img src="./docs/assets/gallery/deck-newsroom.webp" width="720" alt="열한 장짜리 한국어 뉴스룸 스타일 덱의 한눈 보기. 핵심 수치 세 개가 있는 표지, 목차, 선과 막대 차트, 설문 쪽, 동별 표, 타임라인, 출처 쪽, 마무리 요약이 따뜻한 흰 바탕에 주황색 계열 하나로 이어진다." /></p>
+### 확장 팩으로 만든 파일
 
-### 웹 페이지
+아래 세 파일은 확장 팩 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills)의 스킬로 만들었습니다.
+발표자료, 랜딩 페이지, P&ID이고 수치는 모두 예시 자료입니다. 팩을 넣는 방법은 [확장](#확장)에 있습니다.
 
-프롬프트: `lit 주간 대중교통 이용 브리핑 서비스 랜딩 페이지를 네오 브루탈리즘으로 만들어줘`. `frontend-ui-ux`는 먼저 하우스 스타일을 잠그고 키트로 만든 뒤, 320, 390, 768, 1440픽셀에서 페이지를 점검합니다. 1440픽셀과 390픽셀로 보여 줍니다.
-
-<p align="center"><img src="./docs/assets/gallery/page-landing.webp" width="720" alt="이용 브리핑 서비스의 네오 브루탈리즘 랜딩 페이지. 1440픽셀 너비에서는 노란색에서 연보라로 번지는 히어로에 큰 1.28M 수치와 테두리 있는 통계 카드 두 개가 있고, 그 옆에 390픽셀 너비에서 한 열로 쌓인 같은 히어로가 있다." /></p>
-
-### P&ID
-
-프롬프트: `lit 차아염소산나트륨 주입 스키드 P&ID를 A3 한 장으로 그려줘`. `lit-schematic`은 ISA 기호, 태그가 붙은 배관, 범례, 표제란을 그리며, 이 도면은 QA 검사를 통과했습니다.
-
-<p align="center"><img src="./docs/assets/gallery/pid-dosing-skid.webp" width="720" alt="A3 한 장짜리 주입 스키드 P&ID. 저장 탱크, 필터와 체크 밸브가 붙은 주입 펌프 두 대(운전·예비), 안전 밸브, 압력·유량 계기가 있고 오른쪽에 범례 열, 아래에 표제란이 있다." /></p>
+<p align="center"><img src="./docs/assets/gallery/deck-newsroom.webp" width="290" alt="열한 장짜리 한국어 뉴스룸 스타일 덱의 한눈 보기. 핵심 수치 세 개가 있는 표지, 목차, 선과 막대 차트, 설문 쪽, 동별 표, 타임라인, 출처 쪽, 마무리 요약이 따뜻한 흰 바탕에 주황색 계열 하나로 이어진다." /> <img src="./docs/assets/gallery/page-landing.webp" width="290" alt="이용 브리핑 서비스의 네오 브루탈리즘 랜딩 페이지. 1440픽셀 너비에서는 노란색에서 연보라로 번지는 히어로에 큰 1.28M 수치와 테두리 있는 통계 카드 두 개가 있고, 그 옆에 390픽셀 너비에서 한 열로 쌓인 같은 히어로가 있다." /> <img src="./docs/assets/gallery/pid-dosing-skid.webp" width="290" alt="A3 한 장짜리 주입 스키드 P&ID. 저장 탱크, 필터와 체크 밸브가 붙은 주입 펌프 두 대(운전·예비), 안전 밸브, 압력·유량 계기가 있고 오른쪽에 범례 열, 아래에 표제란이 있다." /></p>
 
 ## 핸드오프를 LitCodex에 맡기기
 

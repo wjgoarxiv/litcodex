@@ -448,34 +448,75 @@ extensions.
 
 </details>
 
-## What you can make
+## What you can see
 
-Four pictures, each made by running a skill's own scripts on this machine. The deck, the page and the P&ID come from
-skills that now live in wjgoarxiv-skills, and every figure in them is example data.
+LitCodex writes no documents for you. What it draws is the work itself: where a run stands, what it is waiting for and
+what it will not do without you. Every picture below is the product's own output from a throwaway project, captured
+from the checkout and drawn as a terminal window.
 
-### Where was I
+### The card, while a plan runs
 
-Prompt: `lit adhd`. `lit-adhd` reads your recent Codex sessions and lays out what waits on you, what runs, what ended and one next step. This brief is built from fixture sessions and drawn by the Codex terminal.
+`litcodex hud` keeps the LIT card in a second window. The stage path shows work 2/5 in a pill, the next task is named,
+a Bash step ticks along, two helper lanes run in parallel, and the context and limit gauges sit under the sunset.
+
+<p align="center"><img src="./docs/assets/gallery/hud-midrun.webp" width="900" alt="The LIT card from litcodex hud in a terminal window: LIT · lit-loop with WORK and 2 lanes on the right, the stage path interview, plan, work 2/5 in a pill, review and done, the line task 2/5 with the next task Handle escaped quotes inside a quoted field and a running Bash step, two helper lanes named Hypatia and Noether, a striped sunset, and ctx 23%, 5h 31%, 1w 58% and git main along the bottom edge." /></p>
+
+When a turn ends on a question the same card turns amber and says YOUR TURN; when the plan is finished it turns green
+and says DONE.
+
+<p align="center"><img src="./docs/assets/gallery/hud-turn.webp" width="900" alt="The LIT card in amber: YOUR TURN on the right, the stage path stopped at work, the last Bash step and the turn's length, a sunset, and ctx 41%, 5h 12% and 1w 33% along the bottom edge." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/hud-done.webp" width="900" alt="The LIT card in green: DONE on the right, every stage of interview, plan, work, review and done ticked, task 5/5, and stars over the sunset." /></p>
+
+### Inside Codex itself
+
+With `litcodex sunset on`, Codex draws the sunset in its own footer: the LIT pill, the stage path and the sun, beside
+the status items you already chose.
+
+<p align="center"><img src="./docs/assets/gallery/footer-wide.webp" width="900" alt="The Codex footer drawn by LitCodex: the LIT pill, lit-loop working with a Bash step, the stage path with work 2/5, and a pixel sunset on the right, above the status items gpt-6 high, 5h 69%, 1w 42%, ctx 77% and main." /></p>
+
+`lit loop <goal>` opens with the LIT mark, the ignition line and a goal you can accept with one word, then the card
+with the plan's own rows. At every Stop the card says what is left: rows still open, or a question that is yours.
+
+<p align="center"><img src="./docs/assets/gallery/activation.webp" width="665" alt="A UserPromptSubmit reply for the prompt lit loop make the CSV parser keep commas inside quoted fields: the large LIT mark, the line LIT IGNITED · lit-loop, a proposed goal with npm test as its check and a yes or no answer, then the card with the stage path at work 2/5 and the plan's rows." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/stop-continue.webp" width="638" alt="A Stop reply with the small LIT card: lit-loop, 2/5 tasks done, and continuing with: Handle escaped quotes inside a quoted field." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/turn-stop.webp" width="638" alt="A Stop reply with the small LIT card in amber: lit-loop, your turn, answer the question above." /></p>
+
+### A long run that waits for you only once
+
+`lit start work` keeps going on its own. A tag, a publish or a push is parked, not run, and the whole list comes back at the
+end in one inbox with the four answers that settle it. When every row is ticked and the plan's own check passes, the
+run closes itself.
+
+<p align="center"><img src="./docs/assets/gallery/guard-ping.webp" width="638" alt="Three PreToolUse replies, one per line: LIT parked (tier X) git tag v0.3.1, LIT parked (tier X) npm publish --access public, and LIT parked (tier X) git push origin main --tags." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/inbox.webp" width="900" alt="The end-of-run inbox from the Stop hook: the run needs your answer, two waiting rows, the three parked steps git tag, npm publish and git push in full, and the answers lit approve x, lit deny, lit skip-row and lit pause or lit resume." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/done.webp" width="900" alt="The Stop reply that closes the run: quoted-commas is complete, every row is ticked and node ok.mjs passed." /></p>
+
+### After a break
+
+`lit adhd` answers in five lines: what to do now, where to do it, and why.
+
+<p align="center"><img src="./docs/assets/gallery/adhd-verdict-en.webp" width="900" alt="The lit adhd card in a terminal window: First look, no baseline; Do now: in project, answer that session; Type: nothing, do it in project; Why: that session waits for your answer, if not, that session keeps waiting; Read 2/2 sessions." /></p>
+
+`lit adhd detail` opens the longer view: a card for each session, a roadmap, the sessions that ended and one next step.
+This one is built from fixture sessions.
 
 <p align="center"><img src="./docs/assets/gallery/adhd-brief.webp" width="720" alt="The lit adhd brief in the Codex terminal: a headline counting six sessions, one waiting and one running, a card for each session with its goal, steps and next step, a roadmap with a progress bar, a table of four ended sessions and a boxed recommended next step." /></p>
 
-### A deck
+The stage path is also one line for a host status line command: `litcodex statusline`.
 
-Prompt: `lit turn the district rent survey into a ten-slide briefing, newsroom style`. `lit-pptx` compiles Markdown into a native, editable deck with Pretendard embedded, then checks overflow, contrast and empty slides. This is the bundled newsroom example, rendered to page images.
+<p align="center"><img src="./docs/assets/gallery/statusline.webp" width="900" alt="One line from litcodex statusline: the LIT flame, lit-loop, the stage path interview, plan, work 2/5, review and done, and Bash 0:00." /></p>
 
-<p align="center"><img src="./docs/assets/gallery/deck-newsroom.webp" width="720" alt="Contact sheet of an eleven-slide Korean newsroom-style deck: a cover with three key figures, an agenda, line and bar charts, a survey page, a table of districts, a timeline, a sources page and a closing summary on a warm white ground with one orange series." /></p>
+### Made with the extension pack
 
-### A page
+These three files were made with skills from the extension pack, [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills):
+a deck, a landing page and a P&ID, all with example data. [Extensions](#extensions) shows how to add the pack.
 
-Prompt: `lit build a landing page for a weekly transit ridership briefing, neo-brutalism`. `frontend-ui-ux` locks a house style first, builds on its kit and then probes the page at 320, 390, 768 and 1440 pixels. Shown at 1440 and 390 pixels.
-
-<p align="center"><img src="./docs/assets/gallery/page-landing.webp" width="720" alt="A neo-brutalism landing page for a ridership briefing service: a yellow-to-lavender hero with a large 1.28M figure and two outlined stat cards at 1440 pixels wide, beside the same hero stacked in one column at 390 pixels wide." /></p>
-
-### A P&ID
-
-Prompt: `lit draw a P&ID of a sodium hypochlorite dosing skid on one A3 sheet`. `lit-schematic` draws ISA-style symbols, tagged lines, a legend and a title block, and its QA gate passed on this sheet.
-
-<p align="center"><img src="./docs/assets/gallery/pid-dosing-skid.webp" width="720" alt="P&ID of a dosing skid on an A3 sheet: a storage tank, duty and standby metering pumps with filters and check valves, a relief valve, pressure and flow instruments, a legend column on the right and a title block at the bottom." /></p>
+<p align="center"><img src="./docs/assets/gallery/deck-newsroom.webp" width="290" alt="Contact sheet of an eleven-slide Korean newsroom-style deck: a cover with three key figures, an agenda, line and bar charts, a survey page, a table of districts, a timeline, a sources page and a closing summary on a warm white ground with one orange series." /> <img src="./docs/assets/gallery/page-landing.webp" width="290" alt="A neo-brutalism landing page for a ridership briefing service: a yellow-to-lavender hero with a large 1.28M figure and two outlined stat cards at 1440 pixels wide, beside the same hero stacked in one column at 390 pixels wide." /> <img src="./docs/assets/gallery/pid-dosing-skid.webp" width="290" alt="P&ID of a dosing skid on an A3 sheet: a storage tank, duty and standby metering pumps with filters and check valves, a relief valve, pressure and flow instruments, a legend column on the right and a title block at the bottom." /></p>
 
 ## Let LitCodex save the handoff for you
 

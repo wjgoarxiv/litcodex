@@ -107,10 +107,9 @@ test("documentation artwork and release operations are forbidden even under a br
 			`forbidden pack asset: ${path}`,
 		);
 	}
-	assert.equal(
+	assert.ok(
 		firstForbiddenSegment("readme-assets/cover.webp", manifest.forbiddenSegments, manifest.forbiddenSegmentRules),
-		null,
-		"published landing cover stays packable",
+		"the retired static cover stays out of the pack",
 	);
 	assert.equal(
 		firstForbiddenSegment(
@@ -143,20 +142,18 @@ test("real root dry pack excludes source artwork and release docs while retainin
 		const [packed] = parsePackJson(result.stdout);
 		const files = packed.files.map(({ path }) => path);
 		assert.deepEqual(
-			files.filter(
-				(path) =>
-					[
-						"cover.png",
-						"cover.webp",
-						"generate_cover.py",
-						"docs/assets/",
-						"docs/release/",
-						"RELEASE_CHECKLIST.md",
-					].some((segment) => path.includes(segment)) && path !== "packages/litcodex-ai/readme-assets/cover.webp",
+			files.filter((path) =>
+				[
+					"cover.png",
+					"cover.webp",
+					"generate_cover.py",
+					"docs/assets/",
+					"docs/release/",
+					"RELEASE_CHECKLIST.md",
+				].some((segment) => path.includes(segment)),
 			),
 			[],
 		);
-		assert.ok(files.includes("packages/litcodex-ai/readme-assets/cover.webp"));
 		assert.ok(files.includes("packages/litcodex-ai/readme-assets/cover-motion.webp"));
 		for (const path of [
 			"plugins/litcodex/assets/logo.png",

@@ -79,6 +79,6 @@ LIT · codex
 
 ## 링크 미리보기 카드
 
-[`social-preview.png`](./assets/social-preview.png)는 링크 미리보기에 쓰는 1280x640 카드입니다. 워드마크와
-"Goals, checks and handoffs for Codex CLI" 문구, npm 패키지 이름을 Pretendard 글꼴로 얹었습니다. `docs/assets/`의
-다른 파일처럼 npm 패키지에는 들어가지 않습니다.
+[`social-preview.png`](./assets/social-preview.png)는 링크 미리보기에 쓰는 1280x640 카드입니다. README 커버와 같은
+노을빛으로 그렸습니다. 단계 길이 있는 LIT 카드, 픽셀 글자 LITFAMILY, 줄무늬 해, CODEX가 켜진 일곱 제품 이름 줄,
+`litcodex hud` 프롬프트가 있습니다. `docs/assets/`의 다른 파일처럼 npm 패키지에는 들어가지 않습니다.

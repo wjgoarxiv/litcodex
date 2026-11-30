@@ -110,9 +110,9 @@ and the `.gitignore` fallback is **disabled**. Consequences:
 `AGENTS.md` itself is tracked in git and excluded from the registry by `.npmignore`.
 README covers use `docs/assets/cover-motion.webp`, with `docs/assets/cover-motion-still.webp` as the
 reduced-motion still; both are excluded from npm, and the package READMEs (`README.md` and
-`README-Ko-KR.md`, the short npm pages) load the copies in `packages/litcodex-ai/readme-assets/`. The older `docs/assets/cover.svg` and `cover.webp` stay in Git
-but are no longer shown. The SVG uses explicit vector paths and outlined glyphs. The small native
-plugin icon at `plugins/litcodex/assets/logo.png` remains required in the runtime payload.
+`README-Ko-KR.md`, the short npm pages) load the copies in `packages/litcodex-ai/readme-assets/`. The older static
+cover (`cover.svg`, `cover.webp`) and the robot and Ignition art were removed; `tools/readme.test.mjs` keeps them
+retired. The small native plugin icon at `plugins/litcodex/assets/logo.png` remains required in the runtime payload.
 
 Separately, `.litclaude/` session state written here by a sibling lit tool was shipping in the
 tarball (3 files) until 2026-08-01. It is now ignored in both files. Note that the equivalent

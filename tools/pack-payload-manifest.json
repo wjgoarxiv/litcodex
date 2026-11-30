@@ -31,7 +31,6 @@
     {
       "segment": "cover.webp",
       "exemptPaths": [
-        "readme-assets/cover.webp",
         "readme-assets/cover-motion.webp"
       ]
     },
@@ -343,7 +342,6 @@
         "readme-assets/badge-version.svg",
         "readme-assets/clay-icon.png",
         "readme-assets/cover-motion.webp",
-        "readme-assets/cover.webp",
         "readme-assets/litcodex-wordmark.svg",
         "marketplace/plugins/litcodex/skills/lit-docx/SKILL.md",
         "marketplace/plugins/litcodex/skills/lit-docx/agents/openai.yaml",

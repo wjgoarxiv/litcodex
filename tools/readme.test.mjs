@@ -100,9 +100,16 @@ function runAuditCli(args, opts = {}) {
 describe("readme content invariants", () => {
 	test("README cover and native icon match the product asset pins", () => {
 		for (const [path, expected] of [
-			["docs/assets/cover.svg", "beaebae32674155ff5f3e1e1e5ea8283184613208d3e10f9d75f4b73959d11f0"],
-			["docs/assets/cover.webp", "90099f77838a47c26ebd52fdec8c25a67071345a6c3b2bcbe7324d35d7ebb086"],
-			["docs/assets/cover-motion.webp", "41293053c9439afc4ad0893d205b618d0b061bb6dcf586fd9e4cc1c7fc28adba"],
+			["docs/assets/cover-motion.webp", "188e6efe87d893c1e148a981691c42c7ba413cc7b35718b5a446e67b76a132d2"],
+			["docs/assets/cover-motion-still.webp", "e64c82448126ed097bab8e7a33b5fbfb0473e4462feabe47821379f6d80172a4"],
+			[
+				"packages/litcodex-ai/readme-assets/cover-motion.webp",
+				"188e6efe87d893c1e148a981691c42c7ba413cc7b35718b5a446e67b76a132d2",
+			],
+			[
+				"packages/litcodex-ai/readme-assets/cover-motion-still.webp",
+				"e64c82448126ed097bab8e7a33b5fbfb0473e4462feabe47821379f6d80172a4",
+			],
 			["plugins/litcodex/assets/logo.png", "bb718ab43988aa059b17dea1ef9e83262f0cfe2c3c9679092eb3f03e327a7674"],
 		]) {
 			assert.equal(
@@ -122,6 +129,64 @@ describe("readme content invariants", () => {
 		assert.equal(plugin.interface.brandColor, "#FF6337");
 		assert.equal(plugin.interface.logo, "./assets/logo.png");
 		assert.equal(plugin.interface.composerIcon, "./assets/logo.png");
+	});
+
+	test("retired artwork is gone and no page shows it", () => {
+		const retired = [
+			"docs/assets/cover.svg",
+			"docs/assets/cover.webp",
+			"docs/assets/litcodex-ignition-1600.webp",
+			"docs/assets/litcodex-continuity-1600.webp",
+			"docs/assets/litfamily-machines.png",
+			"docs/assets/readme/ignition-poster.png",
+			"docs/assets/readme/ignition-film.mp4",
+			"docs/assets/readme/ignition-readme.gif",
+			"packages/litcodex-ai/readme-assets/cover.webp",
+			"packages/litcodex-ai/readme-assets/ignition-poster.png",
+			"packages/litcodex-ai/readme-assets/litcodex-ignition-1600.webp",
+			"packages/litcodex-ai/readme-assets/litcodex-continuity-1600.webp",
+			"packages/litcodex-ai/readme-assets/litfamily-machines.png",
+		];
+		for (const path of retired) assert.ok(!existsSync(join(REPO_ROOT, path)), `${path} stays retired`);
+		for (const source of [README, README_KO, PKG_README, PKG_README_KO, MEDIA, MEDIA_KO]) {
+			for (const name of [
+				"litfamily-machines",
+				"ignition-1600",
+				"continuity-1600",
+				"ignition-film",
+				"ignition-poster",
+			])
+				assert.ok(!source.includes(name), `no page shows ${name}`);
+		}
+	});
+
+	test("README showcase shows LitCodex's own output, with one labelled extension row", () => {
+		const shots = [
+			"hud-midrun",
+			"hud-turn",
+			"hud-done",
+			"footer-wide",
+			"activation",
+			"stop-continue",
+			"turn-stop",
+			"guard-ping",
+			"inbox",
+			"done",
+			"statusline",
+		];
+		const extension = ["deck-newsroom", "page-landing", "pid-dosing-skid"];
+		for (const [source, verdict] of [
+			[README, "adhd-verdict-en"],
+			[README_KO, "adhd-verdict-ko"],
+		]) {
+			for (const name of [...shots, verdict, ...extension]) {
+				assert.ok(source.includes(`src="./docs/assets/gallery/${name}.webp"`), `README shows ${name}`);
+				const size = readFileSync(join(REPO_ROOT, "docs/assets/gallery", `${name}.webp`)).length;
+				assert.ok(size <= 1_048_576, `${name}.webp stays under 1 MiB`);
+			}
+			const row = source.slice(source.indexOf(`gallery/${extension[0]}.webp`) - 600);
+			assert.match(row.slice(0, 600), /wjgoarxiv-skills/, "the extension row says the pack made these files");
+		}
 	});
 
 	test("README heroes match the selected Ignition banner and native product lockup", () => {
@@ -149,9 +214,6 @@ describe("readme content invariants", () => {
 			"lucide-shield-check.svg": "aefbe606a9d7cf919208bbd64dfd453b83364f020585be43f32ba162fda4115c",
 			"Lucide-LICENSE.txt": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57",
 			"JetBrainsMono-OFL.txt": "a76abf002c49097d146e86740a3105a5d00450b1592e820a1109a8c5680cd697",
-			"ignition-poster.png": "0fac2d0fc78d311710d1658968a45f8d9ff07ff73c6ca6f3ebc60bcb698d318f",
-			"ignition-film.mp4": "b1579c89a677ab453765f77ae6361bd9730fabc4291a85071de7f373fc5ebfad",
-			"ignition-readme.gif": "0be7badaee33df26a5a200c4f664273a21e9f2513fc066571f579f235220ca81",
 		};
 		const assets = join(REPO_ROOT, "docs/assets/readme");
 		assert.deepEqual(
@@ -201,10 +263,6 @@ describe("readme content invariants", () => {
 			assert.match(source, /<p align="center"><img src="\.\/assets\/readme\/ascii-readme\.svg"/);
 			assert.match(source, /<details>\s*<summary>[^<]+<\/summary>\s*```\n[\s\S]*?```\s*<\/details>/);
 			for (const name of Object.keys(assetPins).filter((name) => !name.endsWith(".txt"))) {
-				if (name.startsWith("ignition-")) {
-					assert.ok(!source.includes(`./assets/readme/${name}`), `media page no longer shows ${name}`);
-					continue;
-				}
 				assert.ok(source.includes(`./assets/readme/${name}`), `media page uses ${name}`);
 			}
 			assert.ok(source.includes("./assets/readme/README.md"), "media page links media and license credits");
