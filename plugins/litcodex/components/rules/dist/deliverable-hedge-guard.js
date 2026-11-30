@@ -73,7 +73,7 @@ export function runHumanizerPreToolUse(input, options = {}) {
             return contextOutput("PreToolUse", FAIL_OPEN_NOTE);
         const project = projectRoot(input.cwd);
         const units = scanUnits(writes
-            .filter((part) => !isInternalPath(part.path) && !isOfficePath(part.path))
+            .filter((part) => !isInternalPath(part.path, input.cwd) && !isOfficePath(part.path))
             .filter((part) => part.path === undefined || isInside(project, part.path, input.cwd))
             .filter((part) => part.path === undefined || HUMANIZER_PROSE_EXTENSIONS.has(extname(part.path).toLowerCase())), input.cwd).filter((unit) => unit.text.length > 0 && (unit.changed === null || unit.changed.size > 0));
         if (units.length === 0)
@@ -98,7 +98,7 @@ export function runHumanizerPostToolUse(input, options = {}) {
         const paths = collectPostToolPaths(input);
         if (paths === null)
             return contextOutput("PostToolUse", FAIL_OPEN_NOTE);
-        const targets = paths.filter((path) => !isInternalPath(path) &&
+        const targets = paths.filter((path) => !isInternalPath(path, input.cwd) &&
             (isOfficePath(path) || (input.tool_name.toLowerCase() === "bash" && isTextPath(path))));
         if (targets.length === 0)
             return "";
@@ -647,17 +647,35 @@ function addedLineIndexes(before, after) {
  * The session project. Codex reports the session cwd in the hook payload and sets no project variable for hooks,
  * so the project is the git work tree above that cwd, or the cwd itself outside git.
  */
-function projectRoot(cwd) {
+/** The nearest folder at or above `cwd` that holds a `.git`, else null. */
+function gitRoot(cwd) {
     const base = realpathSync(cwd);
     for (let dir = base;; dir = dirname(dir)) {
         if (existsSync(join(dir, ".git")))
             return dir;
         if (dirname(dir) === dir)
-            return base;
+            return null;
+    }
+}
+function projectRoot(cwd) {
+    return gitRoot(cwd) ?? realpathSync(cwd);
+}
+/** The path from the project root down, or the path as given when there is no `.git` above or it lies outside. */
+function fromProjectRoot(path, cwd) {
+    try {
+        const root = gitRoot(cwd);
+        return (root === null ? null : pathInside(root, path, cwd)) ?? path;
+    }
+    catch {
+        return path;
     }
 }
 /** True when the path lies inside the project. Host config, temp notes and other files outside it are not judged. */
 function isInside(project, path, cwd) {
+    return pathInside(project, path, cwd) !== null;
+}
+/** The path relative to `project` when it lies inside it, else null. */
+function pathInside(project, path, cwd) {
     const full = isAbsolute(path) ? resolve(path) : resolve(realpathSync(cwd), path);
     // Resolve the nearest existing folder, so /tmp and /private/tmp compare as one place. The file itself is not
     // followed: a symlink in the project stays in the project, where the read refuses it.
@@ -676,7 +694,8 @@ function isInside(project, path, cwd) {
         }
     }
     const relativePath = relative(project, target);
-    return relativePath !== ".." && !relativePath.startsWith(`..${sep}`) && !isAbsolute(relativePath);
+    const outside = relativePath === ".." || relativePath.startsWith(`..${sep}`) || isAbsolute(relativePath);
+    return outside ? null : relativePath;
 }
 function readSafeExistingText(path, cwd) {
     const base = realpathSync(cwd);
@@ -757,10 +776,15 @@ function extractOfficeText(paths, cwd, limit) {
 function isOfficePath(path) {
     return path !== undefined && OFFICE_EXTENSIONS.has(extname(path).toLowerCase());
 }
-function isInternalPath(path) {
+/**
+ * True for a work path of the product itself (plans, evidence, ledgers, handoffs, the dot state folders). The path is
+ * read from the project root down, so a project that merely lives under a folder with such a name is still checked.
+ * With no `.git` above the project the whole path counts, as it always did.
+ */
+function isInternalPath(path, cwd) {
     if (path === undefined)
         return false;
-    return path
+    return fromProjectRoot(path, cwd)
         .replaceAll("\\", "/")
         .split("/")
         .some((segment) => segment === "plans" ||

@@ -398,6 +398,78 @@ describe("PostToolUse document guard", () => {
 	});
 });
 
+describe("internal paths are read from the project root down", () => {
+	/** `<tmp>/plans/.litscratch/evidence/proj`: a project of its own under folders that are named like internal ones. */
+	function nested(git: boolean): string {
+		const root = join(workspace(), "plans", ".litscratch", "evidence", "proj");
+		mkdirSync(join(root, "docs"), { recursive: true });
+		if (git) mkdirSync(join(root, ".git"));
+		return root;
+	}
+
+	function preScans(root: string, file: string, absolute: boolean): { scans: number; output: string } {
+		let scans = 0;
+		const pending = input(root, {
+			tool_name: "write",
+			tool_input: { file_path: absolute ? join(root, file) : file, content: BLOCK_TEXT },
+		});
+		const output = runHumanizerPreToolUse(pending, {
+			scan: () => {
+				scans += 1;
+				return [finding("block")];
+			},
+		});
+		return { scans, output };
+	}
+
+	function postOutput(root: string, file: string): string {
+		mkdirSync(join(root, file, ".."), { recursive: true });
+		writeFileSync(join(root, file), BLOCK_TEXT, "utf8");
+		const post: HumanizerHookInput = {
+			hook_event_name: "PostToolUse",
+			cwd: root,
+			tool_name: "Bash",
+			tool_input: { command: `python3 make_report.py --output ${join(root, file)}` },
+		};
+		return runHumanizerPostToolUse(post);
+	}
+
+	it.each([true, false])(
+		"scans docs/ of a project under plans/.litscratch/evidence (absolute path: %s)",
+		(absolute) => {
+			const { scans, output } = preScans(nested(true), "docs/page.md", absolute);
+			expect(scans).toBe(1);
+			expect(hookOutput(output).hookSpecificOutput.permissionDecision).toBe("deny");
+		},
+	);
+
+	it.each([
+		["plans/note.md", true],
+		["plans/note.md", false],
+		["evidence/note.md", true],
+		[".litcodex/note.md", true],
+		[".litcodex/note.md", false],
+	] as const)("still skips %s inside that project (absolute path: %s)", (file, absolute) => {
+		const { scans, output } = preScans(nested(true), file, absolute);
+		expect(scans).toBe(0);
+		expect(output).toBe("");
+	});
+
+	it("keeps the whole path counting for a project with no .git above the file, as before", () => {
+		const { scans, output } = preScans(nested(false), "docs/page.md", true);
+		expect(scans).toBe(0);
+		expect(output).toBe("");
+	});
+
+	it("reads the text a command wrote the same way", () => {
+		expect(hookOutput(postOutput(nested(true), "docs/report.md")).hookSpecificOutput.additionalContext).toContain(
+			"Fix the changed passages and rebuild the artifact.",
+		);
+		expect(postOutput(nested(true), "plans/report.md")).toBe("");
+		expect(postOutput(nested(false), "docs/report.md")).toBe("");
+	});
+});
+
 type PledgeCases = {
 	new_rule_ids: string[];
 	pledges: { n: number; text: string; rule: string; severity: "block" | "warn" | "none" }[];

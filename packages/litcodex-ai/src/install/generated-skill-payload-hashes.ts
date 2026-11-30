@@ -79,7 +79,7 @@ export const HUMANIZER_PAYLOAD_HASHES = {
 	"references/rewrite-playbook.md": "3b0bae2e24e9aada73ea527402e80c25a9bf471b65871248858496f1a2fe8ffb",
 	"references/taxonomy.md": "f29d9543f32178764eb07c49461785c6d1bd346b9c3419ec271b6062a74f92f9",
 	"rules.json": "ea2cc0aabafbdd9a94a60a29614cce8fba3ed9b813de0e4b5229f49b7356aaec",
-	"scripts/core.mjs": "cd700c49bf00799bedc3563da0ee555018ea8c6eec92e3ef15b277041bf4f867",
+	"scripts/core.mjs": "c74a669091e9b321497046cc704a3f8eddea457057c1792fe5aa83be8244908d",
 	"scripts/detect.mjs": "183446709f861299d088af4587fafb808adf2094e08b82c2279c0b50cc39e872",
 	"scripts/extract_office_text.py": "e798e433e6a156dca6b1a97ea64f1888d79e063b7e8397b9a1f393b885005585",
 	"scripts/ko-metrics.mjs": "5e53d6dfb212241fbcbddaa5d89cacfda61fa739616b4d1a3dd4d76268b0d871",

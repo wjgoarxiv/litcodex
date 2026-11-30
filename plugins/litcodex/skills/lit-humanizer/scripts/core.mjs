@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 
 const VALID_LANGS = new Set(['ko', 'en', 'code']);
@@ -23,8 +24,20 @@ export function parseRules(raw) {
   });
 }
 
+// An absolute path is read from its project root down: the nearest folder above the file that holds a .git. With no
+// .git above it, and for a relative name or the stdin marker, the text given is judged as it is, never against the
+// shell's folder.
+function judgedPath(file) {
+  if (!path.isAbsolute(file)) return path.normalize(file);
+  const whole = path.normalize(file);
+  for (let dir = path.dirname(whole); ; dir = path.dirname(dir)) {
+    if (existsSync(path.join(dir, '.git'))) return path.relative(dir, whole);
+    if (path.dirname(dir) === dir) return whole;
+  }
+}
+
 function isInternalPath(file) {
-  const segments = path.normalize(file).split(/[\\/]+/);
+  const segments = judgedPath(file).split(/[\\/]+/);
   const plansAt = segments.indexOf('plans');
   if (plansAt >= 0 && segments[plansAt + 1] === 'lit-humanizer-canonical') return false;
   return segments.some((segment) => segment === 'plans' || segment === 'evidence' ||
