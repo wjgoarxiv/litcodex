@@ -1,4 +1,4 @@
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/assets/cover-motion-still.webp" /><img src="./docs/assets/cover-motion.webp" width="100%" alt="LitFamily motion cover: a terminal in a sunset look. LitCodex's hud card sits at the top with its stage map, task line and lanes, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of seven product names lights LITCODEX, and a shell prompt with litcodex hud waits at the bottom." /></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/assets/cover-motion-still.webp" /><img src="./docs/assets/cover-motion.webp" width="100%" alt="LitFamily motion cover: a terminal in a sunset look. LitCodex's hud card sits at the top with its stage map, task line and lanes, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of seven product names lights CODEX, and a shell prompt with litcodex hud waits at the bottom." /></picture></p>
 
 # LitCodex
 
@@ -451,8 +451,8 @@ extensions.
 ## What you can see
 
 LitCodex writes no documents for you. What it draws is the work itself: where a run stands, what it is waiting for and
-what it will not do without you. Every picture below is the product's own output from a throwaway project, captured
-from the checkout and drawn as a terminal window.
+what it will not do without you. Every picture below, apart from the one Codex screenshot marked as such, is the
+product's own output from a throwaway project, captured from the checkout and drawn as a terminal window.
 
 ### The card, while a plan runs
 
@@ -466,7 +466,7 @@ and says DONE.
 
 <p align="center"><img src="./docs/assets/gallery/hud-turn.webp" width="900" alt="The LIT card in amber: YOUR TURN on the right, the stage path stopped at work, the last Bash step and the turn's length, a sunset, and ctx 41%, 5h 12% and 1w 33% along the bottom edge." /></p>
 
-<p align="center"><img src="./docs/assets/gallery/hud-done.webp" width="900" alt="The LIT card in green: DONE on the right, every stage of interview, plan, work, review and done ticked, task 5/5, and stars over the sunset." /></p>
+<p align="center"><img src="./docs/assets/gallery/hud-done.webp" width="900" alt="The LIT card in green: DONE on the right, the stages interview, plan, work and done ticked with review skipped, task 5/5, and stars over the sunset." /></p>
 
 ### Inside Codex itself
 
@@ -498,14 +498,17 @@ run closes itself.
 
 ### After a break
 
-`lit adhd` answers in five lines: what to do now, where to do it, and why.
+`lit adhd` answers in about six lines: what to do now, where to do it, and why. It answers in Korean unless you
+ask for English, so the card below comes from `lit adhd --en`.
 
-<p align="center"><img src="./docs/assets/gallery/adhd-verdict-en.webp" width="900" alt="The lit adhd card in a terminal window: First look, no baseline; Do now: in project, answer that session; Type: nothing, do it in project; Why: that session waits for your answer, if not, that session keeps waiting; Read 2/2 sessions." /></p>
+<p align="center"><img src="./docs/assets/gallery/adhd-verdict-en.webp" width="900" alt="The lit adhd card for the prompt lit adhd --en in a terminal window: First look, no baseline; Do now: in project, answer that session; Type: nothing, do it in project; Why: that session waits for your answer, if not, that session keeps waiting; Read 2/2 sessions." /></p>
 
-`lit adhd detail` opens the longer view: a card for each session, a roadmap, the sessions that ended and one next step.
-This one is built from fixture sessions.
+`lit adhd detail` opens the longer view: the KPI board, then a card for each session, a roadmap and one boxed next
+step. Codex renders that view as Markdown, so the picture below is a Codex screenshot, of an earlier layout of the
+session list, built from fixture sessions. Today's list opens with three bold lines instead: Done so far, Doing now and
+Next.
 
-<p align="center"><img src="./docs/assets/gallery/adhd-brief.webp" width="720" alt="The lit adhd brief in the Codex terminal: a headline counting six sessions, one waiting and one running, a card for each session with its goal, steps and next step, a roadmap with a progress bar, a table of four ended sessions and a boxed recommended next step." /></p>
+<p align="center"><img src="./docs/assets/gallery/adhd-brief.webp" width="720" alt="Codex screenshot of an earlier layout of the lit adhd session list: a headline counting six sessions, one waiting and one running, a card for each session with its goal, steps and next step, a roadmap with a progress bar, a table of four ended sessions and a boxed recommended next step." /></p>
 
 The stage path is also one line for a host status line command: `litcodex statusline`.
 

@@ -8,7 +8,7 @@ JetBrains Mono glyphs retain the upstream [SIL Open Font License](./JetBrainsMon
 The assets in this directory are documentation artwork and are excluded from npm and
 installed marketplace payloads.
 
-The local badges describe the `1.0.54` candidate and the product's
+The local badges describe the current release and the product's
 [MIT license](../../../LICENSE). They are static Shields-style images, with dark
 lettering on the orange candidate field and lime license field. They do not
 report registry availability or CI results.

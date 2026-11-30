@@ -1,4 +1,4 @@
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/assets/cover-motion-still.webp" /><img src="./docs/assets/cover-motion.webp" width="100%" alt="LitFamily 모션 커버: 노을빛 터미널 화면입니다. 위쪽에는 LitCodex의 hud 카드가 단계 지도, 작업 줄, 레인과 함께 있고, 가운데는 픽셀 글자 LITFAMILY와 줄무늬 해가 채우며, 일곱 제품 이름 줄에서 LITCODEX가 켜지고, 아래에서는 litcodex hud 셸 프롬프트가 기다립니다." /></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/assets/cover-motion-still.webp" /><img src="./docs/assets/cover-motion.webp" width="100%" alt="LitFamily 모션 커버: 노을빛 터미널 화면입니다. 위쪽에는 LitCodex의 hud 카드가 단계 지도, 작업 줄, 레인과 함께 있고, 가운데는 픽셀 글자 LITFAMILY와 줄무늬 해가 채우며, 일곱 제품 이름 줄에서 CODEX가 켜지고, 아래에서는 litcodex hud 셸 프롬프트가 기다립니다." /></picture></p>
 
 # LitCodex
 
@@ -445,8 +445,8 @@ LitCodex는 설치하거나 업그레이드할 때 이 내용을 한 번 알려 
 ## 눈으로 보는 LitCodex
 
 LitCodex는 문서를 대신 써 주지 않습니다. 대신 일 자체를 그립니다. 실행이 어디까지 왔는지, 무엇을 기다리는지,
-내 허락 없이는 하지 않을 일이 무엇인지. 아래 그림은 모두 버려도 되는 프로젝트에서 체크아웃을 돌려 얻은 제품의
-실제 출력이고, 터미널 창 모양으로 그렸습니다.
+내 허락 없이는 하지 않을 일이 무엇인지. 아래 그림은 Codex 화면을 찍었다고 밝힌 한 장을 빼면
+모두 버려도 되는 프로젝트에서 체크아웃을 돌려 얻은 제품의 실제 출력이고, 터미널 창 모양으로 그렸습니다.
 
 ### 계획이 돌아가는 동안의 카드
 
@@ -461,7 +461,7 @@ DONE이라고 알립니다.
 
 <p align="center"><img src="./docs/assets/gallery/hud-turn.webp" width="900" alt="호박색 LIT 카드. 오른쪽에 YOUR TURN, work에서 멈춘 단계 길, 마지막 Bash 단계와 턴 길이, 노을, 아래 테두리에 ctx 41%, 5h 12%, 1w 33%가 있다." /></p>
 
-<p align="center"><img src="./docs/assets/gallery/hud-done.webp" width="900" alt="초록색 LIT 카드. 오른쪽에 DONE, interview, plan, work, review, done 단계가 모두 체크되어 있고 task 5/5, 노을 위로 별이 떠 있다." /></p>
+<p align="center"><img src="./docs/assets/gallery/hud-done.webp" width="900" alt="초록색 LIT 카드. 오른쪽에 DONE, review를 뺀 interview, plan, work, done 단계가 모두 체크되어 있고 task 5/5, 노을 위로 별이 떠 있다." /></p>
 
 ### Codex 안에서
 
@@ -492,14 +492,16 @@ DONE이라고 알립니다.
 
 ### 쉬었다 돌아왔을 때
 
-`lit adhd`는 다섯 줄로 답합니다. 지금 할 일, 어디서 할지, 그리고 왜인지.
+`lit adhd`는 여섯 줄 안팎으로 답합니다. 지금 할 일, 어디서 할지, 그리고 왜인지.
 
 <p align="center"><img src="./docs/assets/gallery/adhd-verdict-ko.webp" width="728" alt="터미널 창에 뜬 한국어 lit adhd 카드. 처음 봄, 기준 없음. 지금 할 일: project에서 그 세션의 질문에 답하기. 입력: 없음, project에서 직접. 이유: 그 세션이 네 답을 기다림, 안 하면 그 세션이 계속 기다림. 읽음 2/2 세션." /></p>
 
-`lit adhd 자세히`는 더 긴 화면을 엽니다. 세션마다의 카드, 로드맵, 끝난 세션, 다음 한 걸음이 나옵니다. 이 그림은
-예시 세션으로 만들었습니다.
+`lit adhd 자세히`는 더 긴 화면을 엽니다. KPI 보드가 먼저 나오고, 세션마다의 카드, 로드맵, 상자에 담은 다음 한
+걸음이 이어집니다. Codex가 이 화면을 Markdown으로 그리기 때문에 아래 그림은 Codex 화면을 찍은 것이고, 예시 세션으로
+만든 세션 목록의 예전 모습입니다. 지금 목록은 굵은 세 줄, 지금까지 한 일(Done so far), 지금 하는 일(Doing now),
+다음(Next)으로 시작합니다.
 
-<p align="center"><img src="./docs/assets/gallery/adhd-brief.webp" width="720" alt="Codex 터미널에 나온 lit adhd 브리핑. 세션 여섯 개 중 하나는 답을 기다리고 하나는 실행 중이라는 제목, 세션마다 목표와 단계와 다음 걸음이 든 카드, 진행 막대가 있는 로드맵, 끝난 세션 네 개의 표, 상자에 담은 추천 다음 단계가 보인다." /></p>
+<p align="center"><img src="./docs/assets/gallery/adhd-brief.webp" width="720" alt="Codex 화면을 찍은 lit adhd 세션 목록의 예전 모습. 세션 여섯 개 중 하나는 답을 기다리고 하나는 실행 중이라는 제목, 세션마다 목표와 단계와 다음 걸음이 든 카드, 진행 막대가 있는 로드맵, 끝난 세션 네 개의 표, 상자에 담은 추천 다음 단계가 보인다." /></p>
 
 단계 길은 호스트 상태 줄 명령에 쓸 한 줄로도 나옵니다. `litcodex statusline`.
 

@@ -317,8 +317,8 @@ describe("readme content invariants", () => {
 			assert.ok(
 				source.includes(
 					path === README_KO_PATH || path === PKG_README_KO_PATH
-						? 'alt="LitFamily 모션 커버: 노을빛 터미널 화면입니다. 위쪽에는 LitCodex의 hud 카드가 단계 지도, 작업 줄, 레인과 함께 있고, 가운데는 픽셀 글자 LITFAMILY와 줄무늬 해가 채우며, 일곱 제품 이름 줄에서 LITCODEX가 켜지고, 아래에서는 litcodex hud 셸 프롬프트가 기다립니다."'
-						: 'alt="LitFamily motion cover: a terminal in a sunset look. LitCodex\'s hud card sits at the top with its stage map, task line and lanes, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of seven product names lights LITCODEX, and a shell prompt with litcodex hud waits at the bottom."',
+						? 'alt="LitFamily 모션 커버: 노을빛 터미널 화면입니다. 위쪽에는 LitCodex의 hud 카드가 단계 지도, 작업 줄, 레인과 함께 있고, 가운데는 픽셀 글자 LITFAMILY와 줄무늬 해가 채우며, 일곱 제품 이름 줄에서 CODEX가 켜지고, 아래에서는 litcodex hud 셸 프롬프트가 기다립니다."'
+						: 'alt="LitFamily motion cover: a terminal in a sunset look. LitCodex\'s hud card sits at the top with its stage map, task line and lanes, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of seven product names lights CODEX, and a shell prompt with litcodex hud waits at the bottom."',
 				),
 				"README describes the motion cover",
 			);
