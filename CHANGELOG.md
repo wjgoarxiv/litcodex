@@ -6,6 +6,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- `go` after a `lit adhd` brief: two hooks that found the next-step note at the same moment could both take it and both
+  start the step. The note is now claimed by a rename, so one brief buys one `go` even then.
+- The handoff that comes back after a compaction could be delivered twice when two hooks ran at the same moment. The
+  step from "compacted" to "reloaded" is now taken under an exclusive create, so exactly one of them brings it back.
+- On Windows, two Bash calls that started at the same moment could both add the one-time "use the git_bash tool"
+  reminder. The marker is now made by an exclusive create, so it is added once.
+- The lit-humanizer text check (the pre-write guard and the skill's own `detect.mjs` scanner) skipped every file of a
+  project that merely lives under a folder named `plans`, `evidence` or `.lit…`, because it judged the whole path. It
+  now reads an absolute path from the project root (the folder with the `.git`) down, so such a project is checked,
+  while its own `plans/`, `evidence/` and `.litcodex/` stay skipped. A project with no `.git` above it is judged by its
+  whole path, as before, and a relative name or text from stdin is judged as given.
+
+### Changed
+
+- On the default alone Codex does not compact by itself, so the "Handoff saved. Run /compact now." line now also says
+  "To let Codex do this itself, send `lit-handoff auto on`." and the `litcodex doctor` line says the same. Both only
+  name the command: nothing is written to `.codex/config.toml` until you send it, and a percent you chose yourself
+  gets the plain line as before.
+
 ## [1.0.55] - 2026-12-01
 
 ### Added

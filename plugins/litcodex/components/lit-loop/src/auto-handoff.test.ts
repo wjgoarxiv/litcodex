@@ -18,10 +18,12 @@ import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
 import { routeOutput } from "../test/route-output.js";
 import {
+	AUTO_ON_COMMAND,
 	HANDOFF_MARKER_LABEL,
 	readContextPercent,
 	SAVED_LINE_HOST_COMPACTS,
 	SAVED_LINE_RUN_COMPACT,
+	SAVED_LINE_RUN_COMPACT_OFFER,
 } from "./auto-handoff.js";
 import {
 	applyAutoHandoffRoute,
@@ -502,6 +504,52 @@ describe("Stop: one handoff instruction per crossing", () => {
 		const reason = (JSON.parse(result.stdout) as { reason: string }).reason;
 		expect(reason).toContain(SAVED_LINE_HOST_COMPACTS);
 		expect(reason).not.toContain(SAVED_LINE_RUN_COMPACT);
+		expect(reason).not.toContain(AUTO_ON_COMMAND);
+	});
+
+	it("on the default path the saved line names `lit-handoff auto on` and no config file is written", async () => {
+		const root = workspace();
+		const result = await stop(root, transcript(root, 81_000), {}, "sess-a", NO_ENV);
+		const reason = (JSON.parse(result.stdout) as { reason: string }).reason;
+		expect(reason).toContain(SAVED_LINE_RUN_COMPACT_OFFER);
+		expect(SAVED_LINE_RUN_COMPACT_OFFER).toContain(`\`${AUTO_ON_COMMAND}\``);
+		expect(existsSync(join(root, ".codex"))).toBe(false);
+	});
+
+	it("leaves a project config byte for byte as it was while the saved line offers `lit-handoff auto on`", async () => {
+		const root = workspace();
+		const config = join(root, ".codex", "config.toml");
+		mkdirSync(join(root, ".codex"), { recursive: true });
+		writeFileSync(config, '# mine\nmodel = "x"\n');
+		const result = await stop(root, transcript(root, 81_000), {}, "sess-a", NO_ENV);
+		expect((JSON.parse(result.stdout) as { reason: string }).reason).toContain(SAVED_LINE_RUN_COMPACT_OFFER);
+		expect(readFileSync(config, "utf8")).toBe('# mine\nmodel = "x"\n');
+	});
+
+	it("does not offer `lit-handoff auto on` to a user who already typed it and has not trusted the project", async () => {
+		const root = workspace();
+		const env = { ...ON_60, ...codexHomeFor(root, "untrusted") };
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60" });
+		const result = await stop(root, transcript(root, 62_000), {}, "sess-a", env);
+		const reason = (JSON.parse(result.stdout) as { reason: string }).reason;
+		expect(reason).toContain(SAVED_LINE_RUN_COMPACT);
+		expect(reason).not.toContain(AUTO_ON_COMMAND);
+	});
+
+	it("`lit-handoff auto on` with no number, sent after a default session, makes the next saved line the host's", async () => {
+		const root = workspace();
+		const trusted = codexHomeFor(root, "trusted");
+		expect((await stop(root, transcript(root, 81_000), {}, "sess-a", { ...NO_ENV, ...trusted })).stdout).toContain(
+			AUTO_ON_COMMAND,
+		);
+		const answer = applyAutoHandoffRoute(root, trusted, { action: "on", argument: null });
+		expect(answer).toContain("ON at 80%");
+		expect(readProjectCompaction(root)).toEqual({ kind: "managed", percent: 80 });
+		expect(hostCompactsAt(root, 80, trusted)).toBe(true);
+		const next = await stop(root, transcript(root, 82_000), {}, "sess-b", { ...NO_ENV, ...trusted });
+		const reason = (JSON.parse(next.stdout) as { reason: string }).reason;
+		expect(reason).toContain(SAVED_LINE_HOST_COMPACTS);
+		expect(reason).not.toContain(AUTO_ON_COMMAND);
 	});
 
 	it("asks for /compact when the project config holds the key but the project is not trusted", async () => {
@@ -512,6 +560,7 @@ describe("Stop: one handoff instruction per crossing", () => {
 		const reason = (JSON.parse(result.stdout) as { reason: string }).reason;
 		expect(reason).toContain(SAVED_LINE_RUN_COMPACT);
 		expect(reason).not.toContain(SAVED_LINE_HOST_COMPACTS);
+		expect(reason).not.toContain(AUTO_ON_COMMAND);
 	});
 
 	it("never blocks while the stop hook is already active", async () => {

@@ -544,7 +544,8 @@ next time.
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/auto-handoff/auto-handoff-status-off-dark.webp" /><img src="./docs/assets/auto-handoff/auto-handoff-status-off-light.webp" width="764" alt="A Codex terminal window with two prompts. &quot;lit-handoff auto status&quot; is followed by &quot;Automatic handoff is ON at 60% (set by command). Codex compacts the conversation as soon as the turn that saved the handoff ends.&quot; Then &quot;lit-handoff auto off&quot; is followed by &quot;Automatic handoff is OFF. Your last percent (60%) is kept for next time.&quot;" /></picture></p>
 
 When a turn ends at or above your percent, the model saves the handoff, starts no other work, and tells you one
-line. If Codex is not going to compact by itself, that line asks you to run `/compact`. After the compaction, the
+line. If Codex is not going to compact by itself, that line asks you to run `/compact`, and on the default it also
+names `lit-handoff auto on`, the one command that lets Codex do it. After the compaction, the
 next context starts from the handoff that was just saved.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/auto-handoff/auto-handoff-saved-dark.webp" /><img src="./docs/assets/auto-handoff/auto-handoff-saved-light.webp" width="764" alt="A Codex terminal window. The model&#39;s line &quot;Handoff saved. Run /compact now.&quot; is followed by the prompt &quot;/compact&quot;." /></picture></p>

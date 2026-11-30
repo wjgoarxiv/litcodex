@@ -527,8 +527,8 @@
 				"sha256": "f0d4f43efc9c9600586c16fc958f918e3f14e3ec34cd00cbe187cad1a3fcccc1"
 			},
 			"files": 73,
-			"bytes": 382273,
-			"sha256": "0b59304a6feeb03734880471990f137bfb21318f80772920f97a587c5e169844"
+			"bytes": 382885,
+			"sha256": "a562a79cf647396831a9b74a050a124147dbf6c5eb05cc2139fec3f7fadb102c"
 		},
 		"lit-init": {
 			"skillMd": {
@@ -1086,6 +1086,7 @@
 		"plugins/litcodex/components/git-bash/src/codex-hook.test.ts",
 		"plugins/litcodex/components/git-bash/src/codex-hook.ts",
 		"plugins/litcodex/components/git-bash/src/index.ts",
+		"plugins/litcodex/components/git-bash/src/reminder-claim.test.ts",
 		"plugins/litcodex/components/git-bash/tsconfig.build.json",
 		"plugins/litcodex/components/git-bash/tsconfig.json",
 		"plugins/litcodex/components/lit-loop/CHANGELOG.md",
@@ -1408,6 +1409,7 @@
 		"plugins/litcodex/components/lit-loop/src/motion-route.test.ts",
 		"plugins/litcodex/components/lit-loop/src/motion-route.ts",
 		"plugins/litcodex/components/lit-loop/src/no-external-skill-hint.test.ts",
+		"plugins/litcodex/components/lit-loop/src/one-shot-claim.test.ts",
 		"plugins/litcodex/components/lit-loop/src/plain-words.test.ts",
 		"plugins/litcodex/components/lit-loop/src/plan-check.test.ts",
 		"plugins/litcodex/components/lit-loop/src/plan-check.ts",
@@ -2397,6 +2399,7 @@
 		"tools/fixtures/deliverable-hedges/status-values.md",
 		"tools/forbidden-uiux-hashes/krehel-skills-sha256.txt",
 		"tools/forbidden-uiux-hashes/reference-a-sha256.txt",
+		"tools/humanizer-internal-path.test.mjs",
 		"tools/legacy-token-allowlist.json",
 		"tools/pack-all.mjs",
 		"tools/pack-all.test.mjs",

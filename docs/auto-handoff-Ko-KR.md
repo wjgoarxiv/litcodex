@@ -68,6 +68,8 @@ until then you will be asked to run /compact yourself." 프로젝트 파일에 �
 
 보이는 한 줄은 누가 압축하느냐에 따라 다릅니다. Codex가 스스로 압축한다면 "Handoff saved. Codex compacts the
 conversation next."이고, 그렇지 않다면 "Handoff saved. Run /compact now."이므로 `/compact`를 입력하면 됩니다.
+기본값 그대로일 때는 그 줄 뒤에 "To let Codex do this itself, send `lit-handoff auto on`."이 붙습니다. 보낼지는 사용자가
+정합니다. 그 줄은 명령을 알려 줄 뿐이고, 사용자가 보내기 전에는 `.codex/config.toml`에 아무것도 쓰지 않습니다.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-saved-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-saved-light.webp" width="764" alt="Codex 터미널 창입니다. 모델이 남긴 &quot;Handoff saved. Run /compact now.&quot; 줄 아래에 &quot;/compact&quot; 프롬프트가 보입니다." /></picture></p>
 
@@ -93,7 +95,7 @@ LITCODEX_AUTO_HANDOFF=1 LITCODEX_AUTO_HANDOFF_PERCENT=60 codex
 ## 셸에서 확인하기
 
 `litcodex doctor`는 프롬프트가 알려 주는 상태와 같은 `automatic handoff` 줄을 하나 출력하며, 기본값에서는
-`on at 80% (default; you run /compact after the handoff)`로 나옵니다. 아래는 기능이 꺼진 채 시작하던 이전 버전에서
+``on at 80% (default; you run /compact after the handoff, or send `lit-handoff auto on` so Codex does it)``로 나옵니다. 아래는 기능이 꺼진 채 시작하던 이전 버전에서
 같은 프로젝트로 세 번 실행한 결과입니다. 기능을 켜기 전, 신뢰한 프로젝트에서 `lit-handoff auto on 60`을 보낸 뒤,
 다시 끈 다음 환경 변수를 붙였을 때입니다.
 

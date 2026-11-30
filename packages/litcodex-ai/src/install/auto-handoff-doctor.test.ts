@@ -1,4 +1,6 @@
-import { join, resolve } from "node:path";
+import { readFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { codexBin, codexHome, doctorDeps, sentinelPath } from "../../test/install-doctor-fixtures.js";
 import { autoHandoffLine, inspectAutoHandoff } from "./auto-handoff-doctor.js";
@@ -27,7 +29,40 @@ describe("doctor: automatic handoff", () => {
 	it("is on at the default percent with no setting and says nothing more", () => {
 		const report = inspectAutoHandoff(fsOf({}), {}, PROJECT, codexHome);
 		expect(report).toEqual({ state: "on", percent: 80, source: "default", compaction: "run-compact", warnings: [] });
-		expect(autoHandoffLine(report)).toBe("on at 80% (default; you run /compact after the handoff)");
+		expect(autoHandoffLine(report)).toBe(
+			"on at 80% (default; you run /compact after the handoff, or send `lit-handoff auto on` so Codex does it)",
+		);
+	});
+
+	it("names `lit-handoff auto on` only on the default, the one source where nobody chose a percent yet", () => {
+		const environment = inspectAutoHandoff(
+			fsOf({}),
+			{ LITCODEX_AUTO_HANDOFF: "1", LITCODEX_AUTO_HANDOFF_PERCENT: "55" },
+			PROJECT,
+			codexHome,
+		);
+		expect(autoHandoffLine(environment)).not.toContain("lit-handoff auto on");
+		const stored = inspectAutoHandoff(
+			fsOf(settings({ version: 1, enabled: true, percent: 70 })),
+			{},
+			PROJECT,
+			codexHome,
+		);
+		expect(autoHandoffLine(stored)).not.toContain("lit-handoff auto on");
+	});
+
+	it("prints the same default line, and the same offer, that the handoff page and the READMEs print", () => {
+		const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
+		const line = autoHandoffLine(inspectAutoHandoff(fsOf({}), {}, PROJECT, codexHome));
+		const offer = "To let Codex do this itself, send `lit-handoff auto on`.";
+		for (const page of ["docs/auto-handoff.md", "docs/auto-handoff-Ko-KR.md"]) {
+			const text = readFileSync(join(root, page), "utf8");
+			expect(text, `${page} quotes the doctor line`).toContain(line);
+			expect(text, `${page} quotes the saved-line offer`).toContain(offer);
+		}
+		for (const page of ["README.md", "README-Ko-KR.md"]) {
+			expect(readFileSync(join(root, page), "utf8"), `${page} names the command`).toContain("`lit-handoff auto on`");
+		}
 	});
 
 	it("is off after `lit-handoff auto off`, the environment off switch, or a settings file it cannot read", () => {

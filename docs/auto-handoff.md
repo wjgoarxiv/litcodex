@@ -71,6 +71,8 @@ asks once per crossing, and asks again only after the context has dropped below 
 
 The line you see depends on who compacts. When Codex will compact by itself, it reads "Handoff saved. Codex
 compacts the conversation next." Otherwise it reads "Handoff saved. Run /compact now.", and you type `/compact`.
+While you are still on the default, that line goes on: "To let Codex do this itself, send `lit-handoff auto on`."
+Sending it is your choice; the line only names it, and nothing is written to `.codex/config.toml` until you do.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-saved-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-saved-light.webp" width="764" alt="A Codex terminal window. The model's line &quot;Handoff saved. Run /compact now.&quot; is followed by the prompt &quot;/compact&quot;." /></picture></p>
 
@@ -97,7 +99,7 @@ so unless that file already asks Codex to compact, you run `/compact` yourself a
 ## Check it from the shell
 
 `litcodex doctor` prints one `automatic handoff` line that matches what the prompts report; on the default it
-reads `on at 80% (default; you run /compact after the handoff)`. Below are three runs in the same project, from
+reads ``on at 80% (default; you run /compact after the handoff, or send `lit-handoff auto on` so Codex does it)``. Below are three runs in the same project, from
 an earlier version in which the feature started off: before it was turned on, after `lit-handoff auto on 60` in a
 trusted project, and with the environment variables after it was turned off again.
 

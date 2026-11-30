@@ -156,6 +156,8 @@ export function autoHandoffLine(report: AutoHandoffDoctorReport): string {
 	const how =
 		report.compaction === "codex-after-handoff-turn"
 			? "Codex compacts after the handoff turn"
-			: "you run /compact after the handoff";
+			: report.source === "default"
+				? "you run /compact after the handoff, or send `lit-handoff auto on` so Codex does it"
+				: "you run /compact after the handoff";
 	return `on at ${report.percent}% (${report.source}; ${how})`;
 }
