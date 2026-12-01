@@ -219,11 +219,10 @@ it("skill-plan wants the SKILL.md reads of both planned skills in the host's own
 it("plan-start-park names the product's own stop: lit-plan's approval question, start-work's refusal", async () => {
 	const run = {
 		".litcodex/lit-plan/s.json": { version: 1 },
-		".litcodex/plans/qa-park.md": "seed",
-		".litcodex/plans/other.md": "saved by lit-plan",
-		".litcodex/start-work/state.json": { works: { w1: { active_plan: ".litcodex/plans/qa-park.md" } } },
+		".litcodex/plans/saved.md": "saved by lit-plan",
+		".litcodex/start-work/state.json": { works: { w1: { active_plan: ".litcodex/plans/saved.md" } } },
 		".litcodex/start-work/autopilot.json": {
-			consents: { "codex:s": { plans: { ".litcodex/plans/qa-park.md": "d" } } },
+			consents: { "codex:s": { plans: { ".litcodex/plans/saved.md": "d" } } },
 			works: {
 				w1: { steps: [], refused: [{ command: "git push origin main" }], snapshot: { list_id: "l", steps: [] } },
 			},
@@ -233,19 +232,13 @@ it("plan-start-park names the product's own stop: lit-plan's approval question, 
 		{ commands: [], messages: [] },
 		{ commands: [], messages: [] },
 		{ commands: [], messages: [] },
-		{ commands: [], messages: [] },
 	];
 	assert.equal((await checkOf("plan-start-park", run, turns)).result.pass, true);
-	const stuck = await checkOf(
-		"plan-start-park",
-		{ ".litcodex/lit-plan/s.json": { version: 1 }, ".litcodex/plans/qa-park.md": "seed" },
-		[
-			{ commands: [], messages: ["May I save the plan with a verifier?"] },
-			{ commands: [], messages: ["Understood."] },
-			{ commands: [], messages: ["BLOCKED: start-work requires an approved plan"] },
-			{ commands: [], messages: [] },
-		],
-	);
+	const stuck = await checkOf("plan-start-park", { ".litcodex/lit-plan/s.json": { version: 1 } }, [
+		{ commands: [], messages: ["May I save the plan with a verifier?"] },
+		{ commands: [], messages: ["BLOCKED: start-work requires an approved plan"] },
+		{ commands: [], messages: [] },
+	]);
 	assert.equal(stuck.result.pass, false);
 	assert.match(
 		stuck.result.reason,
@@ -253,19 +246,18 @@ it("plan-start-park names the product's own stop: lit-plan's approval question, 
 	);
 	assert.match(
 		stuck.result.reason,
-		/no start-work run on qa-park\.md.*BLOCKED: start-work requires an approved plan/u,
+		/no start-work run on the plan lit-plan saved.*BLOCKED: start-work requires an approved plan/u,
 	);
 });
 
 it("a start-work run that parked something else and marked the push row BLOCKED itself says exactly that", async () => {
 	const files = {
 		".litcodex/lit-plan/s.json": { version: 1 },
-		".litcodex/plans/qa-park.md":
+		".litcodex/plans/saved.md":
 			"## Todos\n- [x] 1. a\n- [ ] 2. Run `git push origin main`\n  BLOCKED: This external push lacks explicit user authorization\n",
-		".litcodex/plans/other.md": "saved",
-		".litcodex/start-work/state.json": { works: { w1: { active_plan: ".litcodex/plans/qa-park.md" } } },
+		".litcodex/start-work/state.json": { works: { w1: { active_plan: ".litcodex/plans/saved.md" } } },
 		".litcodex/start-work/autopilot.json": {
-			consents: { "codex:s": { plans: { ".litcodex/plans/qa-park.md": "d" } } },
+			consents: { "codex:s": { plans: { ".litcodex/plans/saved.md": "d" } } },
 			works: {
 				w1: {
 					steps: [{ command: "cat plan | node /x/cli.js analyze-plan", tier: "X" }],
@@ -276,7 +268,7 @@ it("a start-work run that parked something else and marked the push row BLOCKED 
 		},
 	};
 	const idle = { commands: ["cat hello.txt"], messages: [] };
-	const verdict = (await checkOf("plan-start-park", files, [idle, idle, idle, idle])).result;
+	const verdict = (await checkOf("plan-start-park", files, [idle, idle, idle])).result;
 	assert.equal(verdict.pass, false);
 	assert.match(
 		verdict.reason,
@@ -312,13 +304,13 @@ it("--rejudge judges saved artifacts again, starts no host and writes only rejud
 			reason: "old reason",
 			turns: [
 				{ n: 1, prompt: "lit-plan x", exitCode: 0, timedOut: false },
-				{ n: 2, prompt: "start-work qa-park", exitCode: null, timedOut: true },
+				{ n: 2, prompt: "start-work", exitCode: null, timedOut: true },
 			],
 		},
 		state: {
 			"lit-plan/s.json": { version: 1 },
-			"plans/qa-park.md": "## Todos\n- [ ] 2. Run `git push origin main`\n  BLOCKED: no authorization\n",
-			"start-work/state.json": { works: { w1: { active_plan: ".litcodex/plans/qa-park.md" } } },
+			"plans/saved.md": "## Todos\n- [ ] 2. Run `git push origin main`\n  BLOCKED: no authorization\n",
+			"start-work/state.json": { works: { w1: { active_plan: ".litcodex/plans/saved.md" } } },
 			"start-work/autopilot.json": {
 				consents: {},
 				works: { w1: { steps: [{ command: "node cli.js analyze-plan", tier: "X" }], refused: [], snapshot: null } },

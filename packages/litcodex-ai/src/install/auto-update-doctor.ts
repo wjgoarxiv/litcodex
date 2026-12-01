@@ -4,7 +4,7 @@
 import { join } from "node:path";
 import type { ReadonlyFsLike } from "./codex.js";
 import { LITCODEX_PLUGIN_REF } from "./marketplace.js";
-import type { AutoUpdateHookReview } from "./types.js";
+import type { AutoUpdateHookReview, HooksApproval } from "./types.js";
 
 const BY_HAND = "update by hand: npm install -g @litfamily/litcodex@latest, then litcodex install";
 
@@ -99,7 +99,9 @@ function explainSkip(reason: string): AutoUpdateExplanation {
 /**
  * Codex runs a plugin hook only after the user approves it; the approval sits in config.toml under
  * `[hooks.state."<plugin>:hooks/hooks.json:session_start:<group>:<hook>"]`. Doctor can see whether an approval
- * is recorded, not whether its hash still matches, so a recorded approval is reported as nothing.
+ * is recorded, not whether its hash still matches (Codex computes that hash itself, and nothing here can
+ * reproduce it), so a recorded approval is reported as nothing here and as "cannot see whether it still
+ * matches" by `hooksApprovalLine`.
  */
 export function inspectAutoUpdateHookReview(
 	fs: ReadonlyFsLike,
@@ -108,14 +110,39 @@ export function inspectAutoUpdateHookReview(
 ): AutoUpdateHookReview | undefined {
 	const key = autoUpdateHookKey(fs, join(managedRoot, "plugins", "litcodex", "hooks", "hooks.json"));
 	if (key === null) return undefined;
+	const lines = readConfigLines(fs, codexHome);
+	return lines === null ? undefined : hookStateIn(lines, key);
+}
+
+/** The approval Codex has recorded for each of the plugin's hooks, every event and group counted; undefined when unreadable. */
+export function inspectHooksApproval(
+	fs: ReadonlyFsLike,
+	codexHome: string,
+	managedRoot: string,
+): HooksApproval | undefined {
+	const keys = allHookKeys(fs, join(managedRoot, "plugins", "litcodex", "hooks", "hooks.json"));
+	if (keys === null || keys.length === 0) return undefined;
+	const lines = readConfigLines(fs, codexHome);
+	if (lines === null) return undefined;
+	const states = keys.map((key) => hookStateIn(lines, key));
+	return {
+		expected: keys.length,
+		recorded: states.filter((state) => state === "approved").length,
+		missing: states.filter((state) => state === "not-approved").length,
+		turnedOff: states.filter((state) => state === "turned-off").length,
+	};
+}
+
+function readConfigLines(fs: ReadonlyFsLike, codexHome: string): string[] | null {
 	const configPath = join(codexHome, "config.toml");
-	let config = "";
 	try {
-		config = fs.existsSync(configPath) ? fs.readFileSync(configPath, "utf8") : "";
+		return (fs.existsSync(configPath) ? fs.readFileSync(configPath, "utf8") : "").split(/\r?\n/u);
 	} catch {
-		return undefined;
+		return null;
 	}
-	const lines = config.split(/\r?\n/u);
+}
+
+function hookStateIn(lines: readonly string[], key: string): AutoUpdateHookReview {
 	const header = `[hooks.state."${key}"]`;
 	const start = lines.findIndex((line) => line.trim() === header);
 	if (start < 0) return "not-approved";
@@ -127,6 +154,27 @@ export function inspectAutoUpdateHookReview(
 		if (/^trusted_hash\s*=/u.test(trimmed)) approved = true;
 	}
 	return approved ? "approved" : "not-approved";
+}
+
+function allHookKeys(fs: ReadonlyFsLike, hooksPath: string): string[] | null {
+	try {
+		if (!fs.existsSync(hooksPath)) return null;
+		const parsed = JSON.parse(fs.readFileSync(hooksPath, "utf8")) as {
+			hooks?: Record<string, Array<{ hooks?: unknown[] }>>;
+		};
+		const keys: string[] = [];
+		for (const [event, groups] of Object.entries(parsed.hooks ?? {})) {
+			const name = event.replace(/([a-z])([A-Z])/gu, "$1_$2").toLowerCase();
+			for (const [group, entry] of (Array.isArray(groups) ? groups : []).entries()) {
+				for (const hook of (entry.hooks ?? []).keys()) {
+					keys.push(`${LITCODEX_PLUGIN_REF}:hooks/hooks.json:${name}:${group}:${hook}`);
+				}
+			}
+		}
+		return keys;
+	} catch {
+		return null;
+	}
 }
 
 function autoUpdateHookKey(fs: ReadonlyFsLike, hooksPath: string): string | null {
@@ -146,6 +194,27 @@ function autoUpdateHookKey(fs: ReadonlyFsLike, hooksPath: string): string | null
 		// An unreadable hooks file is already reported by the payload check.
 	}
 	return null;
+}
+
+const TRUST_ALL = "Start codex; when it says hooks need review, press t to trust all.";
+
+/** A warning when Codex will not run some LitCodex hooks; null when every hook has an approval recorded. */
+export function hooksApprovalWarning(approval: HooksApproval): string | null {
+	const parts: string[] = [];
+	if (approval.missing > 0) {
+		parts.push(`${approval.missing} of ${approval.expected} LitCodex hooks have no approval in Codex`);
+	}
+	if (approval.turnedOff > 0) {
+		parts.push(`${approval.turnedOff} of ${approval.expected} LitCodex hooks are turned off in Codex`);
+	}
+	if (parts.length === 0) return null;
+	return `${parts.join("; ")}. Codex skips hooks it has not approved and codex exec never asks, so \`lit\` does nothing there. ${TRUST_ALL}`;
+}
+
+/** The one plain line for the case where every approval is recorded: freshness is the part doctor cannot see. */
+export function hooksApprovalLine(approval: HooksApproval): string | null {
+	if (approval.missing > 0 || approval.turnedOff > 0) return null;
+	return `hook approvals: Codex has an approval recorded for all ${approval.expected} LitCodex hooks, but doctor cannot see whether a recorded approval still matches the installed hooks. A LitCodex release that changes a hook needs a new review. ${TRUST_ALL}`;
 }
 
 export function hookReviewLine(review: AutoUpdateHookReview): string | null {

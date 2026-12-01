@@ -1,6 +1,7 @@
 import { lstatSync, readFileSync, realpathSync } from "node:fs";
 import { userInfo } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
 import { ancestorReason, containedReason, isProtectedFileName, protectedReason, resolveLinks, } from "./protected-paths.js";
 const READERS = new Set([
     "ps",
@@ -729,6 +730,11 @@ function assessRunner(name, args, dir, context, homes, note) {
         const path = resolveIn(dir, value, homes);
         return path !== null && insideAny(path, context.roots);
     };
+    if (isOwnReadOnlyHelper(name, args, dir, homes)) {
+        if (dir === null || !insideAny(dir, context.roots))
+            note(`\`${name}\` runs outside the run's granted roots`, true);
+        return;
+    }
     if (name.includes("/")) {
         if (!inRoots(name))
             note(`the script ${name} is outside the run's granted roots`, true);
@@ -756,6 +762,22 @@ function assessRunner(name, args, dir, context, homes, note) {
     }
     if (dir === null || !insideAny(dir, context.roots))
         note(`\`${name}\` runs outside the run's granted roots`, true);
+}
+/**
+ * This package's own CLI: `dist/cli.js` next to the folder this module sits in (the hooks run from the same
+ * plugin copy, so the model's `<plugin-root>/components/start-work-continuation/dist/cli.js` is this file).
+ */
+const OWN_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "dist", "cli.js");
+/**
+ * `node <own cli.js> analyze-plan`, nothing else: the one route that only reads a plan on stdin and prints a
+ * progress object, so it runs without parking. `init`, `transition`, `publish-plan` and `doctor` write or report
+ * lifecycle state and stay parked, and a `cli.js` anywhere else is just a script outside the roots.
+ */
+function isOwnReadOnlyHelper(name, args, dir, homes) {
+    if (interpreterKey(name) !== "node" || args.length !== 2 || args[1]?.value !== "analyze-plan")
+        return false;
+    const script = resolveIn(dir, args[0]?.value ?? "-", homes);
+    return script !== null && fold(canonicalOf(script)) === fold(canonicalOf(OWN_CLI));
 }
 /** Why a runner call parks, or null when it is one of the forms that run; may note a hold itself. */
 function assessRunnerForm(name, first, args, inRoots, isEntry, note) {
@@ -1178,6 +1200,16 @@ function readerWritingForm(name, args) {
         return "`jq` reading the environment or file names";
     if (name === "find" && values.some((value) => /^-(?:delete|exec|execdir|ok|okdir|fprint\w*|fls)$/u.test(value)))
         return "`find` with an action deletes, writes or runs other programs";
+    // The start folders (find) or file names (file) come from a list the guard never reads, so its checks cannot apply.
+    if (name === "find" && values.some((value) => /^-files0-from(?:=|$)/u.test(value)))
+        return "`find -files0-from` takes its start folders from a list the guard cannot check";
+    // getopt takes any unique prefix of a long option, so `--files`, `--fi` and `--f` name `--files-from` too.
+    const filesFromPrefix = (value) => {
+        const option = /^--([a-z-]+)(?:=|$)/u.exec(value)?.[1];
+        return option !== undefined && "files-from".startsWith(option);
+    };
+    if (name === "file" && values.some((value) => filesFromPrefix(value) || /^-[A-Za-z0-9]*f/u.test(value)))
+        return "`file` with a list of file names (`-f`, `--files-from`) the guard cannot check";
     if (name === "ps" && psShowsEnvironment(values))
         return "`ps` printing other processes' environments";
     return null;

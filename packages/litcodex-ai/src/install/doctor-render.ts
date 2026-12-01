@@ -1,5 +1,5 @@
 import { autoHandoffLine } from "./auto-handoff-doctor.js";
-import { hookReviewLine } from "./auto-update-doctor.js";
+import { hookReviewLine, hooksApprovalLine } from "./auto-update-doctor.js";
 import type { DoctorReport, TuiSuggestion } from "./types.js";
 
 const MAX_RESOURCE_FAMILIES = 2;
@@ -34,6 +34,7 @@ export function renderDoctorText(report: DoctorReport): string {
 					...(report.autoUpdate.remedy === undefined ? [] : [`    → ${report.autoUpdate.remedy}`]),
 					...autoUpdateHookLines(report.autoUpdate.hookReview),
 				]),
+		...hooksApprovalLines(report.hooksApproval),
 		...(report.autoHandoff === undefined ? [] : [`  automatic handoff: ${autoHandoffLine(report.autoHandoff)}`]),
 		...(report.statusCard === undefined
 			? []
@@ -102,6 +103,11 @@ function missingResourceSummary(paths: readonly string[]): string {
 
 function autoUpdateHookLines(review: import("./types.js").AutoUpdateHookReview | undefined): string[] {
 	const line = review === undefined ? null : hookReviewLine(review);
+	return line === null ? [] : [`  ${line}`];
+}
+
+function hooksApprovalLines(approval: import("./types.js").HooksApproval | undefined): string[] {
+	const line = approval === undefined ? null : hooksApprovalLine(approval);
 	return line === null ? [] : [`  ${line}`];
 }
 

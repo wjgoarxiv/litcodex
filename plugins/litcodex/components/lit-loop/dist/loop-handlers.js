@@ -8,7 +8,7 @@
 import { buildCodexGoalCheckpoint, buildCodexGoalInstruction } from "./codex-goal-instruction.js";
 import { aggregateCodexObjective, isLitLoopDone } from "./goal-status.js";
 import { LitLoopError } from "./loop-errors.js";
-import { buildRunInstruction, deriveGoalCandidates, normalizeGoalId, pickNextRunnableGoal, requireAllCriteriaPass, seedDefaultSuccessCriteria, summarizePlan, titleFromObjective, } from "./loop-model.js";
+import { buildRunInstruction, deriveGoalCandidates, normalizeGoalId, parseStatedGoal, pickNextRunnableGoal, requireAllCriteriaPass, seedDefaultSuccessCriteria, summarizePlan, titleFromObjective, } from "./loop-model.js";
 import { LOOP_CREATE_STDOUT } from "./loop-stdout.js";
 import { redactSecrets } from "./redaction.js";
 import { repoRelative } from "./state-paths.js";
@@ -83,13 +83,19 @@ export async function handleCreate(argv, ctx) {
             return planResult(existing); // idempotent no-op
         }
         const now = ctx.now();
-        const candidates = deriveGoalCandidates(brief);
-        const goals = candidates.map((objective, i) => ({
+        const stated = parseStatedGoal(brief);
+        if (stated !== null && stated.problems.length > 0) {
+            throw new LitLoopError(`The brief states an objective and checks, but some of it cannot be bound: ${stated.problems.join("; ")}. Nothing was created; fix the brief and run loop create again.`, "LIT_LOOP_ARGUMENT_INVALID", { problems: stated.problems });
+        }
+        const drafts = stated === null
+            ? deriveGoalCandidates(brief).map((objective) => ({ objective, criteria: null }))
+            : [{ objective: stated.objective, criteria: stated.successCriteria }];
+        const goals = drafts.map(({ objective, criteria }, i) => ({
             id: normalizeGoalId(i, objective),
             title: titleFromObjective(objective),
             objective,
             status: "pending",
-            successCriteria: seedDefaultSuccessCriteria(objective),
+            successCriteria: criteria ?? seedDefaultSuccessCriteria(objective),
             attempt: 0,
             createdAt: now,
             updatedAt: now,

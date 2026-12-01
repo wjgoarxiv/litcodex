@@ -5,6 +5,20 @@ import type { LoopCriterion, LoopGoal, LoopPlan, PlanSummary } from "./loop-type
  * and deterministic — a single linear pass, per-line capped at 1200 chars, deduped keeping first.
  */
 export declare function deriveGoalCandidates(brief: string): string[];
+/** A brief that states its own objective: one goal, with the criteria the brief names or null for the defaults. */
+export interface StatedGoal {
+    readonly objective: string;
+    readonly successCriteria: LoopCriterion[] | null;
+    /** What the brief states that this goal could not bind (the caller rejects the brief and names each). */
+    readonly problems: readonly string[];
+}
+/**
+ * Read the brief litgoal writes: an `Objective: <line>` and one bullet per check,
+ * `- happy|edge|regression — Scenario: …; Surface: …; Expected evidence: …`. That brief is ONE goal that keeps the
+ * stated objective and the stated checks. Returns null for any other shape (an Objective line next to plain
+ * bullets, or no Objective line), so those keep the one-goal-per-bullet derivation.
+ */
+export declare function parseStatedGoal(brief: string): StatedGoal | null;
 /**
  * Build a goal id `G` + 3-digit zero-padded (index+1) + optional `-<slug>`. The slug strips every
  * non-`[a-z0-9]` run to `-`, trims edge dashes, caps at 36 chars; an empty slug body drops the

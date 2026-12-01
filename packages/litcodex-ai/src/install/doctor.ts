@@ -18,7 +18,12 @@ import { readAgentFileMode } from "./agent-file/mode.js";
 import { inspectAgentRouting, routingReport } from "./agent-routing.js";
 import { detectAuthMode } from "./auth-mode.js";
 import { inspectAutoHandoff } from "./auto-handoff-doctor.js";
-import { explainAutoUpdateReceipt, inspectAutoUpdateHookReview } from "./auto-update-doctor.js";
+import {
+	explainAutoUpdateReceipt,
+	hooksApprovalWarning,
+	inspectAutoUpdateHookReview,
+	inspectHooksApproval,
+} from "./auto-update-doctor.js";
 import { probeBundledSkills } from "./bundled-skills.js";
 import {
 	findCodexBinary,
@@ -241,6 +246,9 @@ export function runDoctor(deps: DoctorDeps): DoctorReport {
 	if (pluginInstalled && !statusCard.serverInstalled) {
 		warnings.push("LIT card server is missing from the installed plugin. Run `litcodex install`.");
 	}
+	const hooksApproval = inspectHooksApproval(deps.fs, codexHome, managedRoot);
+	const hooksApprovalNote = hooksApproval === undefined ? null : hooksApprovalWarning(hooksApproval);
+	if (hooksApprovalNote !== null) warnings.push(hooksApprovalNote);
 	const hookReview = inspectAutoUpdateHookReview(deps.fs, codexHome, managedRoot);
 	const autoUpdate = { ...readAutoUpdateReport(deps.env), ...(hookReview === undefined ? {} : { hookReview }) };
 	if (autoUpdate.status === "unknown-state") {
@@ -268,6 +276,7 @@ export function runDoctor(deps: DoctorDeps): DoctorReport {
 		...bundledSkills,
 		capabilities,
 		autoUpdate,
+		...(hooksApproval === undefined ? {} : { hooksApproval }),
 		autoHandoff: autoHandoffWithWarnings(deps, codexHome, warnings),
 		tuiSuggestion: inspectTuiSuggestion(deps.fs, join(codexHome, "config.toml")),
 		statusCard,

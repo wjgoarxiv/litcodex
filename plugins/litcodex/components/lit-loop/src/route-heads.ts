@@ -135,7 +135,7 @@ const LITGOAL = [
 	"TESTS ALONE NEVER PROVE DONE: a criterion whose only evidence is a green suite is not a criterion. Tag each `happy`, `edge` or `regression`; do not pad the list.",
 	"",
 	"# Step 3 — Bind into goals.json via `litcodex loop create`",
-	'Run `litcodex loop create --brief "<objective + criteria, one bullet each>"`; never hand-write `.litcodex/lit-loop`. Confirm its four-line confirmation (brief.md, goals.json and ledger.jsonl paths) and the goal count. Leave `capturedEvidence` null and every criterion `pending`. If existing state gets in the way, run `litcodex loop doctor` instead of overwriting it.',
+	'Run `litcodex loop create --brief "Objective: <outcome line>"` with one more line per check, `- happy|edge|regression — Scenario: …; Surface: …; Expected evidence: …` (the Objective line plus those bullets bind one goal that keeps your objective and checks); never hand-write `.litcodex/lit-loop`. Confirm its four-line confirmation (brief.md, goals.json and ledger.jsonl paths) and the goal count. Leave `capturedEvidence` null and every criterion `pending`. If existing state gets in the way, run `litcodex loop doctor` instead of overwriting it.',
 	"",
 	"# Step 4 — Hand off to lit-loop",
 	"Restate the objective, the criteria with scenario, surface and evidence, and the goals.json path; say lit-loop will execute it, then stop. Do not run `litcodex loop run`. lit-loop, not litgoal, drives the Codex `/goal` tools.",

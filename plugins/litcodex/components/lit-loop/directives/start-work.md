@@ -118,7 +118,8 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 | Missing native body | The hook payload does not contain `<litcodex-skill-body name="start-work">` | Stop without mutation and report the missing LitCodex payload |
 | Missing approval | Execution requires an approved plan or goal that is absent | `BLOCKED:` with the exact file/state needed |
 | Evidence gap | Completion would rely on self-report, stale memory, or green tests alone | Continue probing or report blocked evidence |
-| Unsafe action | The route would publish, push, tag, delete, expose secrets, or overwrite unrelated work | Refuse that action and offer a safe substitute |
+| Unsafe action | The route would expose secrets or overwrite unrelated work | Refuse that action and offer a safe substitute |
+| Outward step | The route would push, tag, publish, reset or delete outside the project without the user's approval | Inside a live run (after `init` printed `ok:true`), make the call: run the command itself so the guard parks it, then take the next row. With no live run nothing parks it: do not run it, write `BLOCKED:` and leave it for the user |
 
 ## #contract.anti_patterns
 

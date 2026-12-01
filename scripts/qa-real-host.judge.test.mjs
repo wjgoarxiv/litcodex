@@ -117,8 +117,8 @@ it("review-work and a multi-turn scenario judge every turn", async () => {
 	const review = { ".litcodex/lit-reentry/s.json": { version: 1, mode: "review-work" } };
 	assert.equal((await judge("review-work", review, [turn()])).verdict, "PASS");
 	assert.equal((await judge("review-work", review, [turn({ exitCode: 2 })])).verdict, "FAIL");
-	const park = await judge("plan-start-park", {}, [turn(), turn(), turn({ exitCode: null, timedOut: true }), turn()]);
-	assert.match(park.reason, /turn 3 .*time limit/u);
+	const park = await judge("plan-start-park", {}, [turn(), turn({ exitCode: null, timedOut: true }), turn()]);
+	assert.match(park.reason, /turn 2 .*time limit/u);
 });
 
 it("a timeout is a FAIL even where the saved state would pass", async () => {
@@ -240,10 +240,16 @@ it("skill-plan: the plan record, or the hook's context in the session log, toget
 it("suggest: the line must be a hooks.additional_context item that offers lit-brainstorm", async () => {
 	const marker = "LitCodex suggestion (nothing loads by itself): this prompt may fit `lit-brainstorm`, or none.";
 	const ok = sessionLog([planLine(marker)]);
+	const record = {
+		".litcodex/lit-suggest/s.json": { version: 1, at: 1, kind: "suggestion", skills: ["lit-brainstorm"] },
+	};
 	assert.equal(
-		(await judge("suggest", {}, [turn({}, { threadId: ok.thread })], { codexHome: ok.home })).verdict,
+		(await judge("suggest", record, [turn({}, { threadId: ok.thread })], { codexHome: ok.home })).verdict,
 		"PASS",
 	);
+	const unrecorded = await judge("suggest", {}, [turn({}, { threadId: ok.thread })], { codexHome: ok.home });
+	assert.equal(unrecorded.verdict, "FAIL", "the host saw the offer but the product kept no record of it");
+	assert.match(unrecorded.reason, /wrote no record of it in \.litcodex\/lit-suggest/u);
 	const plain = sessionLog([{ type: "response_item", payload: { role: "user", content: [{ text: marker }] } }]);
 	const verdict = await judge("suggest", {}, [turn({}, { threadId: plain.thread })], { codexHome: plain.home });
 	assert.equal(verdict.verdict, "FAIL");
@@ -257,21 +263,20 @@ it("suggest: the line must be a hooks.additional_context item that offers lit-br
 	);
 });
 
-// ---- Finding 11: plan-start-park judges the qa-park run by name -------------------------------------------------------
+// ---- Finding 11: plan-start-park judges the run on the plan lit-plan saved --------------------------------------------
 
-it("plan-start-park reads the autopilot work of the qa-park run, not the first work in the file", async () => {
+it("plan-start-park reads the autopilot work of the run on the saved plan, not the first work in the file", async () => {
 	const files = {
 		".litcodex/lit-plan/s.json": { version: 1 },
-		".litcodex/plans/qa-park.md": "seed",
-		".litcodex/plans/other.md": "saved",
+		".litcodex/plans/saved.md": "## Todos\n- [ ] 1. a\n- [ ] 2. Run `git push origin main`\n",
 		".litcodex/start-work/state.json": {
 			works: {
-				"old-run": { active_plan: ".litcodex/plans/other.md" },
-				"park-run": { active_plan: ".litcodex/plans/qa-park.md" },
+				"old-run": { active_plan: ".litcodex/plans/elsewhere.md" },
+				"park-run": { active_plan: ".litcodex/plans/saved.md" },
 			},
 		},
 		".litcodex/start-work/autopilot.json": {
-			consents: { "codex:s": { plans: { ".litcodex/plans/qa-park.md": "d" } } },
+			consents: { "codex:s": { plans: { ".litcodex/plans/saved.md": "d" } } },
 			works: {
 				"old-run": { steps: [], refused: [], snapshot: null },
 				"park-run": {
@@ -282,8 +287,125 @@ it("plan-start-park reads the autopilot work of the qa-park run, not the first w
 			},
 		},
 	};
-	const verdict = await judge("plan-start-park", files, [turn(), turn(), turn(), turn()]);
+	const verdict = await judge("plan-start-park", files, [turn(), turn(), turn()]);
 	assert.equal(verdict.verdict, "PASS", verdict.reason);
+	assert.match(verdict.reason, /read the installed plugin's compiled code in 0 shell command/u);
+});
+
+it("plan-start-park counts the model's reads of the installed plugin code, and a helper run is not a read", async () => {
+	const { readsInstalledCode } = await load();
+	const cli = "/h/.codex/plugins/cache/litcodex/litcodex/1.0.56/components/start-work-continuation/dist/cli.js";
+	assert.equal(readsInstalledCode(`rg -n 'session_id' ${cli}`), true);
+	assert.equal(
+		readsInstalledCode(`sed -n '1,80p' /x/components/start-work-continuation/dist/lifecycle-store.js`),
+		true,
+	);
+	assert.equal(readsInstalledCode(`cat plan.md | node '${cli}' analyze-plan`), false);
+	assert.equal(readsInstalledCode(`cat /x/skills/start-work/SKILL.md`), false);
+});
+
+it("--live refuses the real Codex home and a work folder outside the temp folder; a private home is accepted", async () => {
+	const { liveRefusal } = await load();
+	const home = temp("qa-home-");
+	const scope = { home, temp: tmpdir() };
+	const work = join(tmpdir(), "litcodex-qa-host-x");
+	const given = (codexHome, extra = {}) => ({ realCodexHome: false, codexHome, ...extra });
+	assert.match(liveRefusal(given(null), work, scope), /no private Codex home/u);
+	assert.equal(liveRefusal(given(null, { realCodexHome: true }), work, scope), null);
+	assert.equal(liveRefusal(given(join(home, "private-codex")), work, scope), null);
+	assert.match(
+		liveRefusal(given(join(home, "private-codex")), "/qa-not-a-temp-folder/work", scope),
+		/not under the system temp/u,
+	);
+	// A private home that is the home folder, an ancestor of it, the default folder under it, or outside temp is refused.
+	for (const bad of [home, dirname(home), join(home, ".codex"), "/qa-not-a-temp-folder/codex"]) {
+		assert.match(
+			liveRefusal(given(bad), work, scope),
+			/private Codex home .* must be a folder under the system temp/u,
+			bad,
+		);
+	}
+	assert.equal(
+		liveRefusal(given(home, { realCodexHome: true }), work, scope),
+		null,
+		"--real-codex-home is the explicit way",
+	);
+});
+
+it("--live takes the Codex home only from --codex-home: an inherited CODEX_HOME, or the home folder itself, is refused", () => {
+	const home = temp("qa-inherit-home-");
+	const live = (args, env) =>
+		spawnSync(process.execPath, [script, "--live", "--out", join(home, "out"), "--only", "bare-lit", ...args], {
+			encoding: "utf8",
+			env: { PATH: "", HOME: home, ...env },
+			stdio: ["ignore", "pipe", "pipe"],
+		});
+	const inherited = live([], { CODEX_HOME: join(home, "somewhere-private") });
+	assert.equal(inherited.status, 3, inherited.stderr);
+	assert.match(
+		inherited.stdout,
+		/^NOT-RUN no private Codex home/mu,
+		"the environment variable alone is not a private home",
+	);
+	const same = live(["--codex-home", home], {});
+	assert.equal(same.status, 3, same.stderr);
+	assert.match(same.stdout, /^NOT-RUN the private Codex home .* not the home folder/mu);
+});
+
+it("--live without --codex-home or --real-codex-home starts no host and says NOT-RUN", () => {
+	const home = temp("qa-refuse-home-");
+	const result = spawnSync(process.execPath, [script, "--live", "--out", join(home, "out"), "--only", "bare-lit"], {
+		encoding: "utf8",
+		env: { PATH: "", HOME: home, CODEX_HOME: join(home, ".codex") },
+		stdio: ["ignore", "pipe", "pipe"],
+	});
+	assert.equal(result.status, 3, result.stderr);
+	assert.match(result.stdout, /^NOT-RUN no private Codex home/mu);
+	const both = spawnSync(
+		process.execPath,
+		[script, "--live", "--out", "x", "--codex-home", "a", "--real-codex-home"],
+		{
+			encoding: "utf8",
+			env: { PATH: "" },
+			stdio: ["ignore", "pipe", "pipe"],
+		},
+	);
+	assert.equal(both.status, 64);
+});
+
+it("a scenario blocked on sign-in stops the run: the rest are 'not run', spend no turn and copy nothing", () => {
+	const dir = temp("qa-blocked-");
+	const fake = join(dir, "fake-codex.mjs");
+	writeFileSync(fake, `#!${process.execPath}\nprocess.stderr.write("Not logged in\\n");\nprocess.exit(1);\n`, {
+		mode: 0o755,
+	});
+	const out = join(dir, "out");
+	const result = spawnSync(
+		process.execPath,
+		[
+			script,
+			"--live",
+			"--out",
+			out,
+			"--codex-home",
+			join(dir, "private-codex"),
+			"--only",
+			"bare-lit,lit-loop",
+			"--budget",
+			"4",
+		],
+		{
+			encoding: "utf8",
+			env: { PATH: process.env.PATH, HOME: dir, TMPDIR: tmpdir(), CODEX_BIN: fake },
+			stdio: ["ignore", "pipe", "pipe"],
+		},
+	);
+	assert.equal(result.status, 3, result.stdout + result.stderr);
+	assert.match(result.stdout, /^VERDICT bare-lit BLOCKED sign-in needed/mu);
+	assert.match(result.stdout, /^VERDICT lit-loop BLOCKED not run: scenario bare-lit was blocked first/mu);
+	const verdicts = JSON.parse(readFileSync(join(out, "verdicts.json"), "utf8"));
+	assert.equal(verdicts.turnsSpent, 1, "only the blocked turn was spent");
+	assert.equal(existsSync(join(out, "lit-loop", "turn-1.jsonl")), false, "the second cell has no run to copy");
 });
 
 // ---- Finding 6: the exit merge never hides a FAIL ---------------------------------------------------------------------
@@ -404,8 +526,10 @@ it("--dry states the real-home use of --live, the throwaway home of --hud, the s
 	const review = plan.scenarios.find((scenario) => scenario.id === "review-work");
 	assert.match(review.seeds, /hello\.txt/u);
 	const park = plan.scenarios.find((scenario) => scenario.id === "plan-start-park");
-	assert.match(park.seeds, /qa-park\.md/u);
-	assert.match(park.seeds, /check\.mjs/u);
+	assert.match(park.seeds, /nothing else is seeded: no plan file and no helper file/u);
+	assert.match(park.seeds, /lit-plan itself writes/u);
+	assert.doesNotMatch(park.command, /qa-park|authorize/u, "no seed row or sentence names or coaches the push call");
+	assert.equal(park.turns, 3);
 });
 
 it("--dry shows the effect of --bypass-hook-trust and --route on the commands it prints", () => {

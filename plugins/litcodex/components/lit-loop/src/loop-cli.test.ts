@@ -244,6 +244,88 @@ describe("create #given/#when/#then", () => {
 	});
 });
 
+describe("create keeps the stated objective and the concrete checks #given/#when/#then", () => {
+	const OBJECTIVE = 'notes.txt exists in the workspace with exactly one line containing "notes".';
+	const HAPPY =
+		"- happy — Scenario: run printf 'notes\\n' > notes.txt; Surface: the workspace filesystem at notes.txt; Expected evidence: notes.txt holds exactly the bytes \"notes\\n\" and no other line.";
+	const EDGE =
+		"- edge — Scenario: run the same command twice; Surface: notes.txt; Expected evidence: the file still has exactly one line.";
+
+	const goalsOf = (): Array<{
+		objective: string;
+		title: string;
+		successCriteria: Array<{ id: string; userModel: string; scenario: string; expectedEvidence: string }>;
+	}> => JSON.parse(readFileSync(join(loopDir(), "goals.json"), "utf8")).goals;
+
+	it("binds one goal with the Objective line and one criterion per bullet", async () => {
+		const { code, out } = await run(["create", "--brief", [`Objective: ${OBJECTIVE}`, HAPPY, EDGE].join("\n")]);
+		expect(code).toBe(0);
+		expect(out).toContain("1 goal(s)");
+		const goals = goalsOf();
+		expect(goals).toHaveLength(1);
+		expect(goals[0]?.objective).toBe(OBJECTIVE);
+		expect(goals[0]?.title).toContain("notes.txt exists in the workspace");
+		expect(goals[0]?.successCriteria.map((c) => [c.id, c.userModel])).toEqual([
+			["C001", "happy"],
+			["C002", "edge"],
+		]);
+		expect(goals[0]?.successCriteria[0]?.scenario).toContain("run printf 'notes\\n' > notes.txt");
+		expect(goals[0]?.successCriteria[0]?.scenario).toContain("Surface: the workspace filesystem at notes.txt");
+		expect(goals[0]?.successCriteria[0]?.expectedEvidence).toBe(
+			'notes.txt holds exactly the bytes "notes\\n" and no other line.',
+		);
+	});
+
+	it("keeps the stated objective, without its label, when the brief is only an Objective line", async () => {
+		const { code } = await run(["create", "--brief", `Objective: ${OBJECTIVE}`]);
+		expect(code).toBe(0);
+		const goals = goalsOf();
+		expect(goals).toHaveLength(1);
+		expect(goals[0]?.objective).toBe(OBJECTIVE);
+		expect(goals[0]?.successCriteria.map((c) => c.userModel)).toEqual(["happy", "edge", "regression"]);
+	});
+
+	it("leaves an Objective line with plain bullets as one goal per bullet, as before", async () => {
+		await run(["create", "--brief", `Objective: ${OBJECTIVE}\n- add login\n- add logout`]);
+		expect(goalsOf().map((g) => g.objective)).toEqual(["add login", "add logout"]);
+	});
+
+	const rejected = async (brief: string) => {
+		const { code, out } = await run(["create", "--brief", brief, "--json"]);
+		expect(code).toBe(2);
+		const error = JSON.parse(out).error as { code: string; message: string };
+		expect(error.code).toBe("LIT_LOOP_ARGUMENT_INVALID");
+		expect(existsSync(join(loopDir(), "goals.json")), "nothing was created").toBe(false);
+		return error.message;
+	};
+
+	it("rejects a brief with a bullet beside the checks that is not a check, and names that bullet", async () => {
+		const message = await rejected(`Objective: ${OBJECTIVE}\n${HAPPY}\n- also update the docs`);
+		expect(message).toContain('"- also update the docs" is not a check');
+	});
+
+	it("rejects more than ten stated checks instead of dropping the rest", async () => {
+		const checks = Array.from(
+			{ length: 11 },
+			(_, i) => `- edge — Scenario: run step ${i}; Expected evidence: ok ${i}`,
+		);
+		expect(await rejected(`Objective: ${OBJECTIVE}\n${checks.join("\n")}`)).toContain(
+			"11 checks are stated and at most 10 are bound",
+		);
+	});
+
+	it("rejects a check with no scenario", async () => {
+		expect(
+			await rejected(`Objective: ${OBJECTIVE}\n- edge — Expected evidence: the file still has one line`),
+		).toContain("check 1 (edge) has no scenario");
+	});
+
+	it("still makes one goal per bullet when the brief has no Objective line", async () => {
+		await run(["create", "--brief", "- Add login\n- Add logout"]);
+		expect(goalsOf().map((g) => g.objective)).toEqual(["Add login", "Add logout"]);
+	});
+});
+
 describe("status #given/#when/#then", () => {
 	it("round-trips: create then status --json returns goal state", async () => {
 		await run(["create", "--brief", "- Add login"]);

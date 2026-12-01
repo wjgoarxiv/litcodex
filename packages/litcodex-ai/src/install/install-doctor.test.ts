@@ -228,6 +228,64 @@ describe("doctor — agentsInstalled probe", () => {
 			expect(text).toContain("auto-update hook: turned off in Codex");
 		});
 
+		describe("approval of every LitCodex hook", () => {
+			const events = Object.entries(JSON.parse(realHooks).hooks as Record<string, Array<{ hooks: unknown[] }>>);
+			const snake = (name: string) => name.replace(/([a-z])([A-Z])/gu, "$1_$2").toLowerCase();
+			const keys = events.flatMap(([event, groups]) =>
+				groups.flatMap((entry, group) =>
+					entry.hooks.map(
+						(_hook, index) => `litcodex@litcodex:hooks/hooks.json:${snake(event)}:${group}:${index}`,
+					),
+				),
+			);
+			const configFor = (approved: readonly string[], off: readonly string[] = []) =>
+				`model = "gpt-5.6"\n${approved
+					.map(
+						(key) =>
+							`[hooks.state."${key}"]\ntrusted_hash = "sha256:00"\n${off.includes(key) ? "enabled = false\n" : ""}`,
+					)
+					.join("")}`;
+
+			it("counts the hooks Codex has no approval for and tells the user what to press", () => {
+				const report = doctorWithReceipt({ status: "up-to-date" }, configFor(keys.slice(0, 5)), realHooks);
+				expect(report.hooksApproval).toEqual({
+					expected: keys.length,
+					recorded: 5,
+					missing: keys.length - 5,
+					turnedOff: 0,
+				});
+				const text = renderDoctorText(report);
+				expect(text).toContain(`${keys.length - 5} of ${keys.length} LitCodex hooks have no approval in Codex`);
+				expect(text).toContain("press t to trust all");
+				expect(report.warnings.join("\n")).toContain("hooks need review");
+			});
+
+			it("counts a hook turned off in Codex apart from one never approved", () => {
+				const report = doctorWithReceipt({ status: "up-to-date" }, configFor(keys, keys.slice(0, 2)), realHooks);
+				expect(report.hooksApproval).toEqual({
+					expected: keys.length,
+					recorded: keys.length - 2,
+					missing: 0,
+					turnedOff: 2,
+				});
+				expect(renderDoctorText(report)).toContain(`2 of ${keys.length} LitCodex hooks are turned off in Codex`);
+			});
+
+			it("with every approval recorded, says plainly that a release which changes a hook needs a new review", () => {
+				const report = doctorWithReceipt({ status: "up-to-date" }, configFor(keys), realHooks);
+				expect(report.hooksApproval).toEqual({
+					expected: keys.length,
+					recorded: keys.length,
+					missing: 0,
+					turnedOff: 0,
+				});
+				const text = renderDoctorText(report);
+				expect(text).toContain("A LitCodex release that changes a hook needs a new review");
+				expect(text).toContain("cannot see whether a recorded approval still matches");
+				expect(report.warnings.join("\n")).not.toContain("hooks need review");
+			});
+		});
+
 		it("names a plugin and command version split instead of a generic payload error", () => {
 			const report = runDoctor(
 				doctorDeps(

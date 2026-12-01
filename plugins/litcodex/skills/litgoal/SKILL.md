@@ -188,7 +188,14 @@ impossible inputs; don't balloon past three.
 
 Persist through the CLI; never hand-write `.litcodex/lit-loop` and never invent another location:
 
-    litcodex loop create --brief "<objective + criteria, one bullet each>"
+    litcodex loop create --brief "Objective: <the one outcome line from Step 1>
+    - happy — Scenario: <literal command>; Surface: <real surface>; Expected evidence: <binary observable>
+    - edge — Scenario: …; Surface: …; Expected evidence: …"
+
+The `Objective:` line plus one bullet per check (`happy`, `edge` or `regression`, then `Scenario:`,
+`Surface:`, `Expected evidence:`) is read as ONE goal that keeps your objective and your checks as its
+criteria (`C001`, `C002`, …). Without an `Objective:` line, or with plain bullets, each bullet becomes its
+own goal with three generic criteria, which is not what litgoal wants.
 
 It writes durable state and prints a four-line confirmation (plan, brief.md, goals.json, ledger.jsonl).
 Each goal gets an `objective` and a `successCriteria` array (each criterion: `scenario`,

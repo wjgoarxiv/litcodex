@@ -6,7 +6,7 @@
 // empty/whitespace/BOM-only → exit 0 silent; BOM-prefixed valid event activates.
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough, Writable } from "node:stream";
@@ -517,5 +517,61 @@ describe("A3 / B5: Stop checks that each planned skill was loaded or skipped", (
 		expect(blocked(await stop(project, env, transcript(project), asking))).toBe(false);
 		await prompt(project, env, "use the plain one");
 		expect(blocked(await stop(project, env, transcript(project)))).toBe(true);
+	});
+});
+
+describe("the suggestion tier leaves one record a test can read #given/#when/#then", () => {
+	const SESSION_ID = "01a22b0f-6be0-7851-a389-ee1b91a55235";
+	const folders: string[] = [];
+	afterEach(() => {
+		for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
+	});
+	const promptOf = async (prompt: string, sessionId: string | null = SESSION_ID, repository = true) => {
+		const cwd = realpathSync(mkdtempSync(join(tmpdir(), "litcodex-suggest-record-")));
+		folders.push(cwd);
+		if (repository) mkdirSync(join(cwd, ".git"));
+		const payload = {
+			hook_event_name: "UserPromptSubmit",
+			prompt,
+			cwd,
+			...(sessionId === null ? {} : { session_id: sessionId }),
+		};
+		const result = await run(JSON.stringify(payload));
+		const recordPath = join(cwd, ".litcodex", "lit-suggest", `${SESSION_ID}.json`);
+		const record = existsSync(recordPath)
+			? (JSON.parse(readFileSync(recordPath, "utf8")) as Record<string, unknown>)
+			: null;
+		return { result, record, stateFolder: existsSync(join(cwd, ".litcodex")) };
+	};
+
+	it("writes the offered skills when a rule fires", async () => {
+		const { result, record } = await promptOf("plot this csv of loss values");
+		expect(result.stdout()).toContain("LitCodex suggestion");
+		expect(record).toMatchObject({ version: 1, kind: "suggestion", skills: ["lit-scientific-visualization"] });
+		expect(typeof record?.["at"]).toBe("number");
+	});
+
+	it("leaves no state folder behind when only the catalog line was given", async () => {
+		const { result, record, stateFolder } = await promptOf("please tidy the wording of this Korean paragraph");
+		expect(result.stdout()).toContain("none suggested for this prompt");
+		expect(record).toBeNull();
+		expect(stateFolder, "no .litcodex folder at all").toBe(false);
+	});
+
+	it("writes nothing when the hook says nothing, or when the event names no session", async () => {
+		const silent = await promptOf("go");
+		expect(silent.record).toBeNull();
+		expect(silent.stateFolder).toBe(false);
+		const unnamed = await promptOf("plot this csv of loss values", null);
+		expect(unnamed.result.stdout()).toContain("LitCodex suggestion");
+		expect(unnamed.record).toBeNull();
+		expect(unnamed.stateFolder, "no folder under any name").toBe(false);
+	});
+
+	it("writes nothing in a folder that is not a repository root, such as a bare home folder", async () => {
+		const bare = await promptOf("plot this csv of loss values", SESSION_ID, false);
+		expect(bare.result.stdout()).toContain("LitCodex suggestion");
+		expect(bare.record).toBeNull();
+		expect(bare.stateFolder).toBe(false);
 	});
 });

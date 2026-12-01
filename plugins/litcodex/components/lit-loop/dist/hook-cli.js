@@ -28,7 +28,7 @@ import { screenLook } from "./screen-status.js";
 import { recordLiveness } from "./session-liveness.js";
 import { evaluateSkillPlanStop, recordSkillPlan } from "./skill-plan-stop.js";
 import { applyPromptToStack, frameToResume } from "./stack-hook.js";
-import { suggestionContext } from "./suggest.js";
+import { recordSuggestion, suggestionDecision } from "./suggest.js";
 import { takeSunsetHint } from "./sunset-settings.js";
 import { maskMarkdownCode } from "./trigger.js";
 import { continuingWork, recordWorkflowTurn, workflowStopLine, workflowTurn } from "./workflow-map.js";
@@ -237,9 +237,12 @@ export async function runUserPromptSubmitHookCli(stdin, stdout, stderr, repoRoot
         stdout.write(hookJson(output));
     else if (decision.kind === "noop" && isLitUserPromptSubmitInput(parsed)) {
         // A prompt without `lit` gets the suggestion tier: a skill offer the model may decline, or the catalog line.
-        const suggestion = suggestionContext(parsed.prompt);
-        if (suggestion !== "") {
-            stdout.write(hookJson(`${JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: suggestion } })}\n`));
+        const suggestion = suggestionDecision(parsed.prompt);
+        if (suggestion !== null) {
+            stdout.write(hookJson(`${JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: suggestion.context } })}\n`));
+            const scope = hookSessionScope(parsed, repoRoot);
+            if (scope !== null && suggestion.kind === "suggestion")
+                recordSuggestion(scope.cwd, scope.sessionId, suggestion, auto.now);
         }
     }
     return 0;

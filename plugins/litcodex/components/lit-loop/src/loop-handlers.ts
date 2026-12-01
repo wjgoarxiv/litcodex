@@ -13,6 +13,7 @@ import {
 	buildRunInstruction,
 	deriveGoalCandidates,
 	normalizeGoalId,
+	parseStatedGoal,
 	pickNextRunnableGoal,
 	requireAllCriteriaPass,
 	seedDefaultSuccessCriteria,
@@ -131,13 +132,24 @@ export async function handleCreate(argv: readonly string[], ctx: Ctx): Promise<H
 		}
 
 		const now = ctx.now();
-		const candidates = deriveGoalCandidates(brief);
-		const goals: LoopGoal[] = candidates.map((objective, i) => ({
+		const stated = parseStatedGoal(brief);
+		if (stated !== null && stated.problems.length > 0) {
+			throw new LitLoopError(
+				`The brief states an objective and checks, but some of it cannot be bound: ${stated.problems.join("; ")}. Nothing was created; fix the brief and run loop create again.`,
+				"LIT_LOOP_ARGUMENT_INVALID",
+				{ problems: stated.problems },
+			);
+		}
+		const drafts =
+			stated === null
+				? deriveGoalCandidates(brief).map((objective) => ({ objective, criteria: null }))
+				: [{ objective: stated.objective, criteria: stated.successCriteria }];
+		const goals: LoopGoal[] = drafts.map(({ objective, criteria }, i) => ({
 			id: normalizeGoalId(i, objective),
 			title: titleFromObjective(objective),
 			objective,
 			status: "pending" as LoopGoalStatus,
-			successCriteria: seedDefaultSuccessCriteria(objective),
+			successCriteria: criteria ?? seedDefaultSuccessCriteria(objective),
 			attempt: 0,
 			createdAt: now,
 			updatedAt: now,

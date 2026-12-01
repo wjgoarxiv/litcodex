@@ -122,6 +122,8 @@ export interface DoctorReport {
 	readonly warnings: readonly string[];
 	/** Read-only foreground update barrier state; the updater owns the receipt/journal files. */
 	readonly autoUpdate?: AutoUpdateDoctorReport;
+	/** Approval recorded in Codex for every LitCodex hook; absent when the hooks file or config cannot be read. */
+	readonly hooksApproval?: HooksApproval;
 	/** Opt-in automatic handoff: off by default; the percent comes from the user. */
 	readonly autoHandoff?: AutoHandoffDoctorReport;
 	/** Built-in Codex status line / terminal title snippet; null when the config already sets both. */
@@ -161,6 +163,15 @@ export interface AutoUpdateDoctorReport {
 }
 
 export type AutoUpdateHookReview = "approved" | "not-approved" | "turned-off";
+
+/** How many of the plugin's hooks Codex has an approval recorded for; it cannot say whether a recorded hash still matches. */
+export interface HooksApproval {
+	readonly expected: number;
+	/** Hooks with a `trusted_hash` line in Codex's config: a stale hash counts too, so this is not "approved now". */
+	readonly recorded: number;
+	readonly missing: number;
+	readonly turnedOff: number;
+}
 
 export interface EffectiveConfigReport {
 	readonly state: "applied" | "preserved" | "unavailable";

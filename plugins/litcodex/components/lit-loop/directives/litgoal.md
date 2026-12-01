@@ -191,10 +191,12 @@ genuinely cover the objective beat a long checklist that dilutes it.
 
 # Step 3 — Bind into goals.json via `litcodex loop create`
 Persist the goal through the CLI; never hand-write `.litcodex/lit-loop` and
-never invent another location for it. Pass the objective and its criteria as a
-bulleted brief:
+never invent another location for it. Pass the objective on an `Objective:` line
+and each check as one bullet, `- happy|edge|regression — Scenario: …; Surface: …;
+Expected evidence: …` (one goal keeps your objective and your checks; plain bullets
+become one generic goal each):
 
-  `litcodex loop create --brief "<objective + criteria, one bullet each>"`
+  `litcodex loop create --brief "Objective: <outcome line>` newline `- happy — Scenario: …; Surface: …; Expected evidence: …"`
 
 This writes the durable state and prints the 4-line confirmation:
 

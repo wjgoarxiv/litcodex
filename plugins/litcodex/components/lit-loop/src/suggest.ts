@@ -3,9 +3,14 @@
  * decide; nothing loads by itself. When no rule fires, one compact catalog line names the common skills instead. A
  * rule ships only after it passed the eval gate in `test/fixtures/suggest-eval` (recall >= 0.85 and near-miss false
  * positives <= 0.10 on the dev half, then once on the sealed held-out half); a rule that failed stays a candidate
- * and its skill is still named in the catalog line. Everything here is local text matching: no network, no record.
+ * and its skill is still named in the catalog line. Everything here is local text matching: no network. The hook keeps
+ * one small local record of the last note it gave a session (`recordSuggestion`), so a test can see that it fired.
  */
 
+import { existsSync, mkdirSync } from "node:fs";
+import { isAbsolute, join } from "node:path";
+import { plainDirsOrMissing, writeFileAtomic } from "./live-step.js";
+import { normalizeSessionId } from "./state-paths.js";
 import { maskRelayedText } from "./trigger.js";
 
 export interface SuggestionRule {
@@ -143,11 +148,52 @@ export function firedSkills(prompt: string, rules: readonly SuggestionRule[] = S
  * A one-word prompt (`go`, `next`, `yes`) answers something already on screen, so it gets nothing either.
  */
 export function suggestionContext(prompt: string): string {
-	if (prompt.length > 8000 || namesRoute(prompt)) return "";
-	if (strippedPrompt(prompt).trim().split(/\s+/u).length < 2) return "";
+	return suggestionDecision(prompt)?.context ?? "";
+}
+
+/** What the suggestion tier says for a prompt, with the skills it named; null when it says nothing. */
+export function suggestionDecision(prompt: string): SuggestionDecision | null {
+	if (prompt.length > 8000 || namesRoute(prompt)) return null;
+	if (strippedPrompt(prompt).trim().split(/\s+/u).length < 2) return null;
 	const fired = firedSkills(prompt);
 	if (fired.length === 0) {
-		return `LitCodex skills, none suggested for this prompt; load one only if it clearly fits: ${CATALOG_SKILLS.join(", ")}. \`review-plan <plan>\` reviews a plan read-only.`;
+		return {
+			kind: "catalog",
+			skills: [],
+			context: `LitCodex skills, none suggested for this prompt; load one only if it clearly fits: ${CATALOG_SKILLS.join(", ")}. \`review-plan <plan>\` reviews a plan read-only.`,
+		};
 	}
-	return `LitCodex suggestion (nothing loads by itself): this prompt may fit ${fired.map((skill) => `\`${skill}\``).join(", ")}, or none. Decide yes or no for each and load only the skills that fit; answer the prompt directly when none does.`;
+	return {
+		kind: "suggestion",
+		skills: fired,
+		context: `LitCodex suggestion (nothing loads by itself): this prompt may fit ${fired.map((skill) => `\`${skill}\``).join(", ")}, or none. Decide yes or no for each and load only the skills that fit; answer the prompt directly when none does.`,
+	};
+}
+
+export interface SuggestionDecision {
+	readonly kind: "suggestion" | "catalog";
+	readonly skills: readonly string[];
+	readonly context: string;
+}
+
+export const SUGGEST_DIR = ".litcodex/lit-suggest";
+
+/**
+ * Keep the last skill offer this session was given (the hook calls it only when a rule fired, so a plain session leaves
+ * no state folder) in `.litcodex/lit-suggest/<session>.json`: `{version, at, kind, skills}`,
+ * never the prompt itself. It is a local file for tests and QA scripts; nothing reads it back at run time. Never throws.
+ */
+export function recordSuggestion(cwd: string, sessionId: string, decision: SuggestionDecision, now = Date.now()): void {
+	const id = normalizeSessionId(sessionId);
+	if (id === null || !isAbsolute(cwd)) return;
+	// Only a repository root, or a folder that already holds LitCodex state: never a bare home or scratch folder.
+	if (!existsSync(join(cwd, ".git")) && !existsSync(join(cwd, ".litcodex"))) return;
+	try {
+		if (!plainDirsOrMissing(cwd, SUGGEST_DIR)) return;
+		mkdirSync(join(cwd, SUGGEST_DIR), { recursive: true });
+		const record = { version: 1, at: now, kind: decision.kind, skills: decision.skills };
+		writeFileAtomic(join(cwd, SUGGEST_DIR, `${id}.json`), `${JSON.stringify(record)}\n`);
+	} catch {
+		// Without the record the note still reaches the model; only the local proof is missing.
+	}
 }

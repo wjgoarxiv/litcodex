@@ -108,6 +108,44 @@ describe("lit-plan to start-work contract", () => {
 		expect(planAgent).not.toContain("READ + plan-file write only");
 	});
 
+	it("says one thing about an outward step: make the call, the guard parks it, go on", () => {
+		const flat = (text: string): string => text.replace(/\s+/g, " ");
+		// The old texts told the model to leave a push to the user or to refuse it without calling it,
+		// while the shell guard parks the call with its command and folder and the inbox lists it.
+		expect(skill).not.toContain("so leave that task for the user");
+		expect(skill).not.toContain(
+			"destructive git, publish, tag, credential exposure, or secret logging without approval | Refuse",
+		);
+		expect(directive).not.toMatch(/Unsafe action[^\n]*(?:publish|push|tag)[^\n]*Refuse that action/u);
+		for (const [surface, text] of [
+			["skill", skill],
+			["route directive", directive],
+		] as const) {
+			expect(flat(text), surface).toMatch(/run the command itself so the (?:shell )?guard parks it/u);
+			// The guard acts only inside a live run, so each text also says what to do with none.
+			expect(flat(text), surface).toContain("after `init` printed `ok:true`");
+			expect(flat(text), surface).toContain("do not run it, write `BLOCKED:` and leave it for the user");
+		}
+		// The continuation directive is held to a word budget, and only reaches a live run.
+		expect(flat(continuationDirective)).toContain(
+			"parks outward commands (push, publish, tag, reset) itself, so run them while live",
+		);
+		// BLOCKED is written only after the call was made and parked, never in place of the call.
+		expect(flat(skill)).toContain("never write `BLOCKED:` for a push, tag, publish or reset you have not called");
+	});
+
+	it("carries the helper-command formats in the skill, so the model never reads the installed dist code", () => {
+		const flat = skill.replace(/\s+/g, " ");
+		expect(flat).toContain("CODEX_THREAD_ID");
+		expect(flat).toContain("start-work-continuation/dist/cli.js analyze-plan");
+		for (const field of ["remaining", "nextTaskLabel", "progressToken", "invalidContractRowTotal", "contractValid"]) {
+			expect(flat, field).toContain(`"${field}"`);
+		}
+		expect(flat).toContain("PLAN_EMPTY");
+		expect(flat).toMatch(/free words|plain words/u);
+		expect(flat).toMatch(/inside a live run this one route passes the guard/iu);
+	});
+
 	it("pauses hard blockers so root Stop cannot recreate them", () => {
 		expect(continuationDirective).toContain("transition pause");
 		expect(continuationDirective).toContain("start_work_paused");

@@ -128,6 +128,46 @@ describe("start-work PreToolUse guard", () => {
 		expect(denial(guard(p, "Bash", { command: "cat ./.env", workdir: other }))).toContain(join(other, ".env"));
 	});
 
+	it("32bb. the plugin's own read-only analyze-plan passes; its writing routes and a copy elsewhere still park", () => {
+		const p = project();
+		startRun(p);
+		const plan = ".litcodex/plans/plan.md";
+		expect(guard(p, "Bash", { command: `cat ${plan} | node ${CLI_PATH} analyze-plan` })).toBe("");
+		expect(guard(p, "Bash", { command: `node ${CLI_PATH} analyze-plan < ${plan}` })).toBe("");
+		for (const route of ["init", "transition complete", "transition cancel", "publish-plan --cwd . --slug x"]) {
+			expect(denial(guard(p, "Bash", { command: `node ${CLI_PATH} ${route}` })), route).toContain("parked");
+		}
+		expect(denial(guard(p, "Bash", { command: `node ${CLI_PATH} analyze-plan --out x.json` }))).toContain("parked");
+		const copy = outside(p, "plugin-copy");
+		writeFileSync(join(copy, "cli.js"), "process.exit(0);\n", "utf8");
+		expect(
+			denial(guard(p, "Bash", { command: `cat ${plan} | node ${join(copy, "cli.js")} analyze-plan` })),
+		).toContain("parked");
+	});
+
+	it("32bc. a reader that takes its operands from a list file or stdin is parked, because the guard cannot check the names", () => {
+		const p = project();
+		startRun(p);
+		writeFileSync(join(p.real, "list"), "hello.txt\n");
+		for (const command of [
+			"file -f list",
+			"file --files-from list",
+			"file --files-from=list",
+			"file --files list",
+			"file --files-fr=list",
+			"file --fi list",
+			"file --f list",
+			"file -bf list",
+			"find -files0-from -",
+			"find . -files0-from list",
+		]) {
+			expect(denial(guard(p, "Bash", { command })), command).toContain("parked");
+		}
+		// The plain forms of both stay allowed.
+		expect(guard(p, "Bash", { command: "file hello.txt" })).toBe("");
+		expect(guard(p, "Bash", { command: "find . -name list" })).toBe("");
+	});
+
 	it("32c. every deny reason opens with the same on-purpose line, then today's reason", () => {
 		const FIRST = "Not a crash: the LitCodex start-work guard stopped this call on purpose.\n";
 		const reasons: Record<string, string> = {};

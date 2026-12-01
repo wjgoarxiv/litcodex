@@ -6,6 +6,33 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Start work: the skill, its route directive and the continuation directive now say one thing about a push, tag, publish
+  or reset. Inside a live run (after `init` printed `ok:true`) the model runs the command so the guard parks it with its
+  command and folder, the inbox lists it and the run goes on; with no live run nothing parks it, so the model does not
+  run it and writes `BLOCKED:`. `BLOCKED:` is written inside a live run only after the call was made and parked.
+- Start work: `file -f <list>`, `file --files-from <list>` and `find -files0-from <list>` are now parked during a run,
+  because their file names come from a list the guard cannot check.
+- Start work: the plugin's own `analyze-plan` helper (it only reads a plan on
+  stdin) now passes the run guard instead of being parked as an `[X]` step. `init`, `transition` and `publish-plan` stay
+  parked. The skill now carries what the model had been reading the installed code for: where the session id comes from
+  (`CODEX_THREAD_ID`), that action words are free, and what `analyze-plan` prints.
+- `litcodex doctor` now counts the approval Codex has recorded for every LitCodex hook, not only the auto-update one. It
+  warns with the number that have none or are turned off, and says to press `t` in Codex's hook review to trust all.
+  When every approval is recorded it says plainly that a LitCodex release that changes a hook needs a new review,
+  because doctor cannot see whether a recorded approval still matches. The report has a new `hooksApproval` count.
+- `litcodex loop create` keeps the goal litgoal states: an `Objective:` line with one `- happy|edge|regression —
+  Scenario: …; Surface: …; Expected evidence: …` bullet per check becomes one goal with that objective and those checks
+  as its criteria, instead of one goal per bullet with three generic criteria. A brief without that shape is read as
+  before. A brief that states checks but also holds a bullet that is not a check, more than ten checks, or a check with
+  no scenario is rejected with a message naming what could not be bound, and nothing is created. The litgoal skill, its
+  directive and its route head show the format.
+- The suggestion tier (a prompt without `lit`) now writes one small record when a rule offers a skill,
+  `.litcodex/lit-suggest/<session>.json` (`kind`, `skills`, `at`, never the prompt; only in a repository root or a folder
+  that already holds LitCodex state), so a test or a QA script can see that
+  the note fired. A prompt that only gets the catalog line still leaves no `.litcodex` folder behind.
+
 ## [1.0.56] - 2026-12-01
 
 ### Fixed

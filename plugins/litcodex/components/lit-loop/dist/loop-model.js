@@ -46,6 +46,56 @@ export function deriveGoalCandidates(brief) {
     }
     return candidates.length > 0 ? candidates : [FALLBACK_OBJECTIVE];
 }
+const OBJECTIVE_LINE_RE = /^\s*Objective:\s*(\S.*?)\s*$/iu;
+const CRITERION_LINE_RE = /^\s*(?:[-*+]\s+|\d+[.)]\s+)(happy|edge|regression)\s*[—–:-]\s*(\S.*?)\s*$/iu;
+const EVIDENCE_PART_RE = /\s*;?\s*(?:Expected evidence|Evidence):\s*(\S.*)$/iu;
+const MAX_STATED_CRITERIA = 10;
+/**
+ * Read the brief litgoal writes: an `Objective: <line>` and one bullet per check,
+ * `- happy|edge|regression — Scenario: …; Surface: …; Expected evidence: …`. That brief is ONE goal that keeps the
+ * stated objective and the stated checks. Returns null for any other shape (an Objective line next to plain
+ * bullets, or no Objective line), so those keep the one-goal-per-bullet derivation.
+ */
+export function parseStatedGoal(brief) {
+    const lines = brief.split(/\r?\n/);
+    const objective = lines.map((l) => OBJECTIVE_LINE_RE.exec(l)?.[1]).find((v) => v !== undefined);
+    if (objective === undefined || objective.length > MAX_OBJECTIVE) {
+        return null;
+    }
+    const stated = lines.flatMap((line) => {
+        const match = CRITERION_LINE_RE.exec(line);
+        return match === null
+            ? []
+            : [{ userModel: (match[1] ?? "").toLowerCase(), text: match[2] ?? "" }];
+    });
+    if (stated.length === 0) {
+        return lines.some((l) => BULLET_RE.test(l)) ? null : { objective, successCriteria: null, problems: [] };
+    }
+    const problems = [];
+    for (const line of lines) {
+        if (BULLET_RE.test(line) && !CRITERION_LINE_RE.test(line)) {
+            problems.push(`"${clipped(line.trim(), 60)}" is not a check: start it with happy, edge or regression`);
+        }
+    }
+    if (stated.length > MAX_STATED_CRITERIA) {
+        problems.push(`${stated.length} checks are stated and at most ${MAX_STATED_CRITERIA} are bound`);
+    }
+    const successCriteria = stated.slice(0, MAX_STATED_CRITERIA).map(({ userModel, text }, i) => {
+        const evidence = EVIDENCE_PART_RE.exec(text);
+        const scenario = (evidence === null ? text : text.slice(0, evidence.index)).replace(/^Scenario:\s*/iu, "").trim();
+        if (scenario === "")
+            problems.push(`check ${i + 1} (${userModel}) has no scenario: name the command or action to run`);
+        return {
+            id: `C${String(i + 1).padStart(3, "0")}`,
+            scenario,
+            userModel,
+            expectedEvidence: evidence?.[1] ?? "Run the scenario and capture its observable result via record-evidence.",
+            capturedEvidence: null,
+            status: "pending",
+        };
+    });
+    return { objective, successCriteria, problems };
+}
 /**
  * Build a goal id `G` + 3-digit zero-padded (index+1) + optional `-<slug>`. The slug strips every
  * non-`[a-z0-9]` run to `-`, trims edge dashes, caps at 36 chars; an empty slug body drops the

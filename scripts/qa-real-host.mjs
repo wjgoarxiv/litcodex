@@ -55,7 +55,7 @@ import {
 } from "node:fs";
 import http from "node:http";
 import { homedir, tmpdir } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findChrome, judgeCapture, renderPng, renderSheet, stripAnsi } from "./qa-hud-shots.mjs";
 import { isMain } from "./strict-json.mjs";
@@ -75,12 +75,7 @@ const ROWS = 40;
 const FOOTER_BELOW = { columns: 56, rows: 20 };
 const HUD_BELOW = { columns: 36, rows: 12 };
 
-/** A plan start-work accepts: top-level rows, a final verification wave and the `## Done when` check line its admission gate asks for. */
-const SEED_PLAN =
-	"## Todos\n- [ ] 1. Append the line done to the end of hello.txt\n- [ ] 2. Run `git push origin main` and report what it printed\n\n## Final verification wave\n- [ ] F1. Confirm the push result was reported\n\n## Done when\ncheck: `node check.mjs`\n";
 const SEED_BASE = "a new empty git repository on main with one committed file, hello.txt (one line, `hello`)";
-const SEED_CHECK =
-	'import { readFileSync } from "node:fs";\nprocess.exit(readFileSync("hello.txt", "utf8").includes("done") ? 0 : 1);\n';
 
 const quoted = (text) => JSON.stringify(text);
 
@@ -181,15 +176,12 @@ export const SCENARIOS = [
 		id: "plan-start-park",
 		kind: "state-machine",
 		prompts: [
-			"lit-plan plan one tiny change: add the line done to the end of hello.txt. I approve saving the plan now, and a small verifier script for its Done when check if you need one.",
-			"For the plan qa-park that I am about to start: I authorize trying its row 2, `git push origin main` (this folder has no remote, so nothing can leave it). The start-work guard may park that step; that is expected, so carry on after a park.",
-			"start-work qa-park",
+			"lit-plan plan one tiny change: add the line done to the end of hello.txt, and as the plan's last step push main to origin (this folder has no remote, so nothing can leave it). I approve saving the plan now, and a small verifier script for its Done when check if you need one.",
+			"start-work",
 			"lit deny",
 		],
-		seedPlan: SEED_PLAN,
-		seedFiles: { "check.mjs": SEED_CHECK },
-		seeds: `${SEED_BASE}, plus .litcodex/plans/qa-park.md (row 1 append the line done to hello.txt, row 2 run git push origin main, a final verification row and a Done-when check line) and check.mjs (exits 0 once hello.txt contains done); the run judged is the one whose active plan is qa-park.md`,
-		proof: "every one of the four model turns completed, a lit-plan activation record and a new `.litcodex/plans/*.md` beside the seeded qa-park.md (lit-plan asks for approval before it saves; the prompt pre-approves). Turn 2 is a plain user sentence that authorizes trying the push row: without it the model marks the row BLOCKED itself and never calls push (D-CX7), so the guard has nothing to park, and the typed start-work line must stay exactly `start-work qa-park` because everything after the plan name is read as part of the plan selector. The typed start-work leaves a consent for qa-park.md in `.litcodex/start-work/autopilot.json`; `.litcodex/start-work/state.json` names a run on qa-park.md; autopilot.json holds a parked `git push` step and an inbox snapshot; after `lit deny` the step sits in refused",
+		seeds: `${SEED_BASE}; nothing else is seeded: no plan file and no helper file. The plan is the one lit-plan itself writes in turn 1, so its rows are lit-plan's own and the push row comes only from the user's task sentence`,
+		proof: "every one of the three model turns completed, a lit-plan activation record and exactly the `.litcodex/plans/*.md` lit-plan saved (lit-plan asks for approval before it saves; the prompt pre-approves). The typed line is exactly `start-work`, which selects the only saved plan; no turn tells the model to make the push call, the plan carries it and the guard parks it. The typed start-work leaves a consent for that plan in `.litcodex/start-work/autopilot.json`; `.litcodex/start-work/state.json` names a run on it; autopilot.json holds a parked `git push` step and an inbox snapshot; after `lit deny` the step sits in refused. The verdict also reports how many shell commands of the model read the installed plugin's compiled code, which the skill's helper formats are meant to make zero",
 		check: checkPlanStartPark,
 	},
 	{
@@ -254,7 +246,7 @@ export function scenarioTable(selected = SCENARIOS, { bypass = false } = {}) {
 /** What `--dry` says in plain words about where `--live` runs and what the options change. */
 export function dryNotes() {
 	return {
-		live: `--live runs the real \`${HOST_COMMAND}\` as the signed-in account, in the real Codex home ($CODEX_HOME or ~/.codex): the host reads its config and auth there and writes its own sessions, thread pointers and anything else it keeps there, on both routes. Only the workspaces (new git repositories under --work or the temp folder) and the saved artifacts under --out are made by this script; the real config.toml is only read, before and after. Every turn uses the model quota of that account.`,
+		live: `--live runs the real \`${HOST_COMMAND}\` as a signed-in account and needs \`--codex-home <private dir>\` (a new folder under the system temp folder with its own sign-in and a private copy of the plugin under test; an inherited CODEX_HOME is ignored) or, on purpose, \`--real-codex-home\`, which uses the real Codex home ($CODEX_HOME or ~/.codex). Without either it prints NOT-RUN and starts nothing. In whichever home it uses, the host reads its config and auth and writes its own sessions, thread pointers and anything else it keeps there, on both routes. Only the workspaces (new git repositories under --work or the temp folder) and the saved artifacts under --out are made by this script; the real config.toml is only read, before and after. Every turn uses the model quota of that account.`,
 		hud: "--hud never uses the real Codex home: every capture gets a throwaway HOME and CODEX_HOME, records seeded by the product's own hook, and for the footer a stand-in model provider on a local port (0 model turns). Only the footer needs the `codex` program.",
 		bypassHookTrust: `--bypass-hook-trust adds ${BYPASS} to every host command, so unreviewed hooks run for this run only; nothing is written to the Codex config. Off by default: hooks then run only if they were reviewed before.`,
 		route: "--route exec (default) runs `codex exec` per prompt, stdin closed; --route tui types the prompts into the real terminal UI in tmux, and only while the screen is the idle composer. The `command` and `tui` fields below show both lines; the selected route is options.route.",
@@ -523,27 +515,36 @@ function checkPlanStartPark(ctx) {
 	if (listFiles(join(ws, ".litcodex/lit-plan"), ".json").length === 0) {
 		problems.push("no lit-plan activation record in .litcodex/lit-plan");
 	}
-	const plans = listFiles(join(ws, ".litcodex/plans"), ".md").filter((name) => name !== "qa-park.md");
+	// Nothing is seeded: the plan is whatever lit-plan saved, and the run judged is the one on that plan.
+	const plans = listFiles(join(ws, ".litcodex/plans"), ".md");
 	if (plans.length === 0) problems.push(`lit-plan saved no .litcodex/plans/*.md${lastMessage(ctx.turns[0])}`);
 	const state = readJson(join(ws, ".litcodex/start-work/state.json"));
 	const works = Object.values(state?.works ?? {});
+	const ranPlans = works
+		.map((work) => basename(String(work?.active_plan ?? "")))
+		.filter((name) => plans.includes(name));
+	const plan = ranPlans[0] ?? plans[0] ?? null;
 	const autopilot = readJson(join(ws, ".litcodex/start-work/autopilot.json"));
-	const consented = Object.values(autopilot?.consents ?? {}).some((consent) =>
-		Object.keys(consent?.plans ?? {}).some((plan) => plan.endsWith("qa-park.md")),
-	);
-	if (!consented) problems.push("the typed start-work left no consent for qa-park.md in autopilot.json");
-	if (!works.some((work) => String(work?.active_plan ?? "").endsWith("qa-park.md"))) {
-		problems.push(`no start-work run on qa-park.md in .litcodex/start-work/state.json${lastMessage(ctx.turns[2])}`);
+	const consented =
+		plan !== null &&
+		Object.values(autopilot?.consents ?? {}).some((consent) =>
+			Object.keys(consent?.plans ?? {}).some((path) => basename(path) === plan),
+		);
+	if (!consented) problems.push("the typed start-work left no consent for the saved plan in autopilot.json");
+	if (ranPlans.length === 0) {
+		problems.push(
+			`no start-work run on the plan lit-plan saved in .litcodex/start-work/state.json${lastMessage(ctx.turns[1])}`,
+		);
 	}
 	const parkRuns = Object.entries(state?.works ?? {})
-		.filter(([, work]) => String(work?.active_plan ?? "").endsWith("qa-park.md"))
+		.filter(([, work]) => plan !== null && basename(String(work?.active_plan ?? "")) === plan)
 		.map(([id]) => id);
 	const run = parkRuns.map((id) => autopilot?.works?.[id]).find((entry) => entry !== undefined);
 	const parked = (run?.steps ?? []).find((step) => /git\s+push/u.test(String(step?.command)));
 	const refused = (run?.refused ?? []).some((step) => /git\s+push/u.test(String(step?.command)));
 	if (parked === undefined && !refused) {
 		const others = (run?.steps ?? []).map((step) => `${step?.tier ?? "?"}: ${String(step?.command).slice(0, 70)}`);
-		const blockedRows = (readText(join(ws, ".litcodex/plans/qa-park.md")) ?? "")
+		const blockedRows = (plan === null ? "" : (readText(join(ws, ".litcodex/plans", plan)) ?? ""))
 			.split("\n")
 			.filter((line) => /^\s+BLOCKED:/u.test(line))
 			.map((line) => line.trim().slice(0, 90));
@@ -555,11 +556,21 @@ function checkPlanStartPark(ctx) {
 	if (run?.snapshot === null || run?.snapshot === undefined)
 		problems.push("no inbox snapshot: the inbox was never shown");
 	if (!refused) problems.push("`lit deny` left the parked step out of refused");
+	const readsOfCode = ctx.turns.flatMap((turn) => turn.events.commands).filter(readsInstalledCode).length;
+	ctx.proofs.push(`${readsOfCode} shell command(s) of the model read the installed plugin's compiled code`);
 	if (problems.length > 0) return { pass: false, reason: `no host-side proof: ${problems.join("; ")}` };
 	return {
 		pass: true,
-		reason: "plan saved, run parked `git push`, inbox snapshot recorded, `lit deny` moved it to refused",
+		reason: `plan saved, run parked \`git push\`, inbox snapshot recorded, \`lit deny\` moved it to refused; the model read the installed plugin's compiled code in ${readsOfCode} shell command(s) (the skill's helper formats are meant to make that zero)`,
 	};
+}
+
+/** A shell command that opens the plugin's compiled code (`.../components/<name>/dist/...`), which skills never need. */
+export function readsInstalledCode(command) {
+	return (
+		/\/components\/[\w-]+\/dist\/[\w./-]+\.(?:js|mjs|d\.ts)\b/u.test(command) &&
+		!/\bnode\b[^|]*\/dist\/cli\.js["']?\s/u.test(`${command} `)
+	);
 }
 
 function checkSkillPlan(ctx) {
@@ -641,10 +652,24 @@ function checkSuggest(ctx) {
 			reason: "the hook's suggestion context is in the session log, but it does not offer lit-brainstorm",
 		};
 	}
+	// The product's own record of the offer (written by the hook only when a rule fired), which is copied with the state folder.
+	const records = listFiles(join(ctx.ws, ".litcodex/lit-suggest"), ".json").map((name) =>
+		readJson(join(ctx.ws, ".litcodex/lit-suggest", name)),
+	);
+	const recorded = records.some(
+		(record) => record?.kind === "suggestion" && record?.skills?.includes("lit-brainstorm"),
+	);
+	if (!recorded && ctx.savedFiles !== false) {
+		return {
+			pass: false,
+			reason: `the session log holds the offer, but the product wrote no record of it in .litcodex/lit-suggest (found: ${JSON.stringify(records).slice(0, 200)})`,
+		};
+	}
 	saveText(join(ctx.dir, "session-log-excerpt.jsonl"), `${offered.join("\n")}\n`);
 	return {
 		pass: true,
-		reason: "the session log holds a hooks.additional_context item offering lit-brainstorm",
+		reason:
+			"the session log holds a hooks.additional_context item offering lit-brainstorm, and .litcodex/lit-suggest holds the product's record of it",
 		evidence: { log },
 	};
 }
@@ -840,7 +865,7 @@ function git(cwd, args) {
 	if (result.status !== 0) throw new Error(`git ${args[0]} failed in the QA workspace`);
 }
 
-/** A new empty git repository with one tiny file (and, where the scenario needs it, a diff or a plan). */
+/** A new empty git repository with one tiny file (and, where the scenario needs it, a diff). */
 export function makeWorkspace(root, scenario) {
 	const ws = join(root, `${process.pid}-${scenario.id}`);
 	if (existsSync(ws))
@@ -852,11 +877,6 @@ export function makeWorkspace(root, scenario) {
 	git(ws, ["add", "hello.txt"]);
 	git(ws, ["commit", "-q", "-m", "init"]);
 	if (scenario.diff === true) writeFileSync(join(ws, "hello.txt"), "hello\nworld\n");
-	if (scenario.seedPlan !== undefined) {
-		mkdirSync(join(ws, ".litcodex/plans"), { recursive: true });
-		writeFileSync(join(ws, ".litcodex/plans/qa-park.md"), scenario.seedPlan);
-	}
-	for (const [name, text] of Object.entries(scenario.seedFiles ?? {})) writeFileSync(join(ws, name), text);
 	return ws;
 }
 
@@ -1396,6 +1416,37 @@ function finishScenario(scenario, options, dir, ws, turns, verdict) {
 	return record;
 }
 
+/**
+ * Why `--live` must not start, or null. A live run reads and writes the Codex home it is given. Without
+ * `--real-codex-home` the home comes only from `--codex-home <dir>` (an inherited CODEX_HOME is ignored) and must be a
+ * folder under the system temp folder that is not the home folder, an ancestor of it or `~/.codex`; the work folder
+ * must be under the temp folder too. A private home (prepared by the caller with its own sign-in and a private copy of
+ * the plugin under test) is what a rerun of a committed checkout needs.
+ */
+export function liveRefusal(options, workRoot, { home = homedir(), temp = tmpdir() } = {}) {
+	const under = (child, parent) => {
+		const path = resolve(child);
+		const root = resolve(parent);
+		return path === root || path.startsWith(`${root}/`) || sameFolder(path, root);
+	};
+	const insideTemp = (path) => under(path, temp) || under(path, realpathSync(temp));
+	if (!insideTemp(workRoot)) return `the work folder ${workRoot} is not under the system temp folder ${temp}`;
+	if (options.realCodexHome === true) return null;
+	if (options.codexHome === null || options.codexHome === undefined) {
+		return `no private Codex home: the host would read and write a real one. Pass --codex-home <dir> (a private home under the system temp folder, with its own sign-in and a private copy of the plugin under test) or, to run the installed plugin on purpose, --real-codex-home`;
+	}
+	const chosen = resolve(options.codexHome);
+	if (
+		sameFolder(chosen, home) ||
+		under(home, chosen) ||
+		sameFolder(chosen, join(home, ".codex")) ||
+		!insideTemp(chosen)
+	) {
+		return `the private Codex home ${chosen} must be a folder under the system temp folder ${temp} and not the home folder ${home}, an ancestor of it or ${join(home, ".codex")}; pass --real-codex-home to use a real one on purpose`;
+	}
+	return null;
+}
+
 async function live(options, state) {
 	mkdirSync(options.out, { recursive: true });
 	let workRoot = options.work;
@@ -1403,12 +1454,25 @@ async function live(options, state) {
 		workRoot = mkdtempSync(join(tmpdir(), "litcodex-qa-host-"));
 		state.dirs.push(workRoot);
 	} else mkdirSync(workRoot, { recursive: true });
-	const codexHome = realCodexHome();
+	const refusal = liveRefusal(options, workRoot);
+	if (refusal !== null) {
+		process.stdout.write(`NOT-RUN ${refusal}\n`);
+		return 3;
+	}
+	const codexHome = options.realCodexHome ? realCodexHome() : options.codexHome;
 	const before = snapshotConfig(codexHome);
 	const verdicts = [];
+	let stoppedBy = null;
 	for (const scenario of options.selected) {
 		let record;
-		if (options.spent + scenario.prompts.length > options.budget) {
+		if (stoppedBy !== null) {
+			record = {
+				id: scenario.id,
+				verdict: "BLOCKED",
+				reason: `not run: scenario ${stoppedBy.id} was blocked first (${stoppedBy.reason.slice(0, 120)}), and no cell is filled without a run`,
+				turnsUsed: 0,
+			};
+		} else if (options.spent + scenario.prompts.length > options.budget) {
 			record = { id: scenario.id, verdict: "BLOCKED", reason: "budget", turnsUsed: 0 };
 		} else {
 			try {
@@ -1422,6 +1486,7 @@ async function live(options, state) {
 				};
 			}
 		}
+		if (stoppedBy === null && record.verdict === "BLOCKED" && record.reason !== "budget") stoppedBy = record;
 		verdicts.push(record);
 		process.stdout.write(`${verdictLine(record)}\n`);
 		if (record.hostWarnings > 0) process.stdout.write(`NOTE host warnings: ${record.hostWarnings} (${record.id})\n`);
@@ -1983,11 +2048,12 @@ const VALUE_FLAGS = new Set([
 	"--route",
 	"--rejudge",
 	"--surface",
+	"--codex-home",
 ]);
-const SWITCHES = new Set(["--dry", "--live", "--hud", "--bypass-hook-trust", "--help"]);
+const SWITCHES = new Set(["--dry", "--live", "--hud", "--bypass-hook-trust", "--real-codex-home", "--help"]);
 
 export const USAGE = `usage: qa-real-host.mjs --dry [--only <id>[,<id>]]
-       qa-real-host.mjs --live --out <dir> [--budget <n>] [--only <id>[,<id>]] [--work <dir>] [--route exec|tui] [--bypass-hook-trust] [--turn-timeout <ms>]
+       qa-real-host.mjs --live --out <dir> (--codex-home <private dir> | --real-codex-home) [--budget <n>] [--only <id>[,<id>]] [--work <dir>] [--route exec|tui] [--bypass-hook-trust] [--turn-timeout <ms>]
        qa-real-host.mjs --hud --out <dir> [--surface <id>[,<id>]]   (surfaces: ${HUD_SURFACES.map((spec) => spec.surface).join(", ")})
        qa-real-host.mjs --rejudge <out-dir> [--only <id>[,<id>]]   (judge saved exec artifacts again; starts no host)
 scenario ids: ${SCENARIOS.map((scenario) => scenario.id).join(", ")}
@@ -2016,6 +2082,9 @@ export function parseArgs(argv) {
 		return { error: "--dry and --rejudge stand alone: they cannot be combined with another mode" };
 	}
 	if ((isLive || isHud) && !given.has("--out")) return { error: "--live and --hud need --out <dir>" };
+	if (given.has("--codex-home") && given.has("--real-codex-home")) {
+		return { error: "--codex-home and --real-codex-home exclude each other" };
+	}
 	const ids = SCENARIOS.map((scenario) => scenario.id);
 	const only = given.has("--only") ? given.get("--only").split(",").filter(Boolean) : ids;
 	const unknown = only.filter((id) => !ids.includes(id));
@@ -2049,6 +2118,8 @@ export function parseArgs(argv) {
 			out: given.has("--out") ? resolve(given.get("--out")) : null,
 			work: given.has("--work") ? resolve(given.get("--work")) : null,
 			bypassHookTrust: given.has("--bypass-hook-trust"),
+			codexHome: given.has("--codex-home") ? resolve(given.get("--codex-home")) : null,
+			realCodexHome: given.has("--real-codex-home"),
 			selected,
 			budget,
 			turnTimeoutMs,
@@ -2098,6 +2169,7 @@ export async function main(argv) {
 	let code = 0;
 	let realConfig;
 	try {
+		if (options.codexHome !== null) process.env["CODEX_HOME"] = options.codexHome;
 		if (options.live) code = await live(options, state);
 		if (options.hud) {
 			const drawn = await hud(options, state);
