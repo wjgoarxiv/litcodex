@@ -24,8 +24,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   kept there) is a project of its own for the scanner and not for the guard. A relative file name in a `plans/` or
   `.lit…` subfolder of the project is now skipped, because that folder is internal.
 - If a hook died while it held the lock that brings the handoff back after a compaction, the lock now goes only after
-  10 s, and it is taken over by moving it aside after checking it is the same file, so two late hooks cannot both take
-  it over and both bring the handoff back.
+  10 s, and a hook takes it over only after creating a marker for that exact lock file, which one hook alone can
+  create, so two late hooks cannot both take it over and both bring the handoff back.
 
 ### Changed
 
