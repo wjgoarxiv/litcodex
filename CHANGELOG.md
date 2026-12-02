@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.58] - 2026-12-03
+
 ### Fixed
 
 - lit-plan asks its approval question once, as the last lines of the reply, and ends the turn. Under `codex exec`
