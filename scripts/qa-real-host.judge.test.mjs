@@ -294,7 +294,7 @@ it("plan-start-park reads the autopilot work of the run on the saved plan, not t
 
 it("plan-start-park counts the model's reads of the installed plugin code, and a helper run is not a read", async () => {
 	const { readsInstalledCode } = await load();
-	const cli = "/h/.codex/plugins/cache/litcodex/litcodex/1.0.56/components/start-work-continuation/dist/cli.js";
+	const cli = "/h/.codex/plugins/cache/litcodex/litcodex/1.0.57/components/start-work-continuation/dist/cli.js";
 	assert.equal(readsInstalledCode(`rg -n 'session_id' ${cli}`), true);
 	assert.equal(
 		readsInstalledCode(`sed -n '1,80p' /x/components/start-work-continuation/dist/lifecycle-store.js`),

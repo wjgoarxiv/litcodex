@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.57] - 2026-12-02
+
 ### Fixed
 
 - Start work: the plugin's own `stage` marker (`node <plugin-root>/components/lit-loop/dist/cli.js stage …`, which only
