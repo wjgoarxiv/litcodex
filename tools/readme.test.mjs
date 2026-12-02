@@ -207,7 +207,7 @@ describe("readme content invariants", () => {
 	test("README presentation retains the exact outlined mark, local badges, licensed icons and motion", () => {
 		const assetPins = {
 			"ascii-readme.svg": "a074e5ba5ff3f6f17611f0621669b3a14b0fa85410e5972157b8d2202760d80d",
-			"badge-version.svg": "eb3d7a047f42a8f470ce763973f128cfb50e465c8c3378f854599833f145deab",
+			"badge-version.svg": "02b0b16584279e72fadc5a9e1d7de17403e072045bd8c17efe2cf5bc648c6ba4",
 			"badge-license.svg": "decba749e28b4b87635e62eae766899fdc3e91a8e312208ff152831f620b18d7",
 			"lucide-book-open.svg": "3ae327cc4bbff19933a3ed535978ff558985b1bcca950e5484f61aa78764ebd2",
 			"lucide-play.svg": "ab6e5f5c9e61ec2d8ddd6b93b5476b976c8a0086f5529142a7981284d85f8b83",
