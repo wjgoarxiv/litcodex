@@ -541,21 +541,21 @@
 		},
 		"lit-loop": {
 			"skillMd": {
-				"bytes": 22190,
-				"sha256": "623a603ba4956e9c4cd9ba7522bde8873783ddde1d148fb39a4f64c059297716"
+				"bytes": 22344,
+				"sha256": "11b526db81e0b131265ca8ab1ecc17f3d6e0b78491ea41d234789668d2588258"
 			},
 			"files": 4,
-			"bytes": 36780,
-			"sha256": "d8f9f5928caf559373c36a7cb672030c17c0a710ebe9499a86b5d2f557babdfe"
+			"bytes": 36934,
+			"sha256": "f4bf489aff10d8dd186ce071ce4f85045b4729ffe21c120e1b0e1849a8d6ef1e"
 		},
 		"lit-plan": {
 			"skillMd": {
-				"bytes": 29931,
-				"sha256": "75786905bbef5267fcb58c0d051fdd2622f38191e4c7dffe3b585ae0c56484f8"
+				"bytes": 30183,
+				"sha256": "4cb3edf6c79721370bf8ef5a25b306e9fe95fde503cca10b4e743ffcc6bcb490"
 			},
 			"files": 5,
-			"bytes": 46235,
-			"sha256": "0e7afe8e82e2fe413a2117b958637dc64ae9fdc91db8946a70b08b20e38006d5"
+			"bytes": 46705,
+			"sha256": "f81fc4652cb7ec8cafdd33f88eca7e12c3b9d0dce969e33ed78972a7f9aae15f"
 		},
 		"lit-pptx": {
 			"skillMd": {
@@ -712,12 +712,12 @@
 		},
 		"start-work": {
 			"skillMd": {
-				"bytes": 57053,
-				"sha256": "d64c875266d1306e0cd41e027cd03f044c736287af42c02377564eb13880bb6c"
+				"bytes": 57204,
+				"sha256": "87742941073a96d9b3dc7417bd4c1303f9aa32d05c5428e0db1ad604da5baffa"
 			},
 			"files": 2,
-			"bytes": 62786,
-			"sha256": "7041164299b1e5d220283f1b349f775f499a4ec282d5bbc205fc7219c811542b"
+			"bytes": 62937,
+			"sha256": "68249362a53b05a30bd73b55b06727336bb23cb58921f41fad9044cdacca44b8"
 		},
 		"structural-search": {
 			"skillMd": {
@@ -1366,6 +1366,7 @@
 		"plugins/litcodex/components/lit-loop/src/hud-failopen.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-glyphs.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-glyphs.ts",
+		"plugins/litcodex/components/lit-loop/src/hud-idle.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-loop.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-paint.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-readonly.test.ts",

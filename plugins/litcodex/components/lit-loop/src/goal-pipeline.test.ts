@@ -478,9 +478,11 @@ describe("lit-loop goal question", () => {
 		const { rows, message } = await firePrompt(loopProject(), "lit-loop 로그인 버튼을 고치고 fix the retry bug");
 		for (const row of rows) expect(displayWidth(row), row).toBeLessThanOrEqual(44);
 		expect(message).toContain("yes → set this goal now; the loop keeps going");
-		expect(message).toContain(SUNSET_HINT);
-		// A command stays in one piece.
-		expect(rows.join("\n")).toContain("`npx @litfamily/litcodex sunset on`");
+		expect(rows.join(" ").replace(/\s+/gu, " ")).toContain(SUNSET_HINT.replace(/\s+/gu, " "));
+		// D-ALL1: a bare package name runs an older global copy that has no `sunset` command, so the hint names @latest.
+		// The command sits on a row of its own, without backticks, so a copy of that row runs whole.
+		expect(SUNSET_HINT).toContain("npx -y @litfamily/litcodex@latest sunset on");
+		expect(rows.map((row) => row.trim())).toContain("npx -y @litfamily/litcodex@latest sunset on");
 	});
 
 	it("a request that ends with lit asks the goal question with the words before it", async () => {

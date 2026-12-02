@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { writeSmallFile } from "./auto-handoff-settings.js";
 import { codexHomeFrom, readSmallJson } from "./live-step.js";
 const MAX_BYTES = 4_096;
-export const SUNSET_HINT = "☀ New: a live LIT sunset under Codex. Run `npx @litfamily/litcodex sunset on`, then start Codex again.";
+export const SUNSET_HINT = "☀ New: a live LIT sunset under Codex.\nTurn it on, then start Codex again:\nnpx -y @litfamily/litcodex@latest sunset on";
 export const NO_RECORD = { choice: null, featureBefore: null, added: [] };
 function sunsetPath(home) {
     return join(home, "litcodex", "sunset.json");

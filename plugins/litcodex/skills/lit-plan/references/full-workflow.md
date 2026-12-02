@@ -78,6 +78,9 @@ Present findings, remaining ambiguities, and the intended planning approach.
 Wait for explicit user approval before generating the plan. No plan file, no gap
 analysis, and no execution before approval.
 
+Ask the approval question once, as the last lines of your reply, and end the turn; never repeat it in the
+same turn. If a host question tool is missing or rejects the call, do not retry it; ask in plain text instead.
+
 Approval is revision-bound. If the objective, non-goals, destructive/external actions, architecture,
 or test strategy changes afterward, summarize the delta and obtain approval again. A status request,
 silence, or permission to inspect files is not plan approval.

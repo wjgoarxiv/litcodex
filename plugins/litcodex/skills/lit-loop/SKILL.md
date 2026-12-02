@@ -181,7 +181,9 @@ the prompt hook shows the user `Set goal for this lit-loop: /goal <cond>? (yes /
 it again. Without a detected command, once a failing check proves the objective (after the RED step), run
 `node <plugin-root>/components/lit-loop/dist/cli.js goal propose --loop --check "<check>" <objective>`
 and end the reply with the question it prints and the answer guide under it (the hook's own question shows
-the same guide as plain lines). The question line and the answer words stay exactly as printed; write the
+the same guide as plain lines). Run it right after the RED check and end the turn with its question; do
+not implement in the same turn, so `yes` sets a goal for work that is still open. The question line and
+the answer words stay exactly as printed; write the
 guide's explanations in the user's language. A check that already passes, cannot run or is not an
 allowlisted test command prints `No goal set: <reason>` and records nothing. Only the user's exact `yes`
 on a later prompt arms it: the hook then tells you to call `get_goal` and `create_goal`, and starts no

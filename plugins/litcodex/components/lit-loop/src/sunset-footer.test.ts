@@ -505,6 +505,46 @@ describe("a Codex home outside the user's home", () => {
 	});
 });
 
+describe("a footer read while the thread is idle", () => {
+	const idle = () => {
+		const [home, codexHome, cwd] = [dir(), dir(), dir()];
+		const env = { HOME: home, CODEX_HOME: codexHome };
+		writeThreadPointer(env, "t1", cwd, 1_000);
+		recordWorkflowTurn(cwd, "t1", "turn-1", "lit-loop", 1_000);
+		recordTurnStart(cwd, "t1", 1_000);
+		endLiveStep(cwd, "t1", 3_000);
+		return { env, cwd };
+	};
+	const read = (state: unknown, env: Record<string, string>, now: number) =>
+		text(readFooter({ _meta: { [FOOTER_STATE_KEY]: state } }, env, now));
+
+	it("reuses the last read of the records for a while, so an idle thread costs no file reads every second", () => {
+		const { env, cwd } = idle();
+		expect(read(snapshot("ready"), env, 4_000)).toMatch(/lit.loop/u);
+		rmSync(join(cwd, ".litcodex"), { recursive: true, force: true });
+		// Within the wait the records are not read again.
+		expect(read(snapshot("ready"), env, 5_000)).toMatch(/lit.loop/u);
+		expect(read(snapshot("ready"), env, 18_000)).toMatch(/lit.loop/u);
+		// Past the wait they are.
+		expect(read(snapshot("ready"), env, 25_000)).not.toMatch(/lit.loop/u);
+	});
+
+	it("reads the records at once when the thread starts or stops working", () => {
+		const { env, cwd } = idle();
+		expect(read(snapshot("ready"), env, 4_000)).toMatch(/lit.loop/u);
+		rmSync(join(cwd, ".litcodex"), { recursive: true, force: true });
+		expect(read(snapshot("working"), env, 5_000)).not.toMatch(/lit.loop/u);
+		expect(read(snapshot("ready"), env, 6_000)).not.toMatch(/lit.loop/u);
+	});
+
+	it("never reuses a read for another Codex home", () => {
+		const { env, cwd } = idle();
+		expect(read(snapshot("ready"), env, 4_000)).toMatch(/lit.loop/u);
+		rmSync(join(cwd, ".litcodex"), { recursive: true, force: true });
+		expect(read(snapshot("ready"), { ...env, CODEX_HOME: dir() }, 5_000)).not.toMatch(/lit.loop/u);
+	});
+});
+
 describe("the one hint about it", () => {
 	it("comes once, in a Codex home that is set up", () => {
 		const home = dir();

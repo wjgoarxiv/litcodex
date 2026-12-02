@@ -11,7 +11,7 @@ import { codexHomeFrom, readSmallJson } from "./live-step.js";
 
 const MAX_BYTES = 4_096;
 export const SUNSET_HINT =
-	"☀ New: a live LIT sunset under Codex. Run `npx @litfamily/litcodex sunset on`, then start Codex again.";
+	"☀ New: a live LIT sunset under Codex.\nTurn it on, then start Codex again:\nnpx -y @litfamily/litcodex@latest sunset on";
 
 export interface SunsetRecord {
 	readonly choice: "on" | "off" | null;

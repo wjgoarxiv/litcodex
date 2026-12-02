@@ -513,20 +513,59 @@ function footerCaps(env: NodeJS.ProcessEnv, now: number): boolean {
 	return guessed.round;
 }
 
+const IDLE_WAIT_MIN_MS = 15_000;
+const IDLE_WAIT_MAX_MS = 30_000;
+/** The records read for a thread that was idle, kept for `idleWait` so a quiet thread does not read files every second. */
+let idleRead: {
+	readonly key: string;
+	readonly at: number;
+	readonly agent: unknown;
+	readonly cost: number;
+	readonly status: CardStatus | null;
+	readonly branch: string | null;
+} | null = null;
+
+/** How long an idle read stands: 15 s, and about four times what the read cost when that was slow, at most 30 s. */
+function idleWait(cost: number): number {
+	return Math.max(IDLE_WAIT_MIN_MS, Math.min(IDLE_WAIT_MAX_MS, 4 * cost));
+}
+
 /** The answer to one `resources/read` of the footer. */
 export function readFooter(params: Record<string, unknown>, env: NodeJS.ProcessEnv, now: number): UiNode {
 	const snapshot = record(params["_meta"])[FOOTER_STATE_KEY];
-	const { id, workspace } = record(record(snapshot)["thread"]);
+	const { id, workspace, agent: hostAgent } = record(record(snapshot)["thread"]);
 	const thread = str(id);
 	const cwd = record(workspace)["cwd"];
+	const agent = record(hostAgent)["state"];
+	const quiet = agent !== "working" && agent !== "thinking";
+	const key = [thread, cwd, env["CODEX_HOME"], env["HOME"]].join("\0");
 	let status: CardStatus | null = null;
 	let branch: string | null = null;
-	try {
-		// No rollout: the snapshot already has the usage, and this runs every second.
-		status = thread === null ? null : readCardStatus(thread, env, now, { rollout: false });
-		if (status?.branch == null && typeof cwd === "string" && isAbsolute(cwd)) branch = readBranch(cwd);
-	} catch {
-		// The footer shows what the snapshot says.
+	const held = idleRead;
+	if (
+		quiet &&
+		held !== null &&
+		held.key === key &&
+		held.agent === agent &&
+		now >= held.at &&
+		now - held.at < idleWait(held.cost)
+	) {
+		// An idle thread's records do not change without the host saying so; the clock still moves.
+		status = held.status === null ? null : { ...held.status, now };
+		branch = held.branch;
+	} else {
+		const began = Date.now();
+		let read = false;
+		try {
+			// No rollout: the snapshot already has the usage, and this runs every second.
+			status = thread === null ? null : readCardStatus(thread, env, now, { rollout: false });
+			if (status?.branch == null && typeof cwd === "string" && isAbsolute(cwd)) branch = readBranch(cwd);
+			read = true;
+		} catch {
+			// The footer shows what the snapshot says.
+		}
+		const resting = status === null || (!status.working && status.step === null);
+		idleRead = quiet && read && resting ? { key, at: now, agent, cost: Date.now() - began, status, branch } : null;
 	}
 	return footerTree(snapshot, { now, size: terminalSize(), caps: footerCaps(env, now), status, branch });
 }

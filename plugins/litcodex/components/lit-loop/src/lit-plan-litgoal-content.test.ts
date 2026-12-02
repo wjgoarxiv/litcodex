@@ -310,3 +310,39 @@ describe("A5: plans say who runs each row", () => {
 		expect(litCrucibleSkill).toContain("`Who could run what`");
 	});
 });
+
+describe("headless question wording (plan 2C row 5)", () => {
+	const litLoopSkill = readFileSync(new URL("../../../skills/lit-loop/SKILL.md", import.meta.url), "utf8");
+	const startWorkSkill = readFileSync(new URL("../../../skills/start-work/SKILL.md", import.meta.url), "utf8");
+	const flat = (text: string): string => text.replace(/\s+/gu, " ");
+
+	it.each([
+		["skills/lit-plan/SKILL.md", litPlanSkill],
+		["skills/lit-plan/references/full-workflow.md", litPlanWorkflow],
+	])(
+		"D-CX5/D-F: %s asks the approval question once, in plain text, and never retries a rejected host question tool",
+		(_name, text) => {
+			const t = flat(text);
+			expect(t).toContain(
+				"Ask the approval question once, as the last lines of your reply, and end the turn; never repeat it in the same turn.",
+			);
+			expect(t).toContain(
+				"If a host question tool is missing or rejects the call, do not retry it; ask in plain text instead.",
+			);
+		},
+	);
+
+	it("D-GV3: lit-loop asks the goal question right after the RED check, before the work is done", () => {
+		const t = flat(litLoopSkill);
+		expect(t).toContain(
+			"Run it right after the RED check and end the turn with its question; do not implement in the same turn, so `yes` sets a goal for work that is still open.",
+		);
+		expect(t).not.toContain("only once the work is done");
+	});
+
+	it("D-E: start-work says the consent binds the grant lines only and an empty digest is on purpose", () => {
+		const t = flat(startWorkSkill);
+		expect(t).toContain("The consent binds the `Run charter:` and `Scope roots:` lines only");
+		expect(t).toContain("a plan with none stores the digest of empty text on purpose");
+	});
+});

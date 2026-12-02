@@ -1,7 +1,7 @@
 // src/hud-cli.ts — `litcodex hud`: the LIT card, kept live in a second terminal window.
 //
-// One 1 s timer reads the small, size-capped LIT records (hud.ts), builds the frame and writes it only
-// when its text changed; a running step changes it once a second through its clock. On a dark terminal that announces
+// One 1 s timer reads the small, size-capped LIT records (hud.ts; an idle session's records are read at most every 5 s),
+// builds the frame and writes it only when its text changed; a running step changes it once a second through its clock. On a dark terminal that announces
 // 24-bit or 256 colours (color-depth.ts) it draws the framed card (hud-card.ts) with its sunset, in 256 colours
 // where only those are announced; only while LIT works, or for the moment a
 // plan completes, does a second timer redraw it, from the card already composed and only the cells that
@@ -52,6 +52,29 @@ mean round and square. Without it the choice saved by litcodex install --glyphs 
 The card is drawn in 24-bit colour where COLORTERM announces it and in 256 colours where TERM announces those.
 ${COLORS_ENV}=256|truecolor|24bit asks for it at that depth (24bit means truecolor); litcodex doctor says what this shell gets, on its HUD_COLOUR line.
 `;
+const IDLE_READ_MIN_MS = 5_000;
+const IDLE_READ_MAX_MS = 30_000;
+/**
+ * `readHud` for a loop that ticks every second. While LIT works every tick reads; a session that is idle keeps its last
+ * read for 5 s (about four times a slow read's cost, at most 30 s) and only the clock in the frame moves.
+ */
+function createHudReader(env, wanted) {
+    let held = null;
+    return (now) => {
+        if (held !== null &&
+            now >= held.at &&
+            now - held.at < Math.max(IDLE_READ_MIN_MS, Math.min(IDLE_READ_MAX_MS, 4 * held.cost)))
+            return held.view;
+        const began = Date.now();
+        const view = readHud(env, wanted, now);
+        const { status } = view;
+        held =
+            status === null || (!status.working && status.step === null)
+                ? { view, at: now, cost: Date.now() - began }
+                : null;
+        return view;
+    };
+}
 /**
  * A frame writer: each `tick` reads and renders once, and writes only when the frame text changed or the
  * terminal was resized. On a terminal the frame stays one column short of the edge, where a full line
@@ -63,6 +86,7 @@ export function createHudLoop(options) {
     const paint = (text) => (options.to256 === true ? in256(text) : text);
     let last = null;
     let lastSize = "";
+    const read = createHudReader(options.env, options.wanted);
     return {
         tick() {
             const now = options.now();
@@ -73,7 +97,7 @@ export function createHudLoop(options) {
                 last = null;
             lastSize = size;
             const width = columns ?? DEFAULT_WIDTH;
-            const whole = renderHud(readHud(options.env, options.wanted, now), {
+            const whole = renderHud(read(now), {
                 width: tty ? width - 1 : width,
                 color: options.color,
                 truecolor: options.truecolor === true,
@@ -110,6 +134,7 @@ function createSceneLoop(options) {
     // Looked up once: fonts and the terminal do not change under a running HUD.
     const caps = roundGlyphs(options.env);
     const usageOf = createUsageReader(options.env);
+    const read = createHudReader(options.env, options.wanted);
     let view = null;
     let card = null;
     let lines = [];
@@ -168,7 +193,7 @@ function createSceneLoop(options) {
             const now = options.now();
             advance(now);
             const last = view;
-            const next = readHud(options.env, options.wanted, now);
+            const next = read(now);
             const usage = next.session !== null && (out.columns ?? DEFAULT_WIDTH) >= CARD_MIN ? usageOf(next.session.id, now) : null;
             view = next.status === null ? next : { ...next, status: { ...next.status, usage } };
             if (last !== null && last.session?.id === view.session?.id && view.status?.recorded === true) {

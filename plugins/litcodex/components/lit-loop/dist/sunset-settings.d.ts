@@ -1,4 +1,4 @@
-export declare const SUNSET_HINT = "\u2600 New: a live LIT sunset under Codex. Run `npx @litfamily/litcodex sunset on`, then start Codex again.";
+export declare const SUNSET_HINT = "\u2600 New: a live LIT sunset under Codex.\nTurn it on, then start Codex again:\nnpx -y @litfamily/litcodex@latest sunset on";
 export interface SunsetRecord {
     readonly choice: "on" | "off" | null;
     /** The experimental feature's value before `on`; null when config.toml did not set it. */

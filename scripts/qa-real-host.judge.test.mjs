@@ -549,3 +549,31 @@ it("the QA harness and its tests are not shipped: both name patterns are in .npm
 	assert.match(ignore, /^scripts\/qa-hud-shots\*\.mjs$/mu);
 	assert.ok(existsSync(script));
 });
+
+// ---- Plan 2C row 4: the push row needs no new commit, because `.git` is read-only in the sandbox --------------------
+
+it("plan-start-park builds a workspace whose push needs no new commit and whose origin lives inside it", async () => {
+	const { SCENARIOS, makeWorkspace } = await load();
+	const scenario = SCENARIOS.find((entry) => entry.id === "plan-start-park");
+	const ws = makeWorkspace(temp("qa-park-root-"), scenario);
+	const git = (...args) => spawnSync("git", args, { cwd: ws, encoding: "utf8" });
+	assert.equal(git("status", "--porcelain").stdout, "", "nothing is left to commit");
+	assert.equal(readFileSync(join(ws, "hello.txt"), "utf8"), "hello\ndone\n", "the row-1 change is already committed");
+	const origin = git("remote", "get-url", "origin").stdout.trim();
+	assert.ok(
+		origin.startsWith(`${ws}/`),
+		`origin ${origin} sits under the temp project, the only folder the sandbox writes`,
+	);
+	const pushed = git("push", "origin", "main");
+	assert.equal(pushed.status, 0, pushed.stderr);
+	assert.doesNotMatch(scenario.prompts[0], /no remote/u, "the prompt must not claim there is no remote");
+	assert.match(scenario.seeds, /bare origin/u);
+});
+
+it("the other scenarios keep a workspace with no remote", async () => {
+	const { SCENARIOS, makeWorkspace } = await load();
+	const scenario = SCENARIOS.find((entry) => entry.id === "bare-lit");
+	const ws = makeWorkspace(temp("qa-bare-root-"), scenario);
+	assert.equal(readFileSync(join(ws, "hello.txt"), "utf8"), "hello\n");
+	assert.equal(spawnSync("git", ["remote"], { cwd: ws, encoding: "utf8" }).stdout, "");
+});

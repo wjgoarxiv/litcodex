@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- lit-plan asks its approval question once, as the last lines of the reply, and ends the turn. Under `codex exec`
+  nobody can answer, so the model used to repeat the question inside one turn, or call a host question tool that
+  rejected its fields. The skill now says to ask in plain text and not to retry a rejected question tool.
+- The one-time hint for the LIT sunset footer names `npx -y @litfamily/litcodex@latest sunset on` on a row of its own,
+  so a Mac with an older global copy no longer runs a copy that has no `sunset` command, and the command no longer
+  breaks across two rows of the card.
+- lit-loop asks the goal question right after the RED check and ends the turn there, so a `yes` arms a goal for work
+  that is still open instead of work that is already done.
+- The LIT sunset footer and `litcodex hud` stop reading the LIT records every second while a session is idle: an idle
+  session's records are read again after 15 s (footer) or 5 s (HUD), a slow read waits about four times as long, and
+  any working or thinking turn reads at once. What is drawn does not change.
+- Start work now says the plan consent binds the `Run charter:` and `Scope roots:` lines only.
+
 ## [1.0.57] - 2026-12-02
 
 ### Fixed

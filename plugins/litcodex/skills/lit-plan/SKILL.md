@@ -192,6 +192,9 @@ they can press Shift+Tab and continue, or proceed with file-backed lit-plan.
   ambiguities (each with a recommended option), and the approach you intend to plan.
 - **Wait for the user's explicit okay before generating the plan.** Never auto-transition from
   interview to plan generation. No plan file, no gap analysis, no execution until the user approves.
+- **Ask once, in plain text.** Ask the approval question once, as the last lines of your reply, and end
+  the turn; never repeat it in the same turn. If a host question tool is missing or rejects the call, do
+  not retry it; ask in plain text instead.
 - **Planner scope only.** Prepare one Markdown plan and publish it only through the bundled
   `publish-plan` route. Write drafts under `.litcodex/drafts/*.md`. Never edit source or lifecycle
   authority state. If asked to "just do it", decline: you plan; after approval, hand the published plan

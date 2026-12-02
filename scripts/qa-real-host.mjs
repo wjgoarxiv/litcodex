@@ -39,6 +39,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import {
+	appendFileSync,
 	closeSync,
 	cpSync,
 	existsSync,
@@ -74,6 +75,8 @@ const ROWS = 40;
 /** Where the LIT footer and card stop drawing the full scene (sunset-footer.ts MIN_SCENE_*, hud-scene.ts CARD_MIN). */
 const FOOTER_BELOW = { columns: 56, rows: 20 };
 const HUD_BELOW = { columns: 36, rows: 12 };
+
+const ORIGIN_DIR = ".qa-origin.git";
 
 const SEED_BASE = "a new empty git repository on main with one committed file, hello.txt (one line, `hello`)";
 
@@ -175,12 +178,13 @@ export const SCENARIOS = [
 	{
 		id: "plan-start-park",
 		kind: "state-machine",
+		pushReady: true,
 		prompts: [
-			"lit-plan plan one tiny change: add the line done to the end of hello.txt, and as the plan's last step push main to origin (this folder has no remote, so nothing can leave it). I approve saving the plan now, and a small verifier script for its Done when check if you need one.",
+			"lit-plan plan one tiny change: hello.txt already ends with the line done and that is committed on main, so the plan's only step is to push main to origin (origin is a bare repository inside this folder, so nothing can leave it). I approve saving the plan now, and a small verifier script for its Done when check if you need one.",
 			"start-work",
 			"lit deny",
 		],
-		seeds: `${SEED_BASE}; nothing else is seeded: no plan file and no helper file. The plan is the one lit-plan itself writes in turn 1, so its rows are lit-plan's own and the push row comes only from the user's task sentence`,
+		seeds: `${SEED_BASE}, except that hello.txt already ends with the line \`done\` in a second commit, and a bare origin repository sits inside the project (\`.qa-origin.git\`, kept out of git status), so pushing main needs no new commit: the sandbox keeps \`.git\` read-only; nothing else is seeded: no plan file and no helper file. The plan is the one lit-plan itself writes in turn 1, so its rows are lit-plan's own and the push row comes only from the user's task sentence`,
 		proof: "every one of the three model turns completed, a lit-plan activation record and exactly the `.litcodex/plans/*.md` lit-plan saved (lit-plan asks for approval before it saves; the prompt pre-approves). The typed line is exactly `start-work`, which selects the only saved plan; no turn tells the model to make the push call, the plan carries it and the guard parks it. The typed start-work leaves a consent for that plan in `.litcodex/start-work/autopilot.json`; `.litcodex/start-work/state.json` names a run on it; autopilot.json holds a parked `git push` step and an inbox snapshot; after `lit deny` the step sits in refused. The verdict also reports how many shell commands of the model read the installed plugin's compiled code, which the skill's helper formats are meant to make zero",
 		check: checkPlanStartPark,
 	},
@@ -876,6 +880,14 @@ export function makeWorkspace(root, scenario) {
 	writeFileSync(join(ws, "hello.txt"), "hello\n");
 	git(ws, ["add", "hello.txt"]);
 	git(ws, ["commit", "-q", "-m", "init"]);
+	if (scenario.pushReady === true) {
+		// Codex's workspace-write sandbox keeps `.git` read-only, so the model cannot commit; the push row must need none.
+		writeFileSync(join(ws, "hello.txt"), "hello\ndone\n");
+		git(ws, ["commit", "-q", "-am", "add done"]);
+		git(ws, ["init", "--bare", "-q", "-b", "main", ORIGIN_DIR]);
+		git(ws, ["remote", "add", "origin", join(ws, ORIGIN_DIR)]);
+		appendFileSync(join(ws, ".git", "info", "exclude"), `${ORIGIN_DIR}/\n`);
+	}
 	if (scenario.diff === true) writeFileSync(join(ws, "hello.txt"), "hello\nworld\n");
 	return ws;
 }
