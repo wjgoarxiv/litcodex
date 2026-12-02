@@ -768,16 +768,26 @@ function assessRunner(name, args, dir, context, homes, note) {
  * plugin copy, so the model's `<plugin-root>/components/start-work-continuation/dist/cli.js` is this file).
  */
 const OWN_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "dist", "cli.js");
+/** The lit-loop CLI of the same plugin copy, whose `stage` route only records the LIT card's stage for this session. */
+const LOOP_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "lit-loop", "dist", "cli.js");
 /**
- * `node <own cli.js> analyze-plan`, nothing else: the one route that only reads a plan on stdin and prints a
+ * `node <own cli.js> analyze-plan`, or the lit-loop CLI's `stage` marker: `analyze-plan` only reads a plan on stdin and prints a
  * progress object, so it runs without parking. `init`, `transition`, `publish-plan` and `doctor` write or report
  * lifecycle state and stay parked, and a `cli.js` anywhere else is just a script outside the roots.
  */
 function isOwnReadOnlyHelper(name, args, dir, homes) {
-    if (interpreterKey(name) !== "node" || args.length !== 2 || args[1]?.value !== "analyze-plan")
+    if (interpreterKey(name) !== "node")
         return false;
     const script = resolveIn(dir, args[0]?.value ?? "-", homes);
-    return script !== null && fold(canonicalOf(script)) === fold(canonicalOf(OWN_CLI));
+    if (script === null)
+        return false;
+    const route = args[1]?.value;
+    if (route === "analyze-plan" && args.length === 2)
+        return fold(canonicalOf(script)) === fold(canonicalOf(OWN_CLI));
+    // `stage` writes one record under the project's own `.litcodex/workflow-stack/`; review-work asks for it.
+    if (route === "stage")
+        return fold(canonicalOf(script)) === fold(canonicalOf(LOOP_CLI));
+    return false;
 }
 /** Why a runner call parks, or null when it is one of the forms that run; may note a hold itself. */
 function assessRunnerForm(name, first, args, inRoots, isEntry, note) {

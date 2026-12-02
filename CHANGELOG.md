@@ -8,8 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Start work: the plugin's own `stage` marker (`node <plugin-root>/components/lit-loop/dist/cli.js stage …`, which only
+  records the LIT card's stage in the project's `.litcodex`) now runs during a run. Before, the guard parked it as tier X,
+  the tier for push and publish, so review-work stalled at its first step inside a Start work run.
 - For maintainers only, not packed: the real-host QA script now runs every resumed `exec` turn with the same writable
-  sandbox as the first. `exec resume` takes no `--sandbox`, so later turns had opened read-only and start-work could not
+  sandbox as the first. `exec resume` takes no `--sandbox`, so later turns had opened read-only and Start work could not
   write its run state.
 - litgoal now binds and inspects the goal through the CLI that ships inside the installed
   plugin (`node <plugin-root>/components/lit-loop/dist/cli.js loop …`). Before, it called `litcodex loop …` from your

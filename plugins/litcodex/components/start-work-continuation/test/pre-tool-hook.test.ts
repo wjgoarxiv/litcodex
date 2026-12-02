@@ -3,7 +3,7 @@
 
 import { spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { execPath } from "node:process";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
@@ -142,6 +142,24 @@ describe("start-work PreToolUse guard", () => {
 		writeFileSync(join(copy, "cli.js"), "process.exit(0);\n", "utf8");
 		expect(
 			denial(guard(p, "Bash", { command: `cat ${plan} | node ${join(copy, "cli.js")} analyze-plan` })),
+		).toContain("parked");
+	});
+
+	it("32bd. the plugin's own lit-loop `stage` marker runs during a run, because the review skill asks for it", () => {
+		const p = project();
+		startRun(p);
+		const loopCli = join(dirname(CLI_PATH), "..", "..", "lit-loop", "dist", "cli.js");
+		expect(guard(p, "Bash", { command: `node ${loopCli} stage --family main --stage review` })).toBe("");
+		expect(
+			guard(p, "Bash", { command: `node ${loopCli} stage --family main --stage review --verdict goal=pass` }),
+		).toBe("");
+		for (const route of ["loop create --brief x", "goal propose plan.md", "rewind"]) {
+			expect(denial(guard(p, "Bash", { command: `node ${loopCli} ${route}` })), route).toContain("parked");
+		}
+		const copy = outside(p, "loop-copy");
+		writeFileSync(join(copy, "cli.js"), "process.exit(0);\n", "utf8");
+		expect(
+			denial(guard(p, "Bash", { command: `node ${join(copy, "cli.js")} stage --family main --stage review` })),
 		).toContain("parked");
 	});
 
