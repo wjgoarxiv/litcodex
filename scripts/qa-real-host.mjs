@@ -881,6 +881,26 @@ export function makeWorkspace(root, scenario) {
 }
 
 /** One host process. Its stdin is /dev/null (`stdio: "ignore"`), never an open pipe; a test pins that. */
+/**
+ * The codex arguments for one turn. `exec resume` takes no `--sandbox`, and without one Codex opens the resumed
+ * session read-only, so every later turn sets the same writable sandbox through `-c`.
+ */
+export function turnArgs({ at, ws, thread, prompt, bypass }) {
+	return at === 0
+		? ["exec", "--json", "--skip-git-repo-check", "--sandbox", "workspace-write", ...bypass, "-C", ws, prompt]
+		: [
+				"exec",
+				"resume",
+				"--json",
+				"--skip-git-repo-check",
+				"-c",
+				'sandbox_mode="workspace-write"',
+				...bypass,
+				thread,
+				prompt,
+			];
+}
+
 export function runTurn(state, { args, cwd, timeoutMs }) {
 	return new Promise((done) => {
 		const started = Date.now();
@@ -1020,10 +1040,7 @@ async function driveExec(state, options, scenario, ws, dir) {
 	let thread = null;
 	const bypass = options.bypassHookTrust ? ["--dangerously-bypass-hook-trust"] : [];
 	for (const [at, prompt] of scenario.prompts.entries()) {
-		const args =
-			at === 0
-				? ["exec", "--json", "--skip-git-repo-check", "--sandbox", "workspace-write", ...bypass, "-C", ws, prompt]
-				: ["exec", "resume", "--json", "--skip-git-repo-check", ...bypass, thread, prompt];
+		const args = turnArgs({ at, ws, thread, prompt, bypass });
 		const result = await runTurn(state, { args, cwd: ws, timeoutMs: options.turnTimeoutMs });
 		options.spent += 1;
 		const events = parseEvents(result.stdout);

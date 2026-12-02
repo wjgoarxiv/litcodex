@@ -533,3 +533,14 @@ it("--only names scenario ids, and an unknown id is a usage error", () => {
 	);
 	assert.equal(run("--dry", "--only", "no-such-scenario").status, 64);
 });
+
+it("every turn of an exec scenario runs with a writable workspace, the resumed ones too", async () => {
+	const { turnArgs } = await import("./qa-real-host.mjs");
+	const first = turnArgs({ at: 0, ws: "/w", thread: null, prompt: "p1", bypass: [] });
+	assert.deepEqual(first.slice(0, 5), ["exec", "--json", "--skip-git-repo-check", "--sandbox", "workspace-write"]);
+	const later = turnArgs({ at: 1, ws: "/w", thread: "t-1", prompt: "p2", bypass: [] });
+	assert.equal(later[0], "exec");
+	assert.equal(later[1], "resume");
+	assert.ok(later.includes('sandbox_mode="workspace-write"'), "a resumed turn keeps the writable sandbox");
+	assert.deepEqual(later.slice(-2), ["t-1", "p2"]);
+});
