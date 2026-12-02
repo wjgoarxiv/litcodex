@@ -184,11 +184,13 @@ TESTS ALONE NEVER PROVE DONE: a criterion whose only evidence is a green unit su
 criterion. Tag each by user model: `happy`, `edge`, or `regression`. Don't invent criteria for
 impossible inputs; don't balloon past three.
 
-## Step 3 — Bind into goals.json via `litcodex loop create`
+## Step 3 — Bind into goals.json via `node <plugin-root>/components/lit-loop/dist/cli.js loop create`
 
-Persist through the CLI; never hand-write `.litcodex/lit-loop` and never invent another location:
+Persist through the CLI that ships with this plugin; never hand-write `.litcodex/lit-loop` and never invent another
+location. `<plugin-root>` is the folder above the skill's `skills/` folder. A `litcodex` on your `PATH` may be a
+different release or missing, so do not use it here:
 
-    litcodex loop create --brief "Objective: <the one outcome line from Step 1>
+    node <plugin-root>/components/lit-loop/dist/cli.js loop create --brief "Objective: <the one outcome line from Step 1>
     - happy — Scenario: <literal command>; Surface: <real surface>; Expected evidence: <binary observable>
     - edge — Scenario: …; Surface: …; Expected evidence: …"
 
@@ -201,11 +203,11 @@ It writes durable state and prints a four-line confirmation (plan, brief.md, goa
 Each goal gets an `objective` and a `successCriteria` array (each criterion: `scenario`,
 `expectedEvidence`, `userModel`). Leave `capturedEvidence` null and every criterion `pending` — filling
 those with real proof is lit-loop's job, not yours. If `loop create` reports a problem with existing
-state, run `litcodex loop doctor` rather than forcing a silent overwrite.
+state, run `node <plugin-root>/components/lit-loop/dist/cli.js loop doctor` rather than forcing a silent overwrite.
 
 ## Step 4 — Hand off to lit-loop
 
-Once bound, you are done. Do NOT advance the loop, run `litcodex loop run`, or begin the work. State
+Once bound, you are done. Do NOT advance the loop, run `node <plugin-root>/components/lit-loop/dist/cli.js loop run`, or begin the work. State
 plainly that the goal is captured and that lit-loop will execute it — restate the objective, the
 criteria (scenario + surface + evidence), and the goals.json path — then hand back. lit-loop owns the
 run / status / checkpoint / record-evidence cycle and the Codex `/goal` sync; litgoal owns only the

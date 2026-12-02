@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- litgoal now binds and inspects the goal through the CLI that ships inside the installed
+  plugin (`node <plugin-root>/components/lit-loop/dist/cli.js loop …`). Before, it called `litcodex loop …` from your
+  `PATH`, which is missing after an `npx` install and can be an older release after a global one, so litgoal could save a
+  goal that dropped the checks you gave it.
 - Start work: the skill, its route directive and the continuation directive now say one thing about a push, tag, publish
   or reset. Inside a live run (after `init` printed `ok:true`) the model runs the command so the guard parks it with its
   command and folder, the inbox lists it and the run goes on; with no live run nothing parks it, so the model does not

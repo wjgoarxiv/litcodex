@@ -15,6 +15,7 @@ const litResearch = readFileSync(new URL("../directives/litresearch.md", import.
 const litCrucibleSkill = readFileSync(new URL("../../../skills/lit-crucible/SKILL.md", import.meta.url), "utf8");
 const litPlanSkill = readFileSync(new URL("../../../skills/lit-plan/SKILL.md", import.meta.url), "utf8");
 const reviewWorkSkill = readFileSync(new URL("../../../skills/review-work/SKILL.md", import.meta.url), "utf8");
+const litGoalSkill = readFileSync(new URL("../../../skills/litgoal/SKILL.md", import.meta.url), "utf8");
 const litPlanAgent = readFileSync(new URL("../agents/litcodex-plan.toml", import.meta.url), "utf8");
 const litResearchSkill = readFileSync(new URL("../../../skills/litresearch/SKILL.md", import.meta.url), "utf8");
 const litPlanWorkflowUrl = new URL("../../../skills/lit-plan/references/full-workflow.md", import.meta.url);
@@ -106,8 +107,19 @@ describe("litgoal directive (directives/litgoal.md)", () => {
 	});
 	it("binds into goals.json via the loop CLI and carries no legacy token", () => {
 		expect(litGoal).toContain(".litcodex/lit-loop/goals.json");
-		expect(litGoal).toContain("litcodex loop create");
+		expect(litGoal).toContain("node <plugin-root>/components/lit-loop/dist/cli.js loop create");
 		expect(legacyHits(litGoal)).toEqual([]);
+	});
+	it("binds and inspects the loop through the plugin's own CLI, never a `litcodex` on PATH that may be another version or absent", () => {
+		const bare = /(^|[`\s])litcodex loop\b/m;
+		for (const [name, text] of [
+			["litgoal directive", litGoal],
+			["litgoal skill", litGoalSkill],
+		] as const) {
+			expect(bare.exec(text)?.[0] ?? null, name).toBeNull();
+		}
+		expect(litGoalSkill).toContain("node <plugin-root>/components/lit-loop/dist/cli.js loop create");
+		expect(litGoalSkill).toContain("`<plugin-root>` is the folder above the skill's `skills/` folder");
 	});
 });
 

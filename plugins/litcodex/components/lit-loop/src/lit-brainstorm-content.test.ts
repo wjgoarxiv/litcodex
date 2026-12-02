@@ -125,7 +125,7 @@ describe("litgoal sets and keeps the finish line", () => {
 
 	it("keeps its real mechanics: the loop ledger and who drives the native goal", () => {
 		for (const text of [goalSkill, goalDirective, ROUTE_HEADS.litgoal]) {
-			expect(text).toContain("litcodex loop create");
+			expect(text).toContain("node <plugin-root>/components/lit-loop/dist/cli.js loop create");
 			expect(text).toMatch(/lit-loop[^.]*(?:\/goal|goal tools)/iu);
 		}
 	});

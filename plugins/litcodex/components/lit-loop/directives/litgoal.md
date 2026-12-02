@@ -148,7 +148,7 @@ line, run litgoal again with the new objective.
 # What you produce
 One binding: the user's objective restated as a single crisp goal, plus 1-3
 success criteria, written into `.litcodex/lit-loop/goals.json` via
-`litcodex loop create`. Nothing more. Keep it tight — this is the contract the
+`node <plugin-root>/components/lit-loop/dist/cli.js loop create`. Nothing more. Keep it tight — this is the contract the
 loop will be held to, not the work itself.
 
 # Step 1 — Restate the objective as one crisp goal
@@ -189,14 +189,16 @@ Tag each criterion by user model: `happy`, `edge`, or `regression`. Do not
 invent criteria for impossible inputs and do not balloon to a dozen — 1-3 that
 genuinely cover the objective beat a long checklist that dilutes it.
 
-# Step 3 — Bind into goals.json via `litcodex loop create`
-Persist the goal through the CLI; never hand-write `.litcodex/lit-loop` and
+# Step 3 — Bind into goals.json via `node <plugin-root>/components/lit-loop/dist/cli.js loop create`
+Persist the goal through the CLI that ships with this plugin (`<plugin-root>` is
+the folder above the skill's `skills/` folder; a `litcodex` on `PATH` may be another
+release or missing); never hand-write `.litcodex/lit-loop` and
 never invent another location for it. Pass the objective on an `Objective:` line
 and each check as one bullet, `- happy|edge|regression — Scenario: …; Surface: …;
 Expected evidence: …` (one goal keeps your objective and your checks; plain bullets
 become one generic goal each):
 
-  `litcodex loop create --brief "Objective: <outcome line>` newline `- happy — Scenario: …; Surface: …; Expected evidence: …"`
+  `node <plugin-root>/components/lit-loop/dist/cli.js loop create --brief "Objective: <outcome line>` newline `- happy — Scenario: …; Surface: …; Expected evidence: …"`
 
 This writes the durable state and prints the 4-line confirmation:
 
@@ -213,12 +215,12 @@ In the resulting `goals.json` each goal carries an `objective` and a
 every criterion `pending` — filling those with real proof is lit-loop's job
 during execution, NOT yours now. Confirm the four paths printed and that the
 goal count matches what you intended. If `loop create` reports a problem with
-existing state, run `litcodex loop doctor` to inspect it rather than forcing a
+existing state, run `node <plugin-root>/components/lit-loop/dist/cli.js loop doctor` to inspect it rather than forcing a
 silent overwrite.
 
 # Step 4 — Hand off to lit-loop
 Once the goal is bound, you are done. Do NOT advance the loop, run
-`litcodex loop run`, or begin the work. State plainly that the goal is captured
+`node <plugin-root>/components/lit-loop/dist/cli.js loop run`, or begin the work. State plainly that the goal is captured
 and that lit-loop will execute it — restate the objective, the criteria with
 their scenario + surface + evidence, and the goals.json path — then hand back.
 lit-loop owns the run / status / checkpoint / record-evidence cycle that drives

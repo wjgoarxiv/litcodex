@@ -631,12 +631,12 @@
 		},
 		"litgoal": {
 			"skillMd": {
-				"bytes": 13328,
-				"sha256": "16998f89c09bc33413c71bf84a85bfbdb4c5c0ab908068532bf4804950c11a69"
+				"bytes": 13680,
+				"sha256": "dddc100af234294e0727d614fea8e84d3a5023260ed831977a88661fe312da9b"
 			},
 			"files": 2,
-			"bytes": 13572,
-			"sha256": "d4d0c8e4fb5f9dc10719cbe10a7f5d36474af641dff782224ad44624812aa855"
+			"bytes": 13924,
+			"sha256": "50eefa9fb685124df354d2cd091c50ad6bef73729ae53e8d9094b15ebec32548"
 		},
 		"litresearch": {
 			"skillMd": {
