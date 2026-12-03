@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { withOwnerLock } from "./owner-lock.mjs";
 import { buildGuide, buildMemberPrompt } from "./team-guide.mjs";
-import { addMember, archive, assertSafeTeamDir, bindThread, buildTeam, ensureTeamDir, isUnderstaffed, MIN_MEMBERS, readTeam, resolveTeamDir, setMemberStatus, teamExists, writeGuideAtomic, writeTeamAtomic } from "./team-state.mjs";
+import { addMember, archive, assertOutsideInstallFolder, assertSafeTeamDir, bindThread, buildTeam, ensureTeamDir, isUnderstaffed, MIN_MEMBERS, readTeam, resolveTeamDir, setMemberStatus, teamExists, writeGuideAtomic, writeTeamAtomic } from "./team-state.mjs";
 
 function parseFlags(args) {
 	const flags = { _: [] };
@@ -120,6 +120,8 @@ async function main() {
 	const cwd = process.cwd();
 	const flags = parseFlags(rest);
 	if (READ_ONLY_SUBCOMMANDS.has(subcommand)) return await handler(cwd, flags);
+	// Checked before the lock folder is made: the lock itself is a write into the team directory.
+	assertOutsideInstallFolder(cwd);
 
 	const sessionId = typeof flags.team === "string" ? flags.team : typeof flags.session === "string" ? flags.session : null;
 	if (sessionId === null) return await handler(cwd, flags);

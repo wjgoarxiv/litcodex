@@ -590,8 +590,8 @@
 				"sha256": "9dd192f3a867b3d2603f2ac90bccb6fe9d8061b917a89f1095ff11520af98685"
 			},
 			"files": 6,
-			"bytes": 41895,
-			"sha256": "56fcb4a72917c3399fbbae839912801108886e680d4cce9bb47b6bb34a810261"
+			"bytes": 43543,
+			"sha256": "573a3ba7beb4dacf920caa5fa1d2833d5602f36e42bcdd7affb75e30e14b00f6"
 		},
 		"lit-typographic-motion": {
 			"skillMd": {
@@ -2189,6 +2189,7 @@
 		"plugins/litcodex/skills/lit-scientific-visualization/SKILL.md",
 		"plugins/litcodex/skills/lit-scientific-visualization/agents/openai.yaml",
 		"plugins/litcodex/skills/lit-team-hardening.test.ts",
+		"plugins/litcodex/skills/lit-team-install-folder.test.ts",
 		"plugins/litcodex/skills/lit-team.test.ts",
 		"plugins/litcodex/skills/lit-team/SKILL.md",
 		"plugins/litcodex/skills/lit-team/references/team-orchestration.md",

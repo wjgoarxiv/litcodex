@@ -1,7 +1,9 @@
 import { randomUUID } from "node:crypto";
-import { constants } from "node:fs";
+import { constants, existsSync, realpathSync } from "node:fs";
 import { lstat, mkdir, open, rename, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export const LENSES = ["area", "ownership", "perspective"];
 export const MEMBER_STATUSES = ["pending", "active", "reported", "blocked", "archived"];
@@ -139,6 +141,41 @@ export function validateTeam(team) {
 	return team;
 }
 
+function realOrResolved(path) {
+	try {
+		return realpathSync(path);
+	} catch {
+		return resolve(path);
+	}
+}
+
+function isWithin(path, root) {
+	const rel = relative(root, path);
+	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+}
+
+// The folders Codex and the installer fill with plugin copies: the host plugin cache, the managed
+// marketplace payload, and the plugin root this copy of the script itself sits in (only when it
+// really is a plugin root). Team state written under one of them is lost on the next update.
+function installFolders(env) {
+	const codexHome = env.CODEX_HOME?.trim() || join(homedir(), ".codex");
+	const folders = [join(codexHome, "plugins", "cache"), join(codexHome, "marketplaces")];
+	const ownRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+	if (existsSync(join(ownRoot, ".codex-plugin", "plugin.json"))) folders.push(ownRoot);
+	return folders.map(realOrResolved);
+}
+
+export function insideInstallFolder(cwd, env = process.env) {
+	const here = realOrResolved(cwd);
+	return installFolders(env).some((folder) => isWithin(here, folder));
+}
+
+export function assertOutsideInstallFolder(cwd, env = process.env) {
+	if (insideInstallFolder(cwd, env)) {
+		throw new TeamError("refused: team state path is inside the plugin install folder; run lit team from your project folder", 65);
+	}
+}
+
 export function resolveTeamDir(cwd, sessionId) {
 	if (!SESSION_ID_PATTERN.test(sessionId ?? "")) throw new Error(`invalid or unsafe session id "${sessionId}"`);
 	return resolve(cwd, ".litcodex", "teams", sessionId);
@@ -175,6 +212,7 @@ async function assertNoSymlinkComponents(dir, stopAt) {
 }
 
 export async function ensureTeamDir(cwd, sessionId) {
+	assertOutsideInstallFolder(cwd);
 	const workspaceRoot = resolve(cwd);
 	const teamsRoot = resolve(cwd, ".litcodex", "teams");
 	const dir = resolveTeamDir(cwd, sessionId);
