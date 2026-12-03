@@ -9,6 +9,8 @@ export interface PlanRow {
     readonly label: string;
     readonly done: boolean;
     readonly blocked: string | null;
+    /** Every `BLOCKED:` note of the row, in order; `blocked` is the first. Step naming reads all of them. */
+    readonly blockedNotes: readonly string[];
     readonly impossible: string | null;
     /** Zero-based line of the checkbox in the full plan text. */
     readonly line: number;

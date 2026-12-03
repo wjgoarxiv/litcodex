@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { basename, isAbsolute } from "node:path";
-import { ANSWER_MAX_CHARS, codeSpan, denySteps, driveStop, inboxText, loadRun, parseRunWord, recordStartConsent, replaySnapshot, setPaused, skipRowsOf, } from "./autopilot.js";
+import { ANSWER_MAX_CHARS, codeSpan, denySteps, driveStop, inboxText, loadRun, parseRunWord, recordStartConsent, replaySnapshot, setPaused, skipRowsOf, stepRow, } from "./autopilot.js";
 import { readAutopilot } from "./autopilot-store.js";
 import { START_WORK_CONTINUATION_DIRECTIVE } from "./directive.js";
 import { findLifecycleRoot } from "./lifecycle-root.js";
@@ -281,7 +281,9 @@ function answerRunWord(word, root, input, options) {
         if (left > 0)
             inboxPart = `What is still parked, shown again as the new list:\n${inboxText(fresh, readAutopilot(fresh.root))}`;
     }
-    const freed = new Set(report.ran.filter((item) => item.ok).map((item) => item.step.row));
+    const freed = new Set(report.ran
+        .filter((item) => item.ok)
+        .map((item) => (fresh === null ? item.step.row : stepRow(item.step, fresh.facts))));
     const unblocked = (fresh?.facts.rows ?? []).filter((row) => !row.done && row.blocked !== null && freed.has(row.id));
     const closing = unblocked.length === 0
         ? "Tell the user what ran in a few lines, then continue with the next open row."

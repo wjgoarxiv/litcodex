@@ -1819,6 +1819,7 @@
 		"plugins/litcodex/components/start-work-continuation/test/host-reads.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/lifecycle-store.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/parked-boundaries.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/parked-row-filing.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/plan-progress.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/pre-tool-hook.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/protected-paths.test.ts",

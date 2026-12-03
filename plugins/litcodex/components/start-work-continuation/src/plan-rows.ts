@@ -11,6 +11,8 @@ export interface PlanRow {
 	readonly label: string;
 	readonly done: boolean;
 	readonly blocked: string | null;
+	/** Every `BLOCKED:` note of the row, in order; `blocked` is the first. Step naming reads all of them. */
+	readonly blockedNotes: readonly string[];
 	readonly impossible: string | null;
 	/** Zero-based line of the checkbox in the full plan text. */
 	readonly line: number;
@@ -48,9 +50,15 @@ export function readPlanFacts(markdown: string): PlanFacts {
 	let inDoneWhen = false;
 	let check: string | null = null;
 	let nativeGoal = false;
-	let current: { row: PlanRow; blocked: string | null; impossible: string | null } | null = null;
+	let current: { row: PlanRow; blocked: string | null; notes: string[]; impossible: string | null } | null = null;
 	const flush = (): void => {
-		if (current !== null) rows.push({ ...current.row, blocked: current.blocked, impossible: current.impossible });
+		if (current !== null)
+			rows.push({
+				...current.row,
+				blocked: current.blocked,
+				blockedNotes: current.notes,
+				impossible: current.impossible,
+			});
 		current = null;
 	};
 	for (const { text, index } of visible) {
@@ -82,10 +90,12 @@ export function readPlanFacts(markdown: string): PlanFacts {
 					label,
 					done: (box[1] ?? " ").toLowerCase() === "x",
 					blocked: null,
+					blockedNotes: [],
 					impossible: null,
 					line: index,
 				},
 				blocked: null,
+				notes: [],
 				impossible: null,
 			};
 			continue;
@@ -93,9 +103,11 @@ export function readPlanFacts(markdown: string): PlanFacts {
 		if (current !== null) {
 			const note = text.match(NOTE);
 			if (note !== null) {
-				const active: { blocked: string | null; impossible: string | null } = current;
-				if (note[1] === "BLOCKED") active.blocked ??= note[2] ?? "";
-				else active.impossible ??= note[2] ?? "";
+				const active: { blocked: string | null; notes: string[]; impossible: string | null } = current;
+				if (note[1] === "BLOCKED") {
+					active.blocked ??= note[2] ?? "";
+					active.notes.push(note[2] ?? "");
+				} else active.impossible ??= note[2] ?? "";
 			} else if (!/^[ \t]/u.test(text) && text.trim().length > 0) flush();
 		}
 	}

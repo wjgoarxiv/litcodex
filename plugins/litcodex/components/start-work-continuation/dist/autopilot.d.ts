@@ -39,6 +39,12 @@ export declare function guardShellCall(run: RunView, command: string, cwd: strin
     readonly reason: string;
     readonly ping: string | null;
 } | null;
+/**
+ * The row a parked step served. It is filed under the first open row when it parks, but the model may have been on a
+ * later one; a `BLOCKED: step #<id>: <reason>` line under that row names the step, and the named row wins. Without
+ * such a line the stored row stands.
+ */
+export declare function stepRow(step: Pick<ParkedStep, "id" | "row">, facts: PlanFacts): string | null;
 export type StopDecision = "continue" | "wrap-up" | "done" | "impossible" | "silent";
 export interface StopResult {
     readonly decision: StopDecision;

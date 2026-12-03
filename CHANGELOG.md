@@ -6,6 +6,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Start work files a parked step under the row it served, not only under the first open row. The park reply now numbers
+  the step and asks the model to write `BLOCKED: step #<id>: <reason>` under the row it belongs to; `lit skip-row` and
+  the rows an approved replay frees (and the approve reply's closing line) follow that line, whichever `BLOCKED:` line
+  of an open row carries it, and fall back to the stored row when no line names the step.
+
 ## [1.0.58] - 2026-12-03
 
 ### Fixed

@@ -62,6 +62,7 @@ const INBOX_STEP_CHARS = 6_000;
 const INBOX_ROWS = 30;
 const LANE_RUNNING_MS = 30 * 60 * 1000;
 const OUTPUT_TAIL = 600;
+const NAMED_STEP = /\bstep\s+#(p-[0-9a-f]{12})\b/giu;
 const CHECK_PROGRAMS = new Set([
 	"node",
 	"npm",
@@ -236,10 +237,31 @@ export function guardShellCall(
 					: null,
 		};
 	}
+	const parkedId = outcome.work.steps.find((step) => step.command === command && step.cwd === canonical(cwd))?.id;
+	const naming =
+		parkedId === undefined
+			? ""
+			: ` It is step #${parkedId}: if it belongs to another row, write \`BLOCKED: step #${parkedId}: <reason>\` under that row.`;
 	return {
-		reason: `LitCodex start-work parked this call (${tier}: ${inert(assessment.why)}). It is stored with its exact text and folder and waits for the user's one answer at the end of the run; do not retry it and do not stop. Continue with the next row now. If a row cannot finish without this step, write \`BLOCKED: <reason>\` under that row and move on.`,
+		reason: `LitCodex start-work parked this call (${tier}: ${inert(assessment.why)}). It is stored with its exact text and folder and waits for the user's one answer at the end of the run; do not retry it and do not stop. Continue with the next row now. If a row cannot finish without this step, write \`BLOCKED: <reason>\` under that row and move on.${naming}`,
 		ping: `LIT parked (${tier}): ${clip(command, 160)}`,
 	};
+}
+
+/**
+ * The row a parked step served. It is filed under the first open row when it parks, but the model may have been on a
+ * later one; a `BLOCKED: step #<id>: <reason>` line under that row names the step, and the named row wins. Without
+ * such a line the stored row stands.
+ */
+export function stepRow(step: Pick<ParkedStep, "id" | "row">, facts: PlanFacts): string | null {
+	const named = facts.rows.find(
+		(row) =>
+			!row.done &&
+			row.blockedNotes.some((note) =>
+				[...note.matchAll(NAMED_STEP)].some((match) => match[1]?.toLowerCase() === step.id),
+			),
+	);
+	return named?.id ?? step.row;
 }
 
 // ── turn-end driver ─────────────────────────────────────────────────────────
@@ -724,8 +746,9 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 				return result === undefined || result === null ? step : { ...step, last_result: result };
 			});
 		const freed = ran
-			.filter((item) => item.ok && item.step.row !== null)
-			.map((item) => ({ row: item.step.row ?? "", command: item.step.command }));
+			.filter((item) => item.ok)
+			.map((item) => ({ row: stepRow(item.step, run.facts), command: item.step.command }))
+			.filter((item): item is { row: string; command: string } => item.row !== null);
 		const released = [...(current.released ?? []), ...freed].slice(-32);
 		// Steps that ran leave the list; once there is room again, the overflow count starts over.
 		const overflow = steps.length < current.steps.length ? 0 : current.overflow;
@@ -812,7 +835,10 @@ export function skipRowsOf(
 	let dropped = 0;
 	const skipped = new Set(ids.map((id) => id.toLowerCase()));
 	save(run, (current) => {
-		const steps = current.steps.filter((step) => step.row === null || !skipped.has(step.row.toLowerCase()));
+		const steps = current.steps.filter((step) => {
+			const row = stepRow(step, run.facts);
+			return row === null || !skipped.has(row.toLowerCase());
+		});
 		dropped = current.steps.length - steps.length;
 		return { ...current, steps, snapshot: null, overflow: dropped > 0 ? 0 : current.overflow };
 	});

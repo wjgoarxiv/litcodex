@@ -15,6 +15,7 @@ import {
 	replaySnapshot,
 	setPaused,
 	skipRowsOf,
+	stepRow,
 } from "./autopilot.js";
 import { readAutopilot } from "./autopilot-store.js";
 import { START_WORK_CONTINUATION_DIRECTIVE } from "./directive.js";
@@ -346,7 +347,11 @@ function answerRunWord(word: RunWord, root: string, input: UserPromptSubmitInput
 		if (left > 0)
 			inboxPart = `What is still parked, shown again as the new list:\n${inboxText(fresh, readAutopilot(fresh.root))}`;
 	}
-	const freed = new Set(report.ran.filter((item) => item.ok).map((item) => item.step.row));
+	const freed = new Set(
+		report.ran
+			.filter((item) => item.ok)
+			.map((item) => (fresh === null ? item.step.row : stepRow(item.step, fresh.facts))),
+	);
 	const unblocked = (fresh?.facts.rows ?? []).filter((row) => !row.done && row.blocked !== null && freed.has(row.id));
 	const closing =
 		unblocked.length === 0

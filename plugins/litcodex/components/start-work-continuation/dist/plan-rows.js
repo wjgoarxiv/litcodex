@@ -19,7 +19,12 @@ export function readPlanFacts(markdown) {
     let current = null;
     const flush = () => {
         if (current !== null)
-            rows.push({ ...current.row, blocked: current.blocked, impossible: current.impossible });
+            rows.push({
+                ...current.row,
+                blocked: current.blocked,
+                blockedNotes: current.notes,
+                impossible: current.impossible,
+            });
         current = null;
     };
     for (const { text, index } of visible) {
@@ -56,10 +61,12 @@ export function readPlanFacts(markdown) {
                     label,
                     done: (box[1] ?? " ").toLowerCase() === "x",
                     blocked: null,
+                    blockedNotes: [],
                     impossible: null,
                     line: index,
                 },
                 blocked: null,
+                notes: [],
                 impossible: null,
             };
             continue;
@@ -68,8 +75,10 @@ export function readPlanFacts(markdown) {
             const note = text.match(NOTE);
             if (note !== null) {
                 const active = current;
-                if (note[1] === "BLOCKED")
+                if (note[1] === "BLOCKED") {
                     active.blocked ??= note[2] ?? "";
+                    active.notes.push(note[2] ?? "");
+                }
                 else
                     active.impossible ??= note[2] ?? "";
             }
