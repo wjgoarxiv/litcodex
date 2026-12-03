@@ -33,7 +33,7 @@ import { classifySchematicRequest } from "./schematic-route.js";
 import { isExactBareScientificVisualizationPrompt, isScientificVisualizationWhitespaceNearMiss, shouldSuppressScientificVisualizationInjection, } from "./scientific-visualization-route.js";
 import { skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
-import { maskMarkdownCode, maskRelayedText, matchLitTrigger } from "./trigger.js";
+import { maskMarkdownCode, maskRelayedText, matchLitTrigger, startWorkSelector } from "./trigger.js";
 const HOOK_EVENT_NAME = "UserPromptSubmit";
 const PRE_TOOL_USE_EVENT_NAME = "PreToolUse";
 const CREATE_GOAL_TOOL_NAME = "create_goal";
@@ -177,6 +177,13 @@ export function applyPreToolUseCreateGoalGuard(input) {
  * directives/<mode>.md or a marker-wrapper mismatch) resolves to "" so the hook degrades to a silent
  * no-op instead of throwing into the Codex host.
  */
+/** The plan a typed `start-work <plan>` names, as one line of model context; "" where it names no single plan. */
+function typedPlanLine(prompt) {
+    const selector = startWorkSelector(prompt);
+    if (selector === null || selector === "" || selector.includes(" "))
+        return "";
+    return `Plan named by the typed command: ${selector.replaceAll("`", "'").slice(0, 200)}`;
+}
 function loadDirectiveForModeFailSilent(mode) {
     try {
         return loadRouteContext(mode);
@@ -297,9 +304,19 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
         ? skillPlanDetail(input.prompt, route, process.env, promptCwd)
         : null;
     const plan = planned?.context ?? "";
+    const typedPlan = route === "start-work" && !keeps ? typedPlanLine(input.prompt) : "";
     const stdout = context === ""
         ? ""
-        : formatAdditionalContextOutput([context, forced, ...(keeps ? [] : entryNotes(entry)), view, film, plan, skillRenameNote(match.raw)]
+        : formatAdditionalContextOutput([
+            context,
+            forced,
+            typedPlan,
+            ...(keeps ? [] : entryNotes(entry)),
+            view,
+            film,
+            plan,
+            skillRenameNote(match.raw),
+        ]
             .filter(Boolean)
             .join("\n"), route);
     if (stdout === "") {

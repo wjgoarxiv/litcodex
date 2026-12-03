@@ -71,6 +71,8 @@ export declare function parkedTier(command: string, context: ShellContext): {
     readonly held: string | null;
     readonly outward: boolean;
 };
+/** Why a command that holds `git ls-remote <name>` parks as B; the guard's reply keys on it. */
+export declare const REMOTE_READ_WHY = "it only asks the remote which refs it holds, so go on with the next step of the row (for example the push)";
 /** The repository holding `dir`: its work-tree root and Git folder (a linked worktree's `.git` file is followed). */
 export declare function repoOf(dir: string): {
     readonly root: string;

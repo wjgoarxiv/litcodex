@@ -52,7 +52,7 @@ import {
 } from "./scientific-visualization-route.js";
 import { type PlannedSkill, skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
-import { maskMarkdownCode, maskRelayedText, matchLitTrigger } from "./trigger.js";
+import { maskMarkdownCode, maskRelayedText, matchLitTrigger, startWorkSelector } from "./trigger.js";
 
 /**
  * Accepted stdin event shape AFTER JSON.parse. The declared canonical wire form is snake_case;
@@ -252,6 +252,13 @@ export function applyPreToolUseCreateGoalGuard(input: unknown): PreToolUseCreate
  * directives/<mode>.md or a marker-wrapper mismatch) resolves to "" so the hook degrades to a silent
  * no-op instead of throwing into the Codex host.
  */
+/** The plan a typed `start-work <plan>` names, as one line of model context; "" where it names no single plan. */
+function typedPlanLine(prompt: string): string {
+	const selector = startWorkSelector(prompt);
+	if (selector === null || selector === "" || selector.includes(" ")) return "";
+	return `Plan named by the typed command: ${selector.replaceAll("`", "'").slice(0, 200)}`;
+}
+
 function loadDirectiveForModeFailSilent(mode: LitModeSpec): string {
 	try {
 		return loadRouteContext(mode);
@@ -378,11 +385,21 @@ export function runUserPromptSubmitHook(
 			? skillPlanDetail(input.prompt, route, process.env, promptCwd)
 			: null;
 	const plan = planned?.context ?? "";
+	const typedPlan = route === "start-work" && !keeps ? typedPlanLine(input.prompt) : "";
 	const stdout =
 		context === ""
 			? ""
 			: formatAdditionalContextOutput(
-					[context, forced, ...(keeps ? [] : entryNotes(entry)), view, film, plan, skillRenameNote(match.raw)]
+					[
+						context,
+						forced,
+						typedPlan,
+						...(keeps ? [] : entryNotes(entry)),
+						view,
+						film,
+						plan,
+						skillRenameNote(match.raw),
+					]
 						.filter(Boolean)
 						.join("\n"),
 					route,

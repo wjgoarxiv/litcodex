@@ -8,7 +8,7 @@ import { findLifecycleRoot } from "./lifecycle-root.js";
 import { inspectLifecycleState, resolveCanonicalPlan, selectWorkForSession, transitionWork, } from "./lifecycle-store.js";
 import { openRows, readPlanFacts, skipRows } from "./plan-rows.js";
 import { canonical as foldedCanonical } from "./protected-paths.js";
-import { assessCommand, parkedTier } from "./shell-tier.js";
+import { assessCommand, parkedTier, REMOTE_READ_WHY } from "./shell-tier.js";
 /** hooks.json gives the start-work Stop hook 60 s; the Done-when check gets 50 s of it. */
 export const CHECK_CAP_MS = 50_000;
 /** hooks.json gives the start-work UserPromptSubmit hook 60 s; a replay gets 50 s of it at most. */
@@ -162,8 +162,12 @@ export function guardShellCall(run, command, cwd, options = {}) {
     const naming = parkedId === undefined
         ? ""
         : ` It is step #${parkedId}: if it belongs to another row, write \`BLOCKED: step #${parkedId}: <reason>\` under that row.`;
+    // A parked remote read does not hold up its row: the model goes on with the row's next step, the push for one.
+    const next = assessment.why === REMOTE_READ_WHY
+        ? "do not retry it, do not wait for its output and do not stop."
+        : "do not retry it and do not stop. Continue with the next row now. If a row cannot finish without this step, write `BLOCKED: <reason>` under that row and move on.";
     return {
-        reason: `LitCodex start-work parked this call (${tier}: ${inert(assessment.why)}). It is stored with its exact text and folder and waits for the user's one answer at the end of the run; do not retry it and do not stop. Continue with the next row now. If a row cannot finish without this step, write \`BLOCKED: <reason>\` under that row and move on.${naming}`,
+        reason: `LitCodex start-work parked this call (${tier}: ${inert(assessment.why)}). It is stored with its exact text and folder and waits for the user's one answer at the end of the run; ${next}${naming}`,
         ping: `LIT parked (${tier}): ${clip(command, 160)}`,
     };
 }

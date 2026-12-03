@@ -712,12 +712,12 @@
 		},
 		"start-work": {
 			"skillMd": {
-				"bytes": 57204,
-				"sha256": "87742941073a96d9b3dc7417bd4c1303f9aa32d05c5428e0db1ad604da5baffa"
+				"bytes": 57399,
+				"sha256": "36a38379922d154ea2ffada88fb4c53237a429b151b4661b5819406d06c962de"
 			},
 			"files": 2,
-			"bytes": 62937,
-			"sha256": "68249362a53b05a30bd73b55b06727336bb23cb58921f41fad9044cdacca44b8"
+			"bytes": 63132,
+			"sha256": "071dde38ca2c19c1bf4eb2ce137f97151186e0713e8da7bb6a45fe97f513d288"
 		},
 		"structural-search": {
 			"skillMd": {
@@ -1468,6 +1468,7 @@
 		"plugins/litcodex/components/lit-loop/src/skill-renames.test.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-renames.ts",
 		"plugins/litcodex/components/lit-loop/src/stack-hook.ts",
+		"plugins/litcodex/components/lit-loop/src/start-work-approval.test.ts",
 		"plugins/litcodex/components/lit-loop/src/start-work-invocation.test.ts",
 		"plugins/litcodex/components/lit-loop/src/state-colours.test.ts",
 		"plugins/litcodex/components/lit-loop/src/state-colours.ts",
@@ -1804,6 +1805,7 @@
 		"plugins/litcodex/components/start-work-continuation/src/work-state-reader.ts",
 		"plugins/litcodex/components/start-work-continuation/test/autopilot-fixture.ts",
 		"plugins/litcodex/components/start-work-continuation/test/autopilot.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/cli-input-errors.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/cli.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/codex-hook.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/fixtures/plan-all-done.md",
@@ -1816,6 +1818,7 @@
 		"plugins/litcodex/components/start-work-continuation/test/gate-d-hardening.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/gate-d-hook.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/gate-d-reader.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/guard-reach.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/host-reads.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/lifecycle-store.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/parked-boundaries.test.ts",

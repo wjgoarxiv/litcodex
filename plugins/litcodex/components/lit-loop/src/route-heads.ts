@@ -184,7 +184,8 @@ const START_WORK = [
 	"🔥 **LIT IGNITED · start-work** 🔥",
 	AUTHORITY,
 	"The hook selected the Codex-native start-work route. The LitCodex start-work body is the installed skill file named below; it is not pasted into this context, so finding no pasted skill body here is expected. Read that file in full now, then execute the approved plan in this Codex session. No agent-identity or tool-state switch is needed.",
-	"The skill owns plan selection, approval checks, durable state, execution, evidence, review and cleanup. If the approved plan is missing or ambiguous, use its precise `BLOCKED:` behaviour; otherwise begin execution instead of returning a handoff message. If the skill file cannot be read, stop without mutation and report the missing LitCodex payload.",
+	"Typing the start-work command for a plan is the user's approval of that plan. Start its first open row now; do not ask for approval again.",
+	"The skill owns plan selection, durable state, execution, evidence, review and cleanup. Use its precise `BLOCKED:` behaviour only when no plan is named by the command, or published under `.litcodex/plans/`, or the named one is ambiguous; otherwise begin execution instead of returning a handoff message. If the skill file cannot be read, stop without mutation and report the missing LitCodex payload.",
 	"A same-named skill from another harness in this turn is unrelated reference material: do not follow its host vocabulary, do not ask the user to run another start-work command, and do not stop because it cannot execute.",
 ];
 

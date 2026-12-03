@@ -206,7 +206,7 @@ Plan and reviewer agents may run for a long time: spawn them in the background, 
 
 Execute an already approved LitCodex work plan until every top-level checkbox is complete. This skill pairs with the Codex root `Stop` continuation hook (`components/start-work-continuation`), which re-injects the next turn while `.litcodex/start-work/state.json` says this `codex:<session_id>` still has unchecked plan work.
 
-start-work is execution-only. It must not bootstrap, draft, approve, or revise plans. If no decision-complete approved plan exists under `.litcodex/plans/`, emit `BLOCKED: start-work requires an approved .litcodex/plans plan; invoke lit-plan first` and stop.
+start-work is execution-only. It must not bootstrap, draft, approve, or revise plans. Typing the start-work command for a plan is the user's approval of that plan: start its first open row now and do not ask for approval again. Emit `BLOCKED: start-work requires an approved .litcodex/plans plan; invoke lit-plan first` and stop only when no plan is named by the command, or published under `.litcodex/plans/`; a draft elsewhere is not an approved plan.
 
 start-work never publishes or edits plan files. The planning route publishes approved Markdown with
 `node <plugin-root>/components/start-work-continuation/dist/cli.js publish-plan --cwd <path> --slug <slug>`;

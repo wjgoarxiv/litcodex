@@ -77,7 +77,7 @@ async function runTransitionCli(action) {
         return fail("INPUT_TOO_LARGE", "transition stdin exceeded its byte limit");
     const parsed = parseJson(raw);
     if (!isTransitionCliInput(parsed, action))
-        return fail("INPUT_INVALID", "transition stdin must match the strict JSON schema");
+        return fail("INPUT_INVALID", invalidInput("transition", transitionProblems(parsed, action)));
     try {
         const result = transitionWork(parsed.cwd, {
             action,
@@ -125,7 +125,7 @@ async function runInitCli() {
         return fail("INPUT_TOO_LARGE", "init stdin exceeded its byte limit");
     const parsed = parseJson(raw);
     if (!isInitCliInput(parsed))
-        return fail("INPUT_INVALID", "init stdin must match the strict JSON schema");
+        return fail("INPUT_INVALID", invalidInput("init", initProblems(parsed)));
     try {
         const result = initializeWork(parsed.cwd, {
             initId: parsed.init_id,
@@ -387,4 +387,109 @@ function isPauseReason(value) {
 }
 function isRecord(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+/** The one stdin error the model sees: the fields to fix, named, after the old schema sentence. */
+function invalidInput(what, problems) {
+    return `${what} stdin must match the strict JSON schema; missing or invalid: ${problems.join(", ")}`;
+}
+/** Unknown keys as one entry, `prefix` naming the object they sit in. */
+function unknownKeys(value, allowed, prefix = "") {
+    const extra = Object.keys(value).filter((key) => !allowed.includes(key));
+    return extra.length === 0
+        ? []
+        : [`unknown field${extra.length === 1 ? "" : "s"} ${extra.map((key) => `${prefix}${key}`).join(", ")}`];
+}
+/** The fields `isTransitionCliInput` would refuse, by name; only read after it said no. */
+function transitionProblems(value, action) {
+    if (!isRecord(value))
+        return ["stdin is not one JSON object"];
+    const problems = unknownKeys(value, [
+        "cwd",
+        "session_id",
+        "expected_revision",
+        "transition_id",
+        "work_id",
+        "reason_code",
+        "boundary",
+        "grant",
+        "authority",
+    ]);
+    for (const field of ["cwd", "session_id", "transition_id", "work_id"]) {
+        if (!isBoundedLifecycleText(value[field]))
+            problems.push(field);
+    }
+    if (!Number.isSafeInteger(value["expected_revision"]) || value["expected_revision"] < 0)
+        problems.push("expected_revision");
+    if (!isReasonCode(value["reason_code"]))
+        problems.push("reason_code");
+    const boundary = value["boundary"];
+    const grant = value["grant"];
+    if (boundary !== undefined && parseBoundary(boundary) === undefined)
+        problems.push("boundary");
+    if (grant !== undefined && parseGrant(grant) === undefined)
+        problems.push("grant");
+    if (value["authority"] !== undefined && parseAuthority(value["authority"]) === undefined)
+        problems.push("authority");
+    if (action === "pause") {
+        if (boundary === undefined)
+            problems.push("boundary (pause needs one)");
+        if (grant !== undefined)
+            problems.push("grant (pause takes none)");
+        if (isReasonCode(value["reason_code"]) && !isPauseReason(value["reason_code"]))
+            problems.push("reason_code (pause needs authorization_required, credential_required or host_capability_required)");
+    }
+    else if (action === "resume") {
+        if (boundary === undefined)
+            problems.push("boundary (resume needs one)");
+        if (grant === undefined)
+            problems.push("grant (resume needs one)");
+        if (isReasonCode(value["reason_code"]) && value["reason_code"] !== "explicit_user_resume")
+            problems.push("reason_code (resume needs explicit_user_resume)");
+    }
+    else {
+        if (boundary !== undefined && parseBoundary(boundary) !== undefined)
+            problems.push(`boundary (${action} takes none)`);
+        if (grant !== undefined && parseGrant(grant) !== undefined)
+            problems.push(`grant (${action} takes none)`);
+    }
+    return problems;
+}
+/** The fields `isInitCliInput` would refuse, by name; only read after it said no. */
+function initProblems(value) {
+    if (!isRecord(value))
+        return ["stdin is not one JSON object"];
+    const problems = unknownKeys(value, [
+        "cwd",
+        "init_id",
+        "expected_revision",
+        "work_id",
+        "plan",
+        "plan_name",
+        "session_id",
+        "worktree_path",
+        "authority",
+    ]);
+    for (const field of ["cwd", "init_id", "work_id", "plan", "session_id"]) {
+        if (!isBoundedLifecycleText(value[field]))
+            problems.push(field);
+    }
+    if (!Number.isSafeInteger(value["expected_revision"]) || value["expected_revision"] < 0)
+        problems.push("expected_revision");
+    if (!isBoundedLifecycleText(value["plan_name"], START_WORK_MAX_DISPLAY_BYTES))
+        problems.push("plan_name");
+    if (value["worktree_path"] !== null && !isBoundedLifecycleText(value["worktree_path"]))
+        problems.push("worktree_path");
+    const authority = value["authority"];
+    if (!isRecord(authority)) {
+        problems.push("authority");
+        return problems;
+    }
+    problems.push(...unknownKeys(authority, ["authority_id", "allowed_roots", "allowed_actions", "forbidden_actions"], "authority."));
+    if (!isBoundedLifecycleText(authority["authority_id"]))
+        problems.push("authority.authority_id");
+    for (const field of ["allowed_roots", "allowed_actions", "forbidden_actions"]) {
+        if (!isBoundedStringArray(authority[field]))
+            problems.push(`authority.${field}`);
+    }
+    return problems;
 }

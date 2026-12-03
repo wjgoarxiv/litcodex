@@ -437,6 +437,7 @@ function assess(command: string, context: ShellContext): Inner {
 	let mustPark = held !== null;
 	let why = held ?? "";
 	let tierB = held === null;
+	let remoteRead = false;
 	const note = (reason: string, isOutward: boolean, isHeld = false, park = true): void => {
 		if (park) mustPark = true;
 		// A local note (a write outside the granted roots but inside the project) leaves a B-shaped step B.
@@ -508,9 +509,19 @@ function assess(command: string, context: ShellContext): Inner {
 				note(gitForm, true);
 				continue;
 			}
-			assessGit(args, dir, context, homes, note, () => {
-				tierB = false;
-			});
+			assessGit(
+				args,
+				dir,
+				context,
+				homes,
+				note,
+				() => {
+					tierB = false;
+				},
+				() => {
+					remoteRead = true;
+				},
+			);
 			continue;
 		}
 		if (name === "gh" && ghRead(args)) {
@@ -523,7 +534,15 @@ function assess(command: string, context: ShellContext): Inner {
 			continue;
 		}
 		if (RUNNERS.has(name) || verb.value.includes("/")) {
-			assessRunner(verb.value.includes("/") ? verb.value : name, args, dir, context, homes, note);
+			assessRunner(
+				verb.value.includes("/") ? verb.value : name,
+				args,
+				dir,
+				context,
+				homes,
+				note,
+				parsed.segments.length === 1,
+			);
 			tierB = false;
 			for (const write of segment.writes) writeCheck(write, dir, context, homes, note, false);
 			continue;
@@ -587,7 +606,17 @@ function assess(command: string, context: ShellContext): Inner {
 		}
 		if (!bWriter(name, args, dir, context)) tierB = false;
 	}
-	const tier: Tier = tierB && held === null && parsed.segments.length > 0 ? "B" : "X";
+	// `git ls-remote <name>` among plain reads only asks the remote which refs it holds: parked, but B and not outward.
+	// Beside any other step it keeps its old verdict, outward.
+	let remoteChain = false;
+	if (remoteRead) {
+		if (held === null && !mustPark && !outward && parsed.segments.every(plainReadStep)) {
+			remoteChain = true;
+			mustPark = true;
+			why = REMOTE_READ_WHY;
+		} else note("`git ls-remote` may push, rewrite or reach outside", true);
+	}
+	const tier: Tier = (tierB && held === null && parsed.segments.length > 0) || remoteChain ? "B" : "X";
 	return { kind: "assessed", mustPark, tier, held, outward: tier === "X" ? outward : false, why };
 }
 
@@ -601,6 +630,7 @@ function assessGit(
 	homes: readonly string[],
 	note: Note,
 	notB: () => void,
+	remote: () => void,
 ): void {
 	const first = args[0];
 	if (first === undefined) return;
@@ -609,7 +639,7 @@ function assessGit(
 	const moved = first.value === "-C" ? movedFolder(args[1], dir, homes) : null;
 	const movedSub = args[2]?.value;
 	if (moved !== null && (movedSub === "add" || movedSub === "commit" || GIT_READS.has(movedSub ?? ""))) {
-		assessGit(args.slice(2), moved, context, homes, note, notB);
+		assessGit(args.slice(2), moved, context, homes, note, notB, remote);
 		return;
 	}
 	if (first.value.startsWith("-")) {
@@ -623,10 +653,7 @@ function assessGit(
 		notB();
 		return;
 	}
-	if (
-		sub === "branch" &&
-		rest.every((word) => /^(?:--list|-l|--show-current|-a|-r|-v|-vv|--all)$/u.test(word.value))
-	) {
+	if (sub === "branch" && isBranchList(rest)) {
 		notB();
 		return;
 	}
@@ -636,13 +663,14 @@ function assessGit(
 	}
 	// `git remote`, `-v` and `get-url` only print the local config; `show`, `update` and `prune` reach the remote
 	// and the other subcommands change the config, so those stay outward.
-	if (
-		sub === "remote" &&
-		(rest.every((word) => /^(?:-v|--verbose)$/u.test(word.value)) ||
-			(rest[0]?.value === "get-url" &&
-				rest.slice(1).every((word) => /^(?:--push|--all)$/u.test(word.value) || !word.value.startsWith("-"))))
-	) {
+	if (sub === "remote" && isRemoteRead(rest)) {
 		notB();
+		return;
+	}
+	// `git ls-remote <name>` reaches the network. It is judged with the other steps of the command once all are read.
+	if (sub === "ls-remote" && isRemoteNameRead(rest)) {
+		notB();
+		remote();
 		return;
 	}
 	if (sub === "add") {
@@ -690,6 +718,46 @@ function assessGit(
 		return;
 	}
 	note(`\`git ${sub}\` may push, rewrite or reach outside`, true);
+}
+
+const isBranchList = (rest: readonly Word[]): boolean =>
+	rest.every((word) => /^(?:--list|-l|--show-current|-a|-r|-v|-vv|--all)$/u.test(word.value));
+
+const isRemoteRead = (rest: readonly Word[]): boolean =>
+	rest.every((word) => /^(?:-v|--verbose)$/u.test(word.value)) ||
+	(rest[0]?.value === "get-url" &&
+		rest.slice(1).every((word) => /^(?:--push|--all)$/u.test(word.value) || !word.value.startsWith("-")));
+
+/** `git ls-remote [--heads|--tags|--refs|-q|--exit-code] <name>`: one plain remote name, never a URL, path or `ext::`. */
+function isRemoteNameRead(rest: readonly Word[]): boolean {
+	const operands = rest.filter((word) => !word.value.startsWith("-"));
+	return (
+		operands.length === 1 &&
+		/^[A-Za-z0-9][\w.-]*$/u.test(operands[0]?.value ?? "") &&
+		rest
+			.filter((word) => word.value.startsWith("-"))
+			.every((word) => /^(?:--heads|--tags|--refs|-q|--exit-code)$/u.test(word.value))
+	);
+}
+
+/** Why a command that holds `git ls-remote <name>` parks as B; the guard's reply keys on it. */
+export const REMOTE_READ_WHY =
+	"it only asks the remote which refs it holds, so go on with the next step of the row (for example the push)";
+
+/** A step of a read chain that may hold a `git ls-remote <name>`: a plain read, an `echo`, or that call itself. */
+function plainReadStep(segment: Segment): boolean {
+	if (segment.writes.length > 0 || segment.reads.length > 0 || segment.words.some((word) => word.flag !== null))
+		return false;
+	const { verb, args, prefixHeld } = peel(segment.words);
+	if (verb === null || prefixHeld !== null) return false;
+	if (verb.value === "echo") return true;
+	if (verb.value !== "git") return false;
+	const sub = args[0]?.value ?? "";
+	const rest = args.slice(1);
+	if (sub === "status" || sub === "rev-parse") return true;
+	if (sub === "branch") return isBranchList(rest);
+	if (sub === "remote") return isRemoteRead(rest);
+	return sub === "ls-remote" && isRemoteNameRead(rest);
 }
 
 /**
@@ -793,6 +861,7 @@ function assessRunner(
 	context: ShellContext,
 	homes: readonly string[],
 	note: Note,
+	alone: boolean,
 ): void {
 	const first = args.find((word) => !word.value.startsWith("-"))?.value ?? "";
 	const inRoots = (value: string): boolean => {
@@ -800,7 +869,7 @@ function assessRunner(
 		const path = resolveIn(dir, value, homes);
 		return path !== null && insideAny(path, context.roots);
 	};
-	if (isOwnReadOnlyHelper(name, args, dir, homes)) {
+	if (isOwnReadOnlyHelper(name, args, dir, homes, context, alone) || isNodeVersion(name, args)) {
 		if (dir === null || !insideAny(dir, context.roots))
 			note(`\`${name}\` runs outside the run's granted roots`, true);
 		return;
@@ -849,6 +918,8 @@ function isOwnReadOnlyHelper(
 	args: readonly Word[],
 	dir: string | null,
 	homes: readonly string[],
+	context: ShellContext,
+	alone: boolean,
 ): boolean {
 	if (interpreterKey(name) !== "node") return false;
 	const script = resolveIn(dir, args[0]?.value ?? "-", homes);
@@ -857,7 +928,57 @@ function isOwnReadOnlyHelper(
 	if (route === "analyze-plan" && args.length === 2) return fold(canonicalOf(script)) === fold(canonicalOf(OWN_CLI));
 	// `stage` writes one record under the project's own `.litcodex/workflow-stack/`; review-work asks for it.
 	if (route === "stage") return fold(canonicalOf(script)) === fold(canonicalOf(LOOP_CLI));
+	// `goal propose <plan>.md` (nothing else) writes the project's own litgoal state and dry-runs the plan's `check:`;
+	// `goal set`, `goal clear`, `--loop` and free text stay parked.
+	if (
+		route === "goal" &&
+		args.length === 4 &&
+		args[2]?.value === "propose" &&
+		fold(canonicalOf(script)) === fold(canonicalOf(LOOP_CLI))
+	) {
+		const plan = args[3];
+		// Alone in its call: a chained step could rewrite the plan after it was read here.
+		if (!alone || dir === null) return false;
+		if (plan === undefined || plan.flag !== null || plan.value.startsWith("-") || !plan.value.endsWith(".md"))
+			return false;
+		const path = resolveIn(dir, plan.value, homes);
+		if (path === null || !insideAny(path, context.roots)) return false;
+		return planCheckRunsUnparked(path, { ...context, cwd: dir });
+	}
 	return false;
+}
+
+/**
+ * The dry run of `goal propose` executes the plan's `## Done when` `check:` once. The call is exempt only when that
+ * check would itself run unparked here; a plan that cannot be read, or whose check parks or is refused, parks the call.
+ * A plan with no `check:` runs nothing.
+ */
+function planCheckRunsUnparked(planPath: string, context: ShellContext): boolean {
+	let text: string;
+	try {
+		if (lstatSync(planPath).size > 1_000_000) return false;
+		text = readFileSync(planPath, "utf8");
+	} catch {
+		return false;
+	}
+	const lines = text.split(/\r?\n/u);
+	const start = lines.findIndex((line) => /^##\s+Done when\s*$/iu.test(line));
+	if (start === -1) return true;
+	for (const line of lines.slice(start + 1)) {
+		if (/^##\s/u.test(line)) break;
+		const match = /^\s*(?:[-*]\s+)?check:\s*`([^`\n]+)`\s*$/u.exec(line);
+		if (match?.[1] !== undefined) return assessCommand(match[1].trim(), context).kind === "pass";
+	}
+	return true;
+}
+
+/** `node -v` and `node --version` only print the version. */
+function isNodeVersion(name: string, args: readonly Word[]): boolean {
+	return (
+		interpreterKey(name) === "node" &&
+		args.length === 1 &&
+		(args[0]?.value === "-v" || args[0]?.value === "--version")
+	);
 }
 
 /** Why a runner call parks, or null when it is one of the forms that run; may note a hold itself. */

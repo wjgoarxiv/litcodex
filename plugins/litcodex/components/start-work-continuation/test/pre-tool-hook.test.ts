@@ -153,7 +153,7 @@ describe("start-work PreToolUse guard", () => {
 		expect(
 			guard(p, "Bash", { command: `node ${loopCli} stage --family main --stage review --verdict goal=pass` }),
 		).toBe("");
-		for (const route of ["loop create --brief x", "goal propose plan.md", "rewind"]) {
+		for (const route of ["loop create --brief x", "goal propose --loop", "rewind"]) {
 			expect(denial(guard(p, "Bash", { command: `node ${loopCli} ${route}` })), route).toContain("parked");
 		}
 		const copy = outside(p, "loop-copy");
