@@ -6,6 +6,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.59] - 2026-12-04
+
 ### Fixed
 
 - Start work files a parked step under the row it served, not only under the first open row. The park reply now numbers
