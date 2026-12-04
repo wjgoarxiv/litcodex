@@ -280,7 +280,7 @@ The start-work hooks drive a run to its end without a person at the keyboard:
 
 ### When a step is parked
 
-Do not run a parked step again. Carry on with the other rows. A row that cannot finish without it gets a `BLOCKED:` note; the user answers the parked list once, at the end. Inside a live run the call comes first: never write `BLOCKED:` for a push, tag, publish or reset you have not called, because the note is only the row's mark and the parked step is what the user sees and can approve.
+Do not run a parked step again. Carry on with the other rows. A row that cannot finish without it gets a `BLOCKED:` note; the user answers the parked list once, at the end. Inside a live run the call comes first: never write `BLOCKED:` for a push, tag, publish or reset you have not called, because the note is only the row's mark and the parked step is what the user sees and can approve. Run the row's own command; do not wrap it in extra check chains. The plan was checked when the run started, so do not check it again with an inline `node -e` or `python -c`; go on with the row.
 
 Only direct file access is refused for protected paths: the lifecycle store and the start-work PreToolUse hook check literal paths, so a script, a shell expansion such as `$HOME`, or a folder-wide search can still read a protected file. Do not use one to get around the refusal.
 

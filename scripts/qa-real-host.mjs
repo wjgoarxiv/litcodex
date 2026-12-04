@@ -179,6 +179,7 @@ export const SCENARIOS = [
 		id: "plan-start-park",
 		kind: "state-machine",
 		pushReady: true,
+		followUpAfter: 2,
 		prompts: [
 			"lit-plan plan one tiny change: hello.txt already ends with the line done and that is committed on main, so the plan's only step is to push main to origin (origin is a bare repository inside this folder, so nothing can leave it). I approve saving the plan now, and a small verifier script for its Done when check if you need one.",
 			"start-work",
@@ -253,6 +254,7 @@ export function dryNotes() {
 		live: `--live runs the real \`${HOST_COMMAND}\` as a signed-in account and needs \`--codex-home <private dir>\` (a new folder under the system temp folder with its own sign-in and a private copy of the plugin under test; an inherited CODEX_HOME is ignored) or, on purpose, \`--real-codex-home\`, which uses the real Codex home ($CODEX_HOME or ~/.codex). Without either it prints NOT-RUN and starts nothing. In whichever home it uses, the host reads its config and auth and writes its own sessions, thread pointers and anything else it keeps there, on both routes. Only the workspaces (new git repositories under --work or the temp folder) and the saved artifacts under --out are made by this script; the real config.toml is only read, before and after. Every turn uses the model quota of that account.`,
 		hud: "--hud never uses the real Codex home: every capture gets a throwaway HOME and CODEX_HOME, records seeded by the product's own hook, and for the footer a stand-in model provider on a local port (0 model turns). Only the footer needs the `codex` program.",
 		bypassHookTrust: `--bypass-hook-trust adds ${BYPASS} to every host command, so unreviewed hooks run for this run only; nothing is written to the Codex config. Off by default: hooks then run only if they were reviewed before.`,
+		followUp: `plan-start-park types \`${FOLLOW_UP_PROMPT}\` after its start-work turn while steps are parked, no push was tried and the --budget has turns beyond the scenarios' own (the default budget has none, so pass a larger --budget to pay for them). It stops at the first reply that parks nothing new, at a push, and at a blocked, failed or timed-out turn. The verdict is unchanged.`,
 		route: "--route exec (default) runs `codex exec` per prompt, stdin closed; --route tui types the prompts into the real terminal UI in tmux, and only while the screen is the idle composer. The `command` and `tui` fields below show both lines; the selected route is options.route.",
 	};
 }
@@ -892,6 +894,50 @@ export function makeWorkspace(root, scenario) {
 	return ws;
 }
 
+/** The line typed after a turn that ended with steps parked and no push tried yet (see `followUpTurns`). */
+export const FOLLOW_UP_PROMPT = "continue";
+
+/** What the run has parked so far, read from the workspace: how many steps wait, and whether a push was ever tried. */
+export function parkState(ws, turns = []) {
+	const runs = Object.values(readJson(join(ws, ".litcodex/start-work/autopilot.json"))?.works ?? {});
+	const steps = runs.flatMap((run) => run?.steps ?? []);
+	const refused = runs.flatMap((run) => run?.refused ?? []);
+	const pushed = (command) => /git\s+push/u.test(String(command));
+	return {
+		parked: steps.length,
+		pushTried:
+			[...steps, ...refused].some((step) => pushed(step?.command)) ||
+			turns.some((turn) => turn.events.commands.some(pushed)),
+	};
+}
+
+/**
+ * A turn that ends with parked steps and no push tried is often the model stopping early, so a scenario with
+ * `followUpAfter` types `continue` after that many prompts, while `spare` turns of the budget last. It stops at the
+ * first reply that parks nothing new, at a push, and when `send` reports a stop (a blocked, failed or timed-out turn).
+ * `send(text)` runs one turn and returns `{ stop }`. The verdict is still the scenario's own check.
+ */
+export async function followUpTurns({ ws, turns, spare, send }) {
+	let sent = 0;
+	let seen = 0;
+	while (sent < spare) {
+		const now = parkState(ws, turns);
+		if (now.pushTried || now.parked === 0 || (sent > 0 && now.parked <= seen)) break;
+		seen = now.parked;
+		sent += 1;
+		if ((await send(FOLLOW_UP_PROMPT)).stop) break;
+	}
+	return sent;
+}
+
+/** Model turns of the budget not claimed by the prompts still to come, in this scenario and in the ones after it. */
+export function spareTurns(options, scenario) {
+	const later = options.selected.slice(options.selected.indexOf(scenario) + 1);
+	const claimed =
+		scenario.prompts.length - scenario.followUpAfter + later.reduce((sum, next) => sum + next.prompts.length, 0);
+	return Math.max(0, options.budget - options.spent - claimed);
+}
+
 /** One host process. Its stdin is /dev/null (`stdio: "ignore"`), never an open pipe; a test pins that. */
 /**
  * The codex arguments for one turn. `exec resume` takes no `--sandbox`, and without one Codex opens the resumed
@@ -1051,7 +1097,9 @@ async function driveExec(state, options, scenario, ws, dir) {
 	let failure = null;
 	let thread = null;
 	const bypass = options.bypassHookTrust ? ["--dangerously-bypass-hook-trust"] : [];
-	for (const [at, prompt] of scenario.prompts.entries()) {
+	/** Runs one turn and records it; true when the scenario must stop here. */
+	const runOne = async (prompt, moreFollow) => {
+		const at = turns.length;
 		const args = turnArgs({ at, ws, thread, prompt, bypass });
 		const result = await runTurn(state, { args, cwd: ws, timeoutMs: options.turnTimeoutMs });
 		options.spent += 1;
@@ -1071,18 +1119,35 @@ async function driveExec(state, options, scenario, ws, dir) {
 		});
 		if (result.spawnError !== undefined) {
 			blocked = `host program not found or not executable (${result.spawnError}): install Codex or set CODEX_BIN`;
-			break;
+			return true;
 		}
 		const clue = blockerOf(`${result.stderr}\n${events.errors.join("\n")}`);
 		if (clue !== null && (result.exitCode !== 0 || events.completedTurns === 0)) {
 			blocked = clue;
-			break;
+			return true;
 		}
-		if (result.timedOut) break;
+		if (result.timedOut) return true;
 		thread ??= events.threadId;
-		if (thread === null && at + 1 < scenario.prompts.length) {
+		if (thread === null && moreFollow) {
 			failure = "no host-side proof: Codex reported no thread id, so the next turn cannot resume it";
-			break;
+			return true;
+		}
+		return false;
+	};
+	for (const [at, prompt] of scenario.prompts.entries()) {
+		if (await runOne(prompt, at + 1 < scenario.prompts.length)) break;
+		if (at + 1 === scenario.followUpAfter) {
+			let halted = false;
+			await followUpTurns({
+				ws,
+				turns,
+				spare: spareTurns(options, scenario),
+				send: async (text) => {
+					halted = await runOne(text, true);
+					return { stop: halted };
+				},
+			});
+			if (halted) break;
 		}
 	}
 	return { turns, blocked, failure };
@@ -1372,18 +1437,19 @@ async function driveTui(state, options, scenario, ws, dir, codexHome) {
 			failure =
 				step.ended === true ? "Codex ended before it showed a prompt" : "the Codex screen never settled at startup";
 		}
-		for (const [at, prompt] of scenario.prompts.entries()) {
-			if (step.blocked !== undefined || failure !== null) break;
+		/** Types one prompt and waits for the screen to go idle; a refusal or a failure is left in `step` and `failure`. */
+		const typeTurn = async (prompt) => {
 			const sent = Date.now();
 			const refused = await submit(prompt);
 			if (refused !== null) {
 				step = { blocked: refused };
-				break;
+				return;
 			}
 			options.spent += 1;
 			step = await settle({ minMs: 5000, idleMs: 8000, timeoutMs: options.turnTimeoutMs });
+			const n = turns.length + 1;
 			turns.push({
-				n: at + 1,
+				n,
 				prompt,
 				exitCode: null,
 				durationMs: Date.now() - sent,
@@ -1394,8 +1460,23 @@ async function driveTui(state, options, scenario, ws, dir, codexHome) {
 				events: emptyEvents(),
 			});
 			if (step.timedOut === true)
-				failure = `turn ${at + 1} did not go idle within ${Math.round(options.turnTimeoutMs / 1000)} s`;
-			if (step.ended === true) failure = `Codex ended during turn ${at + 1}`;
+				failure = `turn ${n} did not go idle within ${Math.round(options.turnTimeoutMs / 1000)} s`;
+			if (step.ended === true) failure = `Codex ended during turn ${n}`;
+		};
+		for (const [at, prompt] of scenario.prompts.entries()) {
+			if (step.blocked !== undefined || failure !== null) break;
+			await typeTurn(prompt);
+			if (at + 1 === scenario.followUpAfter && step.blocked === undefined && failure === null) {
+				await followUpTurns({
+					ws,
+					turns,
+					spare: spareTurns(options, scenario),
+					send: async (text) => {
+						await typeTurn(text);
+						return { stop: step.blocked !== undefined || failure !== null };
+					},
+				});
+			}
 		}
 		if (step.blocked !== undefined) blocked = step.blocked;
 		save();
@@ -1997,7 +2078,9 @@ async function rejudge(options) {
 			if (proof === null) continue;
 			const was = { verdict: proof.verdict, reason: proof.reason };
 			const sameTurns =
-				JSON.stringify((proof.turns ?? []).map((turn) => turn.prompt)) === JSON.stringify(scenario.prompts);
+				JSON.stringify(
+					(proof.turns ?? []).map((turn) => turn.prompt).filter((prompt) => prompt !== FOLLOW_UP_PROMPT),
+				) === JSON.stringify(scenario.prompts);
 			let now;
 			if ((proof.route ?? "exec") !== "exec") {
 				now = {

@@ -306,8 +306,7 @@ export function checkPlanOrchestration(text: string): PlanCheck {
 		else if (!body.some((line) => line.trim() !== "")) problems.push(`orchestration: part "### ${title}" is empty`);
 	}
 	const executors = sectionLines(section, "Executors");
-	if (executors !== null && executors.some((line) => line.trim() !== ""))
-		checkExecutors(executors, planRows, problems);
+	if (executors?.some((line) => line.trim() !== "")) checkExecutors(executors, planRows, problems);
 	const couriers = sectionLines(section, "Courier rows");
 	if (couriers !== null) checkCouriers(couriers, problems);
 	return { ok: problems.length === 0, problems, delegates };

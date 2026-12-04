@@ -12,6 +12,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   the step and asks the model to write `BLOCKED: step #<id>: <reason>` under the row it belongs to; `lit skip-row` and
   the rows an approved replay frees (and the approve reply's closing line) follow that line, whichever `BLOCKED:` line
   of an open row carries it, and fall back to the stored row when no line names the step.
+- A read chain that ends in `git ls-remote <name>` may carry the exact suffix `; echo "<label>:$?"` after a read part
+  and still parks as one `[B]` step; any other `;`, `||`, a `$` outside that label, a label first or after another
+  label, `echo -e` and a redirect after the echo park as before. A bare `;` between reads no longer rides the chain.
+- The plugin's own `plan check <plan>.md` (read-only: it writes nothing and never runs the plan's Done-when check) runs
+  during a run when the plan sits inside the run's granted folders. Every park reply now says to run the row's own
+  command and not wrap it in extra check chains, and the reply to an inline `node -e` or `python -c` that reads the
+  run's plan says the plan was checked when the run started, so the model goes on with the row.
+- The real-host QA driver types `continue` after a plan-start-park turn that ended with steps parked and no push tried,
+  while the `--budget` has spare turns; the scenario's verdict is unchanged.
 
 ## [1.0.58] - 2026-12-03
 

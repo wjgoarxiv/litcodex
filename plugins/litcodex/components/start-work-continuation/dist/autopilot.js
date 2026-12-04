@@ -86,6 +86,19 @@ export function shellContextFor(run, cwd, file, env) {
     };
 }
 // ── the guard: park instead of stop ─────────────────────────────────────────
+/** Said in every park reply: a wrapped check chain parks as one step and hides the row's own command. */
+const OWN_COMMAND_LINE = "Run the row's own command; do not wrap it in extra check chains.";
+/** Said when the parked call was an inline read of the run's plan: the run's start already checked it. */
+const PLAN_CHECKED_LINE = "The plan was checked when the run started; go on with the row.";
+const INLINE_INTERPRETER = /(?:^|[\s;&|])(?:node|nodejs|python3?|py)\b[^\n]*?\s-(?:e|p|c)\b/u;
+/** True for an inline `node -e`, `node -p` or `python -c` call that names the run's plan file. */
+function checksThePlan(run, command) {
+    const name = basename(run.plan.relativePath);
+    if (name === "" || !INLINE_INTERPRETER.test(command))
+        return false;
+    const escaped = name.replace(/[.*+?^${}()|[\]\\]/gu, "\\$&");
+    return new RegExp(`(?<![\\w.-])${escaped}(?![\\w.-])`, "u").test(command);
+}
 /** PreToolUse for a shell call inside an active run: null to let it run, or the deny text (and the user's ping). */
 export function guardShellCall(run, command, cwd, options = {}) {
     const env = options.env ?? process.env;
@@ -166,8 +179,9 @@ export function guardShellCall(run, command, cwd, options = {}) {
     const next = assessment.why === REMOTE_READ_WHY
         ? "do not retry it, do not wait for its output and do not stop."
         : "do not retry it and do not stop. Continue with the next row now. If a row cannot finish without this step, write `BLOCKED: <reason>` under that row and move on.";
+    const checked = checksThePlan(run, command) ? ` ${PLAN_CHECKED_LINE}` : "";
     return {
-        reason: `LitCodex start-work parked this call (${tier}: ${inert(assessment.why)}). It is stored with its exact text and folder and waits for the user's one answer at the end of the run; ${next}${naming}`,
+        reason: `LitCodex start-work parked this call (${tier}: ${inert(assessment.why)}). It is stored with its exact text and folder and waits for the user's one answer at the end of the run; ${next}${naming} ${OWN_COMMAND_LINE}${checked}`,
         ping: `LIT parked (${tier}): ${clip(command, 160)}`,
     };
 }

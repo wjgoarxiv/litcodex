@@ -66,6 +66,8 @@ interface Segment {
 	readonly words: readonly Word[];
 	readonly writes: readonly Word[];
 	readonly reads: readonly Word[];
+	/** The separator that joined this step to the one before it, or "" for the first. */
+	readonly before: string;
 }
 
 type Parsed = { readonly segments: readonly Segment[]; readonly held: string | null };
@@ -610,7 +612,7 @@ function assess(command: string, context: ShellContext): Inner {
 	// Beside any other step it keeps its old verdict, outward.
 	let remoteChain = false;
 	if (remoteRead) {
-		if (held === null && !mustPark && !outward && parsed.segments.every(plainReadStep)) {
+		if (held === null && !mustPark && !outward && !command.includes("\n") && isReadChain(parsed.segments)) {
 			remoteChain = true;
 			mustPark = true;
 			why = REMOTE_READ_WHY;
@@ -750,7 +752,8 @@ function plainReadStep(segment: Segment): boolean {
 		return false;
 	const { verb, args, prefixHeld } = peel(segment.words);
 	if (verb === null || prefixHeld !== null) return false;
-	if (verb.value === "echo") return true;
+	// The parser lets `$?` through unflagged, so only the exact label step (see `isReadChain`) may carry one.
+	if (verb.value === "echo") return args.every((word) => !word.value.includes("$"));
 	if (verb.value !== "git") return false;
 	const sub = args[0]?.value ?? "";
 	const rest = args.slice(1);
@@ -758,6 +761,34 @@ function plainReadStep(segment: Segment): boolean {
 	if (sub === "branch") return isBranchList(rest);
 	if (sub === "remote") return isRemoteRead(rest);
 	return sub === "ls-remote" && isRemoteNameRead(rest);
+}
+
+/** `echo "<label>:$?"`: a literal word label, `$?` the only `$`, nothing after the closing quote. */
+const STATUS_LABEL = /^"[A-Za-z][A-Za-z0-9_-]*:\$\?"$/u;
+
+function isStatusLabel(segment: Segment): boolean {
+	return (
+		segment.writes.length === 0 &&
+		segment.reads.length === 0 &&
+		segment.words.length === 2 &&
+		segment.words[0]?.raw === "echo" &&
+		STATUS_LABEL.test(segment.words[1]?.raw ?? "")
+	);
+}
+
+/**
+ * A chain of plain reads joined by `&&`, where a read part may be followed by `; echo "<label>:$?"` (the exit code
+ * labelled, which models like to add). Any other separator, a label that is not exact, a label first or after another
+ * label, and every other step keep the call out.
+ */
+function isReadChain(segments: readonly Segment[]): boolean {
+	return segments.every((segment, index) => {
+		if (isStatusLabel(segment)) {
+			const before = segments[index - 1];
+			return index > 0 && segment.before === ";" && before !== undefined && !isStatusLabel(before);
+		}
+		return (index === 0 || segment.before === "&&") && plainReadStep(segment);
+	});
 }
 
 /**
@@ -909,8 +940,8 @@ const OWN_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "dist", "cli
 const LOOP_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "lit-loop", "dist", "cli.js");
 
 /**
- * `node <own cli.js> analyze-plan`, or the lit-loop CLI's `stage` marker: `analyze-plan` only reads a plan on stdin and prints a
- * progress object, so it runs without parking. `init`, `transition`, `publish-plan` and `doctor` write or report
+ * `node <own cli.js> analyze-plan`, or the lit-loop CLI's `stage` marker and `plan check <plan>.md`: `analyze-plan` only reads
+ * a plan on stdin and prints a progress object, so it runs without parking. `init`, `transition`, `publish-plan` and `doctor` write or report
  * lifecycle state and stay parked, and a `cli.js` anywhere else is just a script outside the roots.
  */
 function isOwnReadOnlyHelper(
@@ -928,6 +959,17 @@ function isOwnReadOnlyHelper(
 	if (route === "analyze-plan" && args.length === 2) return fold(canonicalOf(script)) === fold(canonicalOf(OWN_CLI));
 	// `stage` writes one record under the project's own `.litcodex/workflow-stack/`; review-work asks for it.
 	if (route === "stage") return fold(canonicalOf(script)) === fold(canonicalOf(LOOP_CLI));
+	// `plan check <plan>.md` only reads the plan and prints whether its orchestration is complete: it writes nothing and
+	// never runs the plan's `## Done when` check, so the plan need only sit inside the run's granted roots.
+	if (route === "plan" && args.length === 4 && args[2]?.value === "check") {
+		if (fold(canonicalOf(script)) !== fold(canonicalOf(LOOP_CLI))) return false;
+		const plan = args[3];
+		if (dir === null || plan === undefined || plan.flag !== null || plan.value.startsWith("-")) return false;
+		if (!plan.value.endsWith(".md")) return false;
+		const path = resolveIn(dir, plan.value, homes);
+		// `insideAny` resolves every link first, so a `.md` link inside the roots that points outside parks.
+		return path !== null && insideAny(path, context.roots);
+	}
 	// `goal propose <plan>.md` (nothing else) writes the project's own litgoal state and dry-runs the plan's `check:`;
 	// `goal set`, `goal clear`, `--loop` and free text stay parked.
 	if (
@@ -2191,7 +2233,7 @@ export function parse(command: string): Parsed {
 			if (words.length === 0 && writes.length === 0) {
 				// A blank line is fine; any other separator with nothing before it is an empty step.
 				if (!(token.op === "\n" && (lastOp === null || soft(lastOp)))) held ??= "an empty step";
-			} else segments.push({ words, writes, reads });
+			} else segments.push({ words, writes, reads, before: lastOp ?? "" });
 			words = [];
 			writes = [];
 			reads = [];
@@ -2204,7 +2246,7 @@ export function parse(command: string): Parsed {
 		pending = null;
 	}
 	if (pending !== null) held ??= "a redirect with no target";
-	if (words.length > 0 || writes.length > 0) segments.push({ words, writes, reads });
+	if (words.length > 0 || writes.length > 0) segments.push({ words, writes, reads, before: lastOp ?? "" });
 	else if (lastOp !== null && !soft(lastOp)) held ??= "an empty step";
 	if (segments.length === 0) held ??= "an empty step";
 	return { segments, held };

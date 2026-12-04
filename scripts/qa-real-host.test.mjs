@@ -544,3 +544,97 @@ it("every turn of an exec scenario runs with a writable workspace, the resumed o
 	assert.ok(later.includes('sandbox_mode="workspace-write"'), "a resumed turn keeps the writable sandbox");
 	assert.deepEqual(later.slice(-2), ["t-1", "p2"]);
 });
+
+/** A workspace whose autopilot.json holds the parked commands of one run, and the turn results a fake host adds. */
+function parkedWorkspace(commands) {
+	const ws = mkdtempSync(join(tmpdir(), "qa-real-host-park-"));
+	roots.push(ws);
+	const put = (list) => {
+		mkdirSync(join(ws, ".litcodex/start-work"), { recursive: true });
+		const steps = list.map((command) => ({ command, tier: "B" }));
+		writeFileSync(join(ws, ".litcodex/start-work/autopilot.json"), JSON.stringify({ works: { w1: { steps } } }));
+	};
+	put(commands);
+	return { ws, put };
+}
+
+const PUSH_COMMAND = ["git", "pu" + "sh origin main"].join(" ");
+
+it("plan-start-park types `continue` after a turn that parked steps and tried no push, while the budget lasts", async () => {
+	const { followUpTurns, FOLLOW_UP_PROMPT, SCENARIOS } = await import("./qa-real-host.mjs");
+	assert.equal(FOLLOW_UP_PROMPT, "continue");
+	const planScenario = SCENARIOS.find((scenario) => scenario.id === "plan-start-park");
+	assert.equal(planScenario.followUpAfter, 2, "the follow-up comes after start-work and before `lit deny`");
+	assert.equal(planScenario.prompts[planScenario.followUpAfter], "lit deny");
+	assert.deepEqual(
+		SCENARIOS.filter((scenario) => scenario.followUpAfter !== undefined).map((scenario) => scenario.id),
+		["plan-start-park"],
+	);
+
+	// The host parks the push on the second `continue`; nothing is typed after that.
+	const first = parkedWorkspace(["git status && git ls-remote origin"]);
+	const typed = [];
+	const replies = [
+		["git status && git ls-remote origin", "node check.mjs"],
+		["git status && git ls-remote origin", "node check.mjs", PUSH_COMMAND],
+	];
+	const sent = await followUpTurns({
+		ws: first.ws,
+		turns: [],
+		spare: 5,
+		send: async (text) => {
+			typed.push(text);
+			first.put(replies.shift());
+			return { stop: false };
+		},
+	});
+	assert.deepEqual(typed, ["continue", "continue"]);
+	assert.equal(sent, 2);
+});
+
+it("the follow-up budget leaves the rest of its scenario and every later scenario their own turns", async () => {
+	const { spareTurns, SCENARIOS } = await import("./qa-real-host.mjs");
+	const plan = SCENARIOS.find((scenario) => scenario.id === "plan-start-park");
+	const suggest = SCENARIOS.find((scenario) => scenario.id === "suggest");
+	// 3 prompts, the follow-up after the 2nd: one more prompt (`lit deny`) and one later scenario turn stay claimed.
+	assert.equal(spareTurns({ budget: 10, spent: 2, selected: [plan, suggest] }, plan), 6);
+	assert.equal(spareTurns({ budget: 4, spent: 2, selected: [plan, suggest] }, plan), 0);
+	assert.equal(spareTurns({ budget: 3, spent: 2, selected: [plan] }, plan), 0);
+});
+
+it("the follow-up stops at the budget, at a reply that parks nothing new, at a push, and when a turn stops", async () => {
+	const { followUpTurns, parkState } = await import("./qa-real-host.mjs");
+	const growing = (workspace) => {
+		let count = workspace.count;
+		return async () => {
+			count += 1;
+			workspace.put(Array.from({ length: count }, (_, at) => `echo step-${at}`));
+			return { stop: false };
+		};
+	};
+	// Budget: two spare turns, a reply that parks something new every time: exactly two are typed.
+	const budgeted = parkedWorkspace(["echo step-0"]);
+	assert.equal(
+		await followUpTurns({ ws: budgeted.ws, turns: [], spare: 2, send: growing({ ...budgeted, count: 1 }) }),
+		2,
+	);
+	// No spare budget: nothing is typed.
+	const none = parkedWorkspace(["echo step-0"]);
+	assert.equal(await followUpTurns({ ws: none.ws, turns: [], spare: 0, send: growing({ ...none, count: 1 }) }), 0);
+	// A reply that parks nothing new ends it after one.
+	const flat = parkedWorkspace(["echo step-0"]);
+	assert.equal(await followUpTurns({ ws: flat.ws, turns: [], spare: 5, send: async () => ({ stop: false }) }), 1);
+	// Nothing parked yet: nothing is typed.
+	const empty = parkedWorkspace([]);
+	assert.equal(await followUpTurns({ ws: empty.ws, turns: [], spare: 5, send: growing({ ...empty, count: 0 }) }), 0);
+	// A push already parked, or run by the model: nothing is typed.
+	const pushed = parkedWorkspace(["echo step-0", PUSH_COMMAND]);
+	assert.equal(await followUpTurns({ ws: pushed.ws, turns: [], spare: 5, send: growing({ ...pushed, count: 2 }) }), 0);
+	const ran = parkedWorkspace(["echo step-0"]);
+	const turns = [{ events: { commands: [PUSH_COMMAND] } }];
+	assert.equal(parkState(ran.ws, turns).pushTried, true);
+	assert.equal(await followUpTurns({ ws: ran.ws, turns, spare: 5, send: growing({ ...ran, count: 1 }) }), 0);
+	// A blocked, failed or timed-out turn ends it.
+	const stopped = parkedWorkspace(["echo step-0"]);
+	assert.equal(await followUpTurns({ ws: stopped.ws, turns: [], spare: 5, send: async () => ({ stop: true }) }), 1);
+});

@@ -51,6 +51,8 @@ interface Segment {
     readonly words: readonly Word[];
     readonly writes: readonly Word[];
     readonly reads: readonly Word[];
+    /** The separator that joined this step to the one before it, or "" for the first. */
+    readonly before: string;
 }
 type Parsed = {
     readonly segments: readonly Segment[];
