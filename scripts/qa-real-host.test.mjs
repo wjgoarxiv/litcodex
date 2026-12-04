@@ -52,7 +52,8 @@ it("--dry prints the scenario table as JSON, exits 0 and writes nothing", () => 
 	assert.ok(plan.routes.exec.length > 0 && plan.routes.tui.length > 0, "--dry describes both routes");
 	assert.equal(
 		plan.budget,
-		plan.scenarios.reduce((sum, scenario) => sum + scenario.turns, 0),
+		plan.scenarios.reduce((sum, scenario) => sum + scenario.turns, 0) + 2,
+		"the scripted turns plus the two spare turns of plan-start-park's follow-up",
 	);
 	assert.deepEqual(readdirSync(result.cwd), [], "--dry must not create a file");
 });
@@ -600,6 +601,28 @@ it("the follow-up budget leaves the rest of its scenario and every later scenari
 	assert.equal(spareTurns({ budget: 10, spent: 2, selected: [plan, suggest] }, plan), 6);
 	assert.equal(spareTurns({ budget: 4, spent: 2, selected: [plan, suggest] }, plan), 0);
 	assert.equal(spareTurns({ budget: 3, spent: 2, selected: [plan] }, plan), 0);
+});
+
+it("the default --budget leaves plan-start-park two spare turns, so `continue` can fire without a larger --budget", async () => {
+	const { parseArgs, spareTurns } = await import("./qa-real-host.mjs");
+	// The spare count is read where the follow-up fires: after the scenario's first `followUpAfter` prompts.
+	const spareAtFollowUp = (options) => {
+		const index = options.selected.findIndex((scenario) => scenario.id === "plan-start-park");
+		const before = options.selected.slice(0, index).reduce((sum, scenario) => sum + scenario.prompts.length, 0);
+		const scenario = options.selected[index];
+		return spareTurns({ ...options, spent: before + scenario.followUpAfter }, scenario);
+	};
+	assert.equal(spareAtFollowUp(parseArgs(["--dry"]).options), 2);
+	const alone = parseArgs(["--dry", "--only", "plan-start-park"]).options;
+	assert.equal(alone.budget, 5, "the 3 scripted prompts plus 2 spare turns");
+	assert.equal(spareAtFollowUp(alone), 2);
+	// A run without the scenario gains nothing, and an explicit --budget is taken as given.
+	const without = parseArgs(["--dry", "--only", "suggest"]).options;
+	assert.equal(
+		without.budget,
+		without.selected.reduce((sum, scenario) => sum + scenario.prompts.length, 0),
+	);
+	assert.equal(parseArgs(["--dry", "--only", "plan-start-park", "--budget", "3"]).options.budget, 3);
 });
 
 it("the follow-up stops at the budget, at a reply that parks nothing new, at a push, and when a turn stops", async () => {

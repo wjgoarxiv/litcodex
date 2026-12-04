@@ -779,7 +779,9 @@ function isStatusLabel(segment: Segment): boolean {
 /**
  * A chain of plain reads joined by `&&`, where a read part may be followed by `; echo "<label>:$?"` (the exit code
  * labelled, which models like to add). Any other separator, a label that is not exact, a label first or after another
- * label, and every other step keep the call out.
+ * label, and every other step keep the call out. A `cd` is not a plain read, so a chain holding one before or after
+ * the label never qualifies: a failing `cd` would skip only up to the `;` and the later steps would run in the start
+ * folder while the guard judged them in the folder `cd` names. Keep it that way if a plain read is ever added.
  */
 function isReadChain(segments: readonly Segment[]): boolean {
 	return segments.every((segment, index) => {

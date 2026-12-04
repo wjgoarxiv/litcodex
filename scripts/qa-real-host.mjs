@@ -254,7 +254,7 @@ export function dryNotes() {
 		live: `--live runs the real \`${HOST_COMMAND}\` as a signed-in account and needs \`--codex-home <private dir>\` (a new folder under the system temp folder with its own sign-in and a private copy of the plugin under test; an inherited CODEX_HOME is ignored) or, on purpose, \`--real-codex-home\`, which uses the real Codex home ($CODEX_HOME or ~/.codex). Without either it prints NOT-RUN and starts nothing. In whichever home it uses, the host reads its config and auth and writes its own sessions, thread pointers and anything else it keeps there, on both routes. Only the workspaces (new git repositories under --work or the temp folder) and the saved artifacts under --out are made by this script; the real config.toml is only read, before and after. Every turn uses the model quota of that account.`,
 		hud: "--hud never uses the real Codex home: every capture gets a throwaway HOME and CODEX_HOME, records seeded by the product's own hook, and for the footer a stand-in model provider on a local port (0 model turns). Only the footer needs the `codex` program.",
 		bypassHookTrust: `--bypass-hook-trust adds ${BYPASS} to every host command, so unreviewed hooks run for this run only; nothing is written to the Codex config. Off by default: hooks then run only if they were reviewed before.`,
-		followUp: `plan-start-park types \`${FOLLOW_UP_PROMPT}\` after its start-work turn while steps are parked, no push was tried and the --budget has turns beyond the scenarios' own (the default budget has none, so pass a larger --budget to pay for them). It stops at the first reply that parks nothing new, at a push, and at a blocked, failed or timed-out turn. The verdict is unchanged.`,
+		followUp: `plan-start-park types \`${FOLLOW_UP_PROMPT}\` after its start-work turn while steps are parked, no push was tried and the --budget has turns beyond the scenarios' own (the default budget adds ${FOLLOW_UP_SPARE} for it; an explicit --budget is taken as given, so it must pay for them). It stops at the first reply that parks nothing new, at a push, and at a blocked, failed or timed-out turn. The verdict is unchanged.`,
 		route: "--route exec (default) runs `codex exec` per prompt, stdin closed; --route tui types the prompts into the real terminal UI in tmux, and only while the screen is the idle composer. The `command` and `tui` fields below show both lines; the selected route is options.route.",
 	};
 }
@@ -896,6 +896,8 @@ export function makeWorkspace(root, scenario) {
 
 /** The line typed after a turn that ended with steps parked and no push tried yet (see `followUpTurns`). */
 export const FOLLOW_UP_PROMPT = "continue";
+/** Turns the default `--budget` adds for each scenario that has a follow-up. */
+export const FOLLOW_UP_SPARE = 2;
 
 /** What the run has parked so far, read from the workspace: how many steps wait, and whether a push was ever tried. */
 export function parkState(ws, turns = []) {
@@ -2208,7 +2210,9 @@ export function parseArgs(argv) {
 		const value = Number(given.get(flag));
 		return Number.isInteger(value) && value > 0 ? value : null;
 	};
-	const budget = number("--budget", wanted);
+	// A scenario with a follow-up gets spare turns on top of its own prompts, so `continue` fires at the default budget.
+	const spare = selected.filter((scenario) => scenario.followUpAfter !== undefined).length * FOLLOW_UP_SPARE;
+	const budget = number("--budget", wanted + spare);
 	const turnTimeoutMs = number("--turn-timeout", DEFAULT_TURN_TIMEOUT_MS);
 	if (budget === null || turnTimeoutMs === null)
 		return { error: "--budget and --turn-timeout need a positive integer" };

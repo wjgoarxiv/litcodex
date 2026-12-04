@@ -336,6 +336,25 @@ describe('a read chain may carry the exact suffix `; echo "<label>:$?"` on its r
 		expect(tierOf(p, `${PUSH}; echo "x:$?"`)).toMatchObject({ tier: "X", outward: true });
 	});
 
+	it("a `cd` anywhere in the chain keeps the label suffix from counting as neutral", () => {
+		// A failing `cd` skips only up to the `;`, so the steps after the label would run in the start folder while the
+		// guard judged them in the folder `cd` names.
+		const p = project(TWO_ROWS);
+		startRun(p);
+		mkdirSync(join(p.real, "sub"), { recursive: true });
+		const chain = 'git status; echo "a:$?" && git ls-remote origin';
+		expect(tierOf(p, chain)).toMatchObject({ kind: "tier", tier: "B", held: null, outward: false });
+		for (const command of [
+			`cd sub && ${chain}`,
+			'cd sub && git status; echo "a:$?" && git ls-remote origin',
+			'git status; echo "a:$?" && cd sub && git ls-remote origin',
+			'cd sub && git ls-remote origin; echo "a:$?"',
+			'cd sub; git status; echo "a:$?" && git ls-remote origin',
+		]) {
+			expect(tierOf(p, command), command).toMatchObject({ kind: "tier", tier: "X", outward: true });
+		}
+	});
+
 	it("approving the chain runs it as written", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
