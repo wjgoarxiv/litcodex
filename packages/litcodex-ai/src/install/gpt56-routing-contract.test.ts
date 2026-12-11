@@ -152,7 +152,7 @@ describe("GPT-5.6 routing policy", () => {
 				model_reasoning_effort: route.effort,
 			});
 		}
-		expect(catalog.current).toEqual({ model: "gpt-6-astra", model_reasoning_effort: "xhigh" });
+		expect(catalog.current).toEqual({ model: "gpt-6.2-astra", model_reasoning_effort: "xhigh" });
 		expect(catalog.roles.worker).toBeUndefined();
 		expect(catalog.roles.verifier).toBeUndefined();
 	});

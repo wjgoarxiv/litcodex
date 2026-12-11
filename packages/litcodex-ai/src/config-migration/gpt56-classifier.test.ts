@@ -32,7 +32,23 @@ describe("GPT-5.6 exact classifier contract", () => {
 		["existing explicit SOL", { model: "gpt-5.6-sol" }, "explicit_sol_dispatch", "gpt-5.6-sol", false, false],
 		["LUNA", { model: "gpt-5.6-luna" }, "existing_managed", "gpt-5.6-luna", false, false],
 		[
-			"Astra",
+			"GPT-6.2 Astra",
+			{ model: "gpt-6.2-astra", model_reasoning_effort: "xhigh" },
+			"existing_managed",
+			"gpt-6.2-astra",
+			false,
+			true,
+		],
+		[
+			"GPT-6.2 Sol",
+			{ model: "gpt-6.2-sol", model_reasoning_effort: "xhigh" },
+			"existing_managed",
+			"gpt-6.2-sol",
+			false,
+			true,
+		],
+		[
+			"previous-generation GPT-6 Astra",
 			{ model: "gpt-6-astra", model_reasoning_effort: "xhigh" },
 			"existing_managed",
 			"gpt-6-astra",
@@ -78,7 +94,7 @@ describe("GPT-5.6 exact classifier contract", () => {
 	});
 
 	it("selects the formal Astra model with its requested effort", () => {
-		expect(selectedProfile("astra", "medium")).toEqual({ model: "gpt-6-astra", model_reasoning_effort: "medium" });
+		expect(selectedProfile("astra", "medium")).toEqual({ model: "gpt-6.2-astra", model_reasoning_effort: "medium" });
 	});
 
 	it("does not widen legacy profile selection to Astra-only efforts", () => {

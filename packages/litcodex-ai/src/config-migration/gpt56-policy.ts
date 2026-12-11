@@ -48,8 +48,12 @@ export const GPT56_MODELS = {
 } as const;
 
 export const ASTRA_MODEL = GPT6_MODELS.astra;
-/** The previous-generation GPT-6 Sol id stays a known managed route for users who already chose it. */
-const PREVIOUS_GPT6_SOL_MODEL = requiredModelForAlias("gpt-6-sol");
+/** Previous-generation GPT-6 ids stay known managed routes for users who already chose them. */
+export const PREVIOUS_ASTRA_MODEL = requiredModelForAlias("gpt-6-astra");
+const PREVIOUS_GPT6_SOL_MODELS: readonly string[] = [
+	requiredModelForAlias("gpt-6.1-sol"),
+	requiredModelForAlias("gpt-6-sol"),
+];
 export const EXPLICIT_GPT56_SOL_MODEL = requiredModelForAlias("sol");
 
 export type Gpt56Profile = keyof typeof GPT56_MODELS | "astra";
@@ -218,8 +222,9 @@ export function classifyCatalogInput(args: {
 		originalDispatchId === GPT56_MODELS.terra ||
 		originalDispatchId === GPT56_MODELS.luna ||
 		originalDispatchId === ASTRA_MODEL ||
+		originalDispatchId === PREVIOUS_ASTRA_MODEL ||
 		originalDispatchId === GPT6_MODELS.sol ||
-		originalDispatchId === PREVIOUS_GPT6_SOL_MODEL ||
+		(originalDispatchId !== null && PREVIOUS_GPT6_SOL_MODELS.includes(originalDispatchId)) ||
 		originalDispatchId === GPT6_MODELS.luna
 	) {
 		return { class: "existing_managed", originalDispatchId };

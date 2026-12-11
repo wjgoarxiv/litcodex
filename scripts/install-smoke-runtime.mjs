@@ -6,7 +6,7 @@ import { LEGACY_TOKENS, scanText } from "../tools/scan-legacy-tokens.mjs";
 export const REQUIRED_INSTALLER_RUNTIME = ["dist/cli.js", "dist/postinstall.js"];
 export const INSTALL_PLAN_HEADER = "litcodex install plan (Codex)";
 export const CONFIG_BACKUP_RE = /^config\.toml\.litcodex-bak\.\d{8}T\d{6}Z\.\d+$/;
-export const PUBLIC_MODEL_ALIAS = "gpt-6-astra";
+export const PUBLIC_MODEL_ALIAS = "gpt-6.2-astra";
 export const EXPECTED_ROLE_ROUTES = new Map([
 	["default", { model: "gpt-6-luna", effort: "max" }],
 	["explorer", { model: "gpt-6-luna", effort: "max" }],

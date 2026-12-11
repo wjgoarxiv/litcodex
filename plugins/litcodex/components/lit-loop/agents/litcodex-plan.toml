@@ -1,7 +1,7 @@
 name = "litcodex-plan"
 description = "Strategic planning consultant. Produces a single executable work plan from a vague or large request. Planner only - never implements. Publishes the plan through the bounded start-work-continuation publisher."
 nickname_candidates = ["Planner"]
-model = "gpt-6-astra"
+model = "gpt-6.2-astra"
 model_reasoning_effort = "xhigh"
 
 developer_instructions = """

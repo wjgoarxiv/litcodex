@@ -91,6 +91,28 @@ describe("post-compact context budget", () => {
 		},
 	);
 
+	it.each([
+		["gpt-6.2-sol", "gpt-6.2-sol", 500_000],
+		["openai/gpt-6.2-sol", "gpt-6.2-sol", 500_000],
+		["gpt-6.2-astra", "gpt-6.2-astra", 272_000],
+		["gpt-6-astra", "gpt-6-astra", 272_000],
+	] as const)(
+		"#given GPT-6.2 era form %s #when resolved #then it reads the host context window for %s",
+		(model, slug, contextWindow) => {
+			const catalog = JSON.stringify({
+				models: [
+					{ slug: "gpt-6.2-sol", context_window: 500_000 },
+					{ slug: "gpt-6.2-astra", context_window: 272_000 },
+					{ slug: "gpt-6-astra", context_window: 272_000 },
+				],
+			});
+			expect(resolveModelMetadata(model, catalog)).toEqual({
+				state: "available",
+				metadata: { slug, contextWindow },
+			});
+		},
+	);
+
 	it("#given build-owned rules dist #when the focused suite starts #then generated metadata runtime enrolls the alias", () => {
 		const built = readFileSync(new URL("../dist/model-metadata.js", import.meta.url), "utf8");
 		expect(built).toContain('"gpt-5.6"');

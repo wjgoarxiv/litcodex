@@ -50,8 +50,12 @@ describe("dispatch (pure routing core)", () => {
 		expect(r.stdout).not.toContain("litcodex observer");
 		expect(r.stdout).not.toContain("litcodex skill-loop");
 		expect(r.stdout).toContain("--dry-run");
-		expect(r.stdout).toContain("--model <gpt-6-astra|astra|gpt-6.1-sol|gpt-6-sol|gpt-6-luna");
-		expect(r.stdout).toContain("--subagent-model <gpt-6-astra|astra|gpt-6.1-sol|gpt-6-sol|gpt-6-luna");
+		expect(r.stdout).toContain(
+			"--model <gpt-6.2-astra|astra|gpt-6.2-sol|gpt-6-astra|gpt-6.1-sol|gpt-6-sol|gpt-6-luna",
+		);
+		expect(r.stdout).toContain(
+			"--subagent-model <gpt-6.2-astra|astra|gpt-6.2-sol|gpt-6-astra|gpt-6.1-sol|gpt-6-sol|gpt-6-luna",
+		);
 		expect(r.stdout).toContain("--effort <low|medium|high|xhigh|max|ultra>");
 		expect(r.stdout).toContain("--reconfigure");
 		expect(r.stdout).toContain("--no-auto-update");
@@ -68,9 +72,9 @@ describe("dispatch (pure routing core)", () => {
 		expect(r.stdout).toBe(`${manifest.version}\n`);
 	});
 
-	it("--version is the pinned 1.0.60", () => {
-		expect(manifest.version).toBe("1.0.60");
-		expect(dispatch(["--version"]).stdout).toBe("1.0.60\n");
+	it("--version is the pinned 1.0.61", () => {
+		expect(manifest.version).toBe("1.0.61");
+		expect(dispatch(["--version"]).stdout).toBe("1.0.61\n");
 	});
 
 	it("-v is identical to --version", () => {

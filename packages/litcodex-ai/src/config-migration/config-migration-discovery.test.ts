@@ -44,7 +44,7 @@ describe("#given a malformed catalog/state #when migrating #then it falls back",
 		const result = await migrateCodexConfig({ env, cwd: newDir(), mode: "install", reconfigure: true });
 		expect(result.changed).toContain(join(codexHome, "config.toml"));
 		const out = readFileSync(join(codexHome, "config.toml"), "utf8");
-		expect(out).toContain('model = "gpt-6-astra"');
+		expect(out).toContain('model = "gpt-6.2-astra"');
 		expect(out).not.toContain("model_context_window");
 	});
 
@@ -80,7 +80,7 @@ describe("#given unicode/space/hash paths #when migrating #then discovery + writ
 		const env = isolatedEnv(codexHome);
 		const result = await migrateCodexConfig({ env, cwd: weird, mode: "install" });
 		expect(result.changed).toContain(join(codexHome, "config.toml"));
-		expect(readFileSync(join(codexHome, "config.toml"), "utf8")).toContain('model = "gpt-6-astra"');
+		expect(readFileSync(join(codexHome, "config.toml"), "utf8")).toContain('model = "gpt-6.2-astra"');
 	});
 });
 

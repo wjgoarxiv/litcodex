@@ -498,17 +498,17 @@ describe("the installer's own questions", () => {
 		const fake = setup();
 		const pending = chooseModelRoute(fake.cards);
 		await fake.ready();
-		expect(fake.output.screen).toMatch(/❯ {2}0 gpt-6-astra +· xhigh +recommended lead {2}default/u);
+		expect(fake.output.screen).toMatch(/❯ {2}0 gpt-6\.2-astra +· xhigh +recommended lead {2}default/u);
 		expect(fake.output.screen).toContain(`1/${LEAD_MENU_ROWS.length}`);
 		fake.input.key("\r");
 		await fake.ready();
-		expect(fake.output.screen).toContain("✓ Lead model           gpt-6-astra · xhigh");
+		expect(fake.output.screen).toContain("✓ Lead model           gpt-6.2-astra · xhigh");
 		for (const digit of String(HELPER_MENU_ROWS.length - 1)) fake.input.key(digit);
 		fake.input.key("\r");
 		const last = HELPER_MENU_ROWS.at(-1);
 		expect(await pending).toEqual({
 			profile: LEAD_MENU_ROWS[0]?.profile,
-			leadModel: "gpt-6-astra",
+			leadModel: "gpt-6.2-astra",
 			effort: "xhigh",
 			subagentModel: last?.model,
 			subagentEffort: last?.effort,

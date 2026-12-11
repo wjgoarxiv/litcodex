@@ -47,7 +47,7 @@ describe("GPT-5.6 migration policy", () => {
 		const f = fixture();
 		await migrateCodexConfig({ env: f.env, cwd: f.root, mode: "install" });
 		const root = readFileSync(join(f.codexHome, "config.toml"), "utf8");
-		expect(root).toContain('model = "gpt-6-astra"');
+		expect(root).toContain('model = "gpt-6.2-astra"');
 		expect(root).toContain('model_reasoning_effort = "xhigh"');
 		expect(root).toContain(
 			`[agents.default]\nconfig_file = ${JSON.stringify(join(f.codexHome, "litcodex-default.toml"))}`,
@@ -61,7 +61,7 @@ describe("GPT-5.6 migration policy", () => {
 		const f = fixture();
 		await migrateCodexConfig({ env: f.env, cwd: f.root, mode: "install" });
 		const root = readFileSync(join(f.codexHome, "config.toml"), "utf8");
-		expect(root).toContain('model = "gpt-6-astra"');
+		expect(root).toContain('model = "gpt-6.2-astra"');
 		expect(root).toContain('model_reasoning_effort = "xhigh"');
 		expect(root).toContain(
 			`[agents.default]\nconfig_file = ${JSON.stringify(join(f.codexHome, "litcodex-default.toml"))}`,
@@ -86,7 +86,7 @@ describe("GPT-5.6 migration policy", () => {
 		const root = readFileSync(join(f.codexHome, "config.toml"), "utf8");
 		expect(root).toContain('# user comment\napproval_policy = "never"');
 		expect(root).toContain("[custom]\nvalue = 7");
-		expect(root).toContain('model = "gpt-6-astra"');
+		expect(root).toContain('model = "gpt-6.2-astra"');
 	});
 
 	it("#given managed legacy #when no reconfigure #then preserves the root without inventing multi-agent settings", async () => {
@@ -97,6 +97,26 @@ describe("GPT-5.6 migration policy", () => {
 		await migrateCodexConfig({ env: f.env, cwd: f.root, mode: "install" });
 		const root = readFileSync(join(f.codexHome, "config.toml"), "utf8");
 		expect(root).toBe(legacy);
+	});
+
+	it("#given a GPT-6 Astra lead from an earlier release #when installed again #then keeps it until an explicit reconfigure", async () => {
+		const f = fixture();
+		const previousProfile = 'model = "gpt-6-astra"\nmodel_reasoning_effort = "xhigh"\n';
+		seed(f.codexHome, previousProfile);
+		writeFileSync(join(f.codexHome, "gpt6-astra-xhigh.config.toml"), previousProfile);
+
+		await migrateCodexConfig({ env: f.env, cwd: f.root, mode: "install" });
+		const kept = readFileSync(join(f.codexHome, "config.toml"), "utf8");
+		expect(kept).toMatch(/^model = "gpt-6-astra"$/m);
+		expect(kept).toMatch(/^model_reasoning_effort = "xhigh"$/m);
+		expect(kept).not.toContain("gpt-6.2-astra");
+		expect(readFileSync(join(f.codexHome, "gpt6-astra-xhigh.config.toml"), "utf8")).toBe(previousProfile);
+
+		await migrateCodexConfig({ env: f.env, cwd: f.root, mode: "install", reconfigure: true });
+		expect(readFileSync(join(f.codexHome, "config.toml"), "utf8")).toMatch(/^model = "gpt-6\.2-astra"$/m);
+		expect(readFileSync(join(f.codexHome, "gpt6-astra-xhigh.config.toml"), "utf8")).toBe(
+			'model = "gpt-6.2-astra"\nmodel_reasoning_effort = "xhigh"\n',
+		);
 	});
 
 	it("#given authoritative 372K metadata #when fresh config migrates #then root and profiles still defer context limits to host defaults", async () => {
@@ -111,7 +131,7 @@ describe("GPT-5.6 migration policy", () => {
 		const sol = readFileSync(join(f.codexHome, "gpt56-sol-high.config.toml"), "utf8");
 		const terra = readFileSync(join(f.codexHome, "gpt56-terra-high.config.toml"), "utf8");
 		const luna = readFileSync(join(f.codexHome, "gpt56-luna-max.config.toml"), "utf8");
-		expect(root).toContain('model = "gpt-6-astra"');
+		expect(root).toContain('model = "gpt-6.2-astra"');
 		expect(sol).toContain('model = "gpt-5.6"');
 		expect(terra).toContain('model = "gpt-5.6-terra"');
 		expect(luna).toContain('model = "gpt-5.6-luna"');
@@ -265,7 +285,7 @@ describe("GPT-5.6 migration policy", () => {
 			modelContexts: { "gpt-5.6": 372_000, "gpt-5.6-terra": 372_000, "gpt-5.6-luna": 372_000 },
 		});
 		const root = readFileSync(join(f.codexHome, "config.toml"), "utf8");
-		expect(root).toContain('model = "gpt-6-astra"');
+		expect(root).toContain('model = "gpt-6.2-astra"');
 		expect(root).toContain('model_reasoning_effort = "xhigh"');
 		expect(root).not.toContain("model_context_window");
 		expect(root).not.toContain("model_auto_compact_token_limit");
@@ -306,7 +326,7 @@ describe("GPT-5.6 migration policy", () => {
 		);
 		await migrateCodexConfig({ env: f.env, cwd: f.root, mode: "install", reconfigure: true });
 		const root = readFileSync(join(f.codexHome, "config.toml"), "utf8");
-		expect(root).toContain('model = "gpt-6-astra"');
+		expect(root).toContain('model = "gpt-6.2-astra"');
 		expect(root).toContain('model_reasoning_effort = "xhigh"');
 		expect(root).toContain('approval_policy = "never"');
 	});

@@ -102,14 +102,14 @@ flowchart LR
 권장 설치는 다음 한 줄입니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex install
 ```
 
 이 명령은 플러그인과 마켓플레이스를 등록하고 `UserPromptSubmit` 훅을 연결하며 `~/.codex/config.toml`을
 비파괴적으로 갱신합니다. 변경 계획만 보려면 다음을 먼저 실행하세요.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex --dry-run install
 ```
 
 전역 명령이 필요하면 전역 설치 후 플러그인을 등록합니다.
@@ -119,19 +119,19 @@ npm install -g @litfamily/litcodex
 litcodex install
 ```
 
-무인 설치는 `litcodex install --yes` 또는 `npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex install --yes`로 실행합니다.
+무인 설치는 `litcodex install --yes` 또는 `npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex install --yes`로 실행합니다.
 `--yes`, 빈 값도 포함한 `CI`, 비TTY 입출력, `--no-tui`, `--json`, `--dry-run`에서는 모델·스타일 선택과
 확인 질문을 건너뜁니다. 명시한 `--style <id>`는 실제 설치에 적용됩니다. 빈 값도 포함한 `NO_COLOR`는
 대화형 선택을 유지하면서 ANSI 이스케이프 없는 질문을 표시합니다. `TERM=dumb`과 UTF-8이 아닌 로케일에서도
 일반 텍스트 출력을 사용하며 블록 로고 대신 `LIT` 텍스트 워드마크를 표시합니다.
 
-새로 설치하면 기본 리드 경로는 `gpt-6-astra`와 `xhigh`이고 기본 helper 경로는 `gpt-6-luna`와 `max`입니다. 명시적으로 관리되는 `--reconfigure`는 선택한
+새로 설치하면 기본 리드 경로는 `gpt-6.2-astra`와 `xhigh`이고 기본 helper 경로는 `gpt-6-luna`와 `max`입니다. 명시적으로 관리되는 `--reconfigure`는 선택한
 경로를 적용하며 명시적인 모델 선택을 덮어쓰지 않습니다. 이는 제품이 선택하는 경로이지 호스트 메타데이터·사용
 권한·모델 실행을 주장하는 것이 아닙니다. GPT-6 Astra와 Sol은
 `low|medium|high|xhigh|max|ultra`를 지원하며 GPT-6 Luna에는 `ultra`가 없습니다. 기존 `sol|gpt-5.6|luna|terra`
 별칭과 모델별 effort 범위도 유지됩니다. 설치기의 lead·helper 메뉴는 Codex가 모델마다 받아들이는 effort를 모두
 보여 줍니다. GPT-5.6 Sol과 Terra는 `low`부터 `ultra`까지, GPT-5.6 Luna는 `low`부터 `max`까지 고를 수 있습니다.
-권장 coding-lead 대안은 `gpt-6.1-sol`과 `xhigh`이며 `gpt-6-sol`과 GPT-5.6 Sol도 이전 세대 선택지로 계속 사용할 수 있습니다.
+권장 coding-lead 대안은 `gpt-6.2-sol`과 `xhigh`이며 `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, GPT-5.6 Sol도 이전 세대 선택지로 계속 사용할 수 있습니다. 이미 이 가운데 하나를 쓰는 설정은 그대로 둡니다.
 카탈로그에는 GPT-5.6 Sol, Terra, Luna의 지원 종료일이 등록되어 있지 않습니다.
 `--model luna`는 `model = "gpt-5.6-luna"`를 작성하며 LitCodex는 `model_reasoning_effort = "max"`를 작성합니다.
 이는 공식 Codex CLI/config 안내를 따르는 백엔드 호환성 완화 조치입니다. `gpt-5.6-sol`과 `gpt-5.6-terra`를
@@ -145,16 +145,16 @@ litcodex install
 설정하지 않고 Codex 호스트 기본값을 따릅니다. 기존의 기본값처럼 보이는 사용자 루트와 유효한 역할 TOML도 일반 재설치에서 초기화하지 않습니다.
 
 번들된 litwork 라우팅은 역할별로 고정합니다. `litcodex-plan`, `litcodex-momus`, `litcodex-litwork-reviewer`는
-`gpt-6-astra`와 `xhigh`를 사용합니다. `litcodex-explorer`, `litcodex-librarian`, `litcodex-metis`는
+`gpt-6.2-astra`와 `xhigh`를 사용합니다. `litcodex-explorer`, `litcodex-librarian`, `litcodex-metis`는
 `gpt-6-luna`와 `max`를 사용합니다. 설치기는 파일을 쓰기 전에 TOML 라우트를 검증합니다. 개발자 지시문은
 여섯 named-role 모두에서 그대로 복사되며 지시문 안의 라우트처럼 보이는 텍스트는 데이터로만 처리합니다. 알 수 없거나
 안전하지 않은 라우트(예: `gpt-5.6-luna`나 `gpt-6-luna`와 `ultra`)는 거부합니다.
 
-일반 설치는 `model-catalog.json`에 있는 모든 canonical id와 alias(새 `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna` 및 선택 가능한
+일반 설치는 `model-catalog.json`에 있는 모든 canonical id와 alias(새 `gpt-6.2-astra`, `gpt-6.2-sol`과 `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna` 및 선택 가능한
 GPT-5.6 항목 포함), 모델별 `--effort` 범위를 사용합니다. `--subagent-model`과 대응하는 effort는 명시적 helper
 경로를 고릅니다. 새 기본 helper는 리드가 Astra여도 GPT-6 Luna/max입니다. 네이티브 `[agents.default].config_file`은 자동 검색되는
 `<CODEX_HOME>/agents/` 밖의 `<CODEX_HOME>/litcodex-default.toml` 모델 전용 generic 역할을 가리키며, 여섯 named-role은
-`agents/` 아래에 남습니다. `--subagent-model gpt-6-astra --subagent-effort low`를 명시하면 그 generic 역할에 Astra/low를
+`agents/` 아래에 남습니다. `--subagent-model gpt-6.2-astra --subagent-effort low`를 명시하면 그 generic 역할에 Astra/low를
 선택할 수 있습니다. 직접 `litcodex config migrate --model` 파서도 같은 catalog id와 effort 범위를 사용합니다. 지원되지 않는 `default_subagent_model` 전역 키는 작성하지 않습니다. 영수증이나 doctor의
 라우트 요약은 네이티브 JSONL child 영수증 없이는 child 실행을 주장하지 않습니다.
 
@@ -261,8 +261,8 @@ Codex의 native goal과 로컬 루프 기록은 별도로 관리됩니다. nativ
 | `litcodex loop checkpoint` | 모든 기준 통과 시 목표 완료 처리 |
 | `litcodex loop doctor` | 루프 상태 진단 또는 복구 |
 
-전역 설치가 없다면 이후 명령도 `npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex <command>` 형식으로 실행하세요. 예를 들어
-`npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex doctor`를 사용합니다.
+전역 설치가 없다면 이후 명령도 `npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex <command>` 형식으로 실행하세요. 예를 들어
+`npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex doctor`를 사용합니다.
 
 ## 두 번째 창에서 LIT 보기
 

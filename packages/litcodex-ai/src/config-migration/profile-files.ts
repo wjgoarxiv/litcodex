@@ -3,7 +3,13 @@ import { join } from "node:path";
 
 import { backupConfigFile } from "./backup.js";
 import { writeConfigFile } from "./config-file-io.js";
-import { ASTRA_MODEL, EXPLICIT_GPT56_SOL_MODEL, GPT56_MODELS, type Gpt56ModelContexts } from "./gpt56-policy.js";
+import {
+	ASTRA_MODEL,
+	EXPLICIT_GPT56_SOL_MODEL,
+	GPT56_MODELS,
+	type Gpt56ModelContexts,
+	PREVIOUS_ASTRA_MODEL,
+} from "./gpt56-policy.js";
 
 export interface ProfileFileResult {
 	readonly changed: readonly string[];
@@ -69,8 +75,11 @@ function isExactGeneratedLunaProfile(content: string): boolean {
 	);
 }
 
+/** Releases before GPT-6.2 wrote the same file for the previous Astra id; it is still LitCodex's own. */
 function isExactGeneratedAstraProfile(content: string): boolean {
-	return content === `model = "${ASTRA_MODEL}"\nmodel_reasoning_effort = "xhigh"\n`;
+	return [ASTRA_MODEL, PREVIOUS_ASTRA_MODEL].some(
+		(model) => content === `model = "${model}"\nmodel_reasoning_effort = "xhigh"\n`,
+	);
 }
 
 function profileContent(): Readonly<Record<string, string>> {

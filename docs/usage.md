@@ -102,18 +102,18 @@ This removes old skill directories even at the same package version and preserve
 The recommended path is one command:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex install
 ```
 
 This registers the marketplace and plugin, wires `UserPromptSubmit`, installs the litwork agents, and makes a
 non-destructive update to `~/.codex/config.toml`. Preview the plan first:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex --dry-run install
 ```
 
-> Without a global install, run later commands as `npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex <command>`, for example
-> `npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex doctor`.
+> Without a global install, run later commands as `npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex <command>`, for example
+> `npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex doctor`.
 
 For a persistent `litcodex` command, install globally and then install the plugin:
 
@@ -122,7 +122,7 @@ npm install -g @litfamily/litcodex
 litcodex install
 ```
 
-For an unattended install, use `litcodex install --yes` (or `npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex install --yes`).
+For an unattended install, use `litcodex install --yes` (or `npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex install --yes`).
 Model, style, and confirmation prompts are skipped with `--yes`, `CI` (even empty), non-TTY input/output,
 `--no-tui`, `--json`, or `--dry-run`. An explicit `--style <id>` still applies on installation.
 `NO_COLOR` (even empty) keeps interactive choices available with plain prompts and no ANSI escapes.
@@ -138,11 +138,11 @@ fails with `LITCODEX_INSTALL_CODEX_VERSION_UNSUPPORTED · codex-version-unrecogn
 certainly running a pre-0.3.66 copy from the npx cache; run the pinned recovery command:
 
 ```powershell
-npm exec --yes --package @litfamily/litcodex@1.0.60 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.0.61 -- litcodex install
 ```
 
 > `npx` caches packages, so a bare `npm exec --package @litfamily/litcodex -- litcodex` can keep executing an older cached version.
-> Pinning the version (`@1.0.60` or `@latest`) forces npx past the stale cache entry.
+> Pinning the version (`@1.0.61` or `@latest`) forces npx past the stale cache entry.
 
 Lit-loop's descriptor-bound filesystem guarantees are POSIX-only. Node does not expose the Windows
 directory-descriptor and `openat`/`dir_fd` contract these checks require, and Python's `dir_fd` APIs
@@ -480,14 +480,14 @@ These are facts about Codex that the Start Work autopilot works around. It canno
 <details>
 <summary>Managed model and config compatibility</summary>
 
-On fresh installs, the default lead route is `gpt-6-astra` with `xhigh` effort and the default helper route is
+On fresh installs, the default lead route is `gpt-6.2-astra` with `xhigh` effort and the default helper route is
 `gpt-6-luna` with `max`. An explicit managed `--reconfigure` applies the selected route and does not override an
 explicit model choice. This is the product's selected route, not a claim about host metadata, entitlement, or model
 execution. The shipped `model-catalog.json` is authoritative: GPT-6 Astra and Sol support
 `low|medium|high|xhigh|max|ultra`, while GPT-6 Luna intentionally omits `ultra`; the listed GPT-5.6 ids remain
 selectable with their catalog bounds. The installer's lead and helper menus list every effort Codex accepts for
 each model: GPT-5.6 Sol and Terra offer `low` through `ultra`, and GPT-5.6 Luna offers `low` through `max`. `--model luna` keeps the legacy `model = "gpt-5.6-luna"` route and max effort.
-The recommended coding-lead alternative is `gpt-6.1-sol` with `xhigh`; `gpt-6-sol` and GPT-5.6 Sol remain selectable as previous-generation options. The catalog has no retirement metadata for the GPT-5.6 Sol, Terra, or Luna ids.
+The recommended coding-lead alternative is `gpt-6.2-sol` with `xhigh`; `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol` and GPT-5.6 Sol remain selectable as previous-generation options, and a config that already names one of them keeps it. The catalog has no retirement metadata for the GPT-5.6 Sol, Terra, or Luna ids.
 The catalog marks `gpt-5.5` as retiring on 2026-10-14 with an upgrade to `gpt-5.6-sol`; users need no recurring
 `-m gpt-5.5` workaround.
 
@@ -499,7 +499,7 @@ managed reconfiguration leave `model_context_window` and `model_auto_compact_tok
 defaults. Existing default-looking user root values and valid role TOMLs are not reset by an ordinary reinstall.
 
 Bundled litwork routing is explicit: `litcodex-plan`, `litcodex-momus`, and `litcodex-litwork-reviewer` use
-`gpt-6-astra` with `xhigh`; `litcodex-explorer`, `litcodex-librarian`, and `litcodex-metis` use
+`gpt-6.2-astra` with `xhigh`; `litcodex-explorer`, `litcodex-librarian`, and `litcodex-metis` use
 `gpt-6-luna` with `max`. The installer validates these TOMLs before writing, copies all six named-role developer
 instructions unchanged, and treats route-looking text inside those instructions as data. It rejects unknown or
 unsafe routes, such as `gpt-5.6-luna` or `gpt-6-luna` with `ultra`.
@@ -507,12 +507,12 @@ unsafe routes, such as `gpt-5.6-luna` or `gpt-6-luna` with `ultra`.
 Since 0.4.2 the interactive installer asks for the LEAD model (plans and reviews) and the HELPER
 model (spawned/delegated agents) with numbered menus, drawn as question cards on a terminal, and shows the model
 route before any write. Normal install accepts every canonical id and alias listed by `model-catalog.json` (including
-`gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna`, and the selectable GPT-5.6 entries) with model-specific `--effort` bounds; the matching
+`gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna`, and the selectable GPT-5.6 entries) with model-specific `--effort` bounds; the matching
 `--subagent-model` and effort flags select an explicit helper route. The fresh/default helper is GPT-6 Luna/max even
 when the lead is Astra. The native Codex `[agents.default].config_file`
 binding points to the installed model-only generic role at `<CODEX_HOME>/litcodex-default.toml`, outside the
 autodiscovered `<CODEX_HOME>/agents/` directory; the six named roles remain under `agents/`. An explicit
-`--subagent-model gpt-6-astra --subagent-effort low` may select Astra/low for that native generic role. The direct
+`--subagent-model gpt-6.2-astra --subagent-effort low` may select Astra/low for that native generic role. The direct
 `litcodex config migrate --model` parser uses the same catalog ids and effort bounds. LitCodex writes no unsupported global
 `default_subagent_model` or `default_subagent_reasoning_effort` keys. Existing valid role/default bindings are
 reported as preserved on ordinary reinstall; `--reconfigure` is the explicit permission to update managed route

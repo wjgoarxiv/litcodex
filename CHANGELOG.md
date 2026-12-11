@@ -6,6 +6,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.61] - 2026-12-11
+
+### Changed
+
+- The model menus and `--model`/`--subagent-model` now offer `gpt-6.2-astra` and `gpt-6.2-sol` with `low` through
+  `ultra`. A fresh install leads with `gpt-6.2-astra` at `xhigh`, and the bundled plan, momus and litwork-reviewer
+  roles use it too. `gpt-6.2-sol` at `xhigh` is the coding-lead alternative, and the `astra` alias now names
+  `gpt-6.2-astra`. Helpers stay on `gpt-6-luna` at `max`; there is no GPT-6.2 Luna.
+- `gpt-6-astra` and `gpt-6.1-sol` are listed as previous-generation choices and stay selectable. An ordinary install
+  or update keeps a config or role file that already names them; only `litcodex install --reconfigure` moves it, as
+  before. The `gpt6-astra-xhigh.config.toml` profile that earlier releases wrote with `gpt-6-astra` is still
+  recognized as LitCodex's own, so `--reconfigure` can refresh it and `uninstall` can remove it.
+- The post-compact budget reads the host context window for `gpt-6.2-astra` and `gpt-6.2-sol` as it does for the
+  other GPT-6 ids.
+
 ## [1.0.60] - 2026-12-04
 
 ## [1.0.59] - 2026-12-04
