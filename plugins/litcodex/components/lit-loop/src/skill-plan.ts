@@ -132,7 +132,7 @@ const DECK =
 const DOC = /보고서|기획서|제안서|워드\s?문서|\b(?:docx|word\s+(?:document|report|file)|report\s+in\s+word)\b/u;
 const SHEET =
 	/엑셀|스프레드\s?시트|예산표|재무\s?모델|\b(?:spreadsheets?|excel\s+(?:file|workbook|sheet)|xlsx\s+(?:file|workbook)|workbooks?)\b/u;
-const RESEARCH =/\b(?:research|prior\s+art|literature|survey\s+the)\b|조사해|선행\s?연구|문헌/u;
+const RESEARCH = /\b(?:research|prior\s+art|literature|survey\s+the)\b|조사해|선행\s?연구|문헌/u;
 const UI =
 	/\b(?:dashboards?|landing\s?pages?|web\s?pages?|websites?|homepages?|web\s?apps?|admin\s?(?:panel|console)|user\s?interface|ui)\b|대시보드|웹사이트|랜딩\s?페이지|화면/u;
 const VIZ_NOUN =

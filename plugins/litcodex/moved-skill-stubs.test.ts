@@ -167,7 +167,14 @@ describe("hook routes still reach the stubs and carry no body procedure", () => 
 
 	it("the bare lit route table still names each moved skill it routes to, but no moved script", () => {
 		const ctx = context(runUserPromptSubmitHook(ups("lit build a pricing page with three plans")));
-		for (const id of ["lit-typographic-motion", "frontend-ui-ux", "lit-diagram-drawer", "lit-docx", "lit-pptx", "lit-xlsx"]) {
+		for (const id of [
+			"lit-typographic-motion",
+			"frontend-ui-ux",
+			"lit-diagram-drawer",
+			"lit-docx",
+			"lit-pptx",
+			"lit-xlsx",
+		]) {
 			expect(ctx).toContain(`| ${id} |`);
 		}
 		expect(ctx).toContain("wjgoarxiv-skills");
