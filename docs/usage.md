@@ -37,7 +37,7 @@ LitCodex installs a `UserPromptSubmit` hook. A bare `lit` injects `<lit-loop-mod
 the runtime stores goals, criteria, and evidence under `.litcodex/lit-loop`. A goal completes only when every
 criterion has passing evidence. Blocked work remains incomplete.
 
-Codex contributes the hook and marketplace entry points; LitCodex's compiled components apply routing and model policy before recording durable loop state. The installed catalog exposes 47 skills.
+Codex contributes the hook and marketplace entry points; LitCodex's compiled components apply routing and model policy before recording durable loop state. The installed catalog exposes 48 skills.
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,7 @@ flowchart LR
     HK --> COMP --> LEDGER
     MP --> LX
     COMP --> MODEL
-    LX --> S["47 skills"]
+    LX --> S["48 skills"]
 ```
 
 The same plugin provides planning, review, research, recap, comprehension, handoff, and local-knowledge
@@ -230,7 +230,7 @@ For report or proposal output, bare `lit` loads `lit-docx`; for slide or present
 | `litcodex install` | Register the LitCodex plugin and hook |
 | `litcodex doctor` | Diagnose installation, loop state, host capabilities, and effective config |
 | `litcodex uninstall` | Remove the plugin and LitCodex-managed config |
-| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | Manage the nine LitFamily extensions in `~/.codex/skills/`; every write is a dry run until `--yes` |
+| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | Manage the ten LitFamily extensions in `~/.codex/skills/`; every write is a dry run until `--yes` |
 | `litcodex config migrate` | Preview or apply managed Codex config keys |
 | `litcodex hook user-prompt-submit` | Run the host hook entrypoint |
 | `litcodex loop create` | Derive goals and criteria from a brief |

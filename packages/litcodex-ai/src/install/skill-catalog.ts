@@ -19,6 +19,7 @@ import {
 	STRUCTURAL_SEARCH_PAYLOAD_HASHES,
 	VISUAL_QA_PAYLOAD_HASHES,
 	WIKIFY_PAYLOAD_HASHES,
+	XLSX_PAYLOAD_HASHES,
 } from "./skill-resource-hashes.js";
 
 /**
@@ -59,6 +60,7 @@ export const CANONICAL_SKILL_IDS = [
 	"lit-scientific-visualization",
 	"lit-team",
 	"lit-typographic-motion",
+	"lit-xlsx",
 	"litcodex-contribute-bug-fix",
 	"litcodex-doctor",
 	"litcodex-report-bug",
@@ -110,6 +112,9 @@ export const CANONICAL_SKILL_RESOURCE_PATHS = [
 	...Object.keys(PPTX_PAYLOAD_HASHES)
 		.filter((path) => path !== "SKILL.md")
 		.map((path) => `lit-pptx/${path}`),
+	...Object.keys(XLSX_PAYLOAD_HASHES)
+		.filter((path) => path !== "SKILL.md")
+		.map((path) => `lit-xlsx/${path}`),
 	...Object.keys(SCHEMATIC_PAYLOAD_HASHES)
 		.filter((path) => path !== "SKILL.md")
 		.map((path) => `lit-schematic/${path}`),
@@ -161,6 +166,7 @@ export function probeSkillCatalogPayload(
 		["lit-diagram-drawer", DIAGRAM_DRAWER_PAYLOAD_HASHES],
 		["lit-docx", DOCX_PAYLOAD_HASHES],
 		["lit-pptx", PPTX_PAYLOAD_HASHES],
+		["lit-xlsx", XLSX_PAYLOAD_HASHES],
 		["lit-hijack", HIJACK_PAYLOAD_HASHES],
 		["lit-schematic", SCHEMATIC_PAYLOAD_HASHES],
 		["lit-typographic-motion", MOTION_PAYLOAD_HASHES],

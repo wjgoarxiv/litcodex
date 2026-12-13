@@ -149,7 +149,7 @@ function renderHelp(): string {
 		"  litcodex install [--dry-run] [options]   Install LitCodex into Codex",
 		"  litcodex doctor                          Diagnose the LitCodex install",
 		"  litcodex uninstall                       Remove LitCodex from Codex",
-		"  litcodex extensions list|check|install|update|remove|prune-backups  Manage the nine LitFamily extensions (dry run until --yes)",
+		"  litcodex extensions list|check|install|update|remove|prune-backups  Manage the ten LitFamily extensions (dry run until --yes)",
 		"  litcodex config migrate                  Migrate Codex config for LitCodex",
 		"  litcodex config agentFile on|off        Add or remove the LitFamily block in the global AGENTS.md",
 		"  litcodex config attribution keep|off    Ask the model not to add AI attribution to commits and PRs (a request, not a guarantee)",

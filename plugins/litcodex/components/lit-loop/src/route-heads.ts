@@ -55,6 +55,7 @@ const LIT_LOOP = [
 	"| Diagram: architecture, flow, sequence, relationship map | lit-diagram-drawer |",
 	"| Word report or document (보고서, 기획서, docx, Word) | lit-docx |",
 	"| Slides or deck (발표자료, 슬라이드, 덱 N장, pptx) | lit-pptx |",
+	"| Excel | lit-xlsx |",
 	"Each skill above is a folder under `{skills}`: read its SKILL.md first. One this package does not ship comes from the Codex skill catalog.",
 	"All but lit-code are LitFamily extensions in wjgoarxiv-skills; the stubs here give the install lines.",
 	"Software work covers the core flow, input errors and executable checks; before finishing, test invalid and boundary inputs and check the usage docs against the commands that really run.",

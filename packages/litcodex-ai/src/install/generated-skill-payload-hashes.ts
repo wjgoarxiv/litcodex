@@ -124,6 +124,11 @@ export const PPTX_PAYLOAD_HASHES = {
 	"agents/openai.yaml": "2d07a60a4742faaac628338b82dc2b185f1813018cbf1c2b974909cf20266618",
 } as const;
 
+export const XLSX_PAYLOAD_HASHES = {
+	"SKILL.md": "70f1f87d63a49029ad5fcbc2074d469a00a266bf9dc87eb85817e804d2e52075",
+	"agents/openai.yaml": "0db6390423541697b20fe7d8f89d62a24f17cf50957f43a4bb77a09039bdead4",
+} as const;
+
 export const SCHEMATIC_PAYLOAD_HASHES = {
 	"SKILL.md": "4b7ec8b14a27b02f622cabe350224be630d5f366b8aa62e0bd61f21363f8e42d",
 	"agents/openai.yaml": "60743b930cf6728cd261fe0b09c218e5981b315c94065bb3179702b0e531d305",

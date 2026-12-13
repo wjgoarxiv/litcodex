@@ -449,6 +449,7 @@ describe("the first activation keeps its content and drops its duplication", () 
 			"lit-diagram-drawer",
 			"lit-docx",
 			"lit-pptx",
+			"lit-xlsx",
 		]) {
 			expect(first.context, skill).toContain(`| ${skill} |`);
 			expect(first.context, skill).not.toContain(`/skills/${skill}/SKILL.md`);

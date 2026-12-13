@@ -12,8 +12,8 @@ import {
 } from "./skills-validation-fixtures.js";
 
 describe("plugin-root skill activation policy", () => {
-	it("freezes the 47-skill implicit and explicit-only candidate policy matrix", () => {
-		expect(skillNames).toHaveLength(47);
+	it("freezes the 48-skill implicit and explicit-only candidate policy matrix", () => {
+		expect(skillNames).toHaveLength(48);
 		expect(Object.keys(CATALOG_TRIGGER_LEXEMES).sort()).toEqual([...skillNames].sort());
 		expect([...EXPLICIT_ONLY_CANDIDATES]).toHaveLength(16);
 		expect([...PINNED_IMPLICIT]).toHaveLength(5);

@@ -6,7 +6,7 @@
 
 번들 스킬을 모두 모았습니다. 줄마다 시작하는 방법과 얻는 것을 적었고, 마지막 줄은 알아서 돌아가는 검사를 묶었습니다.
 
-그중 아홉 개(`lit-pptx`, `lit-docx`, `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization`, `frontend-ui-ux`, `visual-qa`, `lit-typographic-motion`, `readme-studio`)는 이제 콘텐츠 스킬을 따로 모은 wjgoarxiv-skills에 있습니다. 표의 설명은 그 스킬을
+그중 열 개(`lit-pptx`, `lit-docx`, `lit-xlsx`, `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization`, `frontend-ui-ux`, `visual-qa`, `lit-typographic-motion`, `readme-studio`)는 이제 콘텐츠 스킬을 따로 모은 wjgoarxiv-skills에 있습니다. 표의 설명은 그 스킬을
 `~/.codex/skills/`에 복사한 뒤의 모습입니다. 복사하기 전에는 같은 이름이 LitCodex의 짧은 스텁으로 가고, 스텁이 옮겨 간 곳과
 복사 명령을 알려 줍니다.
 
@@ -116,6 +116,11 @@
 <td><img src="./assets/skills/lit-docx.webp" width="240" alt="lit으로 보고서를 요청하면 문서 방향 여섯 가지 중 하나를 고르고 대안 두 가지와 함께 밝힌 뒤, 절제된 인쇄물 품질의 Word 파일과 원고 Markdown을 만듭니다. 제목, 절제 규칙, LibreOffice가 있으면 렌더링된 페이지까지 검사합니다." /></td>
 <td><code>lit-docx</code><br /><sub><code>$litcodex:lit-docx</code></sub></td>
 <td><code>lit</code>으로 보고서를 요청하면 문서 방향 여섯 가지 중 하나를 고르고 대안 두 가지와 함께 밝힌 뒤, 절제된 인쇄물 품질의 Word 파일과 원고 Markdown을 만듭니다. 제목, 절제 규칙, LibreOffice가 있으면 렌더링된 페이지까지 검사합니다.</td>
+</tr>
+<tr>
+<td><img src="./assets/skills/lit-xlsx.webp" width="240" alt="lit으로 예산표나 재무 모델을 요청하면 시트를 먼저 설계하고, 숫자가 살아 있는 수식으로 계산되는 Excel 파일을 만든 뒤, LibreOffice로 다시 계산하고 수식을 점검하고 시트마다 PNG를 확인한 다음 넘겨줍니다." /></td>
+<td><code>lit-xlsx</code><br /><sub><code>$litcodex:lit-xlsx</code></sub></td>
+<td><code>lit</code>으로 예산표나 재무 모델을 요청하면 시트를 먼저 설계하고, 숫자가 살아 있는 수식으로 계산되는 Excel 파일을 만든 뒤, LibreOffice로 다시 계산하고 수식을 점검하고 시트마다 PNG를 확인한 다음 넘겨줍니다.</td>
 </tr>
 <tr>
 <td><img src="./assets/skills/lit-fetch.webp" width="240" alt="보통 방법으로 부족할 때, 주소·DNS·본문 안전 검사를 거쳐 공개 페이지를 읽습니다." /></td>

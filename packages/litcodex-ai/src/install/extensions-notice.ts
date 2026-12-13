@@ -42,7 +42,7 @@ export function renderExtensionsNotice(input: ExtensionsNoticeInput): string {
 	const lines = [
 		"LitFamily extensions",
 		"LitCodex carries the LitFamily core, which is complete and works on its own.",
-		`Nine skills that make files (decks, documents, figures, design and video covers) are now LitFamily extensions, kept in the extension shelf ${EXTENSIONS_REPO_URL}. Install the ones you use alongside LitCodex to get the full LitFamily experience. LitCodex can install them for you; each command only shows its plan until you add --yes:`,
+		`Ten skills that make files (decks, documents, spreadsheets, figures, design and video covers) are now LitFamily extensions, kept in the extension shelf ${EXTENSIONS_REPO_URL}. Install the ones you use alongside LitCodex to get the full LitFamily experience. LitCodex can install them for you; each command only shows its plan until you add --yes:`,
 		"  litcodex extensions list",
 		"  litcodex extensions install lit-docx --yes",
 		`It looks for same-name skills, moves an old copy aside to \${CODEX_HOME:-$HOME/.codex}/extension-backups/, copies, and leaves a receipt; \`litcodex extensions update --yes\` refreshes what you installed. Each extension's stub, such as $litcodex:lit-pptx, also prints the same steps as shell lines.`,

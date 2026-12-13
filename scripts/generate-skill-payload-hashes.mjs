@@ -20,6 +20,7 @@ const FAMILIES = [
 	["DIAGRAM_DRAWER_PAYLOAD_HASHES", "lit-diagram-drawer"],
 	["DOCX_PAYLOAD_HASHES", "lit-docx"],
 	["PPTX_PAYLOAD_HASHES", "lit-pptx"],
+	["XLSX_PAYLOAD_HASHES", "lit-xlsx"],
 	["SCHEMATIC_PAYLOAD_HASHES", "lit-schematic"],
 	["HIJACK_PAYLOAD_HASHES", "lit-hijack"],
 	["MOTION_PAYLOAD_HASHES", "lit-typographic-motion"],

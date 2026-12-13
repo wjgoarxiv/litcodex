@@ -244,14 +244,15 @@ For a requested Word report or document deliverable (보고서, 리포트, 기�
 before drafting. For requested slides or a PowerPoint deliverable (발표자료, 발표,
 슬라이드, 덱, PPT, 피피티, slides, deck, presentation, pptx), load the installed
 sibling `../lit-pptx/SKILL.md`. A request that gives only a slide count and a style
-name (덱 10장, 네오 브루탈리즘 스타일로) is a full deck request, not a question. Load both when both formats are requested. Under
+name (덱 10장, 네오 브루탈리즘 스타일로) is a full deck request, not a question. Load both when both formats are requested. For a requested
+Excel workbook or spreadsheet (엑셀, 스프레드시트, 예산표, 재무모델, xlsx), load the installed sibling `../lit-xlsx/SKILL.md`. Under
 `lit`, produce editable Markdown next to the DOCX/PPTX, use the skills' default
 profiles without preference questions, and honor explicit user design choices.
 The request must actually seek an output; quoted examples and input-file names
 are inert. Run each skill's runtime and QA path, then inspect the rendered result.
 
 The content skills named in this section (lit-typographic-motion, frontend-ui-ux, visual-qa,
-lit-diagram-drawer, lit-schematic, lit-scientific-visualization, lit-docx, lit-pptx and readme-studio)
+lit-diagram-drawer, lit-schematic, lit-scientific-visualization, lit-docx, lit-pptx, lit-xlsx and readme-studio)
 moved to wjgoarxiv-skills. Each sibling file named here is now a same-name stub: it hands over to an
 installed copy of the skill when the session's skill list has one, and otherwise gives that skill's
 Codex install lines. Without the copy, pass those lines on once, build that deliverable by no other

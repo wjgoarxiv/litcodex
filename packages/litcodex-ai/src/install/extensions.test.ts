@@ -105,9 +105,17 @@ const backupCopies = (w: World, id: string): string[] =>
 const check = (w: World): CheckReport => checkExtensions({ env: w.env, cwd: w.project });
 
 describe("litcodex extensions", () => {
-	it("knows the nine extensions in their five families", () => {
-		expect(EXTENSION_IDS).toHaveLength(9);
-		expect(Object.keys(EXTENSION_FAMILIES)).toEqual(["decks", "documents", "figures", "design", "video-covers"]);
+	it("knows the ten extensions in their six families", () => {
+		expect(EXTENSION_IDS).toHaveLength(10);
+		expect(Object.keys(EXTENSION_FAMILIES)).toEqual([
+			"decks",
+			"documents",
+			"sheets",
+			"figures",
+			"design",
+			"video-covers",
+		]);
+		expect(EXTENSION_FAMILIES.sheets).toEqual(["lit-xlsx"]);
 		expect(EXTENSION_FAMILIES.figures).toEqual([
 			"lit-diagram-drawer",
 			"lit-schematic",
@@ -355,7 +363,7 @@ describe("litcodex extensions", () => {
 	it("doctor's line is quiet and positive in a clean home", () => {
 		const w = world();
 		expect(extensionsDoctorLine({ env: w.env, cwd: w.project })).toBe(
-			"LitFamily extensions: none installed; `litcodex extensions list` shows the nine and `litcodex extensions install <id>` adds one",
+			"LitFamily extensions: none installed; `litcodex extensions list` shows the ten and `litcodex extensions install <id>` adds one",
 		);
 	});
 
@@ -401,7 +409,7 @@ describe("litcodex extensions", () => {
 			env: { ...w.env, PATH: "" },
 			repoRoot: w.project,
 		});
-		expect(out).toContain("LitFamily extensions: none installed; `litcodex extensions list` shows the nine");
+		expect(out).toContain("LitFamily extensions: none installed; `litcodex extensions list` shows the ten");
 	});
 	it("refuses a source id folder that is a symbolic link and writes nothing through it", () => {
 		const w = world();

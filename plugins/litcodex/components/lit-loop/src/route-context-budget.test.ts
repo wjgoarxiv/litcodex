@@ -155,6 +155,7 @@ describe("route gates that used to sit in the cut-out middle", () => {
 			"lit-code",
 			"lit-docx",
 			"lit-pptx",
+			"lit-xlsx",
 			"frontend-ui-ux",
 			"lit-diagram-drawer",
 			"lit-typographic-motion",

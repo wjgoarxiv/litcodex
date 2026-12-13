@@ -112,6 +112,7 @@
         "lit-scientific-visualization",
         "lit-team",
         "lit-typographic-motion",
+        "lit-xlsx",
         "litcodex-contribute-bug-fix",
         "litcodex-doctor",
         "litcodex-report-bug",
@@ -130,8 +131,8 @@
         "wikify"
       ],
       "inventory": {
-        "count": 47,
-        "sha256": "716264b08a00b7898abad5c6edc542b02e6b49ef0b34c505d856d7e65311b77f"
+        "count": 48,
+        "sha256": "56e6108c16346b36b0c8897363741181af9ab50f66283f6c48496e8ed9567eb9"
       }
     },
     "p32": {

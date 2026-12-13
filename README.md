@@ -351,8 +351,8 @@ Every skill can be picked in the Codex skill picker or mentioned by name, such a
 | Keeping LitCodex healthy | `litcodex-doctor`, `litcodex-report-bug`, `litcodex-contribute-bug-fix` |
 | Running on their own | `rules`, `lsp` and `comment-checker`: project rules on each prompt, LSP and comment checks after edits |
 
-Apart from `browser-drive`, the screens, figures and film skills are now [extensions](#extensions), like `lit-docx`
-and `lit-pptx`.
+Apart from `browser-drive`, the screens, figures and film skills are now [extensions](#extensions), like `lit-docx`,
+`lit-pptx` and `lit-xlsx`.
 
 ## Extensions
 
@@ -366,7 +366,7 @@ That core is complete and works on its own.
   </picture>
 </p>
 
-The nine skills that make files (decks, documents, figures, design, and video and covers) are LitFamily extensions.
+The ten skills that make files (decks, documents, spreadsheets, figures, design, and video and covers) are LitFamily extensions.
 They moved to the extension shelf, [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills), a separate
 collection of content skills; install the ones you use alongside LitCodex to get the full LitFamily experience.
 
@@ -385,15 +385,15 @@ litcodex extensions update --yes
 ```
 
 <details>
-<summary>The nine extensions, and what each extensions command does</summary>
+<summary>The ten extensions, and what each extensions command does</summary>
 
-The nine by family: `lit-pptx` (decks), `lit-docx` (documents), `lit-diagram-drawer`, `lit-schematic` and
+The ten by family: `lit-pptx` (decks), `lit-docx` (documents), `lit-xlsx` (sheets), `lit-diagram-drawer`, `lit-schematic` and
 `lit-scientific-visualization` (figures), `frontend-ui-ux` and `visual-qa` (design), and `lit-typographic-motion` and
 `readme-studio` (video and covers).
 
 | Command | What it does |
 | --- | --- |
-| `list` | Shows which of the nine are installed, which folders are yours (they have no receipt), and any same-name skill elsewhere that Codex would also list |
+| `list` | Shows which of the ten are installed, which folders are yours (they have no receipt), and any same-name skill elsewhere that Codex would also list |
 | `install` | Does what the four manual lines below do; stops when a same-name skill sits in `~/.agents/skills` or the project's skill folders, because LitCodex never touches those |
 | `update` | Fetches its clone of the shelf again and reinstalls whatever changed |
 | `remove <id>` | Moves an installed copy to the backups and refuses a folder you made yourself |
@@ -882,7 +882,7 @@ always sends its full activation, because its prompt carries the grant.
 | `litcodex install` | Registers the LitCodex plugin and hook |
 | `litcodex doctor` | Diagnoses the install, loop state, host capabilities and effective config |
 | `litcodex uninstall` | Removes the plugin and the config LitCodex manages |
-| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | Manages the nine LitFamily extensions in `~/.codex/skills/`; writes only with `--yes` |
+| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | Manages the ten LitFamily extensions in `~/.codex/skills/`; writes only with `--yes` |
 | `litcodex config migrate` | Previews or applies the managed Codex config keys |
 | `litcodex hud` | Shows the LIT card of the newest session live in a second terminal window |
 | `litcodex screen-status on`, `off` or `status` | Colours the LIT card in the terminal `codex`; `light`, `dark`, `truecolor` and `256` fit it to the window |

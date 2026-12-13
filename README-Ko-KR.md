@@ -345,7 +345,7 @@ lit 현재 폴더에 HTML 파일 하나로 할 일 목록을 만들어줘. 외�
 | LitCodex 관리 | `litcodex-doctor`, `litcodex-report-bug`, `litcodex-contribute-bug-fix` |
 | 알아서 도는 검사 | `rules`, `lsp`, `comment-checker`: 프롬프트마다 프로젝트 규칙을 넣고, 수정 뒤에는 LSP와 주석을 확인 |
 
-화면, 그림, 영상 스킬은 `browser-drive`를 빼면 `lit-docx`, `lit-pptx`처럼 이제 [확장](#확장)입니다.
+화면, 그림, 영상 스킬은 `browser-drive`를 빼면 `lit-docx`, `lit-pptx`, `lit-xlsx`처럼 이제 [확장](#확장)입니다.
 
 ## 확장
 
@@ -359,7 +359,7 @@ LitCodex에는 LitFamily 코어가 들어 있습니다. `lit` 루프, 계획, �
   </picture>
 </p>
 
-파일을 만드는 스킬 아홉 개(발표자료, 문서, 그림, 디자인, 영상과 커버)는 LitFamily 확장입니다. 콘텐츠 스킬을 따로
+파일을 만드는 스킬 열 개(발표자료, 문서, 스프레드시트, 그림, 디자인, 영상과 커버)는 LitFamily 확장입니다. 콘텐츠 스킬을 따로
 모은 확장 선반 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills)로 옮겼고, 쓰는 것만 LitCodex 옆에
 설치하면 LitFamily를 온전히 쓸 수 있습니다.
 
@@ -378,15 +378,15 @@ litcodex extensions update --yes
 ```
 
 <details>
-<summary>확장 아홉 개와 extensions 명령별로 하는 일</summary>
+<summary>확장 열 개와 extensions 명령별로 하는 일</summary>
 
-패밀리별 아홉 개: `lit-pptx`(발표자료), `lit-docx`(문서), `lit-diagram-drawer`, `lit-schematic`,
+패밀리별 열 개: `lit-pptx`(발표자료), `lit-docx`(문서), `lit-xlsx`(스프레드시트), `lit-diagram-drawer`, `lit-schematic`,
 `lit-scientific-visualization`(그림), `frontend-ui-ux`, `visual-qa`(디자인), `lit-typographic-motion`,
 `readme-studio`(영상과 커버).
 
 | 명령 | 하는 일 |
 | --- | --- |
-| `list` | 아홉 개 가운데 무엇이 설치되어 있는지, 어떤 폴더가 직접 만든 것인지(영수증이 없는 폴더), Codex가 함께 목록에 올릴 같은 이름의 스킬이 다른 곳에 있는지 보여 줌 |
+| `list` | 열 개 가운데 무엇이 설치되어 있는지, 어떤 폴더가 직접 만든 것인지(영수증이 없는 폴더), Codex가 함께 목록에 올릴 같은 이름의 스킬이 다른 곳에 있는지 보여 줌 |
 | `install` | 아래 네 줄이 하는 일을 그대로 함. `~/.agents/skills`나 프로젝트의 스킬 폴더에 같은 이름의 스킬이 있으면 멈춤. LitCodex는 그 폴더를 건드리지 않기 때문 |
 | `update` | 선반 클론을 다시 받아 바뀐 것만 다시 설치 |
 | `remove <id>` | 설치한 복사본을 백업 자리로 옮기고, 직접 만든 폴더는 거절 |
@@ -862,7 +862,7 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
 | `litcodex install` | LitCodex 플러그인과 훅 등록 |
 | `litcodex doctor` | 설치, 루프 상태, 호스트 기능, 실제 적용된 설정 진단 |
 | `litcodex uninstall` | 플러그인과 LitCodex가 관리하는 설정 제거 |
-| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | `~/.codex/skills/`에 있는 LitFamily 확장 아홉 개 관리. `--yes`를 붙였을 때만 씀 |
+| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | `~/.codex/skills/`에 있는 LitFamily 확장 열 개 관리. `--yes`를 붙였을 때만 씀 |
 | `litcodex config migrate` | 관리되는 Codex 설정을 미리 보거나 적용 |
 | `litcodex hud` | 가장 최근 세션의 LIT 카드를 두 번째 터미널 창에 실시간으로 표시 |
 | `litcodex screen-status on`, `off` 또는 `status` | 터미널 `codex`에서 LIT 카드에 색 넣기. `light`, `dark`, `truecolor`, `256`으로 창에 맞춤 |

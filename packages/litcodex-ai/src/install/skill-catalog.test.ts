@@ -27,6 +27,7 @@ describe("canonical bundled skill catalog", () => {
 		for (const id of [
 			"lit-pptx",
 			"lit-docx",
+			"lit-xlsx",
 			"lit-diagram-drawer",
 			"lit-schematic",
 			"lit-scientific-visualization",

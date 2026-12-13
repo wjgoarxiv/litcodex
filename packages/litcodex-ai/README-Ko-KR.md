@@ -101,7 +101,7 @@ lit 회원가입 폼에 입력 검증을 추가해줘
   `deep-interview`, `lit-brainstorm`, `lit-crucible`, `lit-team`, `ultra-brainstorm`, `lit-handoff`.
 - 검토와 조사: `review-work`, `litresearch`, `autoresearch`, `autoconference`, `lit-fetch`, `wikify`,
   `coding-session-audit`, `lit-comprehend`, `lit-hijack`, `lit-adhd`.
-- 문서, 그림, 화면: `lit-docx`, `lit-pptx`, `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization`,
+- 문서, 그림, 화면: `lit-docx`, `lit-pptx`, `lit-xlsx`, `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization`,
   `lit-typographic-motion`, `lit-humanizer`, `readme-studio`, `frontend-ui-ux`, `visual-qa`, `browser-drive`.
   `lit-humanizer`와 `browser-drive`를 뺀 나머지는 이제 wjgoarxiv-skills에 있고, 여기 있는 이름은 `~/.codex/skills/`에
   복사하는 명령을 알려 주는 스텁입니다.
@@ -112,8 +112,8 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 
 ## 확장
 
-LitCodex에는 LitFamily 코어가 들어 있고, 이 코어는 혼자서도 완결되어 동작합니다. 파일을 만드는 스킬 아홉
-개(발표자료, 문서, 그림, 디자인, 영상과 커버)는 LitFamily 확장이며 확장 선반인
+LitCodex에는 LitFamily 코어가 들어 있고, 이 코어는 혼자서도 완결되어 동작합니다. 파일을 만드는 스킬 열
+개(발표자료, 문서, 스프레드시트, 그림, 디자인, 영상과 커버)는 LitFamily 확장이며 확장 선반인
 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills)에 있습니다. 쓰는 것만 LitCodex 옆에 설치하면
 LitFamily를 온전히 쓸 수 있습니다. 설치는 LitCodex가 대신 해 줄 수 있고, 명령마다 `--yes`를 붙이기 전까지는 할
 일만 보여 줍니다.

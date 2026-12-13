@@ -174,6 +174,7 @@ it("routes report and slide deliverables to native Office skills", () => {
 	for (const body of [LIT_LOOP_DIRECTIVE, LIT_LOOP_SKILL_RAW]) {
 		expect(body).toContain("../lit-docx/SKILL.md");
 		expect(body).toContain("../lit-pptx/SKILL.md");
+		expect(body).toContain("../lit-xlsx/SKILL.md");
 		expect(body).toContain("Load both when both formats are requested");
 		expect(body).toContain("quoted examples and input-file names");
 		expect(body).toContain("without preference questions");

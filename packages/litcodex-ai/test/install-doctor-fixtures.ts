@@ -24,6 +24,7 @@ import {
 	STRUCTURAL_SEARCH_PAYLOAD_HASHES,
 	VISUAL_QA_PAYLOAD_HASHES,
 	WIKIFY_PAYLOAD_HASHES,
+	XLSX_PAYLOAD_HASHES,
 } from "../src/install/skill-resource-hashes.js";
 
 export const codexBin = resolve("/usr/local/bin/codex");
@@ -97,6 +98,7 @@ export function doctorDeps(
 	const deepInterviewRoot = join(skillCatalogRoot, "deep-interview");
 	const docxRoot = join(skillCatalogRoot, "lit-docx");
 	const pptxRoot = join(skillCatalogRoot, "lit-pptx");
+	const xlsxRoot = join(skillCatalogRoot, "lit-xlsx");
 	const schematicRoot = join(skillCatalogRoot, "lit-schematic");
 	const hijackRoot = join(skillCatalogRoot, "lit-hijack");
 	const motionRoot = join(skillCatalogRoot, "lit-typographic-motion");
@@ -179,6 +181,7 @@ export function doctorDeps(
 				if (root === diagramDrawerRoot) return Object.keys(DIAGRAM_DRAWER_PAYLOAD_HASHES);
 				if (root === docxRoot) return Object.keys(DOCX_PAYLOAD_HASHES);
 				if (root === pptxRoot) return Object.keys(PPTX_PAYLOAD_HASHES);
+				if (root === xlsxRoot) return Object.keys(XLSX_PAYLOAD_HASHES);
 				if (root === schematicRoot) return Object.keys(SCHEMATIC_PAYLOAD_HASHES);
 				if (root === hijackRoot) return Object.keys(HIJACK_PAYLOAD_HASHES);
 				if (root === motionRoot) return Object.keys(MOTION_PAYLOAD_HASHES);

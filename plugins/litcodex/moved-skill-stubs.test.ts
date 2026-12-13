@@ -1,6 +1,6 @@
 // plugins/litcodex/moved-skill-stubs.test.ts — the content-production skills that moved out of LitCodex.
 //
-// Five families left the plugin for the separate wjgoarxiv-skills collection. Each moved skill keeps its
+// Six families left the plugin for the separate wjgoarxiv-skills collection. Each moved skill keeps its
 // directory, its id and every Codex route that reached it, but the directory now holds a short stub that
 // says three things: the skill moved, where it lives in wjgoarxiv-skills, and the one Codex install line
 // for that skill. The line copies the skill's Codex edition, variants/litcodex/<id>: one self-contained folder
@@ -21,6 +21,7 @@ const SKILLS_DIR = join(PLUGIN_DIR, "skills");
 const MOVED = [
 	{ id: "lit-pptx", family: "decks" },
 	{ id: "lit-docx", family: "documents" },
+	{ id: "lit-xlsx", family: "sheets" },
 	{ id: "lit-diagram-drawer", family: "figures" },
 	{ id: "lit-schematic", family: "figures" },
 	{ id: "lit-scientific-visualization", family: "figures" },
@@ -166,7 +167,7 @@ describe("hook routes still reach the stubs and carry no body procedure", () => 
 
 	it("the bare lit route table still names each moved skill it routes to, but no moved script", () => {
 		const ctx = context(runUserPromptSubmitHook(ups("lit build a pricing page with three plans")));
-		for (const id of ["lit-typographic-motion", "frontend-ui-ux", "lit-diagram-drawer", "lit-docx", "lit-pptx"]) {
+		for (const id of ["lit-typographic-motion", "frontend-ui-ux", "lit-diagram-drawer", "lit-docx", "lit-pptx", "lit-xlsx"]) {
 			expect(ctx).toContain(`| ${id} |`);
 		}
 		expect(ctx).toContain("wjgoarxiv-skills");

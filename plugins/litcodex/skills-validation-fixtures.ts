@@ -66,6 +66,7 @@ export const CATALOG_TRIGGER_LEXEMES: Readonly<Record<string, readonly string[]>
 	"lit-loop": ["evidence", "checkpointed"],
 	"lit-plan": ["planning", "plan"],
 	"lit-pptx": ["slides", "presentation"],
+	"lit-xlsx": ["excel", "workbook"],
 	"lit-typographic-motion": ["film", "typography"],
 	"lit-schematic": ["schematic", "p&id"],
 	"lit-hijack": ["hijack", "technique"],

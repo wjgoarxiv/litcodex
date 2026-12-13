@@ -132,6 +132,7 @@ describe("development workspace marketplace fallback", () => {
 					"deep-interview",
 					"lit-diagram-drawer",
 					"lit-docx",
+					"lit-xlsx",
 					"lit-pptx",
 					"lit-schematic",
 					"lit-hijack",

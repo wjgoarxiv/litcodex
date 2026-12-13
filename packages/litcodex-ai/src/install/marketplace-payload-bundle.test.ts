@@ -21,6 +21,7 @@ import {
 	SCHEMATIC_PAYLOAD_HASHES,
 	VISUAL_QA_PAYLOAD_HASHES,
 	WIKIFY_PAYLOAD_HASHES,
+	XLSX_PAYLOAD_HASHES,
 } from "./skill-resource-hashes.js";
 
 const REPO_ROOT = fileURLToPath(new URL("../../../../", import.meta.url));
@@ -154,6 +155,7 @@ describe("marketplace payload bundle", () => {
 		["lit-diagram-drawer", DIAGRAM_DRAWER_PAYLOAD_HASHES],
 		["lit-docx", DOCX_PAYLOAD_HASHES],
 		["lit-pptx", PPTX_PAYLOAD_HASHES],
+		["lit-xlsx", XLSX_PAYLOAD_HASHES],
 		["lit-hijack", HIJACK_PAYLOAD_HASHES],
 		["lit-schematic", SCHEMATIC_PAYLOAD_HASHES],
 		["lit-typographic-motion", MOTION_PAYLOAD_HASHES],

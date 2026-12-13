@@ -54,6 +54,13 @@ describe("skill plan (S1)", () => {
 		]);
 	});
 
+	it("routes a requested workbook to lit-xlsx but not an xlsx input-file name", () => {
+		expect(naturalCompanions("lit make a budget spreadsheet with three scenarios")).toEqual(["lit-xlsx"]);
+		expect(naturalCompanions("lit 엑셀로 예산표 만들어줘")).toEqual(["lit-xlsx"]);
+		expect(naturalCompanions("lit make a plot from results.xlsx")).toEqual(["lit-scientific-visualization"]);
+		expect(parsePlanHatch("lit +xlsx +excel")?.skills).toEqual(["lit-xlsx"]);
+	});
+
 	it("leaves a plain prompt on one route", () => {
 		expect(naturalCompanions("lit fix the flaky retry test")).toEqual([]);
 		expect(buildSkillPlan({ primary: "lit-loop", companions: [], text: "lit fix the flaky retry test" })).toBeNull();

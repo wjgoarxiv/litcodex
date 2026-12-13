@@ -920,6 +920,7 @@ test("seed manifest pins load-bearing forbidden segments and excludes hooks/CHAN
 		"lit-pptx",
 		"lit-schematic",
 		"lit-typographic-motion",
+		"lit-xlsx",
 		"readme-studio",
 		"visual-qa",
 	]) {
@@ -954,6 +955,7 @@ test("seed manifest pins load-bearing forbidden segments and excludes hooks/CHAN
 		["marketplace/plugins/litcodex/skills/lit-pptx/", 2],
 		["marketplace/plugins/litcodex/skills/lit-schematic/", 2],
 		["marketplace/plugins/litcodex/skills/lit-typographic-motion/", 2],
+		["marketplace/plugins/litcodex/skills/lit-xlsx/", 2],
 		["marketplace/plugins/litcodex/skills/readme-studio/", 1],
 		["marketplace/plugins/litcodex/skills/structural-search/", 4],
 		["marketplace/plugins/litcodex/skills/visual-qa/", 1],

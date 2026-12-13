@@ -7,7 +7,7 @@
 Every bundled skill is here. Each row shows how to start it and what you get back; the last row groups
 the checks that run on their own.
 
-Nine of them now live in wjgoarxiv-skills, a separate collection of content skills: `lit-pptx`, `lit-docx`, `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization`, `frontend-ui-ux`, `visual-qa`, `lit-typographic-motion` and `readme-studio`. Their rows
+Ten of them now live in wjgoarxiv-skills, a separate collection of content skills: `lit-pptx`, `lit-docx`, `lit-xlsx`, `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization`, `frontend-ui-ux`, `visual-qa`, `lit-typographic-motion` and `readme-studio`. Their rows
 describe the skill as it works once you copy it into `~/.codex/skills/`. Until then the name reaches a
 short LitCodex stub that says where the skill went and gives the copy command.
 
@@ -117,6 +117,11 @@ short LitCodex stub that says where the skill went and gives the copy command.
 <td><img src="./assets/skills/lit-docx.webp" width="240" alt="Ask for a report with lit and the skill picks one of six document directions, names it with two alternatives, and builds a restrained, print-grade Word file with its Markdown source. A gate checks headings, restraint and the rendered pages when LibreOffice is present." /></td>
 <td><code>lit-docx</code><br /><sub><code>$litcodex:lit-docx</code></sub></td>
 <td>Ask for a report with <code>lit</code> and the skill picks one of six document directions, names it with two alternatives, and builds a restrained, print-grade Word file with its Markdown source. A gate checks headings, restraint and the rendered pages when LibreOffice is present.</td>
+</tr>
+<tr>
+<td><img src="./assets/skills/lit-xlsx.webp" width="240" alt="Ask for a budget or financial model with lit and the skill plans the sheets, builds an Excel workbook whose numbers are live formulas, recalculates it in LibreOffice, audits the formulas and checks a PNG of every sheet before handing it over." /></td>
+<td><code>lit-xlsx</code><br /><sub><code>$litcodex:lit-xlsx</code></sub></td>
+<td>Ask for a budget or financial model with <code>lit</code> and the skill plans the sheets, builds an Excel workbook whose numbers are live formulas, recalculates it in LibreOffice, audits the formulas and checks a PNG of every sheet before handing it over.</td>
 </tr>
 <tr>
 <td><img src="./assets/skills/lit-fetch.webp" width="240" alt="Reads a public page with URL, DNS and text-safety checks when ordinary retrieval falls short." /></td>

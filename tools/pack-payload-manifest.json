@@ -364,6 +364,8 @@
         "marketplace/plugins/litcodex/skills/lit-schematic/agents/openai.yaml",
         "marketplace/plugins/litcodex/skills/lit-typographic-motion/SKILL.md",
         "marketplace/plugins/litcodex/skills/lit-typographic-motion/agents/openai.yaml",
+        "marketplace/plugins/litcodex/skills/lit-xlsx/SKILL.md",
+        "marketplace/plugins/litcodex/skills/lit-xlsx/agents/openai.yaml",
         "marketplace/plugins/litcodex/skills/ultra-brainstorm/SKILL.md",
         "marketplace/plugins/litcodex/skills/ultra-brainstorm/agents/openai.yaml",
         "marketplace/plugins/litcodex/skills/ultra-brainstorm/references/agent-messages.md",
@@ -683,6 +685,13 @@
         },
         {
           "prefix": "marketplace/plugins/litcodex/skills/lit-typographic-motion/",
+          "allowedPaths": [
+            "SKILL.md",
+            "agents/openai.yaml"
+          ]
+        },
+        {
+          "prefix": "marketplace/plugins/litcodex/skills/lit-xlsx/",
           "allowedPaths": [
             "SKILL.md",
             "agents/openai.yaml"

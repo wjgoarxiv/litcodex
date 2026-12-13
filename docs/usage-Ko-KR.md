@@ -37,7 +37,7 @@ LitCodex는 `UserPromptSubmit` 훅을 설치합니다. Codex 작성창에 단독
 `<lit-loop-mode>`가 주입되고 **lit-loop**가 시작됩니다. 목표, 성공 기준, 증거는 프로젝트의
 `.litcodex/lit-loop`에 기록되며, 모든 기준에 증거가 있어야 완료됩니다.
 
-Codex의 훅과 마켓플레이스가 컴파일된 LitCodex 구성요소와 모델 정책을 거쳐 내구성 원장으로 이어지는 실제 연결입니다. 설치된 카탈로그에는 47개 스킬이 함께 제공됩니다.
+Codex의 훅과 마켓플레이스가 컴파일된 LitCodex 구성요소와 모델 정책을 거쳐 내구성 원장으로 이어지는 실제 연결입니다. 설치된 카탈로그에는 48개 스킬이 함께 제공됩니다.
 
 ```mermaid
 flowchart LR
@@ -52,7 +52,7 @@ flowchart LR
     HK --> COMP --> LEDGER
     MP --> LX
     COMP --> MODEL
-    LX --> S["47 skills"]
+    LX --> S["48 skills"]
 ```
 
 계획, 검토, 연구, 리캡, 이해, 인수인계, 로컬 지식 기능도 함께 제공합니다. Codex skill picker에서
@@ -251,7 +251,7 @@ Codex의 native goal과 로컬 루프 기록은 별도로 관리됩니다. nativ
 | `litcodex install` | LitCodex 플러그인과 훅 등록 |
 | `litcodex doctor` | 설치, 호스트 설정, 루프 상태 진단 |
 | `litcodex uninstall` | 플러그인과 관리 설정 제거 |
-| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | `~/.codex/skills/`의 LitFamily 확장 아홉 개 관리. `--yes`를 붙이기 전에는 할 일만 보여 줌 |
+| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | `~/.codex/skills/`의 LitFamily 확장 열 개 관리. `--yes`를 붙이기 전에는 할 일만 보여 줌 |
 | `litcodex config migrate` | 관리되는 Codex 설정을 미리 보거나 적용 |
 | `litcodex hook user-prompt-submit` | 호스트가 호출하는 훅 진입점 |
 | `litcodex loop create` | 브리프에서 목표와 성공 기준 도출 |

@@ -211,6 +211,13 @@
 			"maxFiles": 3,
 			"maxBytes": 7000
 		},
+		"lit-xlsx": {
+			"minSkillBytes": 5400,
+			"maxSkillBytes": 9000,
+			"minFiles": 2,
+			"maxFiles": 3,
+			"maxBytes": 9000
+		},
 		"litcodex-contribute-bug-fix": {
 			"minSkillBytes": 19600,
 			"maxSkillBytes": 30000,
@@ -541,12 +548,12 @@
 		},
 		"lit-loop": {
 			"skillMd": {
-				"bytes": 22344,
-				"sha256": "11b526db81e0b131265ca8ab1ecc17f3d6e0b78491ea41d234789668d2588258"
+				"bytes": 22512,
+				"sha256": "1e2d3bc30dd83cd6865ebadc2c55054c07bcf77fec08b6c683385979928f1166"
 			},
 			"files": 4,
-			"bytes": 36934,
-			"sha256": "f4bf489aff10d8dd186ce071ce4f85045b4729ffe21c120e1b0e1849a8d6ef1e"
+			"bytes": 37102,
+			"sha256": "f17915563e8ef4d034ddcd47adf2443db7cc7581c43d0ab1cd803d16acee1b2f"
 		},
 		"lit-plan": {
 			"skillMd": {
@@ -601,6 +608,15 @@
 			"files": 2,
 			"bytes": 6306,
 			"sha256": "6910d0970fd748a558c8b515c00373c3ebf030e45a65581a1204715bb7136bf7"
+		},
+		"lit-xlsx": {
+			"skillMd": {
+				"bytes": 5473,
+				"sha256": "70f1f87d63a49029ad5fcbc2074d469a00a266bf9dc87eb85817e804d2e52075"
+			},
+			"files": 2,
+			"bytes": 5900,
+			"sha256": "088726787a30812befe94314bbc7bb30ecf3be987c08bbdcd0b3120d324ea2f4"
 		},
 		"litcodex-contribute-bug-fix": {
 			"skillMd": {
@@ -838,6 +854,7 @@
 		"packages/litcodex-ai/readme-assets/skills/lit-scientific-visualization.webp",
 		"packages/litcodex-ai/readme-assets/skills/lit-team.webp",
 		"packages/litcodex-ai/readme-assets/skills/lit-typographic-motion.webp",
+		"packages/litcodex-ai/readme-assets/skills/lit-xlsx.webp",
 		"packages/litcodex-ai/readme-assets/skills/litcodex-contribute-bug-fix.webp",
 		"packages/litcodex-ai/readme-assets/skills/litcodex-doctor.webp",
 		"packages/litcodex-ai/readme-assets/skills/litcodex-report-bug.webp",
@@ -2202,6 +2219,8 @@
 		"plugins/litcodex/skills/lit-team/scripts/team.mjs",
 		"plugins/litcodex/skills/lit-typographic-motion/SKILL.md",
 		"plugins/litcodex/skills/lit-typographic-motion/agents/openai.yaml",
+		"plugins/litcodex/skills/lit-xlsx/SKILL.md",
+		"plugins/litcodex/skills/lit-xlsx/agents/openai.yaml",
 		"plugins/litcodex/skills/litcodex-contribute-bug-fix/SKILL.md",
 		"plugins/litcodex/skills/litcodex-contribute-bug-fix/agents/openai.yaml",
 		"plugins/litcodex/skills/litcodex-contribute-bug-fix/scripts/create-pr-body.mjs",

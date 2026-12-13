@@ -106,7 +106,7 @@ Pick any skill in the Codex skill picker or mention it by scoped name, such as `
   `litgoal`, `deep-interview`, `lit-brainstorm`, `lit-crucible`, `lit-team`, `ultra-brainstorm` and `lit-handoff`.
 - Review and research: `review-work`, `litresearch`, `autoresearch`, `autoconference`, `lit-fetch`,
   `wikify`, `coding-session-audit`, `lit-comprehend`, `lit-hijack` and `lit-adhd`.
-- Documents, figures and screens: `lit-docx`, `lit-pptx`, `lit-diagram-drawer`,
+- Documents, figures and screens: `lit-docx`, `lit-pptx`, `lit-xlsx`, `lit-diagram-drawer`,
   `lit-schematic`, `lit-scientific-visualization`, `lit-typographic-motion`, `lit-humanizer`, `readme-studio`,
   `frontend-ui-ux`, `visual-qa` and `browser-drive`. All of these except `lit-humanizer` and `browser-drive` now
   live in wjgoarxiv-skills; their names here are stubs that give the copy command for `~/.codex/skills/`.
@@ -117,8 +117,8 @@ Pick any skill in the Codex skill picker or mention it by scoped name, such as `
 
 ## Extensions
 
-LitCodex carries the LitFamily core, which is complete and works on its own. Nine skills that make files (decks,
-documents, figures, design, video and covers) are LitFamily extensions, kept in the extension shelf
+LitCodex carries the LitFamily core, which is complete and works on its own. Ten skills that make files (decks,
+documents, spreadsheets, figures, design, video and covers) are LitFamily extensions, kept in the extension shelf
 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills). Install the ones you use alongside LitCodex to
 get the full LitFamily experience. LitCodex can install them for you, and each command only prints its plan until
 you add `--yes`:

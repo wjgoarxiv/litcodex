@@ -6,6 +6,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `lit-xlsx`, a same-name stub for the Excel workbook skill that lives in wjgoarxiv-skills (`sheets` family; Codex
+  edition `variants/litcodex/lit-xlsx`). It prints the four Codex install lines, `litcodex extensions` now manages
+  ten extensions, and a bare `lit` request for a spreadsheet or workbook names it.
+
 ## [1.0.61] - 2026-12-11
 
 ### Changed

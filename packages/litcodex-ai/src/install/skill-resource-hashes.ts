@@ -16,4 +16,5 @@ export {
 	STRUCTURAL_SEARCH_PAYLOAD_HASHES,
 	VISUAL_QA_PAYLOAD_HASHES,
 	WIKIFY_PAYLOAD_HASHES,
+	XLSX_PAYLOAD_HASHES,
 } from "./generated-skill-payload-hashes.js";

@@ -25,6 +25,7 @@ export const PLAN_BYTES = 3000;
 export const EXTENSION_SKILLS = new Set([
     "lit-pptx",
     "lit-docx",
+    "lit-xlsx",
     "lit-diagram-drawer",
     "lit-schematic",
     "lit-scientific-visualization",
@@ -50,6 +51,8 @@ export const PLAN_ALIASES = Object.freeze({
     pptx: "lit-pptx",
     doc: "lit-docx",
     docx: "lit-docx",
+    xlsx: "lit-xlsx",
+    excel: "lit-xlsx",
     diagram: "lit-diagram-drawer",
     schematic: "lit-schematic",
     motion: "lit-typographic-motion",
@@ -80,6 +83,7 @@ export const PLAN_CATALOG = Object.freeze({
     "browser-drive": "act in a real browser page",
     "lit-pptx": "a finished .pptx deck",
     "lit-docx": "a finished .docx document",
+    "lit-xlsx": "a finished .xlsx workbook with live formulas",
     "lit-diagram-drawer": "a conceptual diagram (architecture, flow, timeline)",
     "lit-schematic": "a physical schematic (P&ID, PFD, apparatus, cutaway)",
     "lit-scientific-visualization": "a publication figure of measured data",
@@ -115,6 +119,7 @@ function routableText(prompt) {
 const MAKE = /\b(?:make|making|build|building|create|creating|design|designing|draft|write|produce|add)\b|만들|제작|작성|그려|넣/u;
 const DECK = /발표\s?자료|슬라이드|피피티|(?<![가-힣])덱(?![가-힣])|\b(?:slides?|slide\s+deck|decks?|pptx?|powerpoint)\b/u;
 const DOC = /보고서|기획서|제안서|워드\s?문서|\b(?:docx|word\s+(?:document|report|file)|report\s+in\s+word)\b/u;
+const SHEET = /엑셀|스프레드\s?시트|예산표|재무\s?모델|\b(?:spreadsheets?|excel\s+(?:file|workbook|sheet)|xlsx\s+(?:file|workbook)|workbooks?)\b/u;
 const RESEARCH = /\b(?:research|prior\s+art|literature|survey\s+the)\b|조사해|선행\s?연구|문헌/u;
 const UI = /\b(?:dashboards?|landing\s?pages?|web\s?pages?|websites?|homepages?|web\s?apps?|admin\s?(?:panel|console)|user\s?interface|ui)\b|대시보드|웹사이트|랜딩\s?페이지|화면/u;
 const VIZ_NOUN = /\b(?:plots?(?!\s+plans?\b)|charts?|graphs?|figures?|histograms?|heat\s?maps?|scatter\s?plots?|box\s?plots?)\b|그래프|차트|플롯|히스토그램|산점도|시각화/u;
@@ -137,6 +142,8 @@ export function naturalCompanions(prompt) {
         routes.push("lit-pptx");
     if (DOC.test(text) && MAKE.test(text))
         routes.push("lit-docx");
+    if (SHEET.test(text) && MAKE.test(text))
+        routes.push("lit-xlsx");
     if (RESEARCH.test(text))
         routes.push("litresearch");
     if (UI.test(text) && MAKE.test(text))
@@ -175,6 +182,7 @@ const EXPLAIN = /\b(?:explain|describe|summari[sz]e|what\s+is)\b|설명|요약/u
 const DELIVERABLES = new Set([
     "lit-pptx",
     "lit-docx",
+    "lit-xlsx",
     "frontend-ui-ux",
     "lit-scientific-visualization",
     "lit-diagram-drawer",

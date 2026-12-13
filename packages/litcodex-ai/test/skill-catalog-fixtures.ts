@@ -19,6 +19,7 @@ import {
 	STRUCTURAL_SEARCH_PAYLOAD_HASHES,
 	VISUAL_QA_PAYLOAD_HASHES,
 	WIKIFY_PAYLOAD_HASHES,
+	XLSX_PAYLOAD_HASHES,
 } from "../src/install/skill-resource-hashes.js";
 
 export const SKILL_IDS = [
@@ -52,6 +53,7 @@ export const SKILL_IDS = [
 	"lit-scientific-visualization",
 	"lit-team",
 	"lit-typographic-motion",
+	"lit-xlsx",
 	"litcodex-contribute-bug-fix",
 	"litcodex-doctor",
 	"litcodex-report-bug",
@@ -81,6 +83,7 @@ export const EXACT_PAYLOADS = {
 	"lit-diagram-drawer": DIAGRAM_DRAWER_PAYLOAD_HASHES,
 	"lit-docx": DOCX_PAYLOAD_HASHES,
 	"lit-pptx": PPTX_PAYLOAD_HASHES,
+	"lit-xlsx": XLSX_PAYLOAD_HASHES,
 	"lit-hijack": HIJACK_PAYLOAD_HASHES,
 	"lit-schematic": SCHEMATIC_PAYLOAD_HASHES,
 	"lit-typographic-motion": MOTION_PAYLOAD_HASHES,

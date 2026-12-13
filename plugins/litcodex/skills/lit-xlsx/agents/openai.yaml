@@ -1,0 +1,14 @@
+interface:
+  display_name: "lit-xlsx"
+  short_description: "Moved to wjgoarxiv-skills; shows the Codex install line"
+  search_terms:
+    - "excel"
+    - "xlsx"
+    - "spreadsheet"
+    - "workbook"
+    - "엑셀"
+    - "스프레드시트"
+    - "예산표"
+  default_prompt: "Use $litcodex:lit-xlsx to deliver an Excel workbook with live formulas, recalculated, audited and rendered."
+policy:
+  allow_implicit_invocation: true

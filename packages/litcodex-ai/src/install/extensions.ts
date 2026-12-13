@@ -1,4 +1,4 @@
-// `litcodex extensions <verb>`: list, check, install, update, remove and prune the nine LitFamily extensions.
+// `litcodex extensions <verb>`: list, check, install, update, remove and prune the ten LitFamily extensions.
 //
 // This is the four manual stub lines (check, move aside, copy, receipt) done in code. It writes only to
 // ${CODEX_HOME}/skills/<id>, ${CODEX_HOME}/extension-backups/ and its own source clone under
@@ -34,6 +34,7 @@ import {
 export const EXTENSION_FAMILIES = {
 	decks: ["lit-pptx"],
 	documents: ["lit-docx"],
+	sheets: ["lit-xlsx"],
 	figures: ["lit-diagram-drawer", "lit-schematic", "lit-scientific-visualization"],
 	design: ["frontend-ui-ux", "visual-qa"],
 	"video-covers": ["lit-typographic-motion", "readme-studio"],
@@ -392,7 +393,7 @@ export function extensionsDoctorLine(ctx: ExtensionsContext): string {
 		return `LitFamily extensions: ${installed} installed, ${report.findings.length} need action; run \`litcodex extensions check\` for the fix lines`;
 	}
 	if (installed === 0) {
-		return "LitFamily extensions: none installed; `litcodex extensions list` shows the nine and `litcodex extensions install <id>` adds one";
+		return "LitFamily extensions: none installed; `litcodex extensions list` shows the ten and `litcodex extensions install <id>` adds one";
 	}
 	return `LitFamily extensions: ${installed} installed, nothing to fix`;
 }
@@ -580,7 +581,7 @@ const VERB_OPTIONS: Readonly<Record<string, readonly string[]>> = {
 const VALUE_OPTIONS = new Set(["--family", "--from", "--older-than"]);
 
 export const EXTENSIONS_HELP_TEXT = [
-	"litcodex extensions — manage the nine LitFamily extensions in Codex's own skills folder",
+	"litcodex extensions — manage the ten LitFamily extensions in Codex's own skills folder",
 	"",
 	"  litcodex extensions list [--json]                     What is installed, yours, or competing",
 	"  litcodex extensions check [--json]                    Read-only; exit 1 with a fix line for each problem",
@@ -615,7 +616,7 @@ function parse(args: readonly string[]): Parsed | string {
 		if (!token.startsWith("-")) {
 			if (verb === "list" || verb === "check" || verb === "prune-backups") return `unexpected argument "${token}"`;
 			if (!EXTENSION_IDS.includes(token))
-				return `unknown extension "${token}"; the nine are ${EXTENSION_IDS.join(", ")}`;
+				return `unknown extension "${token}"; the ten are ${EXTENSION_IDS.join(", ")}`;
 			ids.push(token);
 			continue;
 		}
