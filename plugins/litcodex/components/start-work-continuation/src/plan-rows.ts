@@ -40,7 +40,9 @@ export interface PlanScopeRoot {
 }
 
 const CHECKBOX = /^- \[([ xX])\] (.*)$/su;
-const NOTE = /^[ \t]+(?:[-*][ \t]+)?(BLOCKED|IMPOSSIBLE):[ \t]*(.+?)[ \t]*$/su;
+/** Read with inline code removed: the marker starts the line, or follows a finished sentence ("Committed abc. BLOCKED: …"). */
+const NOTE = /^([ \t]+(?:[-*][ \t]+)?)(BLOCKED|IMPOSSIBLE):/u;
+const AFTER_SENTENCE = /^([ \t]+\S.*?(?<!\b(?:e\.g|i\.e|etc|cf|vs))(?:[.;!?]|\.\))[ \t]+)(BLOCKED|IMPOSSIBLE):/u;
 const CHARTER = /^Run charter:[ \t]*commit on[ \t]+(\S+)[ \t]+in[ \t]+(.+?)[ \t]*$/u;
 const SCOPE = /^Scope roots:.*$/u;
 const SCOPE_GRANT = /^Scope roots:[ \t]+(\S+)[ \t]+\(([^)]*)\)[ \t]*$/u;
@@ -121,7 +123,7 @@ export function readPlanFacts(markdown: string): PlanFacts {
 			continue;
 		}
 		if (current !== null) {
-			const note = text.match(NOTE);
+			const note = noteOf(text);
 			if (note !== null) {
 				const active: { blocked: string | null; notes: string[]; impossible: string | null } = current;
 				if (note[1] === "BLOCKED") {
@@ -140,6 +142,33 @@ export function readPlanFacts(markdown: string): PlanFacts {
 		charterDigest: createHash("sha256").update(bound.join("\n")).digest("hex"),
 		scopeRoots,
 	};
+}
+
+/**
+ * A body line's note: the line starts with the marker (after an optional bullet), or the marker follows a finished
+ * sentence. Inline code is removed first, so a backticked `BLOCKED:` is a mention, as is one inside a sentence
+ * ("If it fails, write BLOCKED: …") or after "e.g." or "(notes)". The reason keeps its own code spans.
+ */
+function noteOf(text: string): readonly [string, string, string] | null {
+	let visible = "";
+	const at: number[] = [];
+	for (let index = 0; index < text.length; index += 1) {
+		if (text[index] === "`") {
+			const close = text.indexOf("`", index + 1);
+			if (close !== -1) {
+				index = close;
+				continue;
+			}
+		}
+		visible += text[index];
+		at.push(index);
+	}
+	const found = visible.match(NOTE) ?? visible.match(AFTER_SENTENCE);
+	if (found === null) return null;
+	const kind = found[2] ?? "";
+	const start = at[(found[1] ?? "").length] ?? text.length;
+	const tail = text.slice(start + kind.length + 1);
+	return tail.length > 0 ? [text, kind, tail.trim()] : null;
 }
 
 /** Rows still to do: unticked and not skipped. */

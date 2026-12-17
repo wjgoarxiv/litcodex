@@ -71,7 +71,7 @@ function planLines(root, plan) {
         const box = /^- \[([ xX])\] (.+)$/u.exec(line);
         if (box !== null)
             rows.push({ label: FLAT(box[2] ?? ""), done: (box[1] ?? " ") !== " ", held: false });
-        else if (/^[ \t]+(?:[-*][ \t]+)?(?:BLOCKED|IMPOSSIBLE):/u.test(line) && rows.length > 0) {
+        else if (heldNote(line) && rows.length > 0) {
             const last = rows[rows.length - 1];
             if (last !== undefined)
                 last.held = true;
@@ -87,6 +87,15 @@ function planLines(root, plan) {
             : `Current row: ${current.label}`,
         ...(held.length > 0 ? [`Waiting on the user (BLOCKED): ${held.slice(0, 5).join("; ")}`] : []),
     ];
+}
+/**
+ * A body note that holds its row, read as the start-work Stop reader reads it: with inline code removed, the line
+ * starts with `BLOCKED:`/`IMPOSSIBLE:` (after an optional bullet) or has it right after a finished sentence.
+ */
+function heldNote(line) {
+    const visible = line.replace(/`[^`]*`/gu, "");
+    return (/^[ \t]+(?:[-*][ \t]+)?(?:BLOCKED|IMPOSSIBLE):/u.test(visible) ||
+        /^[ \t]+\S.*?(?<!\b(?:e\.g|i\.e|etc|cf|vs))(?:[.;!?]|\.\))[ \t]+(?:BLOCKED|IMPOSSIBLE):/u.test(visible));
 }
 function treeLines(root) {
     const result = spawnSync("git", ["status", "--short"], {

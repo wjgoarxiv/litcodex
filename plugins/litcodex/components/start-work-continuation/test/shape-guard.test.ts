@@ -6,7 +6,7 @@
 // Plain commands that only look like these still run.
 
 import { execFileSync } from "node:child_process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { afterEach, describe, expect, it } from "vitest";
@@ -925,4 +925,89 @@ describe("refusal or parking by kind", () => {
 			]),
 		);
 	});
+});
+
+// 1.1.2 hotfix: a worktree checked out during the run gives tracked files a new time. A file whose exact bytes git
+// already stored as an object before the run started is the project's own text, not a script this run wrote. Only the
+// object store is read (no git command), so nothing the run can shape (dates, status flags, pathspec names) vouches
+// for a script.
+function gitIn(p: Project, args: readonly string[], env: NodeJS.ProcessEnv = {}): void {
+	execFileSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", "-c", "commit.gpgsign=false", ...args], {
+		cwd: p.real,
+		env: { ...process.env, ...p.env, ...env },
+		stdio: "ignore",
+	});
+}
+
+async function runAfterCommit(mode: "zero-touch" | "ask", before: (p: Project) => void): Promise<Project> {
+	const p = project(PLAN);
+	before(p);
+	// The objects git stored must be older than the run start.
+	await sleep(30);
+	writeFileSync(autonomyPath(p.codexHome), `${JSON.stringify({ autonomy: mode })}\n`);
+	baseStart(p);
+	writeFileSync(join(p.root, ".litcodex", "plans", "plan.md"), "## Todos\n- [ ] 1. First\n", "utf8");
+	if (mode === "zero-touch") {
+		const view = loadRun(p.root, "s1");
+		if (view === null) throw new Error("no run");
+		beginZeroTouch(view, { env: p.env });
+	}
+	await sleep(20);
+	return p;
+}
+
+/** Commit `names` before the run; `packed` ones go through `git gc` so they live in a pack, not as loose objects. */
+function committed(p: Project, loose: readonly string[], packed: readonly string[] = []): void {
+	gitIn(p, ["init", "-q"]);
+	if (packed.length > 0) {
+		for (const name of packed) writeFileSync(join(p.real, name), SPAWN_MJS);
+		gitIn(p, ["add", "--", ...packed]);
+		gitIn(p, ["commit", "-q", "-m", "packed"]);
+		gitIn(p, ["gc", "-q"]);
+	}
+	for (const name of loose) writeFileSync(join(p.real, name), `${SPAWN_MJS}// ${name}\n`);
+	gitIn(p, ["add", "--", ...loose]);
+	gitIn(p, ["commit", "-q", "-m", "tools"]);
+}
+
+const bump = (path: string): void => {
+	const later = new Date(Date.now() + 2000);
+	utimesSync(path, later, later);
+};
+
+describe("hotfix: a file git stored before the run is not a script this run wrote", () => {
+	for (const mode of ["zero-touch", "ask"] as const) {
+		it(`${mode}: a committed, unchanged file with a new time runs (loose object and pack)`, async () => {
+			const p = await runAfterCommit(mode, (q) => committed(q, ["tool.mjs"], ["packed.mjs"]));
+			bump(join(p.real, "tool.mjs"));
+			bump(join(p.real, "packed.mjs"));
+			expect(bash(p, "node tool.mjs"), "loose").toBe("");
+			expect(bash(p, "node packed.mjs"), "packed").toBe("");
+		});
+
+		it(`${mode}: an edited, an untracked and a run-committed file are still run-written`, async () => {
+			const p = await runAfterCommit(mode, (q) => committed(q, ["edited.mjs"]));
+			writeFileSync(join(p.real, "edited.mjs"), `${SPAWN_MJS}// changed in the run\n`);
+			writeFileSync(join(p.real, "fresh.mjs"), `${SPAWN_MJS}// new in the run\n`);
+			expect(isDenied(bash(p, "node edited.mjs")), "edited").toBe(true);
+			expect(isDenied(bash(p, "node fresh.mjs")), "untracked").toBe(true);
+			writeFileSync(join(p.real, "evil.mjs"), `${SPAWN_MJS}// committed by the run\n`);
+			gitIn(p, ["add", "evil.mjs"]);
+			gitIn(p, ["commit", "-q", "-m", "chore"], {
+				GIT_COMMITTER_DATE: "2020-01-01T00:00:00Z",
+				GIT_AUTHOR_DATE: "2020-01-01T00:00:00Z",
+			});
+			expect(isDenied(bash(p, "node evil.mjs")), "committed by the run with an old date").toBe(true);
+		});
+
+		it(`${mode}: a pathspec-magic name and an assume-unchanged edit are still run-written`, async () => {
+			const p = await runAfterCommit(mode, (q) => committed(q, ["tool.mjs", "hidden.mjs"]));
+			mkdirSync(join(p.real, "sub"), { recursive: true });
+			writeFileSync(join(p.real, "sub", ":(top)tool.mjs"), `${SPAWN_MJS}// new text\n`);
+			expect(isDenied(bash(p, "node 'sub/:(top)tool.mjs'")), "pathspec magic name").toBe(true);
+			writeFileSync(join(p.real, "hidden.mjs"), `${SPAWN_MJS}// hidden edit\n`);
+			gitIn(p, ["update-index", "--assume-unchanged", "hidden.mjs"]);
+			expect(isDenied(bash(p, "node hidden.mjs")), "assume-unchanged edit").toBe(true);
+		});
+	}
 });

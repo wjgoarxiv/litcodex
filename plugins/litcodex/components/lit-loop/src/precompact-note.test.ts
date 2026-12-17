@@ -101,6 +101,24 @@ describe("M02: the pre-compaction note", () => {
 		expect(note).toContain("3 of 5 rows done");
 	});
 
+	it("reads a BLOCKED note after a finished sentence as the start-work Stop reader does", () => {
+		const held = (note: string): string => {
+			const root = project(`## Todos\n- [ ] 1. One\n${note}\n- [ ] 2. Two\n`);
+			writePrecompactNote(root, "s1", NOW);
+			return readFileSync(notePath(root, "s1") ?? "", "utf8");
+		};
+		for (const note of ["  Committed 4e2775b. BLOCKED: x", "  - BLOCKED: x", "  No key! IMPOSSIBLE: y"])
+			expect(held(note), note).toContain("Current row: 2. Two");
+		for (const note of [
+			"  If it fails, write BLOCKED: x",
+			"  Failure branch: BLOCKED: x",
+			"  Done. `BLOCKED: x`",
+			"  Use a marker, e.g. BLOCKED: x",
+			"  (notes) IMPOSSIBLE: x",
+		])
+			expect(held(note), note).toContain("Current row: 1. One");
+	});
+
 	it("names the running plan, not a newer plan file", () => {
 		const root = project(PLAN);
 		writeFileSync(join(root, ".litcodex", "plans", "newer.md"), "## Todos\n- [ ] 1. Other\n");

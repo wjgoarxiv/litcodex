@@ -102,14 +102,14 @@ flowchart LR
 권장 설치는 다음 한 줄입니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.1 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.2 -- litcodex install
 ```
 
 이 명령은 플러그인과 마켓플레이스를 등록하고 `UserPromptSubmit` 훅을 연결하며 `~/.codex/config.toml`을
 비파괴적으로 갱신합니다. 변경 계획만 보려면 다음을 먼저 실행하세요.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.1 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.2 -- litcodex --dry-run install
 ```
 
 전역 명령이 필요하면 전역 설치 후 플러그인을 등록합니다.
@@ -123,7 +123,7 @@ litcodex install
 postinstall 출력을 숨기므로 그 줄이 보이지 않을 수 있습니다. `--foreground-scripts`를 붙이면 보입니다.
 `LITCODEX_POSTINSTALL_SKIP=1`(또는 `LITCODEX_AUTO_INSTALL=0`)이면 아무것도 출력하지 않습니다.
 
-무인 설치는 `litcodex install --yes` 또는 `npm exec --yes --package @litfamily/litcodex@1.1.1 -- litcodex install --yes`로 실행합니다.
+무인 설치는 `litcodex install --yes` 또는 `npm exec --yes --package @litfamily/litcodex@1.1.2 -- litcodex install --yes`로 실행합니다.
 `--yes`, 빈 값도 포함한 `CI`, 비TTY 입출력, `--no-tui`, `--json`, `--dry-run`에서는 모델·스타일 선택과
 확인 질문을 건너뜁니다. 명시한 `--style <id>`는 실제 설치에 적용됩니다. 빈 값도 포함한 `NO_COLOR`는
 대화형 선택을 유지하면서 ANSI 이스케이프 없는 질문을 표시합니다. `TERM=dumb`과 UTF-8이 아닌 로케일에서도
@@ -171,11 +171,11 @@ Windows의 npm은 `codex`를 `.cmd`, `.exe`로, 일부 PowerShell 환경에서�
 돌리고 있을 가능성이 큽니다. 고정 버전 복구 명령을 실행하세요.
 
 ```powershell
-npm exec --yes --package @litfamily/litcodex@1.1.1 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.2 -- litcodex install
 ```
 
 > `npx`는 패키지를 캐시하므로 버전 없는 `npm exec --package @litfamily/litcodex -- litcodex`는 옛 캐시 버전을 계속 실행할 수
-> 있습니다. 버전을 고정(`@1.1.1` 또는 `@latest`)하면 npx가 오래된 캐시 항목을 건너뜁니다.
+> 있습니다. 버전을 고정(`@1.1.2` 또는 `@latest`)하면 npx가 오래된 캐시 항목을 건너뜁니다.
 
 Lit-loop의 디스크립터 기반 파일 시스템 보장은 POSIX에서만 됩니다. Node는 이 검사에 필요한 Windows의 디렉터리 디스크립터와
 `openat`/`dir_fd` 계약을 제공하지 않고, Python의 `dir_fd` API도 Unix 전용입니다. Windows에서는 디스크립터가 필요한 Python
@@ -347,8 +347,8 @@ Start Work 실행은 `.litcodex/plans/`의 승인된 계획을 읽고, 줄을 �
 | `litcodex loop doctor` | 루프 상태 진단 또는 복구 |
 | `litcodex path` | 설치된 플러그인 폴더를 보여 줌. 설치 전에는 설치 줄을 보여 주고 1로 끝남 |
 
-전역 설치가 없다면 이후 명령도 `npm exec --yes --package @litfamily/litcodex@1.1.1 -- litcodex <command>` 형식으로 실행하세요. 예를 들어
-`npm exec --yes --package @litfamily/litcodex@1.1.1 -- litcodex doctor`를 사용합니다.
+전역 설치가 없다면 이후 명령도 `npm exec --yes --package @litfamily/litcodex@1.1.2 -- litcodex <command>` 형식으로 실행하세요. 예를 들어
+`npm exec --yes --package @litfamily/litcodex@1.1.2 -- litcodex doctor`를 사용합니다.
 
 ## 두 번째 창에서 LIT 보기
 

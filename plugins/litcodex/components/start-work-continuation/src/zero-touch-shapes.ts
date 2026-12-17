@@ -1,5 +1,17 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import {
+	closeSync,
+	existsSync,
+	lstatSync,
+	openSync,
+	readdirSync,
+	readFileSync,
+	readSync,
+	realpathSync,
+	statSync,
+} from "node:fs";
 import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { inflateSync } from "node:zlib";
 
 import {
 	dirReadReason,
@@ -138,6 +150,128 @@ const changedSince = (path: string, ctx: ShapeContext): boolean => {
 		return false;
 	}
 };
+
+/**
+ * A fresh checkout, such as a worktree the run made, gives tracked files a new time. A file whose exact bytes git had
+ * already stored as an object before the run started is the project's own text, not a script this run wrote. Only
+ * the object store is read and no git runs, so no config, filter, pathspec, status flag or committer date the run
+ * could shape takes part. A loose object must hash to its own name; a loose object or pack index counts only when its
+ * change time is older than the run and it sits on the project's disk (where a process cannot set a change time back,
+ * unlike on a volume the run mounted). Any doubt keeps the file run-written.
+ */
+const GIT_POINTER_BYTES = 4096;
+
+function objectStore(file: string): { readonly objects: string; readonly format: "sha1" | "sha256" } | null {
+	for (let at = dirname(file); ; at = dirname(at)) {
+		const dotGit = join(at, ".git");
+		const info = lstatSync(dotGit, { throwIfNoEntry: false });
+		if (info !== undefined) {
+			let gitDir = dotGit;
+			try {
+				if (info.isFile() && info.size <= GIT_POINTER_BYTES) {
+					const pointer = /^gitdir:[ \t]*(.+?)[ \t]*$/mu.exec(readFileSync(dotGit, "utf8"))?.[1];
+					if (pointer === undefined) return null;
+					gitDir = resolve(at, pointer);
+				} else if (!info.isDirectory()) return null;
+			} catch {
+				return null;
+			}
+			let common = gitDir;
+			try {
+				common = resolve(gitDir, readFileSync(join(gitDir, "commondir"), "utf8").trim());
+			} catch {
+				// A main checkout has no commondir.
+			}
+			let format: "sha1" | "sha256" = "sha1";
+			try {
+				if (/^[ \t]*objectformat[ \t]*=[ \t]*sha256[ \t]*$/imu.test(readFileSync(join(common, "config"), "utf8")))
+					format = "sha256";
+			} catch {
+				// sha1 unless the repository says otherwise.
+			}
+			return { objects: join(common, "objects"), format };
+		}
+		if (dirname(at) === at) return null;
+	}
+}
+
+/** A version-2 pack index (magic, version, 256-entry fan-out, sorted names) that lists `want`. */
+function indexLists(path: string, want: Buffer): boolean {
+	let fd: number | undefined;
+	try {
+		fd = openSync(path, "r");
+		const head = Buffer.alloc(8 + 1024);
+		if (readSync(fd, head, 0, head.length, 0) !== head.length) return false;
+		if (head.readUInt32BE(0) !== 0xff744f63 || head.readUInt32BE(4) !== 2) return false;
+		const first = want[0] ?? 0;
+		let low = first === 0 ? 0 : head.readUInt32BE(8 + (first - 1) * 4);
+		let high = head.readUInt32BE(8 + first * 4);
+		const name = Buffer.alloc(want.length);
+		while (low < high) {
+			const middle = (low + high) >>> 1;
+			if (readSync(fd, name, 0, name.length, head.length + middle * name.length) !== name.length) return false;
+			const order = Buffer.compare(name, want);
+			if (order === 0) return true;
+			if (order < 0) low = middle + 1;
+			else high = middle;
+		}
+		return false;
+	} catch {
+		return false;
+	} finally {
+		if (fd !== undefined) closeSync(fd);
+	}
+}
+
+function storedBeforeRun(path: string, ctx: ShapeContext): boolean {
+	let device: number;
+	let bytes: Buffer;
+	let real: string;
+	try {
+		if (ctx.project === "") return false;
+		device = statSync(ctx.project).dev;
+		real = realpathSync(path);
+		if (statSync(real).size > MAX_FILE) return false;
+		bytes = readFileSync(real);
+	} catch {
+		return false;
+	}
+	const store = objectStore(real);
+	if (store === null) return false;
+	const id = createHash(store.format).update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+	const old = (info: { isFile(): boolean; dev: number; ctimeMs: number } | undefined): boolean =>
+		info?.isFile() === true && info.dev === device && info.ctimeMs < ctx.sinceMs;
+	const loose = join(store.objects, id.slice(0, 2), id.slice(2));
+	const looseInfo = lstatSync(loose, { throwIfNoEntry: false });
+	if (old(looseInfo) && (looseInfo?.size ?? Number.POSITIVE_INFINITY) <= MAX_FILE * 2) {
+		try {
+			if (
+				createHash(store.format)
+					.update(inflateSync(readFileSync(loose), { maxOutputLength: MAX_FILE + 64 }))
+					.digest("hex") === id
+			)
+				return true;
+		} catch {
+			// Not a readable object: look in the packs.
+		}
+	}
+	let names: string[];
+	try {
+		names = readdirSync(join(store.objects, "pack"));
+	} catch {
+		return false;
+	}
+	const want = Buffer.from(id, "hex");
+	return names.some((name) => {
+		if (!name.endsWith(".idx")) return false;
+		const index = join(store.objects, "pack", name);
+		return old(lstatSync(index, { throwIfNoEntry: false })) && indexLists(index, want);
+	});
+}
+
+/** For a script, package or manager file: changed since the run started, and not text git stored before it. */
+const scriptChangedSince = (path: string, ctx: ShapeContext): boolean =>
+	changedSince(path, ctx) && !storedBeforeRun(path, ctx);
 
 /** Programs that only name or list what a glob matches and never read it. */
 const LISTERS = new Set(["ls", "echo", "printf", "stat", "file", "du", "tree", "test", "[", "wc"]);
@@ -1473,7 +1607,7 @@ function scriptFile(path: string, lang: Lang, ctx: ShapeContext, sc: Scope, dept
 			: null;
 	// A pipe or device cannot be read ahead without blocking: it is not run.
 	if (info.special) return hit(RULE.shape, "a pipe or device cannot be read before it runs");
-	if (!info.file || !changedSince(path, ctx)) return null;
+	if (!info.file || !scriptChangedSince(path, ctx)) return null;
 	const text = readText(path);
 	if (text === null) return hit(RULE.written, "a script this run wrote cannot be read");
 	return fileText(text, langOfFile(path) ?? (/^#!.*\b(?:ba|z|da|k)?sh\b/u.test(text) ? "sh" : lang), ctx, sc, depth);
@@ -1708,7 +1842,7 @@ function managerHit(
 		for (let level = 0; level < 16; level += 1) {
 			for (const name of MANAGER_CONFIG) {
 				const path = join(current, name);
-				if (sc.written.has(path) || (existsSync(path) && changedSince(path, ctx)))
+				if (sc.written.has(path) || (existsSync(path) && scriptChangedSince(path, ctx)))
 					return hit(RULE.written, `${name} was written by this run and can name the shell scripts run with`);
 			}
 			if (current === ctx.project || dirname(current) === current) break;
@@ -1744,7 +1878,7 @@ function packageScripts(
 		for (let level = 0; level < 16; level += 1) {
 			const path = join(current, "package.json");
 			if (existsSync(path)) {
-				if (!sc.written.has(path) && !changedSince(path, ctx)) break;
+				if (!sc.written.has(path) && !scriptChangedSince(path, ctx)) break;
 				const text = sc.written.has(path) ? sc.written.get(path) : readText(path);
 				if (text === null || text === undefined)
 					return hit(RULE.written, "a package.json this run wrote cannot be read");
@@ -1801,7 +1935,7 @@ function makeHit(args: readonly Word[], pre: Unwrapped, ctx: ShapeContext, sc: S
 				? files.map((word) => resolve(base, word.text))
 				: ["GNUmakefile", "makefile", "Makefile"].map((name) => join(base, name));
 		for (const path of files.length > 0 ? candidates : candidates.filter((item) => existsSync(item)).slice(0, 1)) {
-			const text = sc.written.has(path) ? sc.written.get(path) : changedSince(path, ctx) ? readText(path) : "";
+			const text = sc.written.has(path) ? sc.written.get(path) : scriptChangedSince(path, ctx) ? readText(path) : "";
 			if (text === null || text === undefined)
 				return hit(RULE.written, "a makefile written in this command cannot be read");
 			if (text === "") continue;

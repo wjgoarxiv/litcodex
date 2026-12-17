@@ -173,3 +173,43 @@ describe("D-B the approve reply names the row that named the step", () => {
 		expect(reply).not.toContain("Row 1 waited");
 	});
 });
+
+// 1.1.2 hotfix: a `BLOCKED:` or `IMPOSSIBLE:` note under a row also counts when it follows a finished sentence on
+// the same line ("Committed 4e2775b. BLOCKED: …"); a mention inside a sentence, in backticks or after "e.g." does not.
+const NOTE_ROW = (note: string): string => `## Todos\n- [ ] 1. First\n${note}\n- [ ] 2. Second\n`;
+
+describe("hotfix: a BLOCKED or IMPOSSIBLE marker after a finished sentence", () => {
+	it("marks the row when the note starts the line or follows a finished sentence", () => {
+		expect(readPlanFacts(NOTE_ROW("  Committed 4e2775b. BLOCKED: x")).rows[0]?.blocked).toBe("x");
+		expect(readPlanFacts(NOTE_ROW("  - BLOCKED: x")).rows[0]?.blocked).toBe("x");
+		expect(readPlanFacts(NOTE_ROW("  * BLOCKED: x")).rows[0]?.blocked).toBe("x");
+		expect(readPlanFacts(NOTE_ROW("  Tried twice; BLOCKED: x")).rows[0]?.blocked).toBe("x");
+		expect(readPlanFacts(NOTE_ROW("  Done (see log.) BLOCKED: x")).rows[0]?.blocked).toBe("x");
+		expect(readPlanFacts(NOTE_ROW("  No key! IMPOSSIBLE: y")).rows[0]?.impossible).toBe("y");
+		expect(readPlanFacts(NOTE_ROW("  Committed 4e2775b. BLOCKED: run `git push` later")).rows[0]?.blocked).toBe(
+			"run `git push` later",
+		);
+		expect(
+			readPlanFacts(NOTE_ROW("  Committed. BLOCKED: step #p-aaaaaaaaaaaa: the push")).rows[0]?.blockedNotes,
+		).toEqual(["step #p-aaaaaaaaaaaa: the push"]);
+	});
+
+	it("does not mark the row for a mention inside a sentence, in backticks, or after an abbreviation", () => {
+		for (const note of [
+			"  If it fails, write BLOCKED: x",
+			"  Failure branch: BLOCKED: x",
+			"  Write `BLOCKED: x` when it fails.",
+			"  Done. `BLOCKED: x`",
+			"  Use a marker, e.g. BLOCKED: x",
+			"  Use a marker, i.e. BLOCKED: x",
+			"  Markers, etc. BLOCKED: x",
+			"  Compare cf. BLOCKED: x",
+			"  This vs. BLOCKED: x",
+			"  (notes) IMPOSSIBLE: x",
+		]) {
+			const row = readPlanFacts(NOTE_ROW(note)).rows[0];
+			expect(row?.blocked ?? null, note).toBeNull();
+			expect(row?.impossible ?? null, note).toBeNull();
+		}
+	});
+});
