@@ -406,6 +406,30 @@ describe("LIT card script", () => {
 		}
 	});
 
+	it("turns the ctx bar amber ten points under the automatic handoff and red from it; off keeps 70 / 90", async () => {
+		const hue = (fill: unknown): string => String(fill).replace(/^linear-gradient\(90deg,(\S+) .*$/u, "$1");
+		const ctxInk = async (ctx: number, handoffBadge: string | null): Promise<Set<string>> => {
+			const host = bootCard({
+				bridge: "mcp",
+				poll: working({ usage: { ctx, fiveHour: null, week: null }, handoffBadge }),
+				now: T0,
+			});
+			await host.advance(0);
+			const [bar] = host.card.querySelectorAll(".mini");
+			return new Set(
+				(bar?.children ?? [])
+					.map((cell) => cell.style["background"])
+					.filter(Boolean)
+					.map(hue),
+			);
+		};
+		expect(await ctxInk(35, "handoff@40%")).toEqual(new Set([DARK["--amber"]]));
+		expect(await ctxInk(45, "handoff@40%")).toEqual(new Set([DARK["--red"]]));
+		expect(await ctxInk(45, null)).toEqual(new Set([DARK["--acc"]]));
+		expect(await ctxInk(45, "handoff ⚠")).toEqual(new Set([DARK["--acc"]]));
+		expect(await ctxInk(75, null)).toEqual(new Set([DARK["--amber"]]));
+	});
+
 	it("folds into one quiet line and stops polling once a newer card opens (MCP Apps bridge)", async () => {
 		const opened = T0 - 5_000;
 		const host = bootCard({

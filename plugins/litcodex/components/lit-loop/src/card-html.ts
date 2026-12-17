@@ -15,7 +15,8 @@
 // Every LIT turn opens a fresh card next to the newest turn. A card learns its own opening time once, from
 // the tool result that created it; each poll names the thread's newest card. When that is a later card,
 // this one folds into a single quiet line with its final state, stops every timer and never polls again.
-// Usage bars stay in the calm accent until 70 % (amber) and 90 % (red); pink and flame are for LIT marks.
+// Usage bars stay in the calm accent until 70 % (amber) and 90 % (red); with the automatic handoff on, the ctx bar turns
+// amber ten points under its percent and red from it. Pink and flame are for LIT marks.
 //
 // A side discipline started over paused work adds one row under the map: the paused frames with their stage
 // and gauge, the running frame after ▶, and the way back (`lit continue`). A gauge is drawn only when both counts are
@@ -195,8 +196,10 @@ function bar(done,total){
  for(var i=0;i<cells;i++){var s=el("i","seg"+(i<filled?"":" off"));if(i<filled)s.style.background=rewound()?wheel(cells<=1?0:i/(cells-1)):mix(token("--pink"),token("--acc"),cells<=1?0:i/(cells-1));b.appendChild(s);}
  return b;
 }
-function useColor(p){return p>=90?token("--red"):p>=70?token("--amber"):null;}
-function mini(p){var b=el("span","mini"),q=Math.max(0,Math.min(100,Math.round(p))),on=Math.floor(q/10),part=q%10,warn=useColor(p),fill=warn||token("--acc");for(var i=0;i<10;i++){var c=el("i"),hue=warn||!rewound()?fill:wheel(i/9);if(i<on)c.style.background=hue;else if(i===on&&part>0)c.style.background="linear-gradient(90deg,"+hue+" "+part*10+"%,transparent "+part*10+"%)";b.appendChild(c);}return b;}
+/* ctx goes amber ten points under the automatic handoff and red from it (h); other bars at 70 and 90 */
+function useColor(p,h){return p>=(h||90)?token("--red"):p>=(h?h-10:70)?token("--amber"):null;}
+function handoffAt(s){var b=typeof s.handoffBadge==="string"?s.handoffBadge:"",n=b.indexOf("handoff@")===0&&b.slice(-1)==="%"?Number(b.slice(8,-1)):0;return n>=1&&n<=99&&n%1===0?n:null;}
+function mini(p,h){var b=el("span","mini"),q=Math.max(0,Math.min(100,Math.round(p))),on=Math.floor(q/10),part=q%10,warn=useColor(p,h),fill=warn||token("--acc");for(var i=0;i<10;i++){var c=el("i"),hue=warn||!rewound()?fill:wheel(i/9);if(i<on)c.style.background=hue;else if(i===on&&part>0)c.style.background="linear-gradient(90deg,"+hue+" "+part*10+"%,transparent "+part*10+"%)";b.appendChild(c);}return b;}
 function spinner(soft){
  var ns="http://www.w3.org/2000/svg",svg=document.createElementNS(ns,"svg");
  svg.setAttribute("class","spin"+(soft?" soft":""));svg.setAttribute("viewBox","0 0 16 16");svg.setAttribute("width","12");svg.setAttribute("height","12");svg.setAttribute("aria-hidden","true");
@@ -319,12 +322,12 @@ var LANE_COLORS_D=["#5fd7ff","#b48cff","#ff6fae","#6bdb8f","#ffd75f"],LANE_RUNNI
 function laneEl(states){var w=el("div","review-lanes");w.setAttribute("aria-hidden","true");(states||[]).forEach(function(st,i){var s=el("i");s.style.background=st==="pass"?LANE_COLORS_D[i]:st==="running"?LANE_RUNNING_D[i]:st==="fail"?LANE_FAIL_D:LANE_DIM_D;w.appendChild(s);});return w;}
 function useItems(s){
  var u=s.usage||{},items=[];
- [["ctx",u.ctx],["5h",u.fiveHour],[u.weekLabel||"1w",u.week]].forEach(function(x){if(typeof x[1]==="number")items.push(x);});
+ [["ctx",u.ctx,handoffAt(s)],["5h",u.fiveHour],[u.weekLabel||"1w",u.week]].forEach(function(x){if(typeof x[1]==="number")items.push(x);});
  return items;
 }
 function foot(s){
  var f=el("div","foot");
- useItems(s).forEach(function(x){var u=el("span","use");add(u,x[0],mini(x[1]),el("b",null,x[1]+"%"));var w=useColor(x[1]);if(w)u.lastChild.style.color=w;f.appendChild(u);});
+ useItems(s).forEach(function(x){var u=el("span","use");add(u,x[0],mini(x[1],x[2]),el("b",null,x[1]+"%"));var w=useColor(x[1],x[2]);if(w)u.lastChild.style.color=w;f.appendChild(u);});
  if(s.branch){var g=el("span","use");add(g,"git",el("b",null,s.branch));f.appendChild(g);}
  if(s.workspace)f.appendChild(el("span","ws",s.workspace));
  return f.childNodes.length?f:null;
@@ -354,7 +357,7 @@ function timeline(s){
 function usageBlock(s){
  var items=useItems(s);if(!items.length&&!s.branch&&!s.workspace)return null;
  var u=el("div","usage");
- items.forEach(function(x){var r=el("div","ub"),tr=el("span","track"),fill=el("i"),w=useColor(x[1]);fill.style.width=x[1]+"%";fill.style.background=w||token("--acc");tr.appendChild(fill);var pct=el("span","pct",x[1]+"%");if(w)pct.style.color=w;add(r,el("span",null,x[0]),tr,pct);u.appendChild(r);});
+ items.forEach(function(x){var r=el("div","ub"),tr=el("span","track"),fill=el("i"),w=useColor(x[1],x[2]);fill.style.width=x[1]+"%";fill.style.background=w||token("--acc");tr.appendChild(fill);var pct=el("span","pct",x[1]+"%");if(w)pct.style.color=w;add(r,el("span",null,x[0]),tr,pct);u.appendChild(r);});
  var g=el("div","row");if(s.branch)add(g,"git",el("b",null,s.branch));if(s.workspace){if(s.branch)g.appendChild(joiner());g.appendChild(el("span",null,s.workspace));}
  if(g.childNodes.length)u.appendChild(g);
  return u;

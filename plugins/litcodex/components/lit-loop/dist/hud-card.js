@@ -20,7 +20,7 @@ import { ACCENT, along, BLANK, bar, brandPill, cut, FAINT, MUTED, mix, PINK, pil
 import { AMBER, DUSK, layoutSunset, SUN_ROWS, SUN_WIDTH, sunFits, sunLeft, WHEEL } from "./hud-sunset.js";
 import { accentColor, shouldHideCard, } from "./screen-settings.js";
 import { STATE_COLOURS } from "./state-colours.js";
-import { formatTurnUsage } from "./turn-usage.js";
+import { formatTurnUsage, handoffPercent } from "./turn-usage.js";
 /** Past this many cells the card stops growing, so a wide window does not stretch it thin. */
 export const CARD_MAX = 120;
 /** Below this the sun has no sky around it. */
@@ -476,13 +476,16 @@ function figures(view, look, now, caps, rings) {
     const usage = status?.usage ?? null;
     const tint = look === "turn" ? AMBER_INK : ACCENT;
     if (usage !== null && usage.ctx !== null) {
-        const hot = usage.ctx >= 90;
-        const color = usage.ctx >= 70 ? level(usage.ctx) : tint;
+        // Amber ten points under the automatic handoff and red from it; without one, from 70 and 90.
+        const handoff = handoffPercent(status?.handoffBadge);
+        const hot = usage.ctx >= (handoff ?? 90);
+        const warm = usage.ctx >= (handoff === null ? 70 : handoff - 10);
+        const color = hot ? RED : warm ? YELLOW : tint;
         parts.push({
             cells: [
                 ...words("ctx ", hot ? RED : DIM, hot ? { bold: true } : {}),
                 ...words(`${usage.ctx}% `, color, { bold: true }),
-                ...gauge(usage.ctx, usage.ctx >= 70 ? [color, color] : [VIOLET, tint], caps),
+                ...gauge(usage.ctx, warm ? [color, color] : [VIOLET, tint], caps),
             ],
         });
     }

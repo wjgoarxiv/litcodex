@@ -35,3 +35,5 @@ export declare function formatTurnUsage(usage: TurnUsage | null | undefined): st
 export declare function turnUsageFromRollout(text: string): TurnUsage | null;
 /** `handoff@60%` when a stored or env percent is on, `handoff ⚠` when invalid, else null (`X31`). */
 export declare function handoffBadge(cwd: string, env: NodeJS.ProcessEnv): string | null;
+/** The percent of a `handoff@N%` mark, for the ctx colours; null when the handoff is off or invalid. */
+export declare function handoffPercent(badge: string | null | undefined): number | null;

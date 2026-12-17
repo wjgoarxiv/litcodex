@@ -187,3 +187,10 @@ export function handoffBadge(cwd: string, env: NodeJS.ProcessEnv): string | null
 	if (state.active && state.percent !== null) return `handoff@${state.percent}%`;
 	return null;
 }
+
+/** The percent of a `handoff@N%` mark, for the ctx colours; null when the handoff is off or invalid. */
+export function handoffPercent(badge: string | null | undefined): number | null {
+	const match = /^handoff@(\d{1,2})%$/u.exec(badge ?? "");
+	const percent = match === null ? 0 : Number(match[1]);
+	return percent >= 1 && percent <= 99 ? percent : null;
+}

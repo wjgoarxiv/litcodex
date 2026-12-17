@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.1] - 2026-12-17
+
+- **The ctx readout follows your handoff point.** With `lit-handoff auto on <N>`, the HUD card's ctx words, percent and
+  gauge turn yellow from N-10 and red from N. The MCP App HTML card's ctx bar follows the same rule. With auto-handoff
+  off, nothing changes.
+- **Narrow cards keep ctx.** When the card is narrow, the handoff badge gives way before the ctx readout does.
+
 ## [1.1.0] - 2026-12-16
 
 LitCodex 1.1.0 asks you less and does more on its own. The biggest changes come first, and the lists after them hold the

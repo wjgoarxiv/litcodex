@@ -1469,6 +1469,7 @@
 		"plugins/litcodex/components/lit-loop/src/hud-failopen.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-glyphs.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-glyphs.ts",
+		"plugins/litcodex/components/lit-loop/src/hud-handoff-ctx.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-idle.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-loop.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-paint.ts",
