@@ -102,14 +102,14 @@ flowchart LR
 권장 설치는 다음 한 줄입니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex install
 ```
 
 이 명령은 플러그인과 마켓플레이스를 등록하고 `UserPromptSubmit` 훅을 연결하며 `~/.codex/config.toml`을
 비파괴적으로 갱신합니다. 변경 계획만 보려면 다음을 먼저 실행하세요.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex --dry-run install
 ```
 
 전역 명령이 필요하면 전역 설치 후 플러그인을 등록합니다.
@@ -119,19 +119,23 @@ npm install -g @litfamily/litcodex
 litcodex install
 ```
 
-무인 설치는 `litcodex install --yes` 또는 `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex install --yes`로 실행합니다.
+전역 설치의 postinstall 단계는 저 둘째 줄만 출력하고 스스로 아무것도 설정하지 않지만, npm은 기본값으로
+postinstall 출력을 숨기므로 그 줄이 보이지 않을 수 있습니다. `--foreground-scripts`를 붙이면 보입니다.
+`LITCODEX_POSTINSTALL_SKIP=1`(또는 `LITCODEX_AUTO_INSTALL=0`)이면 아무것도 출력하지 않습니다.
+
+무인 설치는 `litcodex install --yes` 또는 `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex install --yes`로 실행합니다.
 `--yes`, 빈 값도 포함한 `CI`, 비TTY 입출력, `--no-tui`, `--json`, `--dry-run`에서는 모델·스타일 선택과
 확인 질문을 건너뜁니다. 명시한 `--style <id>`는 실제 설치에 적용됩니다. 빈 값도 포함한 `NO_COLOR`는
 대화형 선택을 유지하면서 ANSI 이스케이프 없는 질문을 표시합니다. `TERM=dumb`과 UTF-8이 아닌 로케일에서도
 일반 텍스트 출력을 사용하며 블록 로고 대신 `LIT` 텍스트 워드마크를 표시합니다.
 
-새로 설치하면 기본 리드 경로는 `gpt-6.2-astra`와 `xhigh`이고 기본 helper 경로는 `gpt-6-luna`와 `max`입니다. 명시적으로 관리되는 `--reconfigure`는 선택한
+새로 설치하면 기본 리드 경로는 `gpt-6.3-astra`와 `xhigh`이고 기본 helper 경로는 `gpt-6-luna`와 `max`입니다. 명시적으로 관리되는 `--reconfigure`는 선택한
 경로를 적용하며 명시적인 모델 선택을 덮어쓰지 않습니다. 이는 제품이 선택하는 경로이지 호스트 메타데이터·사용
 권한·모델 실행을 주장하는 것이 아닙니다. GPT-6 Astra와 Sol은
-`low|medium|high|xhigh|max|ultra`를 지원하며 GPT-6 Luna에는 `ultra`가 없습니다. 기존 `sol|gpt-5.6|luna|terra`
+`low|medium|high|xhigh|max|ultra`를 지원하고, GPT-6.3 Astra는 `low`부터 `max`까지, GPT-6 Luna에는 `ultra`가 없습니다. 기존 `sol|gpt-5.6|luna|terra`
 별칭과 모델별 effort 범위도 유지됩니다. 설치기의 lead·helper 메뉴는 Codex가 모델마다 받아들이는 effort를 모두
 보여 줍니다. GPT-5.6 Sol과 Terra는 `low`부터 `ultra`까지, GPT-5.6 Luna는 `low`부터 `max`까지 고를 수 있습니다.
-권장 coding-lead 대안은 `gpt-6.2-sol`과 `xhigh`이며 `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, GPT-5.6 Sol도 이전 세대 선택지로 계속 사용할 수 있습니다. 이미 이 가운데 하나를 쓰는 설정은 그대로 둡니다.
+권장 coding-lead 대안은 `gpt-6.2-sol`과 `xhigh`이며 `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, GPT-5.6 Sol도 이전 세대 선택지로 계속 사용할 수 있습니다. 이미 이 가운데 하나를 쓰는 설정은 그대로 둡니다.
 카탈로그에는 GPT-5.6 Sol, Terra, Luna의 지원 종료일이 등록되어 있지 않습니다.
 `--model luna`는 `model = "gpt-5.6-luna"`를 작성하며 LitCodex는 `model_reasoning_effort = "max"`를 작성합니다.
 이는 공식 Codex CLI/config 안내를 따르는 백엔드 호환성 완화 조치입니다. `gpt-5.6-sol`과 `gpt-5.6-terra`를
@@ -145,18 +149,37 @@ litcodex install
 설정하지 않고 Codex 호스트 기본값을 따릅니다. 기존의 기본값처럼 보이는 사용자 루트와 유효한 역할 TOML도 일반 재설치에서 초기화하지 않습니다.
 
 번들된 litwork 라우팅은 역할별로 고정합니다. `litcodex-plan`, `litcodex-momus`, `litcodex-litwork-reviewer`는
-`gpt-6.2-astra`와 `xhigh`를 사용합니다. `litcodex-explorer`, `litcodex-librarian`, `litcodex-metis`는
+`gpt-6.3-astra`와 `xhigh`를 사용합니다. `litcodex-explorer`, `litcodex-librarian`, `litcodex-metis`는
 `gpt-6-luna`와 `max`를 사용합니다. 설치기는 파일을 쓰기 전에 TOML 라우트를 검증합니다. 개발자 지시문은
 여섯 named-role 모두에서 그대로 복사되며 지시문 안의 라우트처럼 보이는 텍스트는 데이터로만 처리합니다. 알 수 없거나
 안전하지 않은 라우트(예: `gpt-5.6-luna`나 `gpt-6-luna`와 `ultra`)는 거부합니다.
 
-일반 설치는 `model-catalog.json`에 있는 모든 canonical id와 alias(새 `gpt-6.2-astra`, `gpt-6.2-sol`과 `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna` 및 선택 가능한
+일반 설치는 `model-catalog.json`에 있는 모든 canonical id와 alias(새 `gpt-6.3-astra`, `gpt-6.2-sol`과 `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna` 및 선택 가능한
 GPT-5.6 항목 포함), 모델별 `--effort` 범위를 사용합니다. `--subagent-model`과 대응하는 effort는 명시적 helper
 경로를 고릅니다. 새 기본 helper는 리드가 Astra여도 GPT-6 Luna/max입니다. 네이티브 `[agents.default].config_file`은 자동 검색되는
 `<CODEX_HOME>/agents/` 밖의 `<CODEX_HOME>/litcodex-default.toml` 모델 전용 generic 역할을 가리키며, 여섯 named-role은
-`agents/` 아래에 남습니다. `--subagent-model gpt-6.2-astra --subagent-effort low`를 명시하면 그 generic 역할에 Astra/low를
+`agents/` 아래에 남습니다. `--subagent-model gpt-6.3-astra --subagent-effort low`를 명시하면 그 generic 역할에 Astra/low를
 선택할 수 있습니다. 직접 `litcodex config migrate --model` 파서도 같은 catalog id와 effort 범위를 사용합니다. 지원되지 않는 `default_subagent_model` 전역 키는 작성하지 않습니다. 영수증이나 doctor의
 라우트 요약은 네이티브 JSONL child 영수증 없이는 child 실행을 주장하지 않습니다.
+
+### Windows / PowerShell
+
+Windows의 npm은 `codex`를 `.cmd`, `.exe`로, 일부 PowerShell 환경에서는 `codex.ps1` 하나뿐인 shim으로 설치합니다. 0.3.66부터
+설치 프로그램은 `codex.cmd`/`codex.bat`을 `ComSpec`(`cmd.exe /d /s /c`)으로 실행해 표준 출력에서 Codex 버전을 읽고, 이번
+릴리스는 `codex.ps1`만 있는 PATH도 `powershell -NoProfile -ExecutionPolicy Bypass -File`로 실행합니다. 설치가
+`LITCODEX_INSTALL_CODEX_VERSION_UNSUPPORTED · codex-version-unrecognized`로 실패한다면 npx 캐시에 남은 0.3.66 이전 사본을
+돌리고 있을 가능성이 큽니다. 고정 버전 복구 명령을 실행하세요.
+
+```powershell
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex install
+```
+
+> `npx`는 패키지를 캐시하므로 버전 없는 `npm exec --package @litfamily/litcodex -- litcodex`는 옛 캐시 버전을 계속 실행할 수
+> 있습니다. 버전을 고정(`@1.1.0` 또는 `@latest`)하면 npx가 오래된 캐시 항목을 건너뜁니다.
+
+Lit-loop의 디스크립터 기반 파일 시스템 보장은 POSIX에서만 됩니다. Node는 이 검사에 필요한 Windows의 디렉터리 디스크립터와
+`openat`/`dir_fd` 계약을 제공하지 않고, Python의 `dir_fd` API도 Unix 전용입니다. Windows에서는 디스크립터가 필요한 Python
+경로가 `BLOCKED_UNSUPPORTED_PYTHON_POSIX_RUNTIME`으로 닫힌 채 실패합니다. 이는 예상된 부분 지원이며 동등성 주장이 아닙니다.
 
 ### 모델 카탈로그 갱신
 
@@ -217,7 +240,7 @@ Codex의 native goal과 로컬 루프 기록은 별도로 관리됩니다. nativ
 | --- | --- | --- |
 | `lit` 또는 `lit-loop` | **lit-loop** | 증거 체크포인트가 있는 실행 루프 |
 | `litwork` | **litwork** | 수동 QA 증거를 포함한 결과 중심 작업 |
-| `lit-plan` 또는 `lit plan` | **lit-plan** | 범위가 제한된 계획과 검증 체크리스트 작성. 계획이 저장되면 같은 세션에서 30분 안에 `go`를 입력해 바로 시작. 프로젝트 밖 경로는 `Scope roots: <경로> (<동작>)` 줄로 적고, 빠진 줄은 Stop 훅이 한 번 알려 줌 |
+| `lit-plan` 또는 `lit plan` | **lit-plan** | 범위가 제한된 계획과 검증 체크리스트 작성. 계획이 저장되면 같은 세션에서 2시간 안에 `go`를 입력해 바로 시작. 프로젝트 밖 경로는 `Scope roots: <경로> (<동작>)` 줄로 적고, 빠진 줄은 Stop 훅이 한 번 알려 줌 |
 | `deep-interview` 또는 `lit deep interview` | **deep-interview** | 모호한 요구를 질문으로 좁히는 계획 전용 탐색 |
 | `lit brainstorm`, `lit ideation` 또는 `lit idea` | **lit-brainstorm** | 서로 다른 선택지를 많이 낸 뒤 고를 수 있는 짧은 목록으로 좁힘, 만들지는 않음 |
 | `lit schematic` 또는 `lit-schematic` | **lit-schematic** | 실제 장비를 SVG, PDF, PNG로 그림: P&ID, PFD, 실험 장치 그림, 아이소메트릭 컷어웨이. 이런 요청을 담은 단독 `lit`도 이 스킬로 이어짐 |
@@ -231,7 +254,7 @@ Codex의 native goal과 로컬 루프 기록은 별도로 관리됩니다. nativ
 | `review-work` 또는 `lit review` | **review-work** | Start Work 전에는 계획 검토, 뒤에는 작업 검토(읽기 전용). 있는 것을 보고 모드를 고르며 `lit review plan` 또는 `lit review work`로 지정 |
 | `review-plan`, `lit plan review` 또는 `lit 계획 리뷰` | **review-work** | 계획 검토로 가는 별도 경로(읽기 전용). 계획의 의존 행렬과 `## Orchestration` 절도 확인 |
 | `litresearch`, `/litresearch` 또는 `lit research` | **litresearch** | 사실·가설·출처·불확실성을 나누는 연구 저널 |
-| `lit start work <plan-name>` | **Start Work** | 승인된 계획을 증거와 함께 실행. 위험한 단계는 보관했다가 끝에 한 번 묻고(`lit approve`, 정확히 `lit approve x`, `lit deny`, `lit skip-row`, `lit pause`/`lit resume`), `## Done when`의 `check:`가 통과하면 스스로 끝납니다. 어느 창에서든 `lit cancel`(`lit 취소`)을 입력하면 실행을 끝냅니다. |
+| `lit start work <plan-name>` | **Start Work** | 승인된 계획을 증거와 함께 실행. 내가 직접 시작한 실행은 되돌리기 지점을 저장하고, 모든 로컬 단계를 묻지 않고 실행하며, 금지된 행동만 건너뜁니다. 건너뛴 단계는 되돌리기 명령과 함께 끝 보고에 나옵니다. `litcodex config autonomy ask`를 쓰면 그런 단계를 보관했다가 끝에 한 번 묻습니다(`lit approve`, 정확히 `lit approve x`, `lit deny`, `lit clear`, `lit skip-row`. 아래 Start Work 실행 절 참고). `lit pause`/`lit resume`은 어느 방식에서든 실행을 멈추고 다시 시작하며, `## Done when`의 `check:`가 통과하면 스스로 끝납니다. 프로젝트의 어느 창이나 폴더에서든 `lit cancel`(`lit 취소`)로 실행을 끝낼 수 있습니다. `go`는 lit-plan의 질문에 `yes`와 같게 답하며 2시간 동안 통합니다. |
 | 정확히 단독으로 입력한 `handoff` | **lit-handoff** | 비밀값을 보호하는 재개 패킷 생성 또는 갱신 |
 | 정확히 단독으로 입력한 `lit-scientific-visualization` | **lit-scientific-visualization** | 훅을 통해 출판용 시각화 어댑터 로드 |
 
@@ -244,6 +267,52 @@ Codex의 native goal과 로컬 루프 기록은 별도로 관리됩니다. nativ
 세션별 기록은 `.litcodex/lit-reentry/`에 남고, 파일이 없거나 읽을 수 없으면 전체 활성화를 보냅니다. 스킬은 Codex skill picker 또는
 `$litcodex:lit-fetch`, `$litcodex:lit-korean` 같은 정확한 ID로 선택할 수 있습니다.
 
+## Start Work 실행
+
+Start Work 실행은 `.litcodex/plans/`의 승인된 계획을 읽고, 줄을 하나씩 체크하고, `## Done when` 확인이 통과하면 닫힙니다.
+설정 하나 `autonomy`가 혼자 해서는 안 되는 단계를 어떻게 다룰지 정합니다.
+
+| | `zero-touch`: 묻지 않는 실행 | `ask`: 묻는 실행 |
+| --- | --- | --- |
+| 정해지는 때 | 아무것도 정하지 않았고 내가 직접 시작한 실행(직접 친 `lit start work`, 또는 계획 질문에 `yes`나 `go`) | 아무것도 정하지 않았고 모델이 혼자 시작한 실행, 또는 `litcodex config autonomy ask` |
+| 첫 단계 전 | 되돌리기 지점을 저장 | 아무것도 저장하지 않음 |
+| 금지된 단계 | 거절하고 건너뛴 단계로 기록하며 보관하지 않음 | 정확한 글자와 폴더 그대로 보관 |
+| 평범한 로컬 단계 | 실행 | 가드가 읽을 수 있으면 실행, 아니면 보관 |
+| 끝 | 보고 하나: 끝낸 줄, `BLOCKED:` 이유, 명령 형태의 건너뛴 단계, 되돌리기 명령 | 받은편지함 하나. `lit approve`, `lit approve x`, `lit deny`, `lit clear`, `lit skip-row [N]`, `lit pause`, `lit resume`으로 답함 |
+
+`litcodex config autonomy zero-touch`, `ask`, `status`는 `<CODEX_HOME>/litcodex/autonomy.json`(`{"autonomy":"zero-touch"}`
+또는 `{"autonomy":"ask"}`)을 쓰고 읽습니다. 저장된 값이 우선하고, 바꾼 값은 다음 실행부터 적용됩니다.
+
+**되돌리기 지점.** zero-touch 실행을 시작할 때 LitCodex는 프로젝트를 비공개 bare Git 저장소 `.litcodex/snapshots.git`에
+`refs/runs/<work-id>`로 기록합니다. 비공개 인덱스를 거치므로 프로젝트 자신의 Git은 건드리지 않습니다. `.git`, 상태 폴더
+(`.litcodex/plans`만 남김), `node_modules`, `.env*`, `*.pem`, `*.key`, `id_*`, 5MB를 넘는 파일은 빠지고, 500MB 또는 파일 5만
+개를 넘는 프로젝트는 사본을 만들지 않습니다. 자기 `.git`을 가진 폴더는 링크로 기록되며 `--exact`도 그 안은 지우지
+않습니다. 최근 다섯 번의 실행까지 남습니다. Git이 없거나 사본을 만들지 못하면 실행은 그렇게 한 번 알리고 `ask`로 이어
+갑니다.
+
+끝 보고는 그대로 붙여 넣을 수 있는 정확한 명령을 출력합니다. Start Work 컴포넌트 자신의 CLI에 있는
+`restore <work-id> [--exact] --cwd <project>` 명령이고, 그 CLI는 `litcodex path`가 보여 주는 플러그인 폴더 안에 있습니다.
+`--exact` 없이는 저장된 파일을 다시 쓰고 더 새로운 파일은 그대로 둡니다. `--exact`를 붙이면 사본에 없던 파일도 지웁니다.
+
+**zero-touch 실행이 거절하는 것.** 푸시, 배포, 태그, 버전 올리기, reset. 실행 헌장 밖의 커밋, 커밋을 만드는 모든
+명령(merge, cherry-pick, revert, rebase, `am`, pull, 커밋 전의 브랜치 전환)과 기록을 다시 쓰는 명령. 비밀 파일과 설정,
+저장된 자격 증명이나 Git 설정 전체를 출력하는 명령 포함. `.git`, 상태 폴더, 프로젝트와 임시 폴더 밖에 쓰기. 내려받은 것을
+셸로 바로 넘기는 명령. 관리자 권한을 요구하는 모든 명령. 그 밖의 로컬 단계는 실행합니다. 비밀 파일, Codex 설정, Codex 홈은
+두 방식 모두에서 거부하며 보관하지 않습니다.
+
+**두 방식 모두에서.**
+
+- 계획의 `Run charter: commit on <branch> in <repo>` 줄은 내가 직접 시작한 뒤 그 브랜치에 커밋하도록 허락하고,
+  `Scope roots: <path> (<actions>)` 줄은 직접 시작한 입력이 그 줄을 쓴 그대로 덮을 때만 그 폴더를 허락합니다. `goal: native`는
+  항상 끝나는 Codex 자체 goal을 켭니다.
+- 같은 프로젝트의 다른 Codex 세션은 실행 중에 읽기만 할 수 있습니다. 실행한 세션이 2시간 동안 아무것도 하지 않으면,
+  다른 세션에서 직접 친 `lit start work`가 실행을 넘겨받습니다.
+- 30분 동안 아무것도 보내지 않은 helper 레인은 받은편지함에 그 레인을 닫는 명령
+  (`lane-finalize`, 실행을 쥔 세션만 쓸 수 있음)과 함께 나옵니다.
+- 병렬 작성자가 원장을 갈라놓았을 때(`LEDGER_CONFLICT`)는 같은 CLI의 `repair-ledger --cwd <path>` 명령이 상태 파일이 가진 이벤트를 남기고,
+  진 줄은 `.litcodex/lit-loop/ledger.quarantine.jsonl`로 옮기며, 결정할 수 없는 충돌은 거절합니다.
+- LitCodex가 실행할 수 없는 `## Done when` 줄은 모델에게 한 번 넘기고 실행하지 않았다고 보고한 뒤에도 실행을 닫습니다.
+
 ## 명령어
 
 | 명령 | 동작 |
@@ -251,18 +320,35 @@ Codex의 native goal과 로컬 루프 기록은 별도로 관리됩니다. nativ
 | `litcodex install` | LitCodex 플러그인과 훅 등록 |
 | `litcodex doctor` | 설치, 호스트 설정, 루프 상태 진단 |
 | `litcodex uninstall` | 플러그인과 관리 설정 제거 |
-| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | `~/.codex/skills/`의 LitFamily 확장 열 개 관리. `--yes`를 붙이기 전에는 할 일만 보여 줌 |
+| `litcodex update` | npm 레지스트리를 지금 확인해 최신 LitCodex 설치. 새 사본이 점검에 실패하면 되돌림 |
+| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups`, `prune-versions` | `~/.codex/skills/`의 LitFamily 확장 열 개 관리. `--yes`를 붙이기 전에는 할 일만 보여 줌. `prune-versions`는 아무것도 지우지 않음(Codex는 확장마다 사본 하나만 둠) |
+| `litcodex config` | 모든 설정과 현재 값, 고를 수 있는 값을 보여 줌. 아무것도 쓰지 않음 |
+| `litcodex config <key> <value>` | 설정 하나 변경: `autonomy`, `park-notice`, `receipt-gate`, `verify-nudge`, `agentFile`, `attribution`, `mark`, `club`, `look`, `motion`, `accent`, `appearance`, `band`, `notify`, `glyphs`, `screen-status`, `sunset`. 잘못된 키나 값은 64로 끝나고 아무것도 쓰지 않음 |
+| `litcodex config mark on\|meta\|off` | 확장 엔진이 만든 파일 표시: 보이는 표시와 메타데이터, 메타데이터만, 또는 없음 |
+| `litcodex config club on\|off` | 초대한 사람이 기록되면 카드에 클럽 모양 표시 |
+| `litcodex config autonomy zero-touch\|ask\|status` | 묻지 않는 Start Work 실행과 묻는 실행 중 고름. 아래 Start Work 실행 절 참고 |
 | `litcodex config migrate` | 관리되는 Codex 설정을 미리 보거나 적용 |
+| `litcodex why "<prompt>"` | 프롬프트가 어느 경로로 가는지, 그 경로를 고른 규칙과 함께 보여 줌. 아무것도 쓰지 않음 |
+| `litcodex prune [--json]` | Codex가 세션마다 읽는 AGENTS.md 글의 토큰 추정과 저장소를 되풀이하는 줄 보고. 파일은 바꾸지 않음. 프롬프트 전체가 `lit prune`이면 같은 보고를 스레드에 보여 줌 |
+| `litcodex invite [@<github-id>]` | 초대한 사람을 이 컴퓨터에만 기록(처음 기록이 유지됨). 인자 없이 쓰면 공유할 줄을 보여 줌. 프롬프트 전체가 `lit invite @<id>`여도 같음 |
+| `litcodex sessions [--json]` | 이 프로젝트의 살아 있는 LIT 세션을 최근 순으로, 맡은 실행과 열린 목표와 함께 보여 줌 |
+| `litcodex evidence [--session <id>]` | 목표의 기준, 도우미 레인, 게이트를 보여 줌. 아무것도 쓰지 않음 |
+| `litcodex workflow-check [--json]` | Codex의 훅, 플러그인, 목표, 도우미 에이전트 기능이 켜져 있는지 보고. 아무것도 바꾸지 않음 |
+| `litcodex workflow-stage <family> <stage>` | 카드의 워크플로 지도 이동(`main`, `research`, `loop`) |
+| `litcodex install --permission-mode safe\|balanced\|yolo` | 그 모드로 Codex를 시작하는 플래그를 보여 줌. LitCodex는 권한 설정을 쓰지 않음 |
 | `litcodex hook user-prompt-submit` | 호스트가 호출하는 훅 진입점 |
+| `node <plugin folder>/components/wikify-knowledge/dist/cli.js query <words>` | 단어와 맞는 받아들인 wikify 기록을 출력. 읽기 전용. 나머지 두 동사는 `event capture`와 `review save` |
 | `litcodex loop create` | 브리프에서 목표와 성공 기준 도출 |
 | `litcodex loop status --json` | 루프 상태를 JSON으로 확인 |
 | `litcodex loop run` | 다음 실행 가능한 목표 선택 |
 | `litcodex loop record-evidence` | 기준별 통과·실패·차단 결과 기록 |
 | `litcodex loop checkpoint` | 모든 기준 통과 시 목표 완료 처리 |
+| `litcodex loop steer --decision <d> --reason "<why>"` | 방향 결정 기록(`continue`, `narrow`, `widen`, `pivot`, `stop`). `loop status`가 마지막 결정을 보여 줌 |
 | `litcodex loop doctor` | 루프 상태 진단 또는 복구 |
+| `litcodex path` | 설치된 플러그인 폴더를 보여 줌. 설치 전에는 설치 줄을 보여 주고 1로 끝남 |
 
-전역 설치가 없다면 이후 명령도 `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex <command>` 형식으로 실행하세요. 예를 들어
-`npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex doctor`를 사용합니다.
+전역 설치가 없다면 이후 명령도 `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex <command>` 형식으로 실행하세요. 예를 들어
+`npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex doctor`를 사용합니다.
 
 ## 두 번째 창에서 LIT 보기
 
@@ -300,16 +386,108 @@ SSH에서도 항상 둥글게, `square`는 각지게 그립니다. 네모 글자
 
 | 구성 요소 | 위치 | 하는 일 |
 | --- | --- | --- |
-| 스위치 | 프롬프트 `lit-handoff auto off`, `on <percent>`, `status`, 또는 `LITCODEX_AUTO_HANDOFF=0`/`=1`과 `LITCODEX_AUTO_HANDOFF_PERCENT` | 끄지 않으면 80%로 켜져 있고, 다른 퍼센트(1~99)를 정할 수 있습니다. 명령은 프롬프트를 막아 모델이 보지 못하게 합니다. |
-| 확인하고 요청 | Stop 훅, `litcodex hook stop` | 세션 기록에서 마지막 토큰 수를 읽고, 퍼센트 이상이면 한 번 넘을 때마다 한 번, 핸드오프를 저장하라는 지시로 종료를 막습니다. `stop_hook_active`일 때는 동작하지 않습니다. |
+| 스위치 | 프롬프트 `lit-handoff auto off`, `on <percent> [compact]`, `status`, 또는 `LITCODEX_AUTO_HANDOFF=0`/`=1`과 `LITCODEX_AUTO_HANDOFF_PERCENT` | 끄지 않으면 80%로 켜져 있고, 다른 퍼센트(1~99)를 정할 수 있습니다. 명령은 프롬프트를 막아 모델이 보지 못하게 합니다. |
+| 확인하고 요청 | Stop 훅, `litcodex hook stop` | 세션 기록에서 마지막 토큰 수를 읽고, 퍼센트 이상이면 한 번 넘을 때마다 한 번, 핸드오프를 저장하라는 지시로 종료를 막습니다. `stop_hook_active`일 때는 이 세션의 Start Work 실행이나 lit-loop 목표가 열려 있을 때만 동작하며, 그때 지시는 같은 턴에서 지금 행을 계속하라고 말합니다. |
 | 압축 | 프로젝트 `.codex/config.toml`의 `model_post_turn_compact_threshold_percent`, 또는 사용자의 `/compact` | 키가 설정돼 있고 Codex 설정에서 프로젝트를 신뢰했다면 핸드오프 턴 뒤에 Codex가 압축합니다(Codex CLI 0.158 이상). 아니면 모델이 `/compact` 실행을 안내합니다. |
 | 압축 기록 | PostCompact 훅, `litcodex hook post-compact` | 핸드오프를 요청한 세션이 압축됐다고 표시합니다. |
-| 다시 불러오기 | SessionStart 훅(source `compact`), `litcodex hook session-start`, 그다음 UserPromptSubmit | 이 세션이 방금 저장한 핸드오프의 앞부분을 한 번 넣습니다. 오래된 핸드오프나 이 세션의 표식 줄이 없는 핸드오프는 거부합니다. |
+| 다시 불러오기 | SessionStart 훅(source `compact`), `litcodex hook session-start`, 그다음 UserPromptSubmit | 이 세션이 방금 저장한 핸드오프의 앞부분을 한 번 넣습니다. 오래된 핸드오프나 이 세션의 표식 줄이 없는 핸드오프는 거부합니다. Start Work 실행이나 lit-loop 목표가 열려 있으면 핸드오프를 읽고 지금 행을 계속하라는 줄을 하나 더합니다. Codex 훅은 프롬프트를 보낼 수 없어서, 턴 사이에 압축한 뒤에는 그 줄이 사용자의 다음 프롬프트를 기다립니다. |
 | 상태 보기 | `litcodex doctor`의 `automatic handoff` 줄, `lit-handoff auto status` | 켜짐/꺼짐, 퍼센트, 출처를 보여 주고, 퍼센트가 Codex 자체 압축 지점에 닿으면 경고합니다. |
 
 핸드오프 파일은 [lit-handoff](../plugins/litcodex/skills/lit-handoff/SKILL.md)의 저장 위치 규칙을 따르고,
 다시 불러올 때 알아보는 표식인 `Auto-handoff session: <session id>` 줄을 담습니다. 관련 파일은
 [개인정보 안내](./privacy.md#automatic-handoff)에 있습니다.
+
+## 카드의 스레드
+
+자식 에이전트가 메인 스레드 아래에서 돌고 있거나, 프로젝트의 다른 세션이 최근 15분 안에 움직이거나 보고했다면, 카드와 텍스트
+HUD가 워크플로 줄 아래에 그 스레드를 나열합니다. 체인의 부모가 먼저 나오고, 그다음 `N lanes in parallel` 줄과 자식
+에이전트마다 한 줄이 나오며, 다른 세션이 마지막에 옵니다. 돌고 있는 것이 먼저이고, 쉬는 것이 그다음, 나머지가 그 뒤이며
+각 묶음 안에서는 최신 순입니다. 턴이 닫힌 세션은 `idle`로 읽히고, 다른 세션이 끝낸 Start Work 실행은 1분 동안 `done`으로
+보이다가 사라집니다. 터미널이나 창 이름은 보여 주지 않습니다. 훅은 모든 세션이 함께 쓰는 Codex 프로세스 아래에서 돌 수
+있어서 거기서 읽은 창은 다른 세션의 것일 수 있기 때문입니다. 세션마다의 상태는 PostToolUse와 Stop 훅이 쓰는
+`.litcodex/liveness/` 아래의 작은 기록에서 옵니다. 최대 네 줄을 보여 주고 나머지는 `+N more`로 셉니다. 두 숫자를 모두 알
+때만 `[▉▉░░░] 2/5` 같은 게이지가 나오고, 그렇지 않으면 알려진 것을 말로(`step 4`, `3 steps`, `starting`) 적으며 데스크톱 카드는
+움직이는 맥박을 더합니다. 자식은 플러그인의 `SubagentStart`와 `SubagentStop` 훅(아무것도 출력하지 않고 실패해도 막지 않음)과
+자식 자신의 도구 호출에서 옵니다. 자식마다 id, 표시 이름, 에이전트 종류, 횟수만 담은 작은 파일이
+`.litcodex/lane-state/<session>/`에 남고, 프롬프트, 명령, 메시지는 저장하지 않으며 하루가 지난 파일은 지웁니다.
+
+## 카드 색
+
+`litcodex screen-status on|off|status`는 UserPromptSubmit와 Stop 훅이 출력하는 LIT 카드의 색을 정하는 사용자 단위
+스위치입니다. 기본값은 꺼짐이고 `$CODEX_HOME/litcodex/screen-status.json`에 저장되며(원자적 쓰기, 심볼릭 링크를 거치지
+않음), `LITCODEX_SCREEN_STATUS=1|0`이 이를 덮어씁니다. 켜면 카드에 노을색 LIT 알약, 현재 단계를 감싼 알약, 낮은 해가 있는
+수평선 줄이 붙고, 턴이 나를 기다리면 호박색으로 바뀝니다. `NO_COLOR`는 카드를 그대로 두고, 색이 없어도 말은 같습니다.
+훅 입력에는 클라이언트 이름이 없고 Codex 데스크톱 앱과 IDE는 색 코드를 글자 그대로 보여 주므로, 색은 터미널 `codex`
+사용자용입니다.
+
+훅은 창도 볼 수 없고 Codex 서버를 시작한 터미널의 환경에서 돕니다. 그래서 색은 저장된 선택 두 가지를 따릅니다.
+`litcodex screen-status light`는 흰 창용으로, 글자는 창 자신의 색을 쓰고 알약, 표시, 수평선에만 색을 입힙니다. 기본값
+`dark`로 돌아갈 수 있습니다. `litcodex screen-status 256`은 24비트 색이 없는 터미널용이고 `truecolor`로 돌아갑니다.
+`litcodex sunset status`는 두 선택을 모두 알려 줍니다.
+
+`litcodex statusline`은 상태 줄 명령용으로 한 줄을 출력합니다. 표준 입력의 선택적 JSON(최대 64 KiB, 최대 200 ms)을 Claude
+호환 모양(`session_id`, `cwd` 또는 `workspace.current_dir`)으로 읽습니다. LIT가 아는 세션이면 그 세션을, 아니면 그 폴더의
+가장 새 LIT 세션을, 그것도 없으면 가장 새 LIT 세션을 `litcodex hud`와 같은 기록으로 보여 줍니다. 줄에는 경로, 단계 지도,
+실행 중인 도구와 시계가 `COLUMNS` 칸에 맞춰 들어갑니다. `NO_COLOR`가 없으면 경로에 색이 붙습니다. 보여 줄 것이 없거나
+오류가 나면 빈 줄을 출력하고 종료 코드는 언제나 0입니다. Codex 자체는 상태 줄 명령을 실행하지 않으며, 푸터는 다음 절에
+있습니다.
+
+## Codex 푸터
+
+`litcodex sunset on|off|status`는 터미널 `codex` 푸터에 LIT 노을을 띄울지 정합니다. Codex 0.172 이상은 MCP 도구 하나가
+상태 줄을 그리게 하며, 실험 기능 `tui_extensions_statusline` 뒤에 있습니다. `on`은 이 Codex가 그 기능을 나열하는지 확인한
+뒤 `$CODEX_HOME/config.toml`의 `[features]`에서 켜고 `[tui]`의 `status_line_provider`를 플러그인의 `lit_statusline` 도구로
+정합니다. 쓴 뒤 Codex가 설정을 한 번 불러 보고, 불러오지 못하면 파일을 되돌립니다. `off`는 선택을 지우고 기능을 이전 값으로
+되돌리며, 제거도 같은 일을 합니다. 내 `status_line` 항목은 유지되어 노을 옆에 나옵니다. 다른 제공자, 명시적 `"default"`,
+점이나 인라인 `tui`/`features` 키가 있는 설정은 건드리지 않고 `/statusline`을 안내합니다.
+
+LIT 카드 서버는 Codex가 주는 스레드 스냅샷과 `litcodex hud`와 같은 기록으로 줄을 초당 한 번 그리며 아무것도 쓰지 않습니다.
+터미널에 크기를 물어 64열 24행부터는 세 줄, 그보다 작으면 한 줄입니다. Codex의 공용 백그라운드 서버에는 터미널이 없어서
+거기서는 해가 먼저 서고 글이 뒤따르므로, 휴대폰처럼 좁은 창은 해를 지키고 줄 끝만 잃습니다(Windows는 아직 시험하지
+않았습니다). Git이나 네트워크가 필요한 항목(`branch-changes`, `pull-request-number`)과 `task-progress`는 보이지 않습니다.
+`litcodex run` 아래에서는 패널이 노을이므로 푸터가 기본 푸터로 돌아갑니다.
+
+설치 프로그램이 터미널에서 이 기능을 한 번 묻고, LIT 활성화 아래의 한 줄이 한 번 알려 줍니다. 답은
+`$CODEX_HOME/litcodex/sunset.json`에 저장됩니다.
+
+## LIT 패널과 함께 Codex 실행
+
+`litcodex run [-- <codex args>]`는 PATH에서 찾은 `codex`를 같은 폴더와 환경에서, 실제 터미널보다 패널의 줄 수만큼 짧은
+의사 터미널에서 시작합니다. `--` 뒤의 모든 것은 그대로 Codex에 전달되고, 그 앞에서는 `--help`와 `--dry-run`만 받습니다. 키는
+바이트 그대로 Codex에 갑니다. Codex의 출력은 필터를 거치는데, 이 필터는 모든 스크롤 영역(`ESC[r`, `ESC[;r`, `ESC[t;br`)이
+Codex의 마지막 줄에서 끝나도록 고쳐 쓰고, 읽기 끝에 걸린 미완성 이스케이프 시퀀스(CSI, BEL이나 ST까지의 OSC 또는 DCS 문자열,
+홀로 있는 ESC)나 UTF-8 문자는 나머지가 올 때까지 붙잡아 둡니다. 붙잡힌 꼬리는 아직 끝나지 않았어도 50 ms 뒤에 씁니다.
+
+24비트 또는 256색을 알리는 어두운 터미널에서 60열 24행 이상이면 패널은 `litcodex hud`의 틀 있는 카드이며 일곱 줄, 터미널이
+34줄부터는 아홉 줄입니다. LIT가 일하는 동안과 완료가 기록된 뒤 2초 동안 초당 열 번쯤 움직이고, 움직이는 데 기록을 읽지
+않으며 바뀐 줄만 씁니다. 그 밖의 경우(더 작은 창, 밝은 배경, 256색도 truecolor도 알리지 않는 터미널, `NO_COLOR`)에는 네
+줄입니다. 턴의 시계가 붙은 경로, 단계 지도, 실행 중인 단계, 체크리스트 한 줄입니다. Codex는 터미널에 배경색을 스스로
+묻는데, 패널은 그 답이 지나갈 때 읽을 뿐 스스로 묻지 않으며 `COLORFGBG`를 대신 씁니다. 패널은 온전한 시퀀스 사이에서 끝난
+읽기 뒤에 커서 저장과 복원 안에서 그려지고, Codex가 자기 저장 커서를 쥐고 있는 동안(`ESC7`이나 `ESC[s`를 아직 복원하지
+않음)에는 그리지 않으며, 글이 바뀌면 자기 타이머로 그립니다(초당 한 번, 카드가 움직일 때는 0.1초). 붙잡힌 꼬리를 억지로
+내보낸 뒤나 Codex가 터미널을 초기화한(`ESC c`, `ESC[!p`) 뒤에는 다음 그리기 전에 스크롤 영역을 다시 정합니다. 스레드 포인터가
+실행 폴더를 가리키고 LIT 활동이 실행 시작보다 새로운 가장 새 세션을 보여 주고, 그 전에는 `lit <task>`를 입력하라고 안내합니다.
+`litcodex hud`가 읽는 기록만 읽고 Codex rollout은 읽지 않으므로 컨텍스트나 한도 숫자는 보이지 않으며 파일을 쓰지 않습니다.
+크기 변경은 붙잡힌 것이 없을 때까지 기다린 뒤, 억지로 내보낸 미완성 시퀀스는 CAN으로 끝내고, 새 스크롤 영역을 정하고, 화면을
+지우고, 패널을 다시 그리고, Codex 크기를 바꿉니다. 40×12보다 작으면 패널을 버리고 Codex가 화면 전체를 씁니다.
+
+나가는 모든 길은 터미널을 되돌립니다. 원시 모드가 끝나고, 스크롤 영역이 초기화되고, 패널 줄이 지워지고, 커서가 Codex
+아래로 갑니다. Codex가 스스로 끝나면 그것이 전부이고 종료 코드는 Codex의 것입니다(신호 n으로 끝났다면 128 + n).
+`litcodex run`에 온 SIGINT, SIGTERM, SIGHUP은 Codex에 전달되고, 잡히지 않은 오류는 Codex를 멈춥니다. 마지막 출력은 그래도
+터미널에 닿고, 래퍼는 Codex가 끝나기를 최대 1.5초 기다립니다. 그때 Codex가 자기 터미널 모드를 되돌리지 못했을 수 있으므로,
+복원은 먼저 대체 화면을 나가고 브래킷 붙여넣기, 포커스 보고, 대체 스크롤, 마우스 보고, 쌓아 둔 키보드 플래그를 끕니다. 종료
+코드는 신호면 128 + n, 오류면 1입니다.
+
+Ctrl-Z는 `litcodex run` 안에서 Codex를 멈추지 않습니다(macOS, Codex 0.163.0에서 시험). 키는 다른 키처럼 Codex에 가고 Codex는
+계속 돕니다. 자기 정지 신호가 작업 제어 셸이 없는 의사 터미널 안의 프로세스 그룹으로 가기 때문입니다. Ctrl-C로 끝내거나,
+작업 제어가 필요하면 그냥 `codex`를 쓰세요.
+
+`node-pty` 1.1.0은 이 명령만 불러오는 선택 의존성입니다. 불러오지 못하거나, 표준 입력이나 출력이 터미널이 아니거나,
+터미널이 40×12보다 작거나, 의사 터미널이 시작되지 않으면 메모 한 줄이 stderr로 가고(터미널에서는 `NO_COLOR`가 없을 때 흐리게)
+Codex는 터미널 자신의 stdio로 돕니다. PATH에 `codex`가 없으면 명령은 127로 끝납니다. macOS에서 node-pty 1.1.0의 npm 빌드는
+`spawn-helper`를 실행 비트 없이 싣습니다. LitCodex의 postinstall 단계와 `litcodex run`이 비트를 설정하지만 패키지 자신의
+`node_modules` 아래 사본에만 하며, 다른 곳에서 찾은 node-pty는 그대로 둡니다. 그래도 헬퍼가 실행되지 않으면 메모가 그 파일을
+알려 주고 `chmod +x`를 하라고 안내합니다.
 
 ## 루프 상태
 

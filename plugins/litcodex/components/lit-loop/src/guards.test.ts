@@ -126,6 +126,19 @@ describe("shouldSuppressLitLoopInjection — guard chain (parent tests 1–25)",
 		expect(transcriptHasLitLoopDirective(fixture("forged-envelope-in-content.jsonl"))).toBe(false);
 	});
 
+	it("a request that only names the phrase is an ordinary prompt; a notice that opens with it is not", () => {
+		for (const prompt of [
+			"lit fix the context_length_exceeded handling",
+			"lit why does the log say 'Context compacted'?",
+		])
+			expect(shouldSuppressLitLoopInjection(prompt, null), prompt).toEqual(NONE);
+		for (const notice of [
+			"error context_too_large: Your input exceeds the context window. lit continue",
+			"■ Codex ran out of room in the model's context window. lit continue",
+		])
+			expect(shouldSuppressLitLoopInjection(notice, null).reason, notice).toBe("context-pressure-prompt");
+	});
+
 	it("suppresses context-pressure recovery prompt containing lit", () => {
 		expect(shouldSuppressLitLoopInjection("Context compacted\n...\nlit tdd commit", null)).toEqual({
 			suppress: true,
@@ -177,6 +190,20 @@ describe("shouldSuppressLitLoopInjection — guard chain (parent tests 1–25)",
 		const path = writeTranscript("transcript.jsonl", '{"note":"CONTEXT COMPACTED"}\n');
 		expect(transcriptHasContextPressureMarker(path)).toBe(true);
 		expect(shouldSuppressLitLoopInjection("lit", path).reason).toBe("context-pressure-transcript");
+	});
+
+	it("a phrase the session only read, or one from before a compaction, does not mute lit", () => {
+		const phrase = "context_length_exceeded: context compacted";
+		const read = JSON.stringify({ type: "response_item", payload: { type: "function_call_output", output: phrase } });
+		const host = JSON.stringify({ type: "message", payload: { content: phrase } });
+		const compacted = JSON.stringify({ type: "compacted", payload: { message: "", replacement_history: [] } });
+		expect(shouldSuppressLitLoopInjection("lit", writeTranscript("read.jsonl", `${read}\n`))).toEqual(NONE);
+		expect(
+			shouldSuppressLitLoopInjection("lit", writeTranscript("recovered.jsonl", `${host}\n${compacted}\n`)),
+		).toEqual(NONE);
+		expect(
+			shouldSuppressLitLoopInjection("lit", writeTranscript("after.jsonl", `${compacted}\n${host}\n`)).reason,
+		).toBe("context-pressure-transcript");
 	});
 
 	it("matches the apostrophe marker verbatim", () => {

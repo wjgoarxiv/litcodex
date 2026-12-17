@@ -17,12 +17,15 @@ export interface FinderOptions {
     pluginRoot?: string;
     platform?: NodeJS.Platform;
     cache?: RuleDiscoveryCache;
+    /** Whether `lit` has fired in this session; without it the lit-gated bundled rules are left out. Default: true. */
+    litSession?: boolean;
 }
 interface PluginBundledFinderOptions {
     readonly disabledSources?: ReadonlySet<string>;
     readonly cache?: RuleDiscoveryCache;
     readonly pluginRoot?: string;
     readonly platform?: NodeJS.Platform;
+    readonly litSession?: boolean;
 }
 export declare function findRuleCandidates(options: FinderOptions): RuleCandidate[];
 export declare function findPluginBundledCandidates(options?: PluginBundledFinderOptions): RuleCandidate[];

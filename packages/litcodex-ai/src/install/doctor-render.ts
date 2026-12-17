@@ -1,4 +1,4 @@
-import { autoHandoffLine } from "./auto-handoff-doctor.js";
+import { autoHandoffLine, autoHandoffResumeLine } from "./auto-handoff-doctor.js";
 import { hookReviewLine, hooksApprovalLine } from "./auto-update-doctor.js";
 import type { DoctorReport, TuiSuggestion } from "./types.js";
 
@@ -9,6 +9,7 @@ const MAX_RESOURCE_PATH_LENGTH = 120;
 export function renderDoctorText(report: DoctorReport): string {
 	const lines = [
 		"litcodex doctor",
+		...(report.officialBuild === undefined ? [] : [`  build:        ${report.officialBuild.line}`]),
 		`  binary:       ${yn(report.codexBinaryFound)}`,
 		`  marketplace:  ${yn(report.marketplaceRegistered)}`,
 		`  plugin:       ${yn(report.pluginInstalled)}`,
@@ -36,6 +37,9 @@ export function renderDoctorText(report: DoctorReport): string {
 				]),
 		...hooksApprovalLines(report.hooksApproval),
 		...(report.autoHandoff === undefined ? [] : [`  automatic handoff: ${autoHandoffLine(report.autoHandoff)}`]),
+		...(report.autoHandoff === undefined || autoHandoffResumeLine(report.autoHandoff) === null
+			? []
+			: [`    → ${autoHandoffResumeLine(report.autoHandoff)}`]),
 		...(report.statusCard === undefined
 			? []
 			: [

@@ -23,6 +23,12 @@ export type UiNode = string | {
         background?: string;
     };
     children: UiNode[];
+} | {
+    type: "col";
+    props: {
+        gap: number;
+    };
+    children: UiNode[];
 };
 /** The size of the terminal Codex runs in, read afresh because it may be resized; null where there is none. */
 export declare function terminalSize(): TerminalSize | null;
@@ -34,6 +40,8 @@ export interface FooterOptions {
     readonly status: CardStatus | null;
     /** The branch of the thread's folder, where the LIT records have none. */
     readonly branch?: string | null;
+    /** Whether sunset animation is allowed (`motion !== "off"`). */
+    readonly animate?: boolean;
 }
 /** The footer as Codex's UI tree. */
 export declare function footerTree(snapshot: unknown, options: FooterOptions): UiNode;

@@ -1,0 +1,205 @@
+// The parked list stays tidy: a parked step nobody asked for again in 12 hours expires and frees its slot, an answer to
+// a list shown more than 30 minutes ago runs nothing and shows the list as it is now, a failed step stops only the later
+// steps parked in the same turn, and `node --check <file>` (or `-c`) is a read of that file that runs unasked.
+
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+
+import { sealSnapshot } from "../src/autopilot-seal.js";
+import { parkStep, readAutopilot, updateAutopilot, withWork, workOf } from "../src/autopilot-store.js";
+import { runStopHook, runUserPromptSubmitHook } from "../src/codex-hook.js";
+import { runPreToolUseHook } from "../src/pre-tool-hook.js";
+import {
+	startRun as baseStart,
+	cleanupProjects,
+	contextOf,
+	PLAN,
+	type Project,
+	project,
+	promptInput,
+} from "./autopilot-fixture.js";
+
+afterEach(cleanupProjects);
+
+const TWO_ROWS = "## Todos\n- [ ] 1. First\n- [ ] 2. Second\n";
+const HOUR = 60 * 60 * 1000;
+const posix = (path: string): string => path.replaceAll("\\", "/");
+const posixOnly = it.skipIf(process.platform === "win32");
+
+function startRun(p: Project): void {
+	const plan = join(p.root, ".litcodex", "plans", "plan.md");
+	const wanted = readFileSync(plan, "utf8");
+	writeFileSync(plan, PLAN, "utf8");
+	baseStart(p, "s1");
+	writeFileSync(plan, wanted, "utf8");
+}
+
+function bash(p: Project, command: string, turn = "t"): string {
+	return runPreToolUseHook(
+		{
+			hook_event_name: "PreToolUse",
+			session_id: "s1",
+			turn_id: turn,
+			cwd: p.real,
+			tool_name: "Bash",
+			tool_input: { command },
+		},
+		p.options,
+	);
+}
+
+function parked(p: Project, command: string, turn = "t"): void {
+	expect(bash(p, command, turn), command).toContain("parked this call");
+}
+
+function drawInbox(p: Project): string {
+	for (let turn = 1; turn <= 4; turn += 1) {
+		const out = runStopHook({
+			hook_event_name: "Stop",
+			session_id: "s1",
+			turn_id: `inbox-${turn}-${Math.random()}`,
+			transcript_path: null,
+			cwd: p.root,
+			model: "gpt",
+			permission_mode: "default",
+			stop_hook_active: false,
+		});
+		if (out.includes('"systemMessage"')) return (JSON.parse(out) as { systemMessage: string }).systemMessage;
+	}
+	throw new Error("the inbox was never drawn");
+}
+
+function answer(p: Project, prompt: string, turn = "u1"): string {
+	return contextOf(runUserPromptSubmitHook(promptInput(p.root, prompt, "s1", turn), p.options));
+}
+
+function work(p: Project) {
+	return workOf(readAutopilot(p.root), "w1", "codex:s1");
+}
+
+function storeB(p: Project, command: string, at: string): void {
+	updateAutopilot(p.root, (file) => {
+		const next = parkStep(
+			workOf(file, "w1", "codex:s1"),
+			{ command, cwd: p.real, tier: "B", held: null, outward: false, row: "1" },
+			at,
+		).work;
+		return { next: withWork(file, "w1", next), result: undefined };
+	});
+}
+
+function outsideDir(p: Project, name: string): string {
+	const path = join(p.real, "..", name);
+	mkdirSync(path, { recursive: true });
+	return realpathSync(path);
+}
+
+describe("a parked step nobody asked for again in 12 hours expires", () => {
+	it("drops the old step on load, counts it, and keeps the fresh one", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		storeB(p, "touch old.txt", new Date(Date.now() - 13 * HOUR).toISOString());
+		storeB(p, "touch new.txt", new Date(Date.now() - HOUR).toISOString());
+		const now = work(p);
+		expect(now.steps.map((step) => step.command)).toEqual(["touch new.txt"]);
+		expect(now.expired).toBe(1);
+	});
+
+	it("a step asked for again inside the 12 hours stays", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		storeB(p, "touch again.txt", new Date(Date.now() - 11 * HOUR).toISOString());
+		storeB(p, "touch again.txt", new Date(Date.now() - HOUR).toISOString());
+		const step = work(p).steps[0];
+		expect(step?.last_seen).toBeDefined();
+		// Parked 13 hours ago, last asked for an hour ago: it stays.
+		updateAutopilot(p.root, (file) => {
+			const current = workOf(file, "w1", "codex:s1");
+			const aged = current.steps.map((item) => ({
+				...item,
+				parked_at: new Date(Date.now() - 13 * HOUR).toISOString(),
+			}));
+			return { next: withWork(file, "w1", { ...current, steps: aged }), result: undefined };
+		});
+		expect(work(p).steps.map((item) => item.command)).toEqual(["touch again.txt"]);
+		expect(work(p).expired ?? 0).toBe(0);
+	});
+});
+
+describe("an answer to a list shown more than 30 minutes ago runs nothing", () => {
+	posixOnly("shows the list again, and the next answer runs it", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		storeB(p, "touch one.txt", new Date().toISOString());
+		drawInbox(p);
+		updateAutopilot(p.root, (file) => {
+			const current = workOf(file, "w1", "codex:s1");
+			if (current.snapshot === null) throw new Error("no list was drawn");
+			const aged = { ...current.snapshot, shown_at: new Date(Date.now() - 31 * 60 * 1000).toISOString() };
+			sealSnapshot(p.root, "w1", aged);
+			return { next: withWork(file, "w1", { ...current, snapshot: aged }), result: undefined };
+		});
+		const reply = answer(p, "lit approve");
+		expect(reply).toContain("ran nothing");
+		expect(reply).toContain("the list you saw is more than 30 minutes old");
+		expect(reply).toContain("touch one.txt");
+		expect(existsSync(join(p.root, "one.txt"))).toBe(false);
+		answer(p, "lit approve", "u2");
+		expect(existsSync(join(p.root, "one.txt"))).toBe(true);
+	});
+});
+
+describe("a failed step stops only the later steps parked in the same turn", () => {
+	posixOnly("the same turn's next step stays parked; another turn's step still runs", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		const out = outsideDir(p, "zz-turns");
+		parked(p, `rm ${posix(out)}/missing.txt`, "turn-a");
+		parked(p, `touch ${posix(out)}/a2.txt`, "turn-a");
+		parked(p, `touch ${posix(out)}/b.txt`, "turn-b");
+		drawInbox(p);
+		const reply = answer(p, "lit approve x");
+		expect(reply).toContain(`Failed \`rm ${posix(out)}/missing.txt\``);
+		expect(reply).toContain("an earlier step parked in the same turn failed");
+		expect(existsSync(join(out, "a2.txt"))).toBe(false);
+		expect(existsSync(join(out, "b.txt"))).toBe(true);
+		// The failed step stays parked with its last result; the held-back one stays parked untried.
+		expect(work(p).steps.map((step) => [step.command, step.last_result])).toEqual([
+			[`rm ${posix(out)}/missing.txt`, "exited 1"],
+			[`touch ${posix(out)}/a2.txt`, undefined],
+		]);
+	});
+
+	posixOnly("names every failed step when steps of two turns fail", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		const out = outsideDir(p, "zz-two-fail");
+		parked(p, `rm ${posix(out)}/gone-a.txt`, "turn-a");
+		parked(p, `rm ${posix(out)}/gone-b.txt`, "turn-b");
+		drawInbox(p);
+		const reply = answer(p, "lit approve x");
+		expect(reply).toContain(`Failed \`rm ${posix(out)}/gone-a.txt\``);
+		expect(reply).toContain(`Failed \`rm ${posix(out)}/gone-b.txt\``);
+	});
+});
+
+describe("`node --check <file>` is a read of that file", () => {
+	it("runs `node --check` and `node -c` on one file unasked, and stores nothing", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		writeFileSync(join(p.root, "x.mjs"), "export {};\n");
+		expect(bash(p, "node --check x.mjs")).toBe("");
+		expect(bash(p, "node -c x.mjs")).toBe("");
+		expect(work(p).steps).toHaveLength(0);
+	});
+
+	it("does not widen into other node forms, and a protected file stays refused", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		for (const command of ["node --check a.mjs b.mjs", "node --check -e 1", "node -c"]) {
+			expect(bash(p, command), command).toContain("parked");
+		}
+		expect(bash(p, "node --check .env")).toContain("refused");
+	});
+});

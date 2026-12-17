@@ -57,6 +57,11 @@ export declare function recordLiveStepEnd(repoRoot: string, sessionId: string, r
 export declare function endLiveStep(repoRoot: string, sessionId: string, now?: number, closeTurn?: boolean, waitReason?: string | null): void;
 /** Detect why the session waits on the user from the last assistant message, or null. */
 export declare function detectWaitReason(lastMessage: string | null): string | null;
+/**
+ * The question lines among the last words of a reply, or null: a question may be followed by its option list. A
+ * Markdown heading that ends in a question mark asks nothing.
+ */
+export declare function closingQuestion(lastMessage: string | null): string | null;
 /** `$CODEX_HOME`, else `$HOME/.codex`, read from the given environment only; null when neither is set. */
 export declare function codexHomeFrom(env: NodeJS.ProcessEnv): string | null;
 export declare function threadPointerPath(env: NodeJS.ProcessEnv, threadId: string): string | null;

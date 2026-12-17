@@ -76,6 +76,7 @@ export declare function clearManagedCompactionWhenOff(repoRoot: string, env: Nod
 export type AutoHandoffRoute = {
     readonly action: "on";
     readonly argument: string | null;
+    readonly compact?: boolean;
 } | {
     readonly action: "off";
 } | {
@@ -85,6 +86,11 @@ export type AutoHandoffRoute = {
 };
 /** Only the complete prompt `lit-handoff auto ...` (case-insensitive, edge whitespace allowed) is a route. */
 export declare function parseAutoHandoffRoute(prompt: string): AutoHandoffRoute | null;
+/**
+ * What happens to a start-work run or lit-loop goal at the handoff, with the host limit as its reason. The doctor
+ * prints a short form of it, kept in the installer because the installer never imports hook code.
+ */
+export declare const RUN_RESUME_NOTE = "During a start-work run or lit-loop goal the handoff turn goes on with the work; when Codex compacts inside that turn the run reloads the handoff and continues by itself, but after a compaction between turns (/compact) it waits for your next prompt, because Codex hooks cannot send a prompt or ask Codex to compact.";
 export declare function describeAutoHandoff(repoRoot: string, state: AutoHandoffState, env: NodeJS.ProcessEnv): string;
 /** Apply a parsed route and return the one message the user sees. Never throws. */
 export declare function applyAutoHandoffRoute(repoRoot: string, env: NodeJS.ProcessEnv, route: AutoHandoffRoute): string;

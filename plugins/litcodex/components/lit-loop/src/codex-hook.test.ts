@@ -66,7 +66,7 @@ describe("runUserPromptSubmitHook activation #given/#when/#then", () => {
 			systemMessage: string;
 			hookSpecificOutput: { hookEventName: string; additionalContext: string };
 		};
-		expect(parsed.systemMessage).toBe(activationMessage("lit-loop", { NO_COLOR: "1" }));
+		expect(parsed.systemMessage).toBe(activationMessage("lit-loop", process.env));
 		expect(parsed.hookSpecificOutput).toMatchObject({
 			hookEventName: "UserPromptSubmit",
 			additionalContext: expect.stringContaining(LIT_LOOP_DIRECTIVE_MARKER),
@@ -84,7 +84,7 @@ describe("runUserPromptSubmitHook activation #given/#when/#then", () => {
 		expect(decision.kind).toBe("inject");
 		if (decision.kind !== "inject") throw new Error("not inject");
 		const parsed = JSON.parse(decision.stdout) as { systemMessage: string };
-		expect(parsed.systemMessage).toBe(activationMessage(discipline, { NO_COLOR: "1" }));
+		expect(parsed.systemMessage).toBe(activationMessage(discipline, process.env));
 	});
 
 	it("keeps the non-activation result empty, with no wire fields to surface", () => {
@@ -142,8 +142,11 @@ describe("runUserPromptSubmitHook activation #given/#when/#then", () => {
 
 	it("injects the conflict-safe native-goal agent protocol without automatic clear or update language", () => {
 		const context = parseInject(runUserPromptSubmitHook(upsSnake("lit"))).additionalContext as string;
-		expect(context.replace(/\s+/g, " ")).toContain("Call `get_goal` first");
-		expect(context).toContain("`/goal clear` is a user-only action");
+		// Row 9b: the goal line moved with the rest of the route detail into the reference file the context names.
+		const route = /read `([^`]+\/references\/lit-route\.md)`/u.exec(context)?.[1] ?? "";
+		const routeText = readFileSync(route, "utf8").replace(/\s+/g, " ");
+		expect(routeText).toContain("Call `get_goal` first");
+		expect(routeText).toContain("`/goal clear` is a user-only action");
 		// The full protocol moved out of the per-prompt context into the route directive the context names.
 		const normalized = readFileSync(namedFile(context, "directive", "lit-loop"), "utf8").replace(/\s+/g, " ");
 		expect(normalized).toContain("Call `get_goal` first");

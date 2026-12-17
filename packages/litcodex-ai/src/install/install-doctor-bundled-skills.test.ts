@@ -178,7 +178,9 @@ describe("doctor — bundled skill payloads", () => {
 		if (!firstFamily) throw new Error("expected missing resource families");
 
 		const rendered = renderDoctorText(exactReport);
-		expect(Buffer.byteLength(rendered, "utf8")).toBeLessThanOrEqual(2_400);
+		// 2,400 before the automatic-handoff `run resume after compaction` line (about 116 bytes) was added.
+		// 2,500 before the OFFICIAL_BUILD line and the longer missing-resource summary were added.
+		expect(Buffer.byteLength(rendered, "utf8")).toBeLessThanOrEqual(2_800);
 		expect(rendered).toContain(
 			`missing skill resources: ${CANONICAL_SKILL_RESOURCE_PATHS.length} across ${familyCounts.size} families`,
 		);

@@ -18,18 +18,19 @@
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
-import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { clipped } from "./control-chars.js";
 import { answerChoice, type GoalQuestion, markdownGuide } from "./goal-guide.js";
 import { plainDirsOrMissing, writeFileAtomic } from "./live-step.js";
 import { redactSecrets } from "./redaction.js";
 import { chooseNext, openPlanNamed } from "./rewind.js";
+import { isGoPrompt } from "./rewind-go.js";
 import { normalizeSessionId, resolveLoopScope } from "./state-paths.js";
 import { startWorkSelector } from "./trigger.js";
 
 export const GOAL_DIR = ".litcodex/goal";
 export const GOAL_MAX_CHARS = 500;
-export const CONSENT_TTL_MS = 30 * 60 * 1000;
+export const CONSENT_TTL_MS = 2 * 60 * 60 * 1000;
 export const FALSIFY_TIMEOUT_MS = 120_000;
 
 /** Fixed status lines, one per outcome. The CLI and the hook print these and nothing else. */
@@ -74,11 +75,11 @@ const CHECK_ALLOWLIST: readonly RegExp[] = [
 	/^node --test(?: [\w./-]+)*$/u,
 	/^node [\w./-]+\.m?js(?: [\w./=-]+)*$/u,
 	/^(?:pnpm|yarn) (?:test|run [\w:.-]+)$/u,
-	/^(?:pytest|python3? -m pytest)(?: [\w./:-]+)*$/u,
+	/^(?:pytest|python3? -m (?:pytest|unittest))(?: [\w./:-]+)*$/u,
 	/^cargo test(?: [\w-]+)*$/u,
 	/^go test(?: [\w./-]+)*$/u,
 	/^make (?:test|check|verify)$/u,
-	/^(?:bash|sh) scripts\/[\w./-]+\.sh$/u,
+	/^(?:bash|sh) scripts\/(?!.*\.\.)[\w./-]+\.sh$/u,
 ];
 
 export const conditionHash = (condition: string): string =>
@@ -104,13 +105,16 @@ export function parseDoneWhen(planText: string): Outcome<{ readonly check: strin
 	return { ok: false, reason: "the `## Done when` block names no `check:` command" };
 }
 
-/** `Every row in .litcodex/plans/<f>.md is ticked and \`<cmd>\` exits 0 [lit:<id>]`, or why it cannot be built. */
+/** How every goal LitCodex sets ends by itself besides its check: a reply that waits on the user, or a turn cap. */
+export const GOAL_ENDS = " — or the latest reply starts `WAITING-ON-USER:`, or 30 turns have passed";
+
+/** `Every row in .litcodex/plans/<f>.md is ticked and \`<cmd>\` exits 0 — or … [lit:<id>]`, or why it cannot be built. */
 export function compileCondition(
 	plan: string,
 	check: string,
 ): Outcome<{ readonly condition: string; readonly id: string }> {
 	const id = goalId(plan, check);
-	const condition = `Every row in ${plan} is ticked and \`${check}\` exits 0 [lit:${id}]`;
+	const condition = `Every row in ${plan} is ticked and \`${check}\` exits 0${GOAL_ENDS} [lit:${id}]`;
 	if (condition.length > GOAL_MAX_CHARS) {
 		return { ok: false, reason: `the condition is over ${GOAL_MAX_CHARS} characters; point the check at one script` };
 	}
@@ -123,7 +127,7 @@ export function compileLoopCondition(
 	check: string,
 ): Outcome<{ readonly condition: string; readonly id: string }> {
 	const id = goalId(`loop\u0000${objective}`, check);
-	const condition = `\`${check}\` exits 0 and this is done: ${objective} [lit:${id}]`;
+	const condition = `\`${check}\` exits 0 and this is done: ${objective}${GOAL_ENDS} [lit:${id}]`;
 	if (condition.length > GOAL_MAX_CHARS) {
 		return { ok: false, reason: `the condition is over ${GOAL_MAX_CHARS} characters; shorten the objective` };
 	}
@@ -138,7 +142,9 @@ export function lintCondition(condition: string, check: string): { readonly ok: 
 	if (words.length > 0) reasons.push(`judgment words cannot be checked (${words.join(", ")})`);
 	if (OUTWARD_ONLY.test(check)) reasons.push("a push, publish or release is not a check of the work");
 	if (!CHECK_ALLOWLIST.some((pattern) => pattern.test(check)))
-		reasons.push(`\`${check}\` is not an allowlisted test command`);
+		reasons.push(
+			`\`${check}\` is not an allowlisted test command (use one such as npm test, pytest, cargo test or go test, or go on without a goal)`,
+		);
 	return { ok: reasons.length === 0, reasons };
 }
 
@@ -244,6 +250,28 @@ export function goalQuestionOpen(cwd: string, sessionId: string, now: number): b
 	return asked !== undefined && asked === normalizeSessionId(sessionId);
 }
 
+/** Words that make a closing question be about the goal or the plan itself. */
+const ABOUT_THE_GOAL = /\bgoal\b|\bplan\b|\bstart(?: the)?[- ]?work\b|목표|계획|작업[^?？\n]*시작/iu;
+
+/**
+ * At Stop: while this session's question waits, remember whether the turn ended on some other question, so a bare
+ * `yes` to that one sets no goal and starts no plan. A later turn that shows the goal question again clears it.
+ */
+export function noteClosingQuestion(
+	cwd: string,
+	sessionId: string,
+	message: string | null,
+	asked: string | null,
+): void {
+	const root = consentRoot(cwd, sessionId);
+	const record = readGoalFile(root, "consent.json");
+	if (record === null || record["sessionId"] !== normalizeSessionId(sessionId)) return;
+	const before = record["otherQuestion"] === true;
+	const shown = message !== null && (message.includes("/goal ") || message.includes("yes goal"));
+	const other = shown ? false : asked === null ? before : !ABOUT_THE_GOAL.test(asked);
+	if (other !== before) writeGoalFile(root, "consent.json", { ...record, otherQuestion: other });
+}
+
 /** `goal propose <plan>`: the one line to add to the approval question, and the consent it recorded. */
 export function proposeGoal(args: {
 	readonly cwd: string;
@@ -311,14 +339,25 @@ function compileGoal(
 	return { ok: true, condition: built.condition, id: built.id };
 }
 
-/** The text of a prompt after its run-route word, as the objective: no code, no pasted slash commands, no secrets. */
+/**
+ * The text of a prompt after its run-route word, as the objective: no code, no pasted slash commands, no secrets.
+ * A long one ends after its last whole sentence that fits, else between words, never inside a word or sentence
+ * fragment the goal condition would then quote. A sentence cut that keeps less than half the cap ("OK.") would lose
+ * the task, so the cut then falls between words.
+ */
 const MAX_OBJECTIVE_CHARS = 180;
 export function normalizeGoalObjective(value: string): string {
 	const joined = value
 		.split(/\r?\n/gu)
 		.filter((line) => !line.trimStart().startsWith("/"))
 		.join(" ");
-	return clipped(redactSecrets(joined).replace(/\s+/gu, " "), MAX_OBJECTIVE_CHARS).trim();
+	const text = redactSecrets(joined).replace(/\s+/gu, " ").trim();
+	if (text.length <= MAX_OBJECTIVE_CHARS) return text;
+	const cut = clipped(text, MAX_OBJECTIVE_CHARS + 1);
+	const sentence = /^.*[.!?。？！](?=\s)/su.exec(cut)?.[0];
+	if (sentence !== undefined && sentence.trim().length >= MAX_OBJECTIVE_CHARS / 2) return sentence.trim();
+	const space = cut.lastIndexOf(" ");
+	return (space > 0 ? cut.slice(0, space) : clipped(text, MAX_OBJECTIVE_CHARS)).trim();
 }
 
 /** The project's own test command, for the question the prompt hook shows; null when there is none. */
@@ -439,6 +478,37 @@ export function startAnswers(cwd: string, prompt: string, sessionId: string | un
 	if (named === "" ? own : basename(named, ".md") === basename(plan, ".md")) dropGoalFile(cwd, "consent.json");
 }
 
+const MAX_LEVELS = 64;
+
+/** `cwd` and the folders above it, nearest first. */
+function upward(cwd: string): string[] {
+	const out: string[] = [];
+	let dir = resolve(cwd);
+	for (let level = 0; level < MAX_LEVELS; level += 1) {
+		out.push(dir);
+		const parent = dirname(dir);
+		if (parent === dir) break;
+		dir = parent;
+	}
+	return out;
+}
+
+/**
+ * The project folder whose plan question a prompt in `cwd` answers: `cwd` itself when it holds one, else the nearest
+ * folder above it whose question this session asked, so a Codex session that moved into a nested folder still answers
+ * its own question and never a question another session asked in an outer project.
+ */
+export function consentRoot(cwd: string, sessionId: string | null): string {
+	if (readGoalFile(cwd, "consent.json") !== null) return cwd;
+	const id = normalizeSessionId(sessionId);
+	if (id === null) return cwd;
+	for (const dir of upward(cwd).slice(1)) {
+		const record = readGoalFile(dir, "consent.json");
+		if (record !== null && record["sessionId"] === id) return dir;
+	}
+	return cwd;
+}
+
 /** The consent the user is answering: fresh, and its hash still binds its condition. */
 export function liveConsent(cwd: string, now: number): GoalConsent | null {
 	const record = readGoalFile(cwd, "consent.json");
@@ -484,6 +554,8 @@ export interface PlanAnswer {
 	readonly context: string;
 	/** The ordinary `start-work <slug>` prompt the hook routes in place of `yes`; null when nothing starts. */
 	readonly start: string | null;
+	/** The project folder that held the question; a prompt from a nested folder starts the work there. */
+	readonly cwd?: string;
 }
 
 /** Why the approved plan cannot start now, or null when it can. */
@@ -502,7 +574,12 @@ export const defaultStartCheck: StartCheck = (cwd, plan, sessionId) => {
 /**
  * The answer to the plan question (R1), or null when no live question is open. An exact `yes` starts the plan's
  * start-work run with no goal (the hook routes `start-work <slug>` exactly as if the user had typed it); `yes goal`
- * starts it and arms the goal; when the run cannot start, the goal is not armed either. Every answer drops the consent.
+ * starts it and arms the goal; when the run cannot start, the goal is not armed either and the question stays open,
+ * so the same answer works once the reason is gone. Every other answer drops the consent.
+ *
+ * A whole-prompt `go` (`lit go`, `ㄱㄱ`, `고`, `진행`) answers a plan question as `yes` does, but only the question this
+ * session asked: never a lit-loop goal question, never another session's or an expired one, and it never arms the
+ * offered goal (that takes `yes goal`). From a nested folder the question of the project above is answered.
  */
 export function planAnswer(args: {
 	readonly cwd: string;
@@ -511,18 +588,48 @@ export function planAnswer(args: {
 	readonly now: number;
 	readonly startCheck?: StartCheck;
 }): PlanAnswer | null {
-	const answer = consentAnswer(args.prompt);
-	if (answer === null) {
+	const go = isGoPrompt(args.prompt);
+	const answer = go ? "yes" : consentAnswer(args.prompt);
+	if (answer === null || go) {
 		// Any other prompt ends a lit-loop question; a plan question waits for its answer until it expires.
 		if (readGoalFile(args.cwd, "consent.json")?.["kind"] === "loop") dropGoalFile(args.cwd, "consent.json");
+		if (answer === null) return null;
+	}
+	const cwd = consentRoot(args.cwd, args.sessionId);
+	const consent = liveConsent(cwd, args.now);
+	if (consent === null) return null;
+	// The turn ended on another question, so a bare word answers that one; only `yes goal` still names this one.
+	if (!go && answer !== "yes goal" && readGoalFile(cwd, "consent.json")?.["otherQuestion"] === true) {
+		if (consent.kind === "loop") dropGoalFile(cwd, "consent.json");
 		return null;
 	}
-	const consent = liveConsent(args.cwd, args.now);
-	if (consent === null) return null;
-	dropGoalFile(args.cwd, "consent.json");
-	if (consent.kind === "loop") return loopAnswer(args.cwd, consent, answer, args.sessionId, args.now);
+	if (go && (consent.kind === "loop" || consent.sessionId !== normalizeSessionId(args.sessionId))) return null;
+	const answered = planAnswerAt({ ...args, cwd }, consent, answer);
+	return answered === null || cwd === args.cwd ? answered : { ...answered, cwd };
+}
+
+function planAnswerAt(
+	args: {
+		readonly cwd: string;
+		readonly sessionId: string | null;
+		readonly now: number;
+		readonly startCheck?: StartCheck;
+	},
+	consent: GoalConsent,
+	answer: ConsentAnswer,
+): PlanAnswer | null {
+	if (consent.kind === "loop") {
+		dropGoalFile(args.cwd, "consent.json");
+		return loopAnswer(args.cwd, consent, answer, args.sessionId, args.now);
+	}
 	const plan = consent.plan;
 	if (plan === null) return null;
+	// Only a refused start keeps the question; every other answer spends it.
+	const refused =
+		answer === "yes" || answer === "yes goal"
+			? (args.startCheck ?? defaultStartCheck)(args.cwd, plan, args.sessionId)
+			: null;
+	if (refused === null) dropGoalFile(args.cwd, "consent.json");
 	if (answer === "no") {
 		return {
 			context: `LitCodex plan: the user answered no. Reply with exactly \`${GOAL_STATUS.skipped("you said no")}\`, then ask how to go on with the plan; start nothing.`,
@@ -535,7 +642,6 @@ export function planAnswer(args: {
 			start: null,
 		};
 	}
-	const refused = (args.startCheck ?? defaultStartCheck)(args.cwd, plan, args.sessionId);
 	if (refused !== null) {
 		return {
 			context: `LitCodex plan: the answer was yes, but the work cannot start. Reply with exactly \`${GOAL_STATUS.notStarted(refused)}\` and start nothing.`,
@@ -543,7 +649,8 @@ export function planAnswer(args: {
 		};
 	}
 	const start = `start-work ${basename(plan).replace(/\.md$/u, "")}`;
-	if (consent.condition === null || answer === "yes") {
+	// A `goal: native` line in the plan (read now, not from the consent file) lets a plain `yes` arm the goal too.
+	if (consent.condition === null || (answer === "yes" && !nativeGoalPlan(args.cwd, plan))) {
 		return {
 			context: `LitCodex plan: the user approved the plan with ${answer}; this prompt starts its work as \`${start}\`. No goal comes with it.`,
 			start,
@@ -566,12 +673,20 @@ export function planAnswer(args: {
 	}
 	return {
 		context: [
-			`LitCodex plan: the user approved the plan, its work and its goal with yes goal. This prompt starts the work as \`${start}\`; first set the goal with Codex's native goal tools:`,
+			`LitCodex plan: the user approved the plan, its work and its goal with ${answer === "yes" ? "yes (the plan says goal: native)" : "yes goal"}. This prompt starts the work as \`${start}\`; first set the goal with Codex's native goal tools:`,
 			...nativeGoalSteps(consent.condition, consent.id, "the start-work run below"),
 			`Later, only while \`get_goal\` reports exactly this objective: when every row of ${plan} is ticked and its check exits 0, call \`update_goal\` with \`{"status": "complete"}\` and say \`${GOAL_STATUS.met(consent.id)}\`. On \`lit cancel\` or a BLOCKED stop, say \`${GOAL_STATUS.clearByUser(consent.id)}\`.`,
 		].join("\n"),
 		start,
 	};
+}
+
+function nativeGoalPlan(cwd: string, plan: string): boolean {
+	try {
+		return /^goal:\s*native\s*$/mu.test(readFileSync(join(cwd, plan), "utf8"));
+	} catch {
+		return false;
+	}
 }
 
 /** The three steps that set the approved goal through Codex's native tools; the plan and loop answers share them. */
@@ -625,11 +740,15 @@ function loopAnswer(
 	};
 }
 
-/** `lit cancel` while LitCodex owns a goal: the clear line for the user, never a clear of the goal itself. */
+/**
+ * `lit cancel` while LitCodex owns a goal: the clear line for the user, never a clear of the goal itself. The goal is
+ * looked for in `cwd` and the folders above it, so a cancel typed from a nested folder still closes it.
+ */
 export function goalCancelContext(cwd: string): string | null {
-	const owned = ownedGoal(cwd);
-	if (owned === null) return null;
-	dropGoalFile(cwd, "owner.json");
+	const root = upward(cwd).find((dir) => ownedGoal(dir) !== null);
+	const owned = root === undefined ? null : ownedGoal(root);
+	if (root === undefined || owned === null) return null;
+	dropGoalFile(root, "owner.json");
 	return `LitCodex goal: the run was cancelled. Call \`get_goal\`; only when its objective is exactly ${JSON.stringify(owned.condition)}, add the line \`${GOAL_STATUS.clearByUser(owned.id)}\` to your reply. Any other goal is the user's own: do not mention or change it.`;
 }
 

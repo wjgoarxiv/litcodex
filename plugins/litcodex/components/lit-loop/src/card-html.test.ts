@@ -829,3 +829,13 @@ describe("A4: the HTML context mini bar moves at every percent", () => {
 		expect(part.slice(4).filter(Boolean)).toEqual([]);
 	});
 });
+
+describe("X33 host and still classes", () => {
+	it("adds host when look is off and still when look, motion off, or motion subtle", () => {
+		expect(CARD_HTML).toContain('screen.look==="off"');
+		expect(CARD_HTML).toContain('screen.look==="still"');
+		expect(CARD_HTML).toContain('?" host":""');
+		expect(CARD_HTML).toContain('?" still":""');
+		expect(CARD_HTML).toContain('screen.motion==="subtle"');
+	});
+});

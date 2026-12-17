@@ -423,6 +423,24 @@ describe("runCommentCheckerPostToolUse", () => {
 		expect(transcriptPath).toBe("");
 	});
 
+	it("#given the phrase only in a tool result #when hook blocks #then feedback keeps its full limit", async () => {
+		const root = mkdtempSync(path.join(tmpdir(), "codex-comment-checker-context-pressure-"));
+		tempDirs.push(root);
+		const transcriptPath = path.join(root, "transcript.jsonl");
+		writeFileSync(
+			transcriptPath,
+			`${JSON.stringify({ type: "response_item", payload: { type: "function_call_output", output: "context compacted" } })}\n`,
+		);
+
+		const output = await runCommentCheckerPostToolUse(postToolUseInput({ transcript_path: transcriptPath }), {
+			run: async () => ({ status: "warning", message: "x".repeat(5_000) }),
+		});
+
+		const parsed: unknown = JSON.parse(output);
+		if (!isBlockingOutput(parsed)) throw new TypeError("Expected blocking output");
+		expect(parsed.reason.length).toBeGreaterThan(5_000);
+	});
+
 	it("#given Codex canonical context-window transcript and long checker warning #when hook blocks #then it caps feedback", async () => {
 		const root = mkdtempSync(path.join(tmpdir(), "codex-comment-checker-context-pressure-"));
 		tempDirs.push(root);

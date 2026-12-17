@@ -1,12 +1,16 @@
 #!/usr/bin/env node
+import { resolve } from "node:path";
 import { stdin as processStdin, stdout as processStdout } from "node:process";
 
-import { runStopHook, runUserPromptSubmitHook } from "./codex-hook.js";
+import { finalizeLane, loadRun } from "./autopilot.js";
+import { readAutopilot } from "./autopilot-store.js";
+import { recordPlanApproval, runStopHook, runUserPromptSubmitHook } from "./codex-hook.js";
 import type { AuthorityBoundary, AuthorityGrant, WorkReasonCode, WorkTransitionAction } from "./lifecycle-store.js";
 import {
 	initializeWork,
 	isBoundedLifecycleText,
 	LifecycleStoreError,
+	repairLedger,
 	START_WORK_MAX_DISPLAY_BYTES,
 	START_WORK_MAX_STDIN_BYTES,
 	transitionWork,
@@ -14,10 +18,12 @@ import {
 import { analyzePlanProgress } from "./plan-progress.js";
 import { PlanPublisherError, publishPlan } from "./plan-publisher.js";
 import { runPreToolUseFallback, runPreToolUseHook, uncheckedDecision } from "./pre-tool-hook.js";
+import { restoreSnapshot } from "./snapshot.js";
 import { diagnoseLifecycle } from "./work-state-reader.js";
+import { beginZeroTouch } from "./zero-touch.js";
 
 const USAGE =
-	"Usage: litcodex-start-work-continuation init | analyze-plan | publish-plan --cwd <path> --slug <slug> | hook <stop|user-prompt-submit|pre-tool-use> | transition <pause|cancel|complete> | doctor --cwd <path> --json\n";
+	"Usage: litcodex-start-work-continuation init | analyze-plan | publish-plan --cwd <path> --slug <slug> | hook <stop|user-prompt-submit|pre-tool-use> | transition <pause|cancel|complete> | restore <work-id> [--exact] [--cwd <path>] | record-start | doctor --cwd <path> --json | repair-ledger --cwd <path> | lane-finalize --cwd <path> --session-id <id> --lane <lane>\n";
 
 // Declared before the dispatch below: its top-level awaits run before any later `const` is initialised.
 const STDIN_HEAD_BYTES = 65_536;
@@ -37,6 +43,10 @@ if (command === "init" && subcommand === undefined) {
 	(subcommand === "stop" || subcommand === "user-prompt-submit" || subcommand === "pre-tool-use")
 ) {
 	await runHookCli(subcommand);
+} else if (command === "record-start" && subcommand === undefined) {
+	await runRecordStartCli();
+} else if (command === "restore" && subcommand !== undefined) {
+	runRestoreCli(process.argv.slice(3));
 } else if (command === "hook" && subcommand === "subagent-stop") {
 	process.exitCode = 0;
 } else if (command === "transition" && isCliTransitionAction(subcommand)) {
@@ -48,8 +58,28 @@ if (command === "init" && subcommand === undefined) {
 	process.argv.length === 6
 ) {
 	runDoctorCli(process.argv[4]);
+} else if (command === "repair-ledger" && process.argv[3] === "--cwd" && process.argv.length === 5) {
+	runRepairLedgerCli(process.argv[4]);
+} else if (
+	command === "lane-finalize" &&
+	process.argv.length === 9 &&
+	process.argv[3] === "--cwd" &&
+	process.argv[5] === "--session-id" &&
+	process.argv[7] === "--lane"
+) {
+	runLaneFinalizeCli(process.argv[4] ?? "", process.argv[6] ?? "", process.argv[8] ?? "");
 } else {
 	process.stderr.write(USAGE);
+	process.exitCode = 1;
+}
+
+function runLaneFinalizeCli(cwd: string, sessionId: string, lane: string): void {
+	const result = finalizeLane(resolve(cwd), sessionId, lane);
+	if (result.ok) {
+		processStdout.write(`Closed lane ${result.lane}; the run no longer waits for it.\n`);
+		return;
+	}
+	process.stderr.write(`lane-finalize refused: ${result.reason}.\n`);
 	process.exitCode = 1;
 }
 
@@ -148,11 +178,51 @@ async function runInitCli(): Promise<void> {
 		});
 		const work = result.state.works[result.event.workId];
 		if (work === undefined) return fail("STATE_INVALID", "initialized work disappeared");
+		// The mode and the snapshot are settled once, when the run is created; a replay of the same init takes none.
+		const run = result.changed ? loadRun(parsed.cwd, parsed.session_id) : null;
+		const begun = run === null ? null : beginZeroTouch(run);
 		processStdout.write(
-			`${JSON.stringify({ ok: true, changed: result.changed, revision: result.state.revision, status: work.status, kind: result.event.kind })}\n`,
+			`${JSON.stringify({ ok: true, changed: result.changed, revision: result.state.revision, status: work.status, kind: result.event.kind, ...(begun === null ? {} : { autonomy: begun.autonomy, ...(begun.note === null ? {} : { autonomy_note: begun.note }) }) })}\n`,
 		);
 	} catch (error) {
 		return fail("INIT_FAILED", error instanceof Error ? error.message : "init failed");
+	}
+}
+
+/** `record-start` (stdin: `{cwd, session_id, selector}`): lit-loop's hand-over of a plan question's `yes`; records the typed-start consent. */
+async function runRecordStartCli(): Promise<void> {
+	const raw = await readStdin();
+	const parsed = raw === null ? undefined : parseJson(raw);
+	const record = typeof parsed === "object" && parsed !== null ? (parsed as Record<string, unknown>) : {};
+	const { cwd, session_id: sessionId, selector } = record;
+	if (typeof cwd !== "string" || typeof sessionId !== "string" || typeof selector !== "string") {
+		fail("INPUT_INVALID", "record-start takes {cwd, session_id, selector}");
+		return;
+	}
+	processStdout.write(`${JSON.stringify({ ok: true, plan: recordPlanApproval(cwd, sessionId, selector) })}\n`);
+}
+
+/** `restore <work-id> [--exact] [--cwd <path>]`: puts a zero-touch run's project back as it was when the run started. */
+function runRestoreCli(args: readonly string[]): void {
+	const id = args[0] ?? "";
+	let cwd = process.cwd();
+	let exact = false;
+	for (let index = 1; index < args.length; index += 1) {
+		const word = args[index];
+		if (word === "--exact") exact = true;
+		else if (word === "--cwd" && args[index + 1] !== undefined) cwd = args[++index] ?? cwd;
+		else {
+			fail("INPUT_INVALID", "restore takes <work-id> [--exact] [--cwd <path>]");
+			return;
+		}
+	}
+	const root = resolve(cwd);
+	const point = readAutopilot(root).works[id]?.restore_point;
+	const project = point?.ok === true && point.project !== undefined ? point.project : root;
+	try {
+		processStdout.write(`${JSON.stringify(restoreSnapshot(project, root, id, { exact }))}\n`);
+	} catch (error) {
+		fail("RESTORE_FAILED", error instanceof Error ? error.message : "restore failed");
 	}
 }
 
@@ -185,6 +255,20 @@ function runDoctorCli(cwd: string | undefined): void {
 	const diagnostic = diagnoseLifecycle(cwd);
 	processStdout.write(`${JSON.stringify(diagnostic)}\n`);
 	if (!diagnostic.ok) process.exitCode = 2;
+}
+
+/** Settle a ledger split by parallel writers; the losing lines go to `ledger.quarantine.jsonl`. */
+function runRepairLedgerCli(cwd: string | undefined): void {
+	if (!isBoundedLifecycleText(cwd)) {
+		fail("INPUT_INVALID", "repair-ledger cwd is invalid");
+		return;
+	}
+	try {
+		processStdout.write(`${JSON.stringify({ ok: true, ...repairLedger(resolve(cwd)) })}\n`);
+	} catch (error) {
+		if (error instanceof LifecycleStoreError) fail(error.code, error.message);
+		else throw error;
+	}
 }
 
 function fail(code: string, message: string): void {

@@ -458,10 +458,13 @@ describe("the first activation keeps its content and drops its duplication", () 
 		expect(first.context).toContain("화면 만들어줘");
 		expect(first.context).toContain("wjgoarxiv-skills");
 		expect(first.context).not.toContain("scripts/design-lock.mjs");
-		expect(first.context.split(PLUGIN_ROOT).length - 1).toBeLessThanOrEqual(3);
+		// Row 9b adds one more path: the on-demand route reference that now holds the bounded/durable scope gate.
+		expect(first.context.split(PLUGIN_ROOT).length - 1).toBeLessThanOrEqual(4);
 		expect(first.context).toContain(`${PLUGIN_ROOT}skills`);
-		expect(first.context).toContain("### Bounded task");
-		expect(first.context).toContain("### Durable task");
+		const routeFile = `${PLUGIN_ROOT}skills/lit-loop/references/lit-route.md`;
+		expect(first.context).toContain(routeFile);
+		expect(readFileSync(routeFile, "utf8")).toContain("### Bounded task");
+		expect(readFileSync(routeFile, "utf8")).toContain("### Durable task");
 		expect(first.context).toContain("BLOCKED:");
 	});
 

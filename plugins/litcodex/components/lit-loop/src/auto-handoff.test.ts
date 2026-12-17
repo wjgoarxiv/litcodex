@@ -21,9 +21,11 @@ import {
 	AUTO_ON_COMMAND,
 	HANDOFF_MARKER_LABEL,
 	readContextPercent,
+	resumeLine,
 	SAVED_LINE_HOST_COMPACTS,
 	SAVED_LINE_RUN_COMPACT,
 	SAVED_LINE_RUN_COMPACT_OFFER,
+	SAVED_LINE_RUN_CONTINUES,
 } from "./auto-handoff.js";
 import {
 	applyAutoHandoffRoute,
@@ -34,6 +36,7 @@ import {
 	loadAutoHandoffState,
 	parseAutoHandoffRoute,
 	projectTrusted,
+	RUN_RESUME_NOTE,
 	readProjectCompaction,
 	resolveAutoHandoff,
 } from "./auto-handoff-settings.js";
@@ -266,6 +269,16 @@ describe("the switch: on by default, one command or variable turns it off", () =
 		expect(parseAutoHandoffRoute("  LIT-HANDOFF   Auto   OFF  ")).toEqual({ action: "off" });
 		expect(parseAutoHandoffRoute("lit-handoff auto status")).toEqual({ action: "status" });
 		expect(parseAutoHandoffRoute("lit-handoff auto on")).toEqual({ action: "on", argument: null });
+		expect(parseAutoHandoffRoute("lit-handoff auto on 60 compact")).toEqual({
+			action: "on",
+			argument: "60",
+			compact: true,
+		});
+		expect(parseAutoHandoffRoute("lit-handoff auto on compact")).toEqual({
+			action: "on",
+			argument: null,
+			compact: true,
+		});
 		expect(parseAutoHandoffRoute("lit-handoff auto")).toEqual({ action: "usage" });
 		expect(parseAutoHandoffRoute("lit-handoff auto maybe")).toEqual({ action: "usage" });
 		expect(parseAutoHandoffRoute("please lit-handoff auto on 60")).toBeNull();
@@ -275,10 +288,27 @@ describe("the switch: on by default, one command or variable turns it off", () =
 });
 
 describe("the route: on, off, status, and the project compaction setting", () => {
-	it("on <percent> stores the choice and asks Codex to compact after the handoff turn", () => {
+	it("M03: plain on <percent> saves the handoff and reminds; it never writes the Codex compaction key", () => {
+		const root = workspace();
+		const message = applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60" });
+		expect(message).toContain("ON at 60%");
+		expect(message).toContain("run /compact yourself");
+		expect(message).toContain("lit-handoff auto on 60 compact");
+		expect(readProjectCompaction(root)).toEqual({ kind: "absent" });
+	});
+
+	it("M03: plain on after `on compact` removes the managed compaction key", () => {
+		const root = workspace();
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60", compact: true });
+		expect(readProjectCompaction(root)).toEqual({ kind: "managed", percent: 60 });
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60" });
+		expect(readProjectCompaction(root)).toEqual({ kind: "absent" });
+	});
+
+	it("on <percent> compact stores the choice and asks Codex to compact after the handoff turn", () => {
 		const root = workspace();
 		const env = codexHomeFor(root, "trusted");
-		const message = applyAutoHandoffRoute(root, env, { action: "on", argument: "60" });
+		const message = applyAutoHandoffRoute(root, env, { action: "on", argument: "60", compact: true });
 		expect(message).toContain("ON at 60%");
 		expect(loadAutoHandoffState(root, env)).toMatchObject({ active: true, percent: 60, source: "command" });
 		expect(readProjectCompaction(root)).toEqual({ kind: "managed", percent: 60 });
@@ -292,7 +322,7 @@ describe("the route: on, off, status, and the project compaction setting", () =>
 		const root = workspace();
 		for (const level of [null, "untrusted"] as const) {
 			const env = codexHomeFor(root, level);
-			const message = applyAutoHandoffRoute(root, env, { action: "on", argument: "60" });
+			const message = applyAutoHandoffRoute(root, env, { action: "on", argument: "60", compact: true });
 			expect(readProjectCompaction(root)).toEqual({ kind: "managed", percent: 60 });
 			expect(hostCompactsAt(root, 60, env)).toBe(false);
 			expect(message).not.toContain("Codex compacts the conversation");
@@ -326,7 +356,7 @@ describe("the route: on, off, status, and the project compaction setting", () =>
 		const root = workspace();
 		mkdirSync(join(root, ".codex"));
 		writeFileSync(join(root, ".codex", "config.toml"), 'model = "x"\n\n[features]\nhooks = true\n');
-		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "55" });
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "55", compact: true });
 		expect(readFileSync(join(root, ".codex", "config.toml"), "utf8")).toContain("hooks = true");
 		const message = applyAutoHandoffRoute(root, NO_ENV, { action: "off" });
 		expect(message).toContain("OFF");
@@ -339,7 +369,7 @@ describe("the route: on, off, status, and the project compaction setting", () =>
 
 	it("off deletes a config file it created itself", () => {
 		const root = workspace();
-		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "70" });
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "70", compact: true });
 		applyAutoHandoffRoute(root, NO_ENV, { action: "off" });
 		expect(existsSync(join(root, ".codex", "config.toml"))).toBe(false);
 	});
@@ -348,17 +378,21 @@ describe("the route: on, off, status, and the project compaction setting", () =>
 		const root = workspace();
 		applyAutoHandoffRoute(root, NO_ENV, { action: "off" });
 		expect(loadAutoHandoffState(root, NO_ENV).active).toBe(false);
-		expect(applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: null })).toContain("ON at 80%");
+		expect(applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: null, compact: true })).toContain(
+			"ON at 80%",
+		);
 		expect(loadAutoHandoffState(root, NO_ENV)).toMatchObject({ active: true, percent: 80, source: "command" });
-		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "45" });
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "45", compact: true });
 		applyAutoHandoffRoute(root, NO_ENV, { action: "off" });
-		expect(applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: null })).toContain("ON at 45%");
+		expect(applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: null, compact: true })).toContain(
+			"ON at 45%",
+		);
 		expect(loadAutoHandoffState(root, NO_ENV)).toMatchObject({ active: true, percent: 45 });
 	});
 
 	it("rejects an invalid number without changing anything", () => {
 		const root = workspace();
-		const message = applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "150" });
+		const message = applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "150", compact: true });
 		expect(message).toContain("Nothing changed");
 		expect(existsSync(join(root, ".litcodex"))).toBe(false);
 		expect(existsSync(join(root, ".codex"))).toBe(false);
@@ -368,7 +402,7 @@ describe("the route: on, off, status, and the project compaction setting", () =>
 		const root = workspace();
 		mkdirSync(join(root, ".codex"));
 		writeFileSync(join(root, ".codex", "config.toml"), `${HOST_COMPACT_KEY} = 80\n`);
-		const message = applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60" });
+		const message = applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60", compact: true });
 		expect(message).toContain("left as it is");
 		expect(readFileSync(join(root, ".codex", "config.toml"), "utf8")).toBe(`${HOST_COMPACT_KEY} = 80\n`);
 		expect(readProjectCompaction(root)).toEqual({ kind: "user-set", percent: 80 });
@@ -382,14 +416,14 @@ describe("the route: on, off, status, and the project compaction setting", () =>
 		const first = applyAutoHandoffRoute(root, NO_ENV, { action: "status" });
 		expect(first).toContain("ON at 80% (default)");
 		expect(first).toContain("lit-handoff auto off");
-		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60" });
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60", compact: true });
 		const env = { LITCODEX_AUTO_HANDOFF_PERCENT: "banana" };
 		const status = applyAutoHandoffRoute(root, env, { action: "status" });
 		expect(status).toContain("OFF");
 		expect(status).toContain("LITCODEX_AUTO_HANDOFF_PERCENT");
-		expect(applyAutoHandoffRoute(root, { LITCODEX_AUTO_HANDOFF: "0" }, { action: "on", argument: "60" })).toContain(
-			"takes priority",
-		);
+		expect(
+			applyAutoHandoffRoute(root, { LITCODEX_AUTO_HANDOFF: "0" }, { action: "on", argument: "60", compact: true }),
+		).toContain("takes priority");
 	});
 });
 
@@ -499,7 +533,7 @@ describe("Stop: one handoff instruction per crossing", () => {
 	it("names the compaction Codex will do when the project config asks for it", async () => {
 		const root = workspace();
 		const env = { ...ON_60, ...codexHomeFor(root, "trusted") };
-		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60" });
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60", compact: true });
 		const result = await stop(root, transcript(root, 62_000), {}, "sess-a", env);
 		const reason = (JSON.parse(result.stdout) as { reason: string }).reason;
 		expect(reason).toContain(SAVED_LINE_HOST_COMPACTS);
@@ -529,7 +563,7 @@ describe("Stop: one handoff instruction per crossing", () => {
 	it("does not offer `lit-handoff auto on` to a user who already typed it and has not trusted the project", async () => {
 		const root = workspace();
 		const env = { ...ON_60, ...codexHomeFor(root, "untrusted") };
-		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60" });
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60", compact: true });
 		const result = await stop(root, transcript(root, 62_000), {}, "sess-a", env);
 		const reason = (JSON.parse(result.stdout) as { reason: string }).reason;
 		expect(reason).toContain(SAVED_LINE_RUN_COMPACT);
@@ -542,7 +576,7 @@ describe("Stop: one handoff instruction per crossing", () => {
 		expect((await stop(root, transcript(root, 81_000), {}, "sess-a", { ...NO_ENV, ...trusted })).stdout).toContain(
 			AUTO_ON_COMMAND,
 		);
-		const answer = applyAutoHandoffRoute(root, trusted, { action: "on", argument: null });
+		const answer = applyAutoHandoffRoute(root, trusted, { action: "on", argument: null, compact: true });
 		expect(answer).toContain("ON at 80%");
 		expect(readProjectCompaction(root)).toEqual({ kind: "managed", percent: 80 });
 		expect(hostCompactsAt(root, 80, trusted)).toBe(true);
@@ -555,7 +589,7 @@ describe("Stop: one handoff instruction per crossing", () => {
 	it("asks for /compact when the project config holds the key but the project is not trusted", async () => {
 		const root = workspace();
 		const env = { ...ON_60, ...codexHomeFor(root, null) };
-		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60" });
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60", compact: true });
 		const result = await stop(root, transcript(root, 62_000), {}, "sess-a", env);
 		const reason = (JSON.parse(result.stdout) as { reason: string }).reason;
 		expect(reason).toContain(SAVED_LINE_RUN_COMPACT);
@@ -601,7 +635,7 @@ describe("the project compaction setting follows the effective switch", () => {
 	const configPath = (root: string): string => join(root, ".codex", "config.toml");
 
 	function turnedOn(root: string): void {
-		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60" });
+		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60", compact: true });
 		expect(readProjectCompaction(root)).toEqual({ kind: "managed", percent: 60 });
 	}
 
@@ -685,7 +719,7 @@ describe("the project compaction setting follows the effective switch", () => {
 		const elsewhere = workspace();
 		mkdirSync(join(elsewhere, "auto-handoff"));
 		symlinkSync(elsewhere, join(root, ".litcodex"));
-		const message = applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60" });
+		const message = applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60", compact: true });
 		expect(message).toContain("could not save");
 		expect(existsSync(join(elsewhere, "auto-handoff", "settings.json"))).toBe(false);
 	});
@@ -725,6 +759,42 @@ describe("reload after compaction", () => {
 		expect((await submit(root, "next", ON_60)).stdout).toBe("");
 	});
 
+	it("M05: a helper's compaction (agent_id) is not recorded or reloaded as the main session's", async () => {
+		const root = workspace();
+		await fire(root);
+		writeHandoff(root, good(), 2_000_000);
+		const helper = { agent_id: "agent-lane-1" };
+		await drive(
+			runPostCompactHookCli as unknown as typeof runStopPlanPersistenceHookCli,
+			{
+				hook_event_name: "PostCompact",
+				session_id: "sess-a",
+				turn_id: "t1",
+				transcript_path: null,
+				cwd: root,
+				trigger: "auto",
+				...helper,
+			},
+			root,
+		);
+		const inHelper = await drive(
+			runSessionStartHookCli,
+			{
+				hook_event_name: "SessionStart",
+				session_id: "sess-a",
+				transcript_path: null,
+				cwd: root,
+				source: "compact",
+				...helper,
+			},
+			root,
+			{ env: ON_60 },
+		);
+		expect(inHelper.stdout).toBe("");
+		// The main session was not compacted, so its next prompt reloads nothing.
+		expect(routeOutput((await submit(root, "continue please", ON_60)).stdout)).toBe("");
+	});
+
 	it("ignores SessionStart sources other than compact", async () => {
 		const root = workspace();
 		await fire(root);
@@ -758,10 +828,11 @@ describe("reload after compaction", () => {
 		const root = workspace();
 		writeHandoff(root, good(), 2_000_000);
 		await postCompact(root);
-		expect((await submit(root, "go", ON_60)).stdout).toBe("");
+		// A one-word prompt that is not a go word: the hook has nothing of its own to say.
+		expect((await submit(root, "ok", ON_60)).stdout).toBe("");
 		await fire(root);
 		await postCompact(root);
-		expect((await submit(root, "go", OFF_ENV)).stdout).toBe("");
+		expect((await submit(root, "ok", OFF_ENV)).stdout).toBe("");
 	});
 
 	it("bounds the excerpt", async () => {
@@ -935,6 +1006,128 @@ describe("reload after compaction: a formatted marker line", () => {
 		const text = await reload(body(`- ${LABEL} \`sess-a\``), "sess-a", 500_000);
 		expect(text).toContain("no handoff written by this session");
 		expect(text).not.toContain("halfway through the parser");
+	});
+});
+
+describe("during a start-work run or lit-loop goal: the handoff turn goes on and the run resumes", () => {
+	/** An active start-work run owned by `sessionId`, with one ticked and one open row (or none open). */
+	function activeRun(root: string, sessionId = "sess-a", open = true): void {
+		mkdirSync(join(root, ".litcodex/plans"), { recursive: true });
+		mkdirSync(join(root, ".litcodex/start-work"), { recursive: true });
+		writeFileSync(
+			join(root, ".litcodex/plans/boost.md"),
+			`# boost\n\n## Todos\n\n- [x] 1. first row\n- [${open ? " " : "x"}] 2. second row\n`,
+		);
+		writeFileSync(
+			join(root, ".litcodex/start-work/state.json"),
+			JSON.stringify({
+				schema_version: 3,
+				revision: 1,
+				active_work_id: "w1",
+				works: {
+					w1: {
+						work_id: "w1",
+						active_plan: ".litcodex/plans/boost.md",
+						plan_name: "boost",
+						status: "active",
+						session_ids: [`codex:${sessionId}`],
+						worktree_path: root,
+					},
+				},
+			}),
+		);
+	}
+	function openGoal(root: string, sessionId = "sess-a"): void {
+		mkdirSync(join(root, ".litcodex/lit-loop", sessionId), { recursive: true });
+		writeFileSync(
+			join(root, ".litcodex/lit-loop", sessionId, "goals.json"),
+			JSON.stringify({ version: 1, goals: [{ id: "G001", title: "Goal 1", status: "in_progress" }] }),
+		);
+	}
+	const reasonOf = (result: Result): string => (JSON.parse(result.stdout) as { reason: string }).reason;
+	const good = `# Handoff\n\nCurrent state: row 2 half done.\n\n${HANDOFF_MARKER_LABEL} sess-a\n`;
+
+	it("tells the model to continue the current row instead of ending the turn, with the honest line", async () => {
+		const root = workspace();
+		activeRun(root);
+		const reason = reasonOf(await stop(root, transcript(root, 65_000)));
+		expect(reason).toContain(`${HANDOFF_MARKER_LABEL} sess-a`);
+		expect(reason).toContain(SAVED_LINE_RUN_CONTINUES);
+		expect(reason).toContain("continue the current row");
+		expect(reason).not.toContain("Start no other work");
+		expect(reason).not.toContain(SAVED_LINE_RUN_COMPACT);
+		expect(reason).not.toContain(SAVED_LINE_HOST_COMPACTS);
+		expect(SAVED_LINE_RUN_CONTINUES).toContain("Codex hooks cannot send a prompt");
+	});
+
+	it("does the same for an open lit-loop goal of this session", async () => {
+		const root = workspace();
+		openGoal(root);
+		const reason = reasonOf(await stop(root, transcript(root, 65_000)));
+		expect(reason).toContain(SAVED_LINE_RUN_CONTINUES);
+		expect(reason).not.toContain("Start no other work");
+	});
+
+	it("keeps the old wording without a run, for a finished plan, and for another session's run", async () => {
+		for (const setup of [
+			(_root: string) => {},
+			(root: string) => activeRun(root, "sess-a", false),
+			(root: string) => activeRun(root, "sess-other"),
+		]) {
+			const root = workspace();
+			setup(root);
+			const reason = reasonOf(await stop(root, transcript(root, 65_000)));
+			expect(reason).toContain("Start no other work in this turn.");
+			expect(reason).not.toContain(SAVED_LINE_RUN_CONTINUES);
+		}
+	});
+
+	it("fires on a Stop that start-work already continued, and still only once per crossing", async () => {
+		const root = workspace();
+		activeRun(root);
+		const path = transcript(root, 65_000);
+		expect((await stop(root, path, { stop_hook_active: true })).stdout).toContain("block");
+		expect((await stop(root, path, { stop_hook_active: true })).stdout).toBe("");
+		expect((await stop(root, path)).stdout).toBe("");
+	});
+
+	it("resumes once after a compaction inside the turn: read the handoff and continue the current row", async () => {
+		const root = workspace();
+		activeRun(root);
+		expect((await stop(root, transcript(root, 65_000))).stdout).toContain("block");
+		writeHandoff(root, good, 2_000_000);
+		const first = context(await sessionStart(root, "compact"));
+		expect(first).toContain(resumeLine("HANDOFF.md"));
+		expect(first).toContain("read HANDOFF.md and continue the current row");
+		expect(first).toContain("row 2 half done");
+		expect((await sessionStart(root, "compact")).stdout).toBe("");
+		expect((await submit(root, "next", ON_60)).stdout).toBe("");
+	});
+
+	it("puts the resume line into the next prompt after a compaction between turns, once", async () => {
+		const root = workspace();
+		activeRun(root);
+		expect((await stop(root, transcript(root, 65_000))).stdout).toContain("block");
+		writeHandoff(root, good, 2_000_000);
+		await postCompact(root);
+		expect(context(await submit(root, "continue please", ON_60))).toContain(resumeLine("HANDOFF.md"));
+		expect(routeOutput((await submit(root, "and again", ON_60)).stdout)).toBe("");
+	});
+
+	it("adds no resume line when no run or goal is active", async () => {
+		const root = workspace();
+		expect((await stop(root, transcript(root, 65_000))).stdout).toContain("block");
+		writeHandoff(root, good, 2_000_000);
+		const text = context(await sessionStart(root, "compact"));
+		expect(text).toContain("row 2 half done");
+		expect(text).not.toContain("continue the current row");
+	});
+
+	it("names the host limit in the status reply", () => {
+		const root = workspace();
+		const reply = applyAutoHandoffRoute(root, NO_ENV, { action: "status" });
+		expect(reply).toContain(RUN_RESUME_NOTE);
+		expect(applyAutoHandoffRoute(root, OFF_ENV, { action: "status" })).not.toContain(RUN_RESUME_NOTE);
 	});
 });
 

@@ -1,8 +1,8 @@
 export { exitCodeForLoop, LitLoopError, type LoopErrorCode } from "./loop-errors.js";
 export type { LoopClock } from "./loop-handlers.js";
 export { LOOP_CREATE_STDOUT } from "./loop-stdout.js";
-/** The 7 MVP subcommands, help-order, including `help` (A3 D2). M09 is the single source. */
-export declare const LOOP_SUBCOMMANDS: readonly ["help", "create", "status", "run", "checkpoint", "record-evidence", "doctor"];
+/** The loop subcommands, help-order, including `help` (A3 D2). M09 is the single source. */
+export declare const LOOP_SUBCOMMANDS: readonly ["help", "create", "status", "run", "checkpoint", "record-evidence", "unknown", "steer", "native-worker", "doctor"];
 export type LoopSubcommand = (typeof LOOP_SUBCOMMANDS)[number];
 export declare function isLoopSubcommand(value: string): value is LoopSubcommand;
 export interface LoopIo {

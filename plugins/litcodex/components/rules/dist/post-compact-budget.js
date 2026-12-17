@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { hasContextPressureMarker } from "./context-pressure.js";
+import { hostReportedContextPressure } from "./context-pressure.js";
 import { managedGpt56Slug, resolveModelMetadata } from "./model-metadata.js";
 const DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT = 95;
 const ESTIMATED_TRANSCRIPT_CHARS_PER_TOKEN = 3;
@@ -35,7 +35,7 @@ function dynamicPostCompactMaxResultChars(context) {
     if (transcript === undefined) {
         return undefined;
     }
-    if (hasContextPressureMarker(transcript.text)) {
+    if (hostReportedContextPressure(transcript.text)) {
         return POST_COMPACT_MIN_GUIDE_CHARS;
     }
     const modelBudget = resolveModelContextBudget(context);
@@ -88,10 +88,31 @@ function fallbackModelContextBudget() {
         effectivePercent: DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT,
     };
 }
+/** The transcript from its last `compacted` record on: the file keeps every older line, the model does not. */
+function sinceLastCompaction(transcript) {
+    let end = transcript.length;
+    while (end > 0) {
+        const start = transcript.lastIndexOf("\n", end - 1) + 1;
+        const line = transcript.slice(start, end);
+        if (line.includes('"compacted"') && isCompactedRecord(line))
+            return transcript.slice(start);
+        end = start - 1;
+    }
+    return transcript;
+}
+function isCompactedRecord(line) {
+    try {
+        const record = JSON.parse(line);
+        return typeof record === "object" && record !== null && "type" in record && record.type === "compacted";
+    }
+    catch {
+        return false;
+    }
+}
 function estimateTranscript(transcriptPath) {
     let transcriptText;
     try {
-        transcriptText = readFileSync(transcriptPath, "utf8");
+        transcriptText = sinceLastCompaction(readFileSync(transcriptPath, "utf8"));
     }
     catch {
         return undefined;

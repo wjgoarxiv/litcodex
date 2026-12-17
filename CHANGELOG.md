@@ -4,7 +4,236 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.0] - 2026-12-16
+
+LitCodex 1.1.0 asks you less and does more on its own. The biggest changes come first, and the lists after them hold the
+rest.
+
+- **A plan runs without asking.** A Start Work run you start yourself (a typed `lit start work`, or `yes` or `go` to the plan
+  question) saves a copy of your project, runs every local step and skips only the actions it must never take for you. The
+  skipped steps and the command that puts the project back come in one report at the end. `litcodex config autonomy ask`
+  brings back the run that parks those steps and asks once at the end.
+- **A restore point.** The copy is the way back. The end report prints the restore command, and `--exact` also removes the
+  files the run made.
+- **Skills arrive with their key steps.** A `lit` prompt puts the key steps of each matching skill into the plan and names
+  the skills in one `Skills:` line, so Codex follows them without a search for the skill file.
+- **Helpers when the task needs them.** A whole-repository audit gets a read-only explorer, work across named packages gets
+  one helper each, and a risky change gets a fresh reviewer with a limit of about five minutes. A batch of dozens of
+  helpers is asked about first.
+- **Quiet without `lit`.** A prompt without `lit` starts no run, loads no skill steps and calls no helpers. Nothing is
+  added to it when no rule matches.
+- **Lighter always-on text.** The rules and skill descriptions Codex reads on every turn are shorter, and the detail
+  opens only when a route needs it.
+- **Steadier after a compaction.** The rules come back after every compaction, and a note written just before it names the
+  row to continue from.
+- **One place for settings.** `litcodex config` lists every setting and changes any of them.
+
+### Added
+
+- Zero-touch Start Work. Before the first step, `init` saves the project in a private git store (`.litcodex/snapshots.git`,
+  `refs/runs/<work-id>`; the last five runs are kept). The run then refuses only forbidden actions: a push, a publish, a
+  tag, a version bump, a reset, a commit outside the run charter and every other change to git history (merge, rebase,
+  cherry-pick, `am`, pull, a branch switch before a commit), secrets and settings, commands that print a saved credential
+  or the whole git config, writes into `.git`, the state folder or outside the project and temp folders, a download piped
+  into a shell, and commands that ask for administrator rights. A refused call is not parked. It is listed in the run's
+  skipped steps and in one end report: rows done, `BLOCKED:` reasons, the skipped steps as commands you can run yourself,
+  and the restore command. When no row can be done, the run ends by itself with no answer word to type. The restore
+  command of the Start Work component (`restore <work-id> [--exact] --cwd <project>`) puts the project back. Without git,
+  or when the copy cannot be taken, the run says so once and asks as before.
+- `litcodex config autonomy zero-touch|ask|status`. The setting is `<CODEX_HOME>/litcodex/autonomy.json`
+  (`{"autonomy":"zero-touch"|"ask"}`). A stored value wins. Without one, a run you start is zero-touch and a run the model
+  starts is `ask`. A change applies to the next run.
+- `lit clear` (`lit 비우기`), typed as the whole prompt, drops every parked step of the run, held ones too, without refusing
+  any, so a step that is still needed can be parked again.
+- `litcodex config` with no key lists every setting, its value and its choices, and writes nothing. `config <key> <value>`
+  changes one; keys include `mark` (on, meta, off: how extension engines mark the files they make), `club`, `glyphs`,
+  `look` (on, still, off), `motion` (full, subtle, off), `accent`, `appearance`, `band` (always, auto, off), `notify` (off,
+  finish, finish+sound), `park-notice`, `receipt-gate` and `verify-nudge`. `config screen-status` and `config sunset` reach
+  the existing commands. An unknown key names every key.
+- The card and status line show the real context window, a run-out estimate when a quota window will end before its reset,
+  the last prompt, turn weight and cache rate when the host reported them, a handoff mark, parked steps, and a helper quiet
+  for 10 minutes. `litcodex evidence` prints criteria, lanes and gates and writes nothing. `notify finish` adds one thread
+  line when LIT work completes or a turn of three minutes or more ends.
+- `litcodex update` checks the registry now and installs the newest version through the same updater the session start
+  uses, with rollback.
+- `litcodex why "<prompt>"` shows which route a prompt takes, the rule that chose it and the runner-up, and writes nothing.
+- `litcodex prune` (and the whole prompt `lit prune`) reports the AGENTS.md text Codex loads every session with token
+  estimates and the list lines that only restate the repository. It changes no file.
+- `litcodex invite [@<github-id>]` (and the whole prompt `lit invite @<id>`) records who invited you on this machine only;
+  the first inviter stays and nothing is sent.
+- `litcodex sessions` lists this project's live LIT sessions, newest first, with the run each owns and its open goal.
+- `litcodex workflow-check` reports whether Codex has hooks, plugins, goals and helper agents on;
+  `litcodex workflow-stage <family> <stage>` moves the card's workflow map.
+- `litcodex extensions prune-versions` says there is nothing to prune (Codex keeps one copy of each extension) instead of
+  being unknown.
+- `litcodex loop steer --decision continue|narrow|widen|pivot|stop --reason "<why>"` records a steering decision; free text
+  alone is refused, and `loop status` shows the last one.
+- `install --permission-mode safe|balanced|yolo` prints the Codex flags that start a session in that mode. LitCodex writes
+  no permission setting.
+- The wikify knowledge component gained `query <words>`, and the wikify skill names its capture, query and review commands.
+- `litcodex path` prints the installed plugin folder, or the install line with exit 1 before install. `litcodex doctor`
+  prints an `OFFICIAL_BUILD` line and warns when this copy names another package or repository. A global npm install prints
+  only the install line (`LITCODEX_POSTINSTALL_SKIP=1` or `LITCODEX_AUTO_INSTALL=0` prints nothing). Session folders unused
+  for 7 days move to an archive at the next session start, nothing is deleted, and `.litcodex/` ignores itself in Git. Six
+  more agent roles ship (qa-runner and the five Korean prose lanes), and `autoconference`, `autoresearch` and `wikify` open
+  by name in a prompt. Installing only the plugin, without the installer's status line, footer, agents and hooks, works
+  from the bundled marketplace folder.
+- Skills and helpers on their own. A `lit` prompt carries the key steps of each skill it picks and names them in one
+  `Skills:` line; the end-of-turn skill check skips a skill whose steps the plan already held. The helper ladder reads the
+  prompt: a whole-repository audit starts a read-only explorer, named packages get a helper each (a `git worktree` for a
+  helper that writes), a risky change gets a fresh reviewer, and dozens of similar items ask you first.
+- Quality checks. `litcodex config receipt-gate off|shadow|enforce` warns (the default) or holds the turn, twice at most
+  per prompt, when `lit` code changed after the last passing check. `litcodex config verify-nudge on` holds any session
+  once after a code edit with no check since. A `lit` turn that changed a page, stylesheet or component is held until a
+  browser probe ran cleanly after the edit or the reply carries one `Interface limitation: <why>` line. With no outside
+  engine, the comment check lists the whole-line comments an edit added and hands them to the model once.
+- Plans. `plan scaffold <slug>` writes a draft with numbered todos, a final verification wave and a `## Done when` section,
+  and never overwrites a hand-edited draft without `--reset --force`. A typed start with no plan name starts the only open
+  plan, and with several it lists them and starts nothing. The session start names the newest valid plan file, also from a
+  nested folder. A plan line `Scope roots: <path> (<actions>)` grants a folder while your typed start covers the line as
+  written.
+- Run controls. In the asking run, writes into the host's temp folders run without parking. Another Codex session may only
+  read while a run is active, and after 2 hours idle a typed start takes the run over. The inbox names a helper lane silent
+  for 30 minutes and the command that closes it (`lane-finalize`). `repair-ledger --cwd <path>` repairs a ledger that
+  parallel writers split, keeping the event the state file holds. `lit check-back` answers from saved state with a report.
+  The `LIT parked` line names the words to type, and `litcodex config park-notice off` hides it.
+- Goals. Every goal condition ends by itself when the reply starts `WAITING-ON-USER:` or after 30 turns, and a plain `yes`
+  arms the host's own `/goal` only with a `goal: native` plan line. The loop sends the model back while criteria are open,
+  at most 8 times or for 30 minutes. `litcodex loop unknown add|resolve|list` keeps open questions, and an open critical
+  one blocks completion. Evidence recorded with `--inputs` is reopened when a bound file changes.
+  `litcodex loop native-worker --condition "<line>"` prints, or with `--execute` starts, a separate Codex session for one
+  goal.
+- Routing. `lit workflow` and `lit ultracode` propose the host's multi-agent workflow and start it only after you say yes.
+  A deliverable the prompt refuses ("PPT 말고"), already made or only asks about is not run as a skill, and the bare word
+  보고서 no longer picks Word. An interface request gets a mode from its wording (build, polish, audit, harden), and an
+  audit turn cannot edit files. After an edit the model is told only the checks that edit earned.
+- Memory. A note written just before a compaction (`hook pre-compact`) names the running plan, the rows done, the current
+  row and `git status`, and a `HANDOFF.md` from the last 2 hours is named first. A helper's compaction is never recorded or
+  reloaded as the main session's.
+- The start work guard reads Bash by meaning. Quoted dollar text, reader globs, flat reader loops, a `cd` joined by
+  `&&`, and a touch, mkdir, cp or mv onto a new path inside the grants run without asking and are kept in an unasked
+  list in the run state. Tier X, secrets and host homes still stop the run.
+- `npm --prefix <folder>` and `--prefix=<folder>` count as the same call made in that folder (it needs its own
+  `package.json`; the granted roots decide), so a nested package's read-only checks run instead of parking.
+- The terminal card draws a quarter ring before the 5h and 1w quota rows.
+- The sunset footer shows all three lines again on Codex 0.176 and later. Codex began to put blank rows between wrapped
+  lines, so only the top of the sun was left over a `…`.
+
+### Changed
+
+- The one-word `go` after a lit-plan or lit-adhd brief, and the plan question's `yes` / `yes goal`, are now accepted for
+  2 hours instead of 30 minutes.
+- A prompt without `lit` that no rule matches gets nothing added; the catalog line is gone. The core `deep-interview` and
+  `lit-brainstorm` skills are no longer offered to it, and only an installed extension is.
+- A read-only `lit` request (explain, describe, summarize, review, research, analyze, compare, plan, a question) gets no
+  goal question. `lit fix the retry bug …` still gets one, and a `lit` run no longer writes a check script just to have a
+  goal.
+- Behaviour change: `lit-handoff auto on <percent>` now only saves the handoff and asks you to run `/compact`; it no
+  longer writes `model_post_turn_compact_threshold_percent` to the project `.codex/config.toml`, and it removes the
+  block an earlier `on` wrote. Send `lit-handoff auto on <percent> compact` to let Codex compact by itself.
+- In the asking run, the parked list shows the newest step first, up to 8 per tier, and an answer still runs the steps in
+  the order they were parked.
+- The status pill and the card's brand pill take the Tokyo Night gradient with tone-on-tone letters, and the installer
+  palette moves to Tokyo Night. The status pill keeps its version, cards carry none, and skill chips lose the bolt.
+- The three always-on rules are lighter, in line with the family's v1.1 diet, and the 27 clauses the dense rewrite had
+  dropped or weakened are back (current-request state, never infer authorship from a pattern, a needed caveat once,
+  fenced and inline code, the build gate's ordered checks and others). A preservation test and fixture pin 93 baseline
+  sentences of 1.0.60.
+- The isolated test runner keeps every temp folder inside one short suite folder and removes it at the end.
+- A park message and the start work skill now say to write a script and run it with node, and never to ask the user to
+  type a step the run can do itself.
+- The lit-loop and litwork hand-offs let a run whose interface copy or probe cannot run state that limitation in one
+  line and finish.
+- The model menus and `--model`/`--subagent-model` now offer `gpt-6.3-astra` with `low` through `max`, and keep
+  `gpt-6.2-astra` and `gpt-6.2-sol` with `low` through `ultra`. A fresh install
+  leads with `gpt-6.3-astra` at `xhigh`, and the bundled plan, momus and litwork-reviewer roles use it too. The `astra`
+  alias now names `gpt-6.3-astra`. `gpt-6.2-sol` at `xhigh` is the coding-lead alternative. Helpers stay on
+  `gpt-6-luna` at `max`.
+- `gpt-6.2-astra`, `gpt-6-astra` and `gpt-6.1-sol` are listed as previous-generation choices and stay selectable. An
+  ordinary install or update keeps a config or role file that already names them; only `litcodex install
+  --reconfigure` moves it. The `gpt6-astra-xhigh.config.toml` profile that earlier releases wrote with
+  `gpt-6.2-astra` or `gpt-6-astra` is still recognized as LitCodex's own, so `--reconfigure` can refresh it and
+  `uninstall` can remove it.
+- The post-compact budget reads the host context window for `gpt-6.3-astra`, `gpt-6.2-astra` and `gpt-6.2-sol` as it
+  does for the other GPT-6 ids.
+
+### Fixed
+
+- When a check command cannot become a goal, the refusal names commands that can and says to go on without a goal.
+- The goal question no longer ends the turn before the work: the work is finished first, as a one-shot run has nobody to
+  answer.
+- The reviewer a risky `lit` task asks for gets a limit in its brief: about five minutes, the likeliest failures first, no
+  exhaustive sweeps, so it reports before its command times out.
+- The end-of-turn skill check no longer asks for a skill whose steps were already in the plan and which the first-write
+  reminder named. A skill that has to be loaded is still asked for once.
+- A Start Work run no longer goes quiet once its transcript passes 2 MB: the Stop hook reads the tail. A full-context error
+  that a compaction or a later prompt already got past no longer ends the run either.
+- After a compaction, the rules budget counts only what follows it, so the core rules come back after a long session, and
+  a core rule larger than the smallest budget is sent once instead of being skipped on every prompt.
+- Reading a file, or quoting text, that contains a phrase such as `context_length_exceeded` no longer mutes the rules, the
+  `lit` routes or the full comment check for the rest of the session; only the host's own report since the last
+  compaction counts.
+- A `lit plan` interview can end its turn on a question without the "save the plan" block, which is kept for a turn that
+  ends with no plan, and a subagent's Stop no longer spends it.
+- A planned skill that was used or skipped before a question is not asked for again after the answer, and the first-edit
+  reminder points at the skill file when the plan block carries no core.
+- A prompt that lists words such as `users, roles, teams` is no longer routed as parallel work.
+- Delegation and review work on Codex builds that offer the `collaboration` tools instead of `multi_agent_v1`.
+- `review-work` has its reviewers read the changed files themselves instead of pasting every file into each prompt.
+- Skill and route text no longer names files, agents or steps that do not exist in the user's project or install.
+- Skill, route and Start Work text matches what the hooks and Codex do now: files are read rather than pasted, both subagent
+  tool sets are named, `update_plan` replaces foreign tool names, and ticking one row no longer reads as a stop.
+- `debugging`, `lit-burnoff` and `lit-code` take back only the lines they added. They used `git checkout <file>` or
+  `git stash`, which could drop or move your own uncommitted work. The `debugging` cleanup also ends only the processes and
+  deletes only the files its journal lists, where it used to match every debugger, core dump or test report by name.
+- The prose guard lets a small correction through in a paragraph the file already had, instead of asking for a rewrite of it.
+- `pause` / `resume` (and the Korean words), typed as the whole prompt, hold and restart an active Start Work run, and a
+  typed Start Work command restarts a paused one.
+- A zero-touch run refuses every command that makes a commit outside the run charter (merge, cherry-pick, revert, rebase,
+  `am`, pull, a branch switch before a commit). Both runs refuse commands that print a saved credential, the whole git
+  config or the environment (`gh auth token`, `git credential fill`, `printenv`, bare `env`), and treat code passed as a
+  program argument, or a command built from shell expansion, as code to check.
+- A `yes` to another question at the end of a reply no longer starts the plan or sets the goal offered earlier.
+- The run's closing check now runs the bulleted `- check:` line lit-plan writes, `npx vitest run …` and a project shell
+  script. A check line LitCodex cannot run is handed to the model once and then reported as not run, and the run still
+  closes. Before, the plan could be approved with a check the run skipped or refused at the end.
+- A prompt that only mentions `context_length_exceeded` keeps its rules and routes.
+- A planning turn that ends on a question followed by its options is no longer stopped for a missing plan.
+- The HUD card, the footer and Codex now show the same context percent. A usage limit whose reset time has passed is left
+  out instead of keeping its old figure, a plan with only a weekly limit shows it, and a thread with no token count yet
+  shows no context figure where it read as empty.
+- A prompt that names the product in prose with bracket quotes (`「lit」`, `『lit』`, `【lit】`, `《lit》`, `«lit»`) no longer
+  activates, as the straight and curly quoted forms already did; a prompt that starts with `lit` routes as before.
+- The start work guard parks less during long runs. A flat `while`/`until` wait loop whose steps only read or sleep
+  runs; `npm test -- <args>`, `npm run <script>` and `npm --prefix <folder> run <script>` run when the project's
+  `package.json` declares the script and neither it, its `pre`/`post` hooks nor a script it calls (three calls deep)
+  publishes, bumps, moves a dist-tag, commits, pushes, tags or resets. Release-named scripts, `npm install`/`ci`/`exec`/`link` and
+  folders outside the grants still park, and `date -s` now parks while plain `date -u` or `+FORMAT` reads.
+- Automatic handoff no longer stalls a Start Work run or lit-loop goal. While this session owns one, the handoff turn
+  goes on with the current row instead of ending, the hook also fires on a Stop Start Work already continued (still
+  once per crossing), and the reload after Codex compacts inside the turn tells the model to read the handoff and
+  continue the current row. The saved line, `lit-handoff auto status` and a new doctor `run resume after compaction` line
+  say that after a compaction between turns the run waits for the next prompt, because Codex hooks cannot send a
+  prompt or ask Codex to compact.
+- A whole-prompt `go` answers the waiting plan question as `yes` does, from the same record and 2-hour window, also
+  after compaction or from a nested folder. It never arms the offered goal, a refused start keeps the question, and `go`
+  with nothing waiting names the plan, paused work or `lit plan` line to type.
+- `lit approve` runs steps in parked order, runs nothing and redraws the list when a step was parked after the shown
+  one, and drops a step whose named file changed since parking. With no run open, `approve`, `approve x` and `deny` each
+  say nothing is parked.
+- `lit deny` counts what it cleared. `lit cancel` takes over a dead holder's lock after a second, empties the parked
+  steps, finds the goal from a nested folder, hands the user the `/goal clear` line for a matching native goal and says
+  in one line what it closed or where it looked.
+- A shell with no script file or `-s` is held like `-c`, a shell script must be a file inside the roots, and
+  `bash|sh|zsh <script>` refuses any option before the script, so a cluster such as `bash -Bs tools/a.sh` (which reads
+  stdin) parks.
+- A code task (a source file, a call, `npm test`, pytest, regression or unit tests, `bug #N`, also inside backticks)
+  plans lit-docx only when it names a Word or docx file; a named Word document and plain reports still route.
+- A quoted "lit" inside other text, and `lit` before a short list of Korean "applied / switched on" modifiers, no longer
+  start lit-loop; a prompt that is only "lit" still does.
+- A long goal is cut after its last whole sentence when that keeps at least half of the limit, otherwise between
+  words, never mid-word. The code-task check starts only at a token start and spans at most 200 characters, so a
+  pasted minified line costs linear time.
 
 ## [1.0.62] - 2026-12-13
 

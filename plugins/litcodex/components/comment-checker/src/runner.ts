@@ -3,6 +3,7 @@ import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 
+import { addedCommentLines, addedCommentNote } from "./added-comments.js";
 import type { CommentCheckerHookInput } from "./core.js";
 
 export type ProcessResult = {
@@ -40,10 +41,11 @@ export async function runCommentChecker(
 	const binaryPath =
 		options.binaryPath ?? (options.resolveBinary ? options.resolveBinary() : resolveCommentCheckerBinary());
 	if (!binaryPath) {
-		return {
-			status: "missing",
-			message: "comment-checker binary not found. Run npm install for the litcodex-comment-checker plugin.",
-		};
+		// Without the optional outside engine, LitCodex's own extractor still hands the added comment lines to the model.
+		const found = addedCommentLines(input.tool_name, input.tool_input);
+		return found.length === 0
+			? { status: "pass", message: "" }
+			: { status: "warning", message: addedCommentNote(found) };
 	}
 
 	const args = ["check"];

@@ -3,6 +3,8 @@ import type { Engine } from "./rules/engine.js";
 export type PostCompactClaimResult = "claimed" | "not-pending" | "contended";
 export declare function hydrateEngineState(engine: Engine, cachePath: string): void;
 export declare function persistEngineState(engine: Engine, cachePath: string, completedPostCompactKind?: PostCompactPendingKind): void;
+/** Remember that `lit` fired in this session; a compaction clears the mark with the other static marks. */
+export declare function markLitSession(cachePath: string): void;
 export declare function clearSessionState(cachePath: string): void;
 export declare function markSessionCompacted(cachePath: string): void;
 export declare function hasPostCompactPending(cachePath: string): boolean;

@@ -1,14 +1,15 @@
 /**
  * The suggestion tier for prompts without `lit`. A few gated detectors offer a skill (plus "none") and let the model
- * decide; nothing loads by itself. When no rule fires, one compact catalog line names the common skills instead. A
- * rule ships only after it passed the eval gate in `test/fixtures/suggest-eval` (recall >= 0.85 and near-miss false
- * positives <= 0.10 on the dev half, then once on the sealed held-out half); a rule that failed stays a candidate
- * and its skill is still named in the catalog line. Everything here is local text matching: no network. The hook keeps
+ * decide; nothing loads by itself. When no rule fires, nothing is added. A rule ships only after it passed the eval
+ * gate in `test/fixtures/suggest-eval` (recall >= 0.85 and near-miss false positives <= 0.10 on the dev half, then
+ * once on the sealed held-out half); a rule that failed stays a candidate. Only an installed extension skill is
+ * offered: a core skill is reached through `lit`, never suggested. Everything here is local text matching: no network. The hook keeps
  * one small local record of the last note it gave a session (`recordSuggestion`), so a test can see that it fired.
  */
 import { existsSync, mkdirSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { plainDirsOrMissing, writeFileAtomic } from "./live-step.js";
+import { EXTENSION_SKILLS } from "./skill-plan.js";
 import { normalizeSessionId } from "./state-paths.js";
 import { maskRelayedText } from "./trigger.js";
 const KNOWLEDGE = /\b(?:what is|what's|what does|what do|explain|define|meaning of|stand for|used for)\b|뭐야|뭔지|뭐지|설명해|무슨 뜻/iu;
@@ -67,24 +68,7 @@ export const SHIPPED_SKILLS = [
     "deep-interview",
     "lit-brainstorm",
 ];
-export const CATALOG_SKILLS = [
-    "lit-plan",
-    "start-work",
-    "review-work",
-    "litresearch",
-    "debugging",
-    "refactor",
-    "lit-humanizer",
-    "deep-interview",
-    "lit-brainstorm",
-    "lit-diagram-drawer",
-    "lit-scientific-visualization",
-    "lit-schematic",
-    "lit-docx",
-    "lit-pptx",
-    "frontend-ui-ux",
-];
-/** Bytes the catalog line or a suggestion note may add to one prompt. */
+/** Bytes a suggestion note may add to one prompt. */
 export const SUGGESTION_BYTE_BUDGET = 512;
 const SHIPPED = CANDIDATE_RULES.filter((rule) => SHIPPED_SKILLS.includes(rule.skill));
 /**
@@ -109,30 +93,31 @@ export function firedSkills(prompt, rules = SHIPPED) {
     return rules.filter((rule) => rule.fires(text)).map((rule) => rule.skill);
 }
 /**
- * The context for a prompt without `lit`: a suggestion note, the catalog line, or "" when the prompt names a route.
+ * The context for a prompt without `lit`: a suggestion note, or "" when no installed extension fits or the prompt
+ * names a route.
  * A one-word prompt (`go`, `next`, `yes`) answers something already on screen, so it gets nothing either.
+ * `installed` holds the extensions found on disk (`installedExtensions`); the others are never named here.
  */
-export function suggestionContext(prompt) {
-    return suggestionDecision(prompt)?.context ?? "";
+export function suggestionContext(prompt, installed = new Set()) {
+    return suggestionDecision(prompt, installed)?.context ?? "";
 }
-/** What the suggestion tier says for a prompt, with the skills it named; null when it says nothing. */
-export function suggestionDecision(prompt) {
+/**
+ * What the suggestion tier says for a prompt, with the skills it named; null when it says nothing. The user asked
+ * for no skill, so only an installed extension is offered; a core skill or a missing extension is left out, and a rule
+ * whose skills are all left out stays silent. Install lines belong to the `lit` skill plan only.
+ */
+export function suggestionDecision(prompt, installed = new Set()) {
     if (prompt.length > 8000 || namesRoute(prompt))
         return null;
     if (strippedPrompt(prompt).trim().split(/\s+/u).length < 2)
         return null;
-    const fired = firedSkills(prompt);
-    if (fired.length === 0) {
-        return {
-            kind: "catalog",
-            skills: [],
-            context: `LitCodex skills, none suggested for this prompt; load one only if it clearly fits: ${CATALOG_SKILLS.join(", ")}. \`review-plan <plan>\` reviews a plan read-only.`,
-        };
-    }
+    const offered = firedSkills(prompt).filter((skill) => EXTENSION_SKILLS.has(skill) && installed.has(skill));
+    if (offered.length === 0)
+        return null;
     return {
         kind: "suggestion",
-        skills: fired,
-        context: `LitCodex suggestion (nothing loads by itself): this prompt may fit ${fired.map((skill) => `\`${skill}\``).join(", ")}, or none. Decide yes or no for each and load only the skills that fit; answer the prompt directly when none does.`,
+        skills: offered,
+        context: `LitCodex suggestion (nothing loads by itself): this prompt may fit ${offered.map((skill) => `\`${skill}\``).join(", ")}, or none; load only what fits.`,
     };
 }
 export const SUGGEST_DIR = ".litcodex/lit-suggest";

@@ -16,13 +16,13 @@ function completeRoutes(): AgentRoute[] {
 		{ file: "litcodex-default.toml", role: "default", model: "gpt-6-luna", effort: "max" },
 		{ file: "litcodex-explorer.toml", role: "explorer", model: "gpt-6-luna", effort: "max" },
 		{ file: "litcodex-librarian.toml", role: "librarian", model: "gpt-6-luna", effort: "max" },
-		{ file: "litcodex-plan.toml", role: "plan", model: "gpt-6.2-astra", effort: "xhigh" },
+		{ file: "litcodex-plan.toml", role: "plan", model: "gpt-6.3-astra", effort: "xhigh" },
 		{ file: "litcodex-metis.toml", role: "metis", model: "gpt-6-luna", effort: "max" },
-		{ file: "litcodex-momus.toml", role: "momus", model: "gpt-6.2-astra", effort: "xhigh" },
+		{ file: "litcodex-momus.toml", role: "momus", model: "gpt-6.3-astra", effort: "xhigh" },
 		{
 			file: "litcodex-litwork-reviewer.toml",
 			role: "litwork-reviewer",
-			model: "gpt-6.2-astra",
+			model: "gpt-6.3-astra",
 			effort: "xhigh",
 		},
 	];

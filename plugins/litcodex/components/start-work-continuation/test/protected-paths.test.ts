@@ -53,6 +53,10 @@ describe("protectedReason", () => {
 			[join(real, ".litcodex", "start-work", "state.json"), "write", "the start-work state (use the lifecycle CLI)"],
 			[join(real, ".codex", "config.toml"), "read", "Codex project settings"],
 			[join(real, ".mcp.json"), "read", "an MCP server config"],
+			["/proc/self/environ", "read", "a process environment"],
+			["/proc/thread-self/environ", "read", "a process environment"],
+			["/proc/1/environ", "read", "a process environment"],
+			["/proc/1234/task/1235/environ", "read", "a process environment"],
 		];
 		if (process.platform !== "darwin" && process.platform !== "win32") refused.splice(1, 1);
 		for (const [path, kind, reason] of refused)
@@ -66,6 +70,8 @@ describe("protectedReason", () => {
 			[join(real, ".litcodex", "start-work", "state.json"), "read"],
 			[join(real, ".litcodex", "lit-loop", "ledger.jsonl"), "write"],
 			[join(real, "src", "a.ts"), "write"],
+			["/proc/self/status", "read"],
+			[join(real, "proc", "self", "environ"), "read"],
 		] as const)
 			expect([path, protectedReason(path, kind, p.env)]).toEqual([path, null]);
 	});

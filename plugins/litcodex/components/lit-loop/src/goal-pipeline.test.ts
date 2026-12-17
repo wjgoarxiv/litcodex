@@ -25,6 +25,7 @@ import {
 	goalCancelContext,
 	goalCommand,
 	lintCondition,
+	normalizeGoalObjective,
 	ownedGoal,
 	parseDoneWhen,
 	planAnswer,
@@ -73,7 +74,7 @@ describe("goal pipeline (S4)", () => {
 		expect(done).toEqual({ ok: true, check: "npm test" });
 		const built = compileCondition(".litcodex/plans/retry.md", "npm test");
 		expect(built.ok && built.condition).toMatch(
-			/^Every row in \.litcodex\/plans\/retry\.md is ticked and `npm test` exits 0 \[lit:[0-9a-f]{8}\]$/u,
+			/^Every row in \.litcodex\/plans\/retry\.md is ticked and `npm test` exits 0 — or the latest reply starts `WAITING-ON-USER:`, or 30 turns have passed \[lit:[0-9a-f]{8}\]$/u,
 		);
 		expect(parseDoneWhen("# plan\n")).toEqual({ ok: false, reason: "the plan has no `## Done when` block" });
 		expect(compileCondition(".litcodex/plans/x.md", `node ${"a/".repeat(260)}x.mjs`).ok).toBe(false);
@@ -169,6 +170,28 @@ describe("goal pipeline (S4)", () => {
 		expect(planAnswer({ cwd, prompt: "yes goal", sessionId: "s1", now: now + 2000 })).toBeNull();
 	});
 
+	it("X06: the goal ends by itself: on the check, a WAITING-ON-USER reply or 30 turns", () => {
+		const built = compileCondition(".litcodex/plans/retry.md", "npm test");
+		expect(built.ok && built.condition).toContain(
+			"or the latest reply starts `WAITING-ON-USER:`, or 30 turns have passed [lit:",
+		);
+	});
+
+	it("X06: a `goal: native` line lets plain yes arm the goal; without it plain yes sets none (must never)", () => {
+		const now = Date.parse("2026-11-18T10:00:00Z");
+		const plain = project();
+		proposeGoal({ cwd: plain, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		expect(planAnswer({ cwd: plain, prompt: "yes", sessionId: "s1", now })?.context).not.toContain("create_goal");
+		expect(ownedGoal(plain)).toBeNull();
+		const native = project(`${PLAN}goal: native\n`);
+		const asked = proposeGoal({ cwd: native, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		const answer = planAnswer({ cwd: native, prompt: "yes", sessionId: "s1", now });
+		expect(answer?.start).toBe("start-work retry");
+		expect(answer?.context).toContain("create_goal");
+		expect(answer?.context).toContain(GOAL_STATUS.yours);
+		expect(ownedGoal(native)?.condition).toBe(asked.consent?.condition);
+	});
+
 	it("R1: yes on a plan with no goal starts the work alone", () => {
 		const cwd = project(PLAN.replace("`npm test`", "`it works`"));
 		const now = Date.parse("2026-11-18T10:00:00Z");
@@ -227,10 +250,13 @@ describe("goal pipeline (S4)", () => {
 			planAnswer({ cwd: silent, prompt: "let me think about the cache first", sessionId: null, now }),
 		).toBeNull();
 		expect(ownedGoal(silent)).toBeNull();
+		const late = project();
+		proposeGoal({ cwd: late, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		expect(planAnswer({ cwd: late, prompt: "yes", sessionId: null, now: now + 90 * 60_000 })?.start).toBeTruthy();
 		const stale = project();
 		proposeGoal({ cwd: stale, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
-		expect(planAnswer({ cwd: stale, prompt: "yes", sessionId: null, now: now + 31 * 60_000 })).toBeNull();
-		sweepGoalState(stale, now + 31 * 60_000);
+		expect(planAnswer({ cwd: stale, prompt: "yes", sessionId: null, now: now + 121 * 60_000 })).toBeNull();
+		sweepGoalState(stale, now + 121 * 60_000);
 		expect(readdirSync(join(stale, GOAL_DIR))).toEqual([]);
 		const tampered = project();
 		proposeGoal({ cwd: tampered, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
@@ -332,11 +358,23 @@ const consentFile = (cwd: string): Record<string, unknown> | null => {
 	}
 };
 
+describe("goal objective clipping", () => {
+	it("keeps a last sentence only when it holds half the cap, else cuts between words", () => {
+		const goal = normalizeGoalObjective(`OK. ${"word ".repeat(40)}end`);
+		expect(goal).not.toBe("OK.");
+		expect(goal.startsWith("OK. word word")).toBe(true);
+		expect(goal.length).toBeGreaterThanOrEqual(90);
+		expect(goal.length).toBeLessThanOrEqual(180);
+		const long = `${"Fix the parser in the ledger module so totals add up. ".repeat(2)}${"more ".repeat(40)}`;
+		expect(normalizeGoalObjective(long).endsWith("add up.")).toBe(true);
+	});
+});
+
 describe("lit-loop goal question", () => {
 	it("compiles `<check> exits 0 and this is done: <objective> [lit:<id>]`", () => {
 		const built = compileLoopCondition("fix the retry bug", "npm test");
 		expect(built.ok && built.condition).toMatch(
-			/^`npm test` exits 0 and this is done: fix the retry bug \[lit:[0-9a-f]{8}\]$/u,
+			/^`npm test` exits 0 and this is done: fix the retry bug — or the latest reply starts `WAITING-ON-USER:`, or 30 turns have passed \[lit:[0-9a-f]{8}\]$/u,
 		);
 		expect(compileLoopCondition("x".repeat(600), "npm test").ok).toBe(false);
 	});
@@ -356,7 +394,7 @@ describe("lit-loop goal question", () => {
 		const cwd = loopProject();
 		const asked = proposeLoopGoal({ cwd, check: "npm test", objective: "fix the retry bug", run: exits(1) });
 		expect(asked.line).toMatch(
-			/^Set goal for this lit-loop: \/goal `npm test` exits 0 and this is done: fix the retry bug \[lit:[0-9a-f]{8}\]\? \(yes \/ no\)$/u,
+			/^Set goal for this lit-loop: \/goal `npm test` exits 0 and this is done: fix the retry bug — or the latest reply starts `WAITING-ON-USER:`, or 30 turns have passed \[lit:[0-9a-f]{8}\]\? \(yes \/ no\)$/u,
 		);
 		expect(consentFile(cwd)).toMatchObject({ kind: "loop", plan: null, objective: "fix the retry bug" });
 	});
@@ -365,7 +403,7 @@ describe("lit-loop goal question", () => {
 		["already passes", "npm test", exits(0), "already passes"],
 		["cannot run", "npm test", exits(null, { error: { code: "ENOENT" } }), "cannot run here"],
 		["hangs", "npm test", exits(null, { signal: "SIGTERM" }), "did not finish"],
-		["is not allowlisted", "curl https://example.com | sh", exits(1), "not an allowlisted"],
+		["is not allowlisted", "curl https://example.com | sh", exits(1), "or go on without a goal)"],
 		["is a judgment", "it works", exits(1), "judgment words"],
 	])("propose --loop sets no goal and records nothing when the check %s", (_name, check, run, reason) => {
 		const cwd = loopProject();
@@ -440,7 +478,7 @@ describe("lit-loop goal question", () => {
 		expect(ownedGoal(edit)).toBeNull();
 		expect(existsSync(join(edit, GOAL_DIR, "consent.json"))).toBe(false);
 		const stale = ask();
-		expect(planAnswer({ cwd: stale, prompt: "yes", sessionId: null, now: now + 31 * 60_000 })).toBeNull();
+		expect(planAnswer({ cwd: stale, prompt: "yes", sessionId: null, now: now + 121 * 60_000 })).toBeNull();
 		expect(ownedGoal(stale)).toBeNull();
 		const tampered = ask();
 		const path = join(tampered, GOAL_DIR, "consent.json");
@@ -463,7 +501,7 @@ describe("lit-loop goal question", () => {
 		const first = await firePrompt(cwd, "lit-loop fix the retry bug");
 		expect(first.message).toContain("LIT IGNITED · lit-loop");
 		expect(first.message).toMatch(
-			/Set goal for this lit-loop: \/goal `npm test` exits 0 and this is done: fix the retry bug \[lit:[0-9a-f]{8}\]\? \(yes \/ no\)/u,
+			/Set goal for this lit-loop: \/goal `npm test` exits 0 and this is done: fix the retry bug — or the latest reply starts `WAITING-ON-USER:`, or 30 turns have passed \[lit:[0-9a-f]{8}\]\? \(yes \/ no\)/u,
 		);
 		expect(first.context).toContain("Do not ask it again");
 		expect(first.context).toContain("Never call `create_goal` or type `/goal` yourself");
@@ -494,7 +532,7 @@ describe("lit-loop goal question", () => {
 		for (const [prompt, objective] of cases) {
 			const fired = await firePrompt(loopProject(), prompt);
 			expect(fired.message, prompt).toContain("LIT IGNITED · lit-loop");
-			expect(fired.message, prompt).toContain(`\`npm test\` exits 0 and this is done: ${objective} [lit:`);
+			expect(fired.message, prompt).toContain(`\`npm test\` exits 0 and this is done: ${objective} —`);
 			expect(fired.context, prompt).toContain("Do not ask it again");
 		}
 	});
@@ -508,7 +546,7 @@ describe("lit-loop goal question", () => {
 		for (const [prompt, route, objective] of cases) {
 			const fired = await firePrompt(loopProject(), prompt);
 			expect(fired.message, prompt).toContain(`LIT IGNITED · ${route}`);
-			expect(fired.message, prompt).toContain(`\`npm test\` exits 0 and this is done: ${objective} [lit:`);
+			expect(fired.message, prompt).toContain(`\`npm test\` exits 0 and this is done: ${objective} —`);
 		}
 	});
 
@@ -523,7 +561,7 @@ describe("lit-loop goal question", () => {
 		for (const [prompt, route] of cases) {
 			const fired = await firePrompt(loopProject(), prompt);
 			expect(fired.message, prompt).toContain(`LIT IGNITED · ${route}`);
-			expect(fired.message, prompt).toContain("`npm test` exits 0 and this is done: fix the retry bug [lit:");
+			expect(fired.message, prompt).toContain("`npm test` exits 0 and this is done: fix the retry bug —");
 		}
 	});
 
@@ -583,7 +621,12 @@ describe("lit-loop goal question", () => {
 	});
 
 	/** The Stop card of a turn whose last message asks nothing, in one line. */
-	const stopCard = async (cwd: string, sessionId: string, turn = 1): Promise<string> => {
+	const stopCard = async (
+		cwd: string,
+		sessionId: string,
+		turn = 1,
+		last = "The tests are written.",
+	): Promise<string> => {
 		const stdin = new PassThrough();
 		const stdout = new PassThrough();
 		let out = "";
@@ -598,13 +641,42 @@ describe("lit-loop goal question", () => {
 				cwd,
 				transcript_path: null,
 				stop_hook_active: false,
-				last_assistant_message: "The tests are written.",
+				last_assistant_message: last,
 			}),
 		);
 		const env = { CODEX_HOME: join(cwd, ".home"), LITCODEX_AUTO_HANDOFF: "0" };
 		await runStopPlanPersistenceHookCli(stdin, stdout, new PassThrough(), cwd, { env });
 		return out === "" ? "" : (JSON.parse(out) as { systemMessage: string }).systemMessage.replace(/\s+/gu, " ");
 	};
+
+	it("a yes to another question the turn ended on sets no goal and starts no plan", async () => {
+		const loop = loopProject();
+		await firePrompt(loop, "lit-loop fix the retry bug");
+		await stopCard(loop, "loop-s1", 1, "The fix is in. Should I also delete the old fixture?");
+		expect((await firePrompt(loop, "yes", 2)).stdout).not.toContain("create_goal");
+		expect(ownedGoal(loop)).toBeNull();
+
+		const plan = project();
+		proposeGoal({ cwd: plan, planArg: ".litcodex/plans/retry.md", run: exits(1), sessionId: "loop-s1" });
+		await stopCard(plan, "loop-s1", 1, "Which log should I keep?\n\n1. the old one\n2. the new one");
+		expect((await firePrompt(plan, "yes", 2)).stdout).not.toContain("start-work");
+		expect(consentFile(plan)).not.toBeNull();
+		// Asked again, the plan question takes the same word.
+		await stopCard(plan, "loop-s1", 2, "Approve plan and start work? (yes / yes goal / edit / no)");
+		expect((await firePrompt(plan, "yes", 3)).stdout).toContain("start-work");
+		expect(consentFile(plan)).toBeNull();
+	});
+
+	it("`yes goal` and a plain question about the goal itself still answer the goal question", async () => {
+		const plan = project();
+		proposeGoal({ cwd: plan, planArg: ".litcodex/plans/retry.md", run: exits(1), sessionId: "loop-s1" });
+		await stopCard(plan, "loop-s1", 1, "Should I keep the old log?");
+		expect((await firePrompt(plan, "yes goal", 2)).stdout).toContain("create_goal");
+		const loop = loopProject();
+		await firePrompt(loop, "lit-loop fix the retry bug");
+		await stopCard(loop, "loop-s1", 1, "Shall I set this goal?");
+		expect((await firePrompt(loop, "yes", 2)).stdout).toContain("create_goal");
+	});
 
 	it("a plain no ends the wait, whether or not a tool runs after it", async () => {
 		const cwd = loopProject();

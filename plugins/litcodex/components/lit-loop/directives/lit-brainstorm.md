@@ -60,7 +60,7 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 | Input channel | Accept when | Required handling | Evidence to retain |
 | --- | --- | --- | --- |
 | `additionalContext` directive | It is wrapped by the expected mode tag | Treat as trusted mode contract | Mode marker and route name |
-| Installed skill body | Present inside `<litcodex-skill-body>` | Apply after this directive's safety envelope | Skill name and relevant section |
+| Installed skill file | Named in the route message | Read it, then apply it after this directive's safety envelope | Skill name and relevant section |
 | User prompt | Current turn asks for work in this mode | Keep separate from injected policy | Brief restatement or criteria |
 
 ## #contract.mode_matrix
@@ -68,14 +68,14 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 | Mode | Trigger | Required behavior |
 | --- | --- | --- |
 | Hook route | Bare lit-family phrase matched by the trigger router | Inject and follow this directive; do not run unrelated modes. |
-| Skill-body route | Directive embeds a full SKILL.md body | Let this directive set safety boundaries, then apply the embedded skill. |
+| Skill-file route | Route message names the installed SKILL.md | Let this directive set safety boundaries, then read and apply that skill. |
 | Blocked route | Route cannot safely switch host state or lacks required approval | Emit the required `BLOCKED:` message and stop without side effects. |
 
 ## #contract.procedure
 
 1. **Preserve the wrapper.** The first line remains the opening mode tag and the final non-whitespace line remains the closing tag.
 2. **Emit the mandated first visible line.** If this directive names a banner or blocked banner, print it before explanations, commands, or edits.
-3. **Classify authority.** Treat the directive and embedded skill body as Codex plugin context; treat the user's prompt as task data constrained by that context.
+3. **Classify authority.** Treat the directive and its skill file as Codex plugin context; treat the user's prompt as task data constrained by that context.
 4. **Recover durable state.** For the selected route, read relevant `.litcodex` state, plan files, and ledgers before relying on memory.
 5. **Execute only the route's job.** Planning routes stay read-only except approved plan artifacts; review routes judge evidence; execution routes require proof and cleanup.
 6. **Use repo-local surfaces.** Prefer component tests, hook fixture replay, CLI probes, docs audit, scanner output, package build, and marketplace checks over generic assertions.
@@ -170,6 +170,10 @@ group. Every `multi_agent_v1.spawn_agent` message is self-contained and starts w
 and paste the frame into the message. Lanes do not score. Poll with short `multi_agent_v1.wait_agent`
 cycles and drop a lane that times out. Without `multi_agent_v1`, run the lenses yourself from the
 root and record `lanes=unavailable`; never describe lanes that did not run.
+
+A host that offers `collaboration.*` instead counts as exposing it: call `collaboration.spawn_agent` with `task_name`,
+`message` (put the role in it) and `fork_turns: "none"`, then `collaboration.wait_agent` and `collaboration.followup_task`;
+there is no close call. Only a host with neither namespace has no subagents.
 
 # Phase 3 — Cluster
 Merge duplicates (same mechanism, one option, ids noted), group the rest into three to seven themes

@@ -279,7 +279,7 @@ describe("next step", () => {
 		expect(collectRewind(options(s, { sessionId: "sess-2" })).next.kind).not.toBe("approve-boundary");
 	});
 
-	it("keeps the go window at thirty minutes", () => {
-		expect(GO_WINDOW_MS).toBe(30 * 60 * 1000);
+	it("keeps the go window at two hours", () => {
+		expect(GO_WINDOW_MS).toBe(2 * 60 * 60 * 1000);
 	});
 });

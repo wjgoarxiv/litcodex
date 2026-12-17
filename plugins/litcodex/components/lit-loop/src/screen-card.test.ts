@@ -51,7 +51,8 @@ describe("renderScreenCard", () => {
 		expect(bare[5]).toMatch(/^▁+▂▄▅▆▇▇▆▅▄▂▁+$/u);
 		// More than a few colours: a gradient along the horizon, a filled pill for the brand and the stage at work.
 		expect(new Set(rows[5]?.match(/38;2;[0-9;]+/gu)).size).toBeGreaterThan(8);
-		expect(rows[0]).toContain(`${ESC}[1;38;2;11;14;20;48;2;`);
+		// The brand pill opens bold on Tokyo Night cyan, its letters in their cells' own hue.
+		expect(rows[0]).toMatch(/\u001b\[1;38;2;[0-9;]+;48;2;125;207;255m/u);
 		expect(rows[1]).toContain("48;2;");
 	});
 

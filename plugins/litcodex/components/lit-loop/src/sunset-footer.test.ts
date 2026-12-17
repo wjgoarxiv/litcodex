@@ -92,16 +92,28 @@ function raw(node: UiNode): string {
 	return typeof node === "string" ? node : node.children.map(raw).join("");
 }
 function lines(node: UiNode): string[] {
+	if (typeof node !== "string" && node.type === "col") return node.children.map(text);
 	if (typeof node === "string" || node.type !== "row" || node.props.wrap !== "wrap") return [text(node)];
 	return node.children.map(text);
 }
 function colors(node: UiNode): string[] {
 	if (typeof node === "string") return [];
-	const own = node.type === "text" ? node.props?.color : node.props.background;
+	const own = node.type === "text" ? node.props?.color : node.type === "row" ? node.props.background : undefined;
 	return [...(own === undefined ? [] : [own]), ...node.children.flatMap(colors)];
 }
 
 describe("the sunset footer's shape", () => {
+	it("stacks its lines in a col where Codex has one, since a wrapping row there puts blank rows between them", () => {
+		const at = (cli_version: string) => draw({ ...snapshot(), app: { cli_version } });
+		for (const version of ["0.174.0", "0.176.1", "0.178.0", "0.179.0-alpha.4", "1.0.0"]) {
+			expect(at(version)).toMatchObject({ type: "col", props: { gap: 0 } });
+			expect(lines(at(version))).toEqual(lines(at("0.172.0")));
+		}
+		for (const version of ["0.172.0", "0.173.0", "unknown"]) {
+			expect(at(version)).toMatchObject({ type: "row", props: { wrap: "wrap" } });
+		}
+	});
+
 	it("is three rows as wide as the terminal less Codex's margin, with the sun beside the words", () => {
 		for (const columns of [64, 80, 100, 110, 114, 200]) {
 			const rows = lines(draw(snapshot(), { columns, rows: 40 }));
@@ -432,6 +444,64 @@ describe("what the footer says", () => {
 		expect(said(snapshot())).toContain("gpt-6 high · 5h 78% left · 1w 46% left · context 82% left");
 		expect(said(snapshot(), { columns: 80, rows: 40 })).toContain("gpt-6 high  5h 78%  1w 46%  ctx 82% left");
 		expect(said(snapshot("ready", ["context-used", "model"]))).toContain("context 18% used · gpt-6");
+	});
+
+	const limited = (items: readonly string[], primary: unknown, secondary: unknown) => ({
+		...snapshot("ready", items),
+		account: { rate_limits: [{ limit_id: "codex", primary_limit: primary, secondary_limit: secondary }] },
+	});
+
+	it("finds each limit by its length, as Codex does, when the plan has only a weekly one", () => {
+		const weekly = { used_percent: 4, window_minutes: 10_080, resets_at: null };
+		expect(said(limited(["weekly-limit", "model"], weekly, null))).toContain("1w 96% left · gpt-6");
+		expect(said(limited(["five-hour-limit", "model"], weekly, null))).not.toContain("96%");
+		const five = { used_percent: 22, window_minutes: 300, resets_at: null };
+		expect(said(limited(["five-hour-limit", "weekly-limit"], weekly, five))).toContain("5h 78% left · 1w 96% left");
+	});
+
+	it("hides the run-out estimate when the host sent no window length, and shows it when the window was sent", () => {
+		const now = 1_700_000_000_000;
+		const hour = 3_600_000;
+		const fiveReset = (now + 4 * hour) / 1000;
+		const weekReset = (now + 24 * hour) / 1000;
+		const five = said(
+			limited(["five-hour-limit"], { used_percent: 80, resets_at: fiveReset }, null),
+			undefined,
+			status(),
+			now,
+		);
+		expect(five).toContain("5h 20% left");
+		expect(five).not.toMatch(/\(~/u);
+		const week = said(
+			limited(["weekly-limit"], null, { used_percent: 95, resets_at: weekReset }),
+			undefined,
+			status(),
+			now,
+		);
+		expect(week).toContain("1w 5% left");
+		expect(week).not.toMatch(/\(~/u);
+		const known = said(
+			limited(["five-hour-limit"], { used_percent: 80, window_minutes: 300, resets_at: fiveReset }, null),
+			undefined,
+			status(),
+			now,
+		);
+		expect(known).toContain("5h 20% left (~1h)");
+	});
+
+	it("leaves out a limit whose reset time has passed", () => {
+		const past = { used_percent: 96, window_minutes: 300, resets_at: 1 };
+		const later = { used_percent: 54, window_minutes: 10_080, resets_at: 4_000_000_000 };
+		const words = said(limited(["five-hour-limit", "weekly-limit"], past, later));
+		expect(words).toContain("1w 46% left");
+		expect(words).not.toContain("5h");
+	});
+
+	it("shows no context figure while Codex waits for the first count of a thread whose window it knows", () => {
+		const state = snapshot("ready", ["context-remaining", "context-used", "model"]);
+		const pending = { ...state, thread: { ...state.thread, usage: { context: { context_window_size: 258_400 } } } };
+		expect(said(pending)).toContain("gpt-6");
+		expect(said(pending)).not.toContain("context");
 	});
 
 	it("moves only while Codex works", () => {

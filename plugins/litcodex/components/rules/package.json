@@ -1,6 +1,6 @@
 {
 	"name": "@litcodex/rules",
-	"version": "1.0.62",
+	"version": "1.1.0",
 	"description": "LitCodex rules: injects project rule files (AGENTS.md etc.) into model context through lifecycle hooks.",
 	"type": "module",
 	"private": true,
@@ -9,6 +9,7 @@
 	},
 	"files": [
 		"bundled-rules",
+		"references",
 		"output-styles",
 		"dist"
 	],

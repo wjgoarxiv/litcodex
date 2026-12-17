@@ -54,7 +54,7 @@ describe("lit-plan to start-work contract", () => {
 			["skill", planSkill],
 			["workflow", planWorkflow],
 		] as const) {
-			expect(text.replace(/\s+/g, " "), surface).toContain("type `go` within 30 minutes to start it");
+			expect(text.replace(/\s+/g, " "), surface).toContain("type `go` within 2 hours to start it");
 		}
 	});
 

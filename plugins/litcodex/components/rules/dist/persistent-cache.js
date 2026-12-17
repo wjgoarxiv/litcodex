@@ -1,6 +1,7 @@
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { LIT_SESSION_DEDUP_KEY } from "./lit-session.js";
 import { postCompactKindState, postCompactPendingKinds, postCompactRecoveringKinds, } from "./post-compact-state.js";
 import { SESSION_STATE_LOCK_CONTENDED, withSessionStateLock } from "./session-state-lock.js";
 export function hydrateEngineState(engine, cachePath) {
@@ -32,6 +33,15 @@ export function persistEngineState(engine, cachePath, completedPostCompactKind) 
         dynamicTargetFingerprints: Object.fromEntries(engine.state.dynamicTargetFingerprints.entries()),
         ...(postCompactPending === undefined ? {} : { postCompactPending }),
         ...(postCompactRecovering === undefined ? {} : { postCompactRecovering }),
+    });
+}
+/** Remember that `lit` fired in this session; a compaction clears the mark with the other static marks. */
+export function markLitSession(cachePath) {
+    withSessionStateLock(cachePath, () => {
+        const state = readSessionState(cachePath);
+        if (state.staticDedup.includes(LIT_SESSION_DEDUP_KEY))
+            return;
+        writeSessionState(cachePath, { ...state, staticDedup: [...state.staticDedup, LIT_SESSION_DEDUP_KEY] });
     });
 }
 export function clearSessionState(cachePath) {

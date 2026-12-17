@@ -174,6 +174,7 @@ function isRuntimeFile(path) {
 		componentRel.startsWith("lit-loop/agents/") ||
 		componentRel === "lit-loop/directive.md" ||
 		componentRel.startsWith("rules/bundled-rules/") ||
+		componentRel.startsWith("rules/references/") ||
 		componentRel.startsWith("rules/node_modules/picomatch/") ||
 		componentRel === "start-work-continuation/directive.md"
 	);

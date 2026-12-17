@@ -20,7 +20,9 @@ export type LoopErrorCode =
 	| "LIT_LOOP_EVIDENCE_STATUS_INVALID"
 	| "LIT_LOOP_GOAL_NOT_FOUND"
 	| "LIT_LOOP_CRITERION_NOT_FOUND"
-	| "LIT_LOOP_CRITERIA_NOT_ALL_PASS";
+	| "LIT_LOOP_CRITERIA_NOT_ALL_PASS"
+	| "LIT_LOOP_EVIDENCE_STALE"
+	| "LIT_LOOP_UNKNOWN_OPEN";
 
 /** Machine-readable CLI error. `code` is the stable token; the exit code is derived from it. */
 export class LitLoopError extends Error {
@@ -55,6 +57,8 @@ export function exitCodeForLoop(err: unknown): number {
 		case "LIT_LOOP_GOAL_NOT_FOUND":
 		case "LIT_LOOP_CRITERION_NOT_FOUND":
 		case "LIT_LOOP_CRITERIA_NOT_ALL_PASS":
+		case "LIT_LOOP_EVIDENCE_STALE":
+		case "LIT_LOOP_UNKNOWN_OPEN":
 		case "LIT_LOOP_PLAN_EXISTS_COMPLETE":
 		case "LIT_LOOP_PLAN_EXISTS_DIFFERENT_BRIEF":
 			return 3; // not found / unresolved

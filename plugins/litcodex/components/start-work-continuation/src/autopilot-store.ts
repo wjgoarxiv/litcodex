@@ -29,6 +29,8 @@ export const MAX_REFUSED = 64;
 const MAX_FILE_BYTES = 512_000;
 const LOCK_STALE_MS = 10_000;
 const LOCK_ATTEMPTS = 40;
+/** A parked step nobody asked for again in this long belongs to work that moved on: it expires on load. */
+export const PARKED_STEP_TTL_MS = 12 * 60 * 60 * 1000;
 
 export interface ParkedStep {
 	readonly id: string;
@@ -40,8 +42,22 @@ export interface ParkedStep {
 	/** The next open row when it was parked, or null when every row was ticked. */
 	readonly row: string | null;
 	readonly parked_at: string;
+	/** When the model last ran the same command again and the guard counted one more ask. */
+	readonly last_seen?: string;
+	/** The Codex turn that parked it; a failed replay holds back only the later steps of the same turn. */
+	readonly turn?: string;
 	readonly asked: number;
 	readonly last_result?: string;
+	/** The files the step names as they were when it parked; an answer drops the step when one changed since. */
+	readonly targets?: readonly ParkedTarget[];
+}
+
+/** A file a parked step names: its size and change time then, or `absent` for a destination not there yet. */
+export interface ParkedTarget {
+	readonly path: string;
+	readonly size?: number;
+	readonly mtime_ms?: number;
+	readonly absent?: true;
 }
 
 export interface SnapshotStep {
@@ -54,6 +70,10 @@ export interface SnapshotStep {
 export interface Snapshot {
 	readonly list_id: string;
 	readonly steps: readonly SnapshotStep[];
+	/** Every step parked when the list was drawn, so an answer can tell a step parked after it. */
+	readonly parked_ids?: readonly string[];
+	/** When the list was drawn; an answer to a list older than 30 minutes runs nothing and shows it again. */
+	readonly shown_at?: string;
 }
 
 export interface Budget {
@@ -75,8 +95,61 @@ export interface WorkAutopilot {
 	readonly paused: boolean;
 	readonly check: { readonly state: string; readonly turn: string; readonly outcome: "timeout" } | null;
 	readonly overflow: number;
+	/** How many parked steps expired unanswered after `PARKED_STEP_TTL_MS`. */
+	readonly expired?: number;
 	/** Rows whose parked step an approved replay ran; the Stop driver tells the model to clear their BLOCKED line. */
 	readonly released?: readonly { readonly row: string; readonly command: string }[];
+	/** Local file steps (`touch`, `mkdir`, `cp`, `mv` inside the grants) the guard let run without asking, newest last. */
+	readonly unasked?: readonly UnaskedStep[];
+	/** The mode the run started in; absent means `ask`. Only `zero-touch` with a good `restore_point` skips the parking. */
+	readonly autonomy?: "zero-touch" | "ask";
+	/** Said once when zero-touch was asked for but the run fell back to `ask`. */
+	readonly autonomy_note?: string;
+	/** The snapshot taken at the start of a zero-touch run, or why none could be taken. */
+	readonly restore_point?: RestorePoint;
+	/** Calls the zero-touch denylist refused, newest last. They are listed in the end report, never parked. */
+	readonly skipped_steps?: readonly SkippedStep[];
+	/** Set when the run closed by itself with rows left. */
+	readonly ended?: { readonly at: string; readonly done: number; readonly total: number };
+}
+
+export type RestorePoint =
+	| {
+			readonly ok: true;
+			readonly ref: string;
+			readonly commit: string;
+			readonly files: number;
+			readonly bytes: number;
+			readonly taken_at: string;
+			/** The folder that was recorded; `restore` writes back into it. */
+			readonly project?: string;
+	  }
+	| { readonly ok: false; readonly reason: string };
+
+export interface SkippedStep {
+	readonly command: string;
+	readonly cwd: string;
+	readonly rule: string;
+	readonly tool: string;
+	readonly row: string | null;
+	readonly at: string;
+	readonly hits: number;
+	readonly last_seen?: string;
+}
+
+export const MAX_SKIPPED_STEPS = 64;
+
+export interface UnaskedStep {
+	readonly command: string;
+	readonly cwd: string;
+	readonly at: string;
+}
+
+export const MAX_UNASKED = 32;
+
+/** Log a step that ran without asking; the oldest entries go once the log holds `MAX_UNASKED`. */
+export function logUnasked(work: WorkAutopilot, step: UnaskedStep): WorkAutopilot {
+	return { ...work, unasked: [...(work.unasked ?? []), step].slice(-MAX_UNASKED) };
 }
 
 export interface Consent {
@@ -162,7 +235,7 @@ export function parkStep(
 	if (same !== undefined) {
 		const asked = same.asked + 1;
 		return {
-			work: { ...work, steps: work.steps.map((item) => (item === same ? { ...item, asked } : item)) },
+			work: { ...work, steps: work.steps.map((item) => (item === same ? { ...item, asked, last_seen: at } : item)) },
 			outcome: "again",
 			asked,
 		};
@@ -227,7 +300,11 @@ function normalize(value: unknown): AutopilotFile {
 
 function normalizeWork(value: unknown): WorkAutopilot | null {
 	if (!isRecord(value) || typeof value["session"] !== "string") return null;
-	const steps = Array.isArray(value["steps"]) ? value["steps"].filter(isStep) : [];
+	const stored = Array.isArray(value["steps"]) ? value["steps"].filter(isStep) : [];
+	// Answered days later, an old step would run against a changed tree; it expires and frees its slot instead.
+	const cutoff = Date.now() - PARKED_STEP_TTL_MS;
+	const steps = stored.filter((step) => !(Date.parse(step.last_seen ?? step.parked_at) < cutoff));
+	const expired = (typeof value["expired"] === "number" ? value["expired"] : 0) + stored.length - steps.length;
 	const refused = Array.isArray(value["refused"])
 		? value["refused"].filter(
 				(item): item is { command: string; cwd: string } =>
@@ -252,6 +329,7 @@ function normalizeWork(value: unknown): WorkAutopilot | null {
 		paused: value["paused"] === true,
 		check,
 		overflow: typeof value["overflow"] === "number" ? value["overflow"] : 0,
+		...(expired > 0 ? { expired } : {}),
 		released: Array.isArray(value["released"])
 			? value["released"]
 					.filter(
@@ -260,7 +338,60 @@ function normalizeWork(value: unknown): WorkAutopilot | null {
 					)
 					.slice(0, 32)
 			: [],
+		unasked: Array.isArray(value["unasked"])
+			? value["unasked"]
+					.filter(
+						(item): item is UnaskedStep =>
+							isRecord(item) &&
+							typeof item["command"] === "string" &&
+							typeof item["cwd"] === "string" &&
+							typeof item["at"] === "string",
+					)
+					.slice(-MAX_UNASKED)
+			: [],
+		...(value["autonomy"] === "zero-touch" || value["autonomy"] === "ask" ? { autonomy: value["autonomy"] } : {}),
+		...(typeof value["autonomy_note"] === "string" ? { autonomy_note: value["autonomy_note"] } : {}),
+		...(isRestorePoint(value["restore_point"]) ? { restore_point: value["restore_point"] } : {}),
+		...(Array.isArray(value["skipped_steps"])
+			? { skipped_steps: value["skipped_steps"].filter(isSkipped).slice(-MAX_SKIPPED_STEPS) }
+			: {}),
+		...(isEnded(value["ended"]) ? { ended: value["ended"] } : {}),
 	};
+}
+
+function isRestorePoint(value: unknown): value is RestorePoint {
+	if (!isRecord(value)) return false;
+	if (value["ok"] === false) return typeof value["reason"] === "string";
+	return (
+		value["ok"] === true &&
+		typeof value["ref"] === "string" &&
+		typeof value["commit"] === "string" &&
+		typeof value["files"] === "number" &&
+		typeof value["bytes"] === "number" &&
+		typeof value["taken_at"] === "string"
+	);
+}
+
+function isSkipped(value: unknown): value is SkippedStep {
+	return (
+		isRecord(value) &&
+		typeof value["command"] === "string" &&
+		typeof value["cwd"] === "string" &&
+		typeof value["rule"] === "string" &&
+		typeof value["tool"] === "string" &&
+		(value["row"] === null || typeof value["row"] === "string") &&
+		typeof value["at"] === "string" &&
+		typeof value["hits"] === "number"
+	);
+}
+
+function isEnded(value: unknown): value is { at: string; done: number; total: number } {
+	return (
+		isRecord(value) &&
+		typeof value["at"] === "string" &&
+		typeof value["done"] === "number" &&
+		typeof value["total"] === "number"
+	);
 }
 
 function isStep(value: unknown): value is ParkedStep {
@@ -274,7 +405,19 @@ function isStep(value: unknown): value is ParkedStep {
 		typeof value["outward"] === "boolean" &&
 		(value["row"] === null || typeof value["row"] === "string") &&
 		typeof value["parked_at"] === "string" &&
-		typeof value["asked"] === "number"
+		typeof value["asked"] === "number" &&
+		(value["last_seen"] === undefined || typeof value["last_seen"] === "string") &&
+		(value["turn"] === undefined || typeof value["turn"] === "string") &&
+		(value["targets"] === undefined || (Array.isArray(value["targets"]) && value["targets"].every(isTarget)))
+	);
+}
+
+function isTarget(value: unknown): value is ParkedTarget {
+	return (
+		isRecord(value) &&
+		typeof value["path"] === "string" &&
+		(value["absent"] === true ||
+			(typeof value["size"] === "number" && typeof value["mtime_ms"] === "number" && value["absent"] === undefined))
 	);
 }
 
@@ -290,7 +433,10 @@ function isSnapshot(value: unknown): value is Snapshot {
 				typeof step["command"] === "string" &&
 				typeof step["cwd"] === "string" &&
 				(step["tier"] === "B" || step["tier"] === "X"),
-		)
+		) &&
+		(value["parked_ids"] === undefined ||
+			(Array.isArray(value["parked_ids"]) && value["parked_ids"].every((id) => typeof id === "string"))) &&
+		(value["shown_at"] === undefined || typeof value["shown_at"] === "string")
 	);
 }
 

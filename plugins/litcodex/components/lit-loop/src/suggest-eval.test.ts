@@ -6,14 +6,14 @@ import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-
+import { EXTENSION_SKILLS } from "./skill-plan.js";
 import {
 	CANDIDATE_RULES,
-	CATALOG_SKILLS,
 	firedSkills,
 	SHIPPED_SKILLS,
 	SUGGESTION_BYTE_BUDGET,
 	suggestionContext,
+	suggestionDecision,
 } from "./suggest.js";
 
 interface Case {
@@ -80,9 +80,10 @@ describe("suggestion eval gate", () => {
 
 describe("suggestion context", () => {
 	it("S-B-01: a fired rule offers its skill plus none and loads nothing", () => {
-		const text = suggestionContext("plot this csv");
+		const text = suggestionContext("plot this csv", EXTENSION_SKILLS);
 		expect(text).toContain("`lit-scientific-visualization`, or none");
 		expect(text).toContain("nothing loads by itself");
+		expect(text).not.toContain("Decide yes or no");
 	});
 
 	it("S-B-02: a prompt naming lit, a slash command or a $skill gets no suggestion", () => {
@@ -102,14 +103,11 @@ describe("suggestion context", () => {
 		expect(firedSkills("<environment_context>plot this csv</environment_context> hello")).toEqual([]);
 	});
 
-	it("S-B-04: no rule firing gives one compact catalog line inside the byte budget", () => {
-		const line = suggestionContext("please tidy the wording of this Korean paragraph");
-		expect(line.split("\n")).toHaveLength(1);
-		for (const skill of CATALOG_SKILLS) expect(line).toContain(skill);
-		expect(CATALOG_SKILLS.length).toBeGreaterThanOrEqual(12);
-		expect(Buffer.byteLength(line)).toBeLessThanOrEqual(SUGGESTION_BYTE_BUDGET);
+	it("S-B-04 / R04: no rule firing adds nothing (no catalog line); a note stays inside the byte budget", () => {
+		expect(suggestionContext("please tidy the wording of this Korean paragraph", EXTENSION_SKILLS)).toBe("");
+		expect(suggestionDecision("please tidy the wording of this Korean paragraph", EXTENSION_SKILLS)).toBeNull();
 		expect(
-			Buffer.byteLength(suggestionContext("Draw an architecture diagram and plot the data")),
+			Buffer.byteLength(suggestionContext("Draw an architecture diagram and plot the data", EXTENSION_SKILLS)),
 		).toBeLessThanOrEqual(SUGGESTION_BYTE_BUDGET);
 	});
 
@@ -125,5 +123,29 @@ describe("suggestion context", () => {
 
 	it("S-B-08: a noun used as a verb fires nothing", () => {
 		expect(firedSkills("excel at writing a docx report")).toEqual([]);
+	});
+});
+
+describe("QUIET-NO-LIT S1: without lit, the tier offers only skills the user can load now", () => {
+	const TIDY = "please tidy the wording of this Korean paragraph";
+
+	it("says nothing when every fired skill is an extension that is not installed", () => {
+		expect(suggestionDecision("plot this csv", new Set())).toBeNull();
+		expect(suggestionContext("Draw an architecture diagram and plot the data", new Set())).toBe("");
+	});
+
+	it("R05: offers installed extensions only, never a core skill", () => {
+		expect(suggestionDecision("plot this csv", new Set(["lit-scientific-visualization"]))?.skills).toEqual([
+			"lit-scientific-visualization",
+		]);
+		expect(
+			suggestionDecision("Draw an architecture diagram and plot the data", new Set(["lit-diagram-drawer"]))?.skills,
+		).toEqual(["lit-diagram-drawer"]);
+		expect(suggestionDecision("what are my options for caching this API", new Set())).toBeNull();
+		expect(suggestionDecision("not sure what to build, help me with my project", EXTENSION_SKILLS)).toBeNull();
+	});
+
+	it("a prompt no rule fires on gets nothing, whatever is installed", () => {
+		expect(suggestionContext(TIDY, new Set(["lit-docx"]))).toBe("");
 	});
 });

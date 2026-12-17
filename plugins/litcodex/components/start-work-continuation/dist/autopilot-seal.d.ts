@@ -22,7 +22,10 @@ export interface SealRecord {
 export declare function readSeal(root: string, key: string): SealRecord;
 /** Change one record by temp file and rename. False when the seal could not be written. */
 export declare function writeSeal(root: string, key: string, change: (record: SealRecord) => SealRecord): boolean;
-/** The short digest the inbox shows for a parked list: its id and every step's id, command, folder and tier. */
+/**
+ * The short digest the inbox shows for a parked list: its id, every step's id, command, folder and tier, and the ids
+ * parked when it was drawn, and when it was drawn (a list drawn before either field existed digests as it always did).
+ */
 export declare function snapshotDigest(snapshot: Snapshot): string;
 export declare function sealSnapshot(root: string, workId: string, snapshot: Snapshot): void;
 /** True when `snapshot` is exactly the list the hook sealed for this work. */

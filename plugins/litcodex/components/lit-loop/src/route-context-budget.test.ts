@@ -164,8 +164,12 @@ describe("route gates that used to sit in the cut-out middle", () => {
 			expect(existsSync(join(folder ?? "", skill, "SKILL.md")), skill).toBe(true);
 			expect(context, skill).not.toContain(`/skills/${skill}/SKILL.md`);
 		}
-		expect(context).toContain("### Bounded task");
-		expect(context).toContain("### Durable task");
+		// Row 9b: the bounded/durable scope gate is on demand; the small-task contract and the pointer stay.
+		expect(context).toContain("A small task: do it directly, run its own check once, and load no other skill.");
+		const route = /read `([^`]+\/references\/lit-route\.md)`/u.exec(context)?.[1] ?? "";
+		const routeText = readFileSync(route, "utf8");
+		expect(routeText).toContain("### Bounded task");
+		expect(routeText).toContain("### Durable task");
 	});
 });
 

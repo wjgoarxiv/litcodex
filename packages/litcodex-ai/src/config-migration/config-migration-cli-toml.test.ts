@@ -117,7 +117,7 @@ describe("#given a multi-line array with comma rows #when migrating #then the co
 		const out = readFileSync(join(codexHome, "config.toml"), "utf8");
 		expect(out).toContain('pairs = [\n  ["a"],\n  ["b"],\n]\n');
 		const root = out.slice(0, out.indexOf("[mcp_servers.x] # server"));
-		expect(root).toContain('model = "gpt-6.2-astra"');
+		expect(root).toContain('model = "gpt-6.3-astra"');
 		expect(out.slice(out.indexOf("[mcp_servers.x] # server"))).not.toMatch(/^model/mu);
 	});
 });
@@ -144,7 +144,7 @@ describe("#given the routed CLI #when invoking config migrate #then it migrates 
 			restore();
 		}
 		const out = readFileSync(join(codexHome, "config.toml"), "utf8");
-		expect(out).toContain('model = "gpt-6.2-astra"');
+		expect(out).toContain('model = "gpt-6.3-astra"');
 		expect(out).not.toContain("model_context_window");
 		const payload = JSON.parse(captured.join("")) as { changed: string[] };
 		expect(payload.changed).toContain(join(codexHome, "config.toml"));

@@ -31,6 +31,66 @@ export function ensureStableMultiAgent(config: string): string {
 	return ensureManagedComment(result);
 }
 
+/** The settings `ensureStableMultiAgent` writes, with the value it writes. */
+const GUARD_SETTINGS: ReadonlyArray<readonly [header: string, key: string, value: string]> = [
+	["[features]", "multi_agent", "true"],
+	["[features.multi_agent_v2]", "enabled", "true"],
+	["[features.multi_agent_v2]", "hide_spawn_agent_metadata", "true"],
+	["[features.multi_agent_v2]", "max_concurrent_threads_per_session", "20"],
+	["[agents]", "max_depth", "1"],
+];
+
+/**
+ * Undo `ensureStableMultiAgent` on uninstall. Each setting it wrote that still holds its value goes back to its value
+ * in `original` (the config before LitCodex changed it), or goes; the `max_threads` and `multi_agent_v2` shorthand it
+ * removed come back; a table `original` did not have goes once it is empty. Settings the user changed stay. Pure.
+ */
+export function removeStableMultiAgent(config: string, original: string): string {
+	if (!config.includes(MANAGED_COMMENT_MARKER)) return config;
+	let result = config.replace(
+		/^# Managed by LitCodex:.*\n(?:# Opt out: LITCODEX_CONFIG_MIGRATION_DISABLED=1\.\n)?/mu,
+		"",
+	);
+	for (const [header, key, value] of GUARD_SETTINGS) {
+		if (sectionValue(result, header, key) !== value) continue;
+		const before = sectionValue(original, header, key);
+		result =
+			before === null
+				? removeSectionSetting(result, header, key)
+				: ensureSectionSetting(result, header, key, before);
+	}
+	for (const [header, key] of [
+		["[agents]", "max_threads"],
+		["[features]", "multi_agent_v2"],
+	] as const) {
+		const before = sectionValue(original, header, key);
+		if (before !== null && sectionValue(result, header, key) === null) {
+			result = ensureSectionSetting(result, header, key, before);
+		}
+	}
+	for (const header of ["[features.multi_agent_v2]", "[features]", "[agents]"]) {
+		const section = findSection(result, header);
+		if (findSection(original, header) !== null || section === null) continue;
+		if (
+			section.text
+				.split("\n")
+				.slice(1)
+				.some((line) => line.trim() !== "")
+		)
+			continue;
+		result = `${result.slice(0, section.start).trimEnd()}\n${result.slice(section.end)}`.replace(/^\n+/u, "");
+	}
+	return result;
+}
+
+/** The raw value of `key` in table `header`, without a trailing comment; null when absent. */
+function sectionValue(config: string, header: string, key: string): string | null {
+	const section = findSection(config, header);
+	if (section === null) return null;
+	const match = section.text.match(new RegExp(`^\\s*${key}\\s*=\\s*(.*?)\\s*(?:#[^\\n]*)?$`, "m"));
+	return match?.[1] ?? null;
+}
+
 /** True for a LitCodex marker or any enabled V2 table that installation must make schema-safe. */
 export function hasManagedMultiAgentGuard(config: string): boolean {
 	if (config.includes(MANAGED_COMMENT_MARKER)) return true;

@@ -48,8 +48,9 @@ available:
 
 If `agent_type` is unavailable or rejected, omit it and paste the role contract
 inside `message`. Use `multi_agent_v1.wait_agent` for mailbox updates and
-`multi_agent_v1.close_agent` after integrating results. If the `multi_agent_v1`
-namespace itself is unavailable, do not block; run the same read-only lanes
+`multi_agent_v1.close_agent` after integrating results. A host that offers
+`collaboration` instead counts as exposing it (SKILL.md gives the calls). If both
+namespaces are unavailable, do not block; run the same read-only lanes
 directly and record the host limitation in the brief or plan evidence.
 
 ## Dynamic workflow
@@ -103,7 +104,7 @@ node <plugin-root>/components/start-work-continuation/dist/cli.js publish-plan -
 The route validates through `analyzePlanProgress`, creates the plan without overwriting an existing
 target, and writes no lifecycle authority state. Finish by naming the collision-safe execution handoff:
 `lit start work <plan-name>`. The Stop hook that sees the saved plan arms a one-word `go` for this session
-only, so close by telling the user to type `go` within 30 minutes to start it.
+only, so close by telling the user to type `go` within 2 hours to start it.
 
 ## Objective-achievable checklist contract
 

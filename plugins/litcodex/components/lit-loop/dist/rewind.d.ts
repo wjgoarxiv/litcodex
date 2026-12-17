@@ -170,6 +170,8 @@ export interface OpenPlan {
 }
 /** A plan's first `#` heading, else its file name without the date prefix and extension, in words. */
 export declare function planTitle(text: string, file: string): string;
+/** The most recently changed open plan's file name, or null when no plan is open. */
+export declare function newestOpenPlan(cwd: string): string | null;
 /** The open plan `name` (a file under `.litcodex/plans`), or null when it is finished, a scaffold or missing. */
 export declare function openPlanNamed(cwd: string, name: string): OpenPlan | null;
 /**

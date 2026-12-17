@@ -90,8 +90,8 @@ describe("no external skill hint", () => {
 			},
 		);
 
-		// One comparison, so a regression shows every symptom at once: exit code, added hint, request, record. The only
-		// context allowed is LitCodex's own local catalog line from the suggestion tier, built without any request.
+		// One comparison, so a regression shows every symptom at once: exit code, added hint, request, record. A prompt
+		// no suggestion rule fires on gets no context at all.
 		const context =
 			result.stdout === ""
 				? ""
@@ -105,7 +105,7 @@ describe("no external skill hint", () => {
 			record: existsSync(join(cwd, ".litcodex", HINT)),
 		}).toEqual({
 			status: 0,
-			context: expect.stringMatching(/^LitCodex skills, none suggested for this prompt; /u),
+			context: "",
 			external: false,
 			requests: "",
 			record: false,

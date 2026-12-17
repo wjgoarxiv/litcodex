@@ -89,7 +89,13 @@ describe("colorChoice", () => {
 
 	it("never turns colour on against NO_COLOR, and never reads a forced depth as a light ground", () => {
 		expect(colorChoice({ ...TERMINALS.truecolor, NO_COLOR: "1" }).depth).toBe("none");
-		expect(colorChoice({ ...TERMINALS.truecolor, NO_COLOR: "" }).depth).toBe("truecolor");
+		expect(colorChoice({ ...TERMINALS.truecolor, NO_COLOR: "" }).depth).toBe("none");
+		expect(colorChoice({ ...TERMINALS.truecolor, TERM: "dumb" }).depth).toBe("none");
+		expect(colorChoice({ ...TERMINALS.truecolor, TERM: "dumb", [COLORS_ENV]: "truecolor" }).depth).toBe("none");
+		expect(colorChoice({ ...TERMINALS.truecolor, LANG: "C" }).depth).toBe("none");
+		expect(colorChoice({ ...TERMINALS.truecolor, LANG: "en_US.UTF-8", LC_CTYPE: "C" }).depth).toBe("none");
+		expect(colorChoice({ ...TERMINALS.truecolor, TERM: "DUMB" }).depth).toBe("none");
+		expect(colorChoice({ ...TERMINALS.truecolor, LANG: "en_US.UTF-8" }).depth).toBe("truecolor");
 		const forced = colorChoice({ ...TERMINALS["Terminal.app"], [COLORS_ENV]: "256" });
 		expect(forced).toMatchObject({ depth: "256", assumeLight: false });
 		expect(colorChoice({ ...TERMINALS["no TERM"], [COLORS_ENV]: "truecolor" }).depth).toBe("truecolor");

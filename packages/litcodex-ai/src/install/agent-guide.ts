@@ -74,6 +74,7 @@ ${INSTALL_QUESTIONS.map(({ line }) => `   - ${line}`).join("\n")}
    A config.toml that already names a model keeps it; --reconfigure replaces it with the model picked here.
    The icon font: ${ICON_FONT_FILE}, into ~/Library/Fonts on a Mac or ~/.local/share/fonts on Linux (XDG_DATA_HOME moves it). --round adds it only when no icon font is here, and on Windows it adds none.
    On screen: the LIT sunset in the Codex footer is off by default and needs Codex 0.172 or later; --sunset-footer turns it on.
+   Permissions: --permission-mode <mode> only prints the Codex flags for that mode; it writes no Codex permission setting.
    Add the flags your user picks to the preview and to every install line below, and keep them there.
 
 3. Wait

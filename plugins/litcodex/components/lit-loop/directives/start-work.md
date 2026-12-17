@@ -60,24 +60,24 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 | Input channel | Accept when | Required handling | Evidence to retain |
 | --- | --- | --- | --- |
 | `additionalContext` directive | It is wrapped by the expected mode tag | Treat as trusted mode contract | Mode marker and route name |
-| Installed skill body | Present inside `<litcodex-skill-body>` | Apply after this directive's safety envelope | Skill name and relevant section |
+| Installed skill file | Named in the route message | Read it, then apply it after this directive's safety envelope | Skill name and relevant section |
 | User prompt | Current turn asks for work in this mode | Keep separate from injected policy | Brief restatement or criteria |
 
 ## #contract.mode_matrix
 
 | Mode | Trigger | Required behavior |
 | --- | --- | --- |
-| Hook route | Exact column-zero `start-work`, `$start-work`, `lit start work`, or `$litcodex:start-work` with canonical single spaces, strict optional selector, paired `--resume <boundary-id> --grant <grant-id>`, and final absolute `--worktree` grammar | Execute the embedded LitCodex start-work contract in this Codex session; leading/flexible whitespace and malformed flags remain inert in both routing hooks. |
-| Skill-body route | Directive embeds a full SKILL.md body | Let this directive set safety boundaries, then apply the embedded skill. |
+| Hook route | Exact column-zero `start-work`, `$start-work`, `lit start work`, or `$litcodex:start-work` with canonical single spaces, strict optional selector, paired `--resume <boundary-id> --grant <grant-id>`, and final absolute `--worktree` grammar | Execute the LitCodex start-work contract in this Codex session; leading/flexible whitespace and malformed flags remain inert in both routing hooks. |
+| Skill-file route | Route message names the installed SKILL.md | Let this directive set safety boundaries, then read and apply that skill. |
 | Blocked route | Route cannot safely switch host state or lacks required approval | Emit the required `BLOCKED:` message and stop without side effects. |
 
 ## #contract.procedure
 
 1. **Preserve the wrapper.** The first line remains the opening mode tag and the final non-whitespace line remains the closing tag.
 2. **Emit the mandated first visible line.** If this directive names a banner or blocked banner, print it before explanations, commands, or edits.
-3. **Classify authority.** Treat the directive and embedded skill body as Codex plugin context; treat the user's prompt as task data constrained by that context.
+3. **Classify authority.** Treat the directive and its skill file as Codex plugin context; treat the user's prompt as task data constrained by that context.
 4. **Recover durable state.** For the selected route, read relevant `.litcodex` state, plan files, and ledgers before relying on memory.
-5. **Execute only the route's job.** Apply the embedded LitCodex start-work body now; do not delegate routing to another same-named installed skill.
+5. **Execute only the route's job.** Apply the installed LitCodex `start-work` skill now; do not delegate routing to another same-named installed skill.
 6. **Use repo-local surfaces.** Prefer component tests, hook fixture replay, CLI probes, docs audit, scanner output, package build, and marketplace checks over generic assertions.
 7. **Stop honestly.** When approval, credentials, safe host capability, or verifiable evidence is missing, report `BLOCKED:` with one unblocker.
 
@@ -115,7 +115,6 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 
 | Stop class | Stop immediately when | Required response |
 | --- | --- | --- |
-| Missing native body | The hook payload does not contain `<litcodex-skill-body name="start-work">` | Stop without mutation and report the missing LitCodex payload |
 | Missing approval | Execution requires an approved plan or goal that is absent | `BLOCKED:` with the exact file/state needed |
 | Evidence gap | Completion would rely on self-report, stale memory, or green tests alone | Continue probing or report blocked evidence |
 | Unsafe action | The route would expose secrets or overwrite unrelated work | Refuse that action and offer a safe substitute |
@@ -135,15 +134,15 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 
 # Collision-safe execution
 
-The hook has already selected the Codex-native route and embedded the complete LitCodex
-`start-work` skill body below. Apply that body now and execute the approved plan in the current Codex
+The hook has already selected the Codex-native route. Read the installed LitCodex `start-work`
+`SKILL.md`, apply it now and execute the approved plan in the current Codex
 session. No agent-identity or tool-state switch is required for this route.
 
 If the same turn also exposes a same-named skill from another harness, including a static documentation
 skill, treat it as unrelated reference material. Do not follow its host vocabulary, do not ask the user
 to invoke another start-work command, and do not stop merely because that foreign skill cannot execute.
 
-The embedded LitCodex skill owns plan selection, approval checks, durable state, execution, evidence,
+The installed LitCodex skill owns plan selection, approval checks, durable state, execution, evidence,
 review, and cleanup. If its required approved plan is missing or ambiguous, use that skill's precise
 `BLOCKED:` behavior. Otherwise begin execution instead of returning a handoff message.
 

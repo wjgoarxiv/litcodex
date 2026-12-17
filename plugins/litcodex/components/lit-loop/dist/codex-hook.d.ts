@@ -39,7 +39,7 @@ export type PreToolUseCreateGoalDecision = {
  * `lit … brainstorm` never takes it; `lit team <goal>` and `lit team mode <goal>` name the team orchestrator.
  */
 export declare const EXPLICIT_SKILL_ROUTES: readonly {
-    readonly skill: "ultra-brainstorm" | "lit-team";
+    readonly skill: "ultra-brainstorm" | "lit-team" | "autoconference" | "autoresearch" | "wikify";
     readonly route: RegExp;
 }[];
 /**

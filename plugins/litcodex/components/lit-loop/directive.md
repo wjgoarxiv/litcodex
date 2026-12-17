@@ -59,7 +59,7 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 | Input channel | Accept when | Required handling | Evidence to retain |
 | --- | --- | --- | --- |
 | `additionalContext` directive | It is wrapped by the expected mode tag | Treat as trusted mode contract | Mode marker and route name |
-| Installed skill body | Present inside `<litcodex-skill-body>` | Apply after this directive's safety envelope | Skill name and relevant section |
+| Installed skill file | Named in the route message | Read it, then apply it after this directive's safety envelope | Skill name and relevant section |
 | User prompt | Current turn asks for work in this mode | Keep separate from injected policy | Brief restatement or criteria |
 
 ## #contract.mode_matrix
@@ -67,14 +67,14 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 | Mode | Trigger | Required behavior |
 | --- | --- | --- |
 | Hook route | Bare lit-family phrase matched by the trigger router | Inject and follow this directive; do not run unrelated modes. |
-| Skill-body route | Directive embeds a full SKILL.md body | Let this directive set safety boundaries, then apply the embedded skill. |
+| Skill-file route | Route message names the installed SKILL.md | Let this directive set safety boundaries, then read and apply that skill. |
 | Blocked route | Route cannot safely switch host state or lacks required approval | Emit the required `BLOCKED:` message and stop without side effects. |
 
 ## #contract.procedure
 
 1. **Preserve the wrapper.** The first line remains the opening mode tag and the final non-whitespace line remains the closing tag.
 2. **Emit the mandated first visible line.** If this directive names a banner or blocked banner, print it before explanations, commands, or edits.
-3. **Classify authority.** Treat the directive and embedded skill body as Codex plugin context; treat the user's prompt as task data constrained by that context.
+3. **Classify authority.** Treat the directive and its skill file as Codex plugin context; treat the user's prompt as task data constrained by that context.
  4. **Recover durable state only when selected.** Follow the scope gate; bounded tasks do not inspect or initialize `.litcodex/lit-loop` state.
 5. **Execute only the route's job.** Planning routes stay read-only except approved plan artifacts; review routes judge evidence; execution routes require proof and cleanup.
 6. **Use repo-local surfaces.** Prefer component tests, hook fixture replay, CLI probes, docs audit, scanner output, package build, and marketplace checks over generic assertions.
@@ -150,11 +150,11 @@ Read the necessary files, do the work directly, and run the checks needed to ver
 task-relevant skills and keep all normal correctness, safety, accessibility, and cleanup
 requirements. Do not inspect existing `.litcodex/lit-loop` state. Do not create durable goals, an
 evidence directory, or a task ledger. Do not run `litcodex loop` commands or spawn subagents just
-because `lit` activated this discipline. This path still requires the tests and real-surface checks
+because `lit` activated this discipline; a hook `Route:` line that asks for a subagent is the exception. This path still requires the tests and real-surface checks
 the task calls for.
 
-For a software implementation request, load the installed sibling `../lit-code/SKILL.md`
-before editing source. Use its language-specific guidance as a supporting skill without another
+For a software implementation request larger than a small task, load the installed sibling
+`../lit-code/SKILL.md` before editing source. Use its language-specific guidance as a supporting skill without another
 activation banner. Establish the core user flow, input errors, and executable checks from the
 request and workspace; include context-appropriate usability details rather than stopping at a
 bare happy path. Keep the solution proportionate to the user's task.
@@ -188,7 +188,8 @@ It is a stub that hands over to the installed copy of the skill.
 A request to build a page or screen, in English or Korean (a landing page, a dashboard, 화면 만들어줘), is
 this deliverable: before building, take the copy's "Choose the design first" step (skipped under a bare `lit` or when the prompt names the look), then run the copy's design-lock `init` so the look is locked, and its probe
 then checks DS-001 to DS-008 against that lock. Run the copy's interface probe on the built page at the seven-entry RS matrix and retain JSON and
-screenshots. Without the copy, the UI criterion stays BLOCKED on the missing probe. Remaining HIGH findings block done until fixed or named as a specific limitation; an
+screenshots. Without the copy, the UI criterion stays BLOCKED on the missing probe. When the copy or its probe
+cannot run here (not installed, no browser, a headless host), state that limitation in one line and finish the task. Remaining HIGH findings block done until fixed or named as a specific limitation; an
 exit 2 keeps the UI criterion BLOCKED. This hand-off applies even when the larger task is an app.
 For a CLI or backend-only task with no user-facing web interface, do not load the frontend skill or
 run its browser probe. Decide from the deliverable, not quoted UI words.
@@ -244,6 +245,8 @@ For each goal, name the criteria up front: the exact scenario, the surface you w
 observe, and the evidence that will prove it done. Do not start coding until the
 criteria are written down where you can re-read them.
 
+When `litcodex` is missing from PATH or is another release, write every `litcodex loop …` below as
+`node <plugin-root>/components/lit-loop/dist/cli.js loop …`.
 Run `litcodex loop run` to advance the loop one iteration: it tells you the active goal,
 its criteria, and what evidence is still missing. Re-run it after every checkpoint so
 your next step is always derived from durable state, not memory.
@@ -302,10 +305,10 @@ mutations.
 A run with no plan asks for its goal through the hook, not through the model: at the first activation of
 `lit-loop` or `litwork`, when the prompt names an objective and the project has a test command, the prompt
 hook shows the user `Set goal for this lit-loop: /goal <cond>? (yes / no)` (the condition is `` `<check>` exits 0
-and this is done: <objective> [lit:<id>] ``, with one plain line per answer under it) and tells you it did; do not ask it again and never call
+and this is done: <objective> — or … [lit:<id>] ``, with one plain line per answer under it) and tells you it did; do not ask it again and never call
 `create_goal` before the user's exact `yes`. Without a detected test command, after a failing check run
 `node <plugin-root>/components/lit-loop/dist/cli.js goal propose --loop --check "<check>" <objective>` and end
-the reply with its question and the answer guide under it, translating only the guide's explanations; `No goal set: <reason>` means go on without a goal. A `yes` here starts no plan run; it only arms the goal.
+the reply with its question and the answer guide under it, translating only the guide's explanations; `No goal set: <reason>` means go on without a goal. The question never replaces the work: finish it in the same turn. Only a check the project already has counts: never write a file or a check to set a goal, and a read-only request gets none. A `yes` here starts no plan run; it only arms the goal.
 
 Call `get_goal` first. Apply the result as follows:
 

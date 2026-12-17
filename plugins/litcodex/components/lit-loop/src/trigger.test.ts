@@ -466,8 +466,8 @@ describe("A5: review-plan is a route of its own", () => {
 		expect(additional("lit review this diff").context).not.toMatch(/forced[^.]*plan review/iu);
 	});
 
-	it("the catalog line and lit-plan's closing line name review-plan", () => {
-		expect(suggestionContext("help me tidy these notes")).toContain("review-plan");
+	it("lit-plan's closing line names review-plan; a prompt without `lit` gets no catalog line", () => {
+		expect(suggestionContext("help me tidy these notes")).toBe("");
 		const plan = additional("lit plan the fix").context;
 		expect(plan).toContain("review it with `review-plan` before you answer");
 	});

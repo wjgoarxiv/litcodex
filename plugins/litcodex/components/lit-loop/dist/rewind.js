@@ -26,7 +26,7 @@ export const ADHD_DIR = ".litcodex/adhd";
 /** A session written to in the last quarter hour is still running. */
 export const ACTIVE_MS = 15 * 60 * 1000;
 /** How long a briefed next step stays runnable by `go`. */
-export const GO_WINDOW_MS = 30 * 60 * 1000;
+export const GO_WINDOW_MS = 2 * 60 * 60 * 1000;
 export const DEFAULT_SINCE_MS = 7 * 24 * 60 * 60 * 1000;
 export const DEFAULT_MAX = 12;
 const MAX_WORKTREES = 12;
@@ -213,6 +213,11 @@ const planFields = ({ name, done, total, gauge, changedMs }) => ({
 });
 function openPlansOf(path) {
     return plansOf(path).open.map(planFields);
+}
+/** The most recently changed open plan's file name, or null when no plan is open. */
+export function newestOpenPlan(cwd) {
+    const open = openPlansOf(cwd).sort((a, b) => (b.changedMs ?? 0) - (a.changedMs ?? 0));
+    return open[0]?.name ?? null;
 }
 /** The open plan `name` (a file under `.litcodex/plans`), or null when it is finished, a scaffold or missing. */
 export function openPlanNamed(cwd, name) {

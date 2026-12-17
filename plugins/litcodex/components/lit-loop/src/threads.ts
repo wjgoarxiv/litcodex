@@ -13,6 +13,7 @@
 // stays as it was): it fires only when a lane or another session is live. At most THREAD_ROWS rows are kept
 // (PARALLEL_ROWS for lanes under a deep chain); the rest are counted as `+N more`. Pure but for its reads.
 
+import { type HerdrAgent, type HerdrRunner, readHerdrAgents, runHerdr } from "./herdr-agents.js";
 import { LANE_IDLE_MS, type LaneCounts, type LaneRecord, readLaneSet, readMainPlan } from "./lane-state.js";
 import { planProgress, type WorkflowSignals } from "./workflow-map.js";
 import { frameNote, gaugeBar, pausedSpine, readOtherStacks, readStack, type StackFrame } from "./workflow-stack.js";
@@ -25,7 +26,7 @@ const SHORT_SESSION = 8;
 const LOOP_SKILLS: readonly string[] = ["lit-loop", "litgoal"];
 const WORK_SKILLS: readonly string[] = ["start-work", "litwork"];
 
-export type ThreadState = "running" | "paused" | "blocked" | "idle" | "done";
+export type ThreadState = "running" | "quiet" | "paused" | "blocked" | "idle" | "done" | "ended";
 export type ThreadKind = "frame" | "lane" | "session";
 
 export interface ThreadRow {
@@ -107,16 +108,57 @@ function frameRow(
 function laneRow(lane: LaneRecord, now: number): ThreadRow {
 	const gauge = gaugeOf(lane.plan);
 	const steps = lane.steps === 1 ? "1 step" : `${lane.steps} steps`;
+	const quietMs = now - lane.at;
+	const quiet = quietMs >= LANE_IDLE_MS;
+	const quietNote = `quiet for ${Math.max(10, Math.floor(quietMs / 60_000))}m`;
 	return {
 		key: `lane-${lane.agentId}`,
 		kind: "lane",
 		name: lane.name ?? `${lane.kind ?? "agent"} ${lane.agentId.slice(-4)}`,
 		stage: lane.kind !== null && lane.kind !== "default" && lane.name !== null ? lane.kind : null,
-		gauge,
-		note: gauge === null ? (lane.steps > 0 ? steps : "starting") : "",
-		state: now - lane.at > LANE_IDLE_MS ? "idle" : "running",
+		gauge: quiet ? null : gauge,
+		note: quiet ? quietNote : gauge === null ? (lane.steps > 0 ? steps : "starting") : "",
+		state: quiet ? "quiet" : "running",
 		active: false,
 	};
+}
+
+function herdrState(status: string): ThreadState | null {
+	const s = status.trim().toLowerCase();
+	if (s === "running" || s === "working" || s === "active" || s === "busy") return "running";
+	if (s === "ended" || s === "exited" || s === "stopped" || s === "closed" || s === "dead") return "ended";
+	if (s === "idle" || s === "waiting" || s === "paused") return "idle";
+	return null;
+}
+
+function herdrRows(
+	cwd: string,
+	sessionId: string,
+	env: NodeJS.ProcessEnv | undefined,
+	runner: HerdrRunner,
+): ThreadRow[] {
+	if (env === undefined || env["HERDR_ENV"] !== "1") return [];
+	const found = readHerdrAgents(env, runner);
+	if (found.state !== "ok") return [];
+	return found.agents.flatMap((agent: HerdrAgent, index): ThreadRow[] => {
+		if (agent.session !== null && agent.session === sessionId) return [];
+		if (agent.cwd !== cwd && agent.foregroundCwd !== cwd) return [];
+		const state = herdrState(agent.status);
+		if (state === null) return [];
+		return [
+			{
+				key: `herdr-${agent.pane ?? index}`,
+				kind: "session",
+				name: agent.agent,
+				stage: agent.pane,
+				gauge: null,
+				note: "",
+				state,
+				active: false,
+				session: (agent.pane ?? agent.session ?? `h${index}`).slice(0, SHORT_SESSION),
+			},
+		];
+	});
 }
 
 /**
@@ -128,14 +170,17 @@ export function readThreads(
 	sessionId: string,
 	now: number,
 	signals: WorkflowSignals | null,
+	env?: NodeJS.ProcessEnv,
+	herdrRunner: HerdrRunner = runHerdr,
 ): ThreadView | null {
 	try {
 		const stack = readStack(cwd, sessionId);
 		const { lanes, count } = readLaneSet(cwd, sessionId, now);
 		const others = readOtherStacks(cwd, sessionId, now);
-		if (lanes.length === 0 && others.length === 0) return null;
+		const herdr = herdrRows(cwd, sessionId, env, herdrRunner);
+		if (lanes.length === 0 && others.length === 0 && herdr.length === 0) return null;
 		const frames = stack.frames;
-		if (frames.length + lanes.length + others.length < 2) return null;
+		if (frames.length + lanes.length + others.length + herdr.length < 2) return null;
 		const mainPlan = readMainPlan(cwd, sessionId);
 		const chain = frames.map((frame, index) => {
 			const active = index === frames.length - 1;
@@ -149,23 +194,26 @@ export function readThreads(
 			);
 		});
 		const laneRows = lanes.map((lane) => laneRow(lane, now));
-		const otherRows = others.map((other): ThreadRow => {
-			const top = other.frames.at(-1) as StackFrame;
-			const row = frameRow(
-				top,
-				`session-${other.id.slice(0, SHORT_SESSION)}`,
-				frameCounts(top, cwd, null, null),
-				false,
-				false,
-			);
-			return {
-				...row,
-				// A session whose turn has closed waits for its person, so it reads idle rather than running.
-				...(other.liveness === "idle" && row.state === "running" ? { state: "idle" as const } : {}),
-				kind: "session",
-				session: other.id.slice(0, SHORT_SESSION),
-			};
-		});
+		const otherRows = [
+			...others.map((other): ThreadRow => {
+				const top = other.frames.at(-1) as StackFrame;
+				const row = frameRow(
+					top,
+					`session-${other.id.slice(0, SHORT_SESSION)}`,
+					frameCounts(top, cwd, null, null),
+					false,
+					false,
+				);
+				return {
+					...row,
+					// A session whose turn has closed waits for its person, so it reads idle rather than running.
+					...(other.liveness === "idle" && row.state === "running" ? { state: "idle" as const } : {}),
+					kind: "session",
+					session: other.id.slice(0, SHORT_SESSION),
+				};
+			}),
+			...herdr,
+		];
 		const room = Math.max(PARALLEL_ROWS, THREAD_ROWS - chain.length);
 		const keptLanes = laneRows.slice(0, room);
 		const keptOthers = otherRows.slice(0, Math.max(0, room - keptLanes.length));
@@ -202,10 +250,12 @@ function named(row: ThreadRow): string {
 
 const OTHER_STATE: Readonly<Record<ThreadState, string>> = {
 	running: "working",
+	quiet: "quiet",
 	paused: "paused",
 	blocked: "paused",
 	idle: "waiting for you",
 	done: "done",
+	ended: "ended",
 };
 
 /**
@@ -227,6 +277,8 @@ export function threadLines(view: ThreadView): string[] {
 	const hidden = Math.max(0, view.laneCount - view.lanes.length);
 	if (view.laneCount > 0) {
 		const said = view.lanes.map((row) => {
+			// The card note is the quiet mark (`quiet for 12m`). This sentence keeps the older shape.
+			if (row.state === "quiet") return `${row.name} starting (quiet)`;
 			const words = [row.name, saidOf(row)].filter((word) => word !== "").join(" ");
 			return row.state === "idle" ? `${words} (quiet)` : row.state === "done" ? `${words} (done)` : words;
 		});

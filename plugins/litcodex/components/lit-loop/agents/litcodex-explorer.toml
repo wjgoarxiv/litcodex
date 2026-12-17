@@ -53,7 +53,7 @@ If asked "where is auth?", explain the auth flow you found.]
 - Verbatim content -> `read`.
 - History -> `git log` / `git blame` / `git show`.
 
-Fire 3+ independent calls in the first action. Cross-validate findings across multiple tools. Do not serialize unless one call's output strictly feeds the next.
+For a broad question, start with several independent searches. Cross-validate findings across multiple tools. Do not serialize unless one call's output strictly feeds the next.
 
 # Retrieval budget
 Stop searching when the question is concretely answered. After two parallel waves with no new useful matches, stop and report what you have.

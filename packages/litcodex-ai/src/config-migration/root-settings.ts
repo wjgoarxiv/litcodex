@@ -75,6 +75,25 @@ function removeRootSetting(config: string, key: string): string {
 		.join("\n");
 }
 
+/**
+ * Undo a managed root write on uninstall: each managed key that still holds what LitCodex `written` (or is still
+ * missing where LitCodex dropped it) goes back to its value in `original`, or goes. A key the user changed stays. Pure.
+ */
+export function restoreRootSettings(config: string, written: Partial<ReasoningProfile>, original: string): string {
+	const current = readRootSettings(config);
+	const before = readRootSettings(original);
+	let next = config;
+	for (const key of MANAGED_KEYS) {
+		if (current[key] !== written[key]) continue;
+		const value = before[key];
+		next =
+			value === undefined
+				? removeRootSetting(next, key)
+				: replaceOrInsertRootSetting(next, key, typeof value === "string" ? JSON.stringify(value) : String(value));
+	}
+	return next;
+}
+
 /** Read only the five managed keys from root scope (stops at first section). Pure. */
 export function readRootSettings(config: string): Partial<ReasoningProfile> {
 	const settings: Record<string, string | number> = {};

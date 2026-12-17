@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 
 import {
 	captureKnowledgeEvent,
+	queryKnowledge,
 	reviewKnowledgeRecord,
 	runPostToolUseHook,
 	runUserPromptSubmitHook,
@@ -19,6 +20,7 @@ export async function main(
 	stdout: NodeJS.WritableStream,
 	stderr: NodeJS.WritableStream,
 	env: NodeJS.ProcessEnv = process.env,
+	root: string = process.cwd(),
 ): Promise<number> {
 	const [command, subcommand, id, state] = argv.slice(2);
 	if (command === "event" && subcommand === "capture") {
@@ -26,7 +28,7 @@ export async function main(
 		if (!input.ok)
 			return writeError(stderr, "KNOWLEDGE_EVENT_INVALID", "The structured knowledge event is invalid.", 2);
 		try {
-			const result = captureKnowledgeEvent(input.value, { root: process.cwd(), env });
+			const result = captureKnowledgeEvent(input.value, { root, env });
 			if (result.outcome === "rejected") {
 				return writeError(
 					stderr,
@@ -47,6 +49,14 @@ export async function main(
 	}
 	if (command === "review" && subcommand === "set" && id && isReviewState(state)) {
 		return runReview(id, state, stdout, stderr);
+	}
+	if (command === "query") {
+		// Read-only: the accepted records that match the words, the same ranking the prompt hook uses.
+		const words = argv.slice(3).join(" ").trim();
+		if (words === "") return writeError(stderr, "KNOWLEDGE_QUERY_EMPTY", "query needs one or more words.", 2);
+		const result = queryKnowledge(words, { root });
+		stdout.write(`${JSON.stringify({ ok: true, records: result.records })}\n`);
+		return 0;
 	}
 	if (command === "hook" && subcommand === "user-prompt-submit") {
 		const input = await readJson(stdin);
@@ -71,7 +81,7 @@ export async function main(
 	}
 
 	stderr.write(
-		"Usage: litcodex-wikify-knowledge event capture | review save <id> | review set <id> <accepted|rejected|stale> | hook user-prompt-submit | hook post-tool-use\n",
+		"Usage: litcodex-wikify-knowledge event capture | query <words> | review save <id> | review set <id> <accepted|rejected|stale> | hook user-prompt-submit | hook post-tool-use\n",
 	);
 	return 2;
 
@@ -82,7 +92,7 @@ export async function main(
 		errorOutput: NodeJS.WritableStream,
 	): number {
 		try {
-			const result = reviewKnowledgeRecord(recordId, reviewState, { root: process.cwd() });
+			const result = reviewKnowledgeRecord(recordId, reviewState, { root });
 			if (result.outcome === "not-found") {
 				return writeError(errorOutput, "KNOWLEDGE_RECORD_NOT_FOUND", "The knowledge record does not exist.", 2);
 			}

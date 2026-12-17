@@ -92,15 +92,18 @@ describe("post-compact context budget", () => {
 	);
 
 	it.each([
+		["gpt-6.3-astra", "gpt-6.3-astra", 1_050_000],
+		["openai/gpt-6.3-astra", "gpt-6.3-astra", 1_050_000],
 		["gpt-6.2-sol", "gpt-6.2-sol", 500_000],
 		["openai/gpt-6.2-sol", "gpt-6.2-sol", 500_000],
 		["gpt-6.2-astra", "gpt-6.2-astra", 272_000],
 		["gpt-6-astra", "gpt-6-astra", 272_000],
 	] as const)(
-		"#given GPT-6.2 era form %s #when resolved #then it reads the host context window for %s",
+		"#given GPT-6.2/6.3 era form %s #when resolved #then it reads the host context window for %s",
 		(model, slug, contextWindow) => {
 			const catalog = JSON.stringify({
 				models: [
+					{ slug: "gpt-6.3-astra", context_window: 1_050_000 },
 					{ slug: "gpt-6.2-sol", context_window: 500_000 },
 					{ slug: "gpt-6.2-astra", context_window: 272_000 },
 					{ slug: "gpt-6-astra", context_window: 272_000 },
@@ -167,6 +170,26 @@ describe("post-compact context budget", () => {
 		// then
 		expect(budget.maxRuleChars).toBe(CONFIG.postCompactMaxRuleChars);
 		expect(budget.maxResultChars).toBe(CONFIG.postCompactMaxResultChars);
+	});
+
+	it("#given a long session before the last compaction #when resolving post-compact budget #then only what follows it counts", () => {
+		// given
+		const transcriptPath = writeCompactedTranscript("small compacted summary");
+		const old = `${JSON.stringify({ type: "message", payload: { content: `Context compacted. ${"A".repeat(2_000_000)}` } })}\n`;
+		writeFileSync(transcriptPath, old + readFileSync(transcriptPath, "utf8"));
+
+		// when
+		const budget = withPostCompactBudget(CONFIG, { model: "gpt-5.5", transcriptPath });
+
+		// then
+		expect(budget.maxResultChars).toBe(CONFIG.postCompactMaxResultChars);
+
+		// and when the work after the compaction is long, it does count
+		writeFileSync(
+			transcriptPath,
+			`${readFileSync(transcriptPath, "utf8")}${JSON.stringify({ type: "response_item", payload: { text: "B".repeat(760_000) } })}\n`,
+		);
+		expect(withPostCompactBudget(CONFIG, { model: "gpt-5.5", transcriptPath }).maxResultChars).toBeLessThan(1_000);
 	});
 
 	it("#given pure GPT-5.4 model near the fallback context window #when resolving post-compact budget #then treats it as non-preset metadata", () => {

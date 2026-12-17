@@ -332,12 +332,11 @@ describe("headless question wording (plan 2C row 5)", () => {
 		},
 	);
 
-	it("D-GV3: lit-loop asks the goal question right after the RED check, before the work is done", () => {
+	it("lit-loop proposes the goal after the RED check and still finishes the work in the same turn", () => {
 		const t = flat(litLoopSkill);
-		expect(t).toContain(
-			"Run it right after the RED check and end the turn with its question; do not implement in the same turn, so `yes` sets a goal for work that is still open.",
-		);
-		expect(t).not.toContain("only once the work is done");
+		expect(t).toContain("Run it right after the RED check, then carry on: the question never replaces the work");
+		expect(t).toContain("never write a file or a check to set a goal");
+		expect(t).not.toContain("do not implement in the same turn");
 	});
 
 	it("D-E: start-work says the consent binds the grant lines only and an empty digest is on purpose", () => {

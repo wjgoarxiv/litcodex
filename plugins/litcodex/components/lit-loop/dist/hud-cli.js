@@ -12,6 +12,7 @@
 // it runs, so the answer is never echoed, however late; a light one gets the plain frame, and no answer is dark. The
 // command resolves its exit code and never calls `process.exit`; it writes no file and starts no process.
 import { createUsageReader } from "./card-status.js";
+import { createToastTracker } from "./change-toasts.js";
 import { COLORS_ENV, colorChoice } from "./color-depth.js";
 import { createGroundReader, GROUND_QUERY } from "./ground.js";
 import { hudLines, readHud, renderHud } from "./hud.js";
@@ -19,6 +20,8 @@ import { composeCard } from "./hud-card.js";
 import { roundGlyphs } from "./hud-glyphs.js";
 import { changedRuns, in256, rowText } from "./hud-paint.js";
 import { CARD_MIN, lightBackground, narrowLines, sceneMood } from "./hud-scene.js";
+import { loadedPluginVersion } from "./restart-chip.js";
+import { chosenAccent, readScreenSettings, shouldHideCard } from "./screen-settings.js";
 const TICK_MS = 1_000;
 const FRAME_MS = 100;
 /** How long a completion is celebrated. */
@@ -103,6 +106,7 @@ export function createHudLoop(options) {
                 truecolor: options.truecolor === true,
                 light: options.light === true,
                 now,
+                version: options.version === undefined ? loadedPluginVersion() : options.version,
             });
             // A frame taller than the window would scroll its first lines away.
             const frame = tty && rows !== undefined ? whole.split("\n").slice(0, Math.max(1, rows)).join("\n") : whole;
@@ -143,6 +147,9 @@ function createSceneLoop(options) {
     let seconds = 0;
     let lastAt = options.now();
     let burstAt = null;
+    const toasts = createToastTracker();
+    let toast = null;
+    let toastUntil = 0;
     const sizeNow = () => `${out.columns ?? DEFAULT_WIDTH}x${out.rows ?? DEFAULT_ROWS}`;
     const compose = (now) => {
         const columns = out.columns ?? DEFAULT_WIDTH;
@@ -152,10 +159,33 @@ function createSceneLoop(options) {
         if (view === null)
             return;
         card = null;
+        const settings = readScreenSettings(options.env);
+        const accent = chosenAccent(options.env);
+        if (view.status !== null) {
+            const next = toasts.update(view.status, now);
+            if (next !== null) {
+                toast = next;
+                toastUntil = now + 4_000;
+            }
+        }
+        if (now > toastUntil)
+            toast = null;
+        if (shouldHideCard(settings.band, view.status?.state ?? null)) {
+            lines = [];
+            card = { moving: false, paint: () => [] };
+            return;
+        }
+        const screen = {
+            motion: settings.motion,
+            band: settings.band,
+            ...(accent === undefined ? {} : { accent }),
+            ...(settings.appearance === "light" ? { light: true } : {}),
+            ...(toast === null ? {} : { toast }),
+        };
         if (columns < CARD_MIN)
             lines = narrowLines(hudLines(view, now), sceneMood(view), { width: columns - 1, caps }).slice(0, Math.max(1, out.rows ?? DEFAULT_ROWS));
         else
-            card = composeCard(view, { width: columns - 1, rows: out.rows ?? DEFAULT_ROWS, caps, now });
+            card = composeCard(view, { width: columns - 1, rows: out.rows ?? DEFAULT_ROWS, caps, now, ...screen });
     };
     const bursting = (now) => card !== null && burstAt !== null && now - burstAt < BURST_MS;
     const draw = (now) => {

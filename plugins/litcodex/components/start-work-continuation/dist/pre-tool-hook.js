@@ -1,9 +1,14 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { guardShellCall, loadRun } from "./autopilot.js";
+import { readAutopilot, workOf } from "./autopilot-store.js";
 import { findLifecycleRoot } from "./lifecycle-root.js";
 import { inspectLifecycleState, statePathFor } from "./lifecycle-store.js";
 import { containedReason, isProtectedFileName, protectedReason } from "./protected-paths.js";
+import { liveIdleMs, watchRefusal } from "./run-watch.js";
+import { readsOnlyCommand } from "./shell-tier.js";
+import { refuse, zeroTouchActive, zeroTouchTarget } from "./zero-touch.js";
+import { RULE } from "./zero-touch-rules.js";
 const MAX_INPUT_STRING = 100_000;
 const PATH_FIELDS = [
     "path",
@@ -47,15 +52,48 @@ export function runPreToolUseHook(input, options = {}) {
         return deny(`LitCodex start-work ${inert(notice.work_id)} (${inert(notice.plan_name)}) was ended by \`lit cancel\` from another Codex session. Stop working on it: make no further tool calls this turn, and tell the user the run was cancelled. This guard clears when the user next types in this session.`);
     }
     const active = state.active_work_id === null ? undefined : state.works[state.active_work_id];
-    if (active === undefined ||
-        (active.status !== "active" && active.status !== "paused") ||
-        !active.session_ids.includes(`codex:${sessionId}`)) {
+    if (active === undefined || (active.status !== "active" && active.status !== "paused"))
         return "";
+    if (!active.session_ids.includes(`codex:${sessionId}`)) {
+        // Another session's run: this one may watch it (read), not change it, while its owner was active in 2 hours.
+        const idle = liveIdleMs(root, active, options.nowMs?.() ?? Date.now());
+        if (idle === null)
+            return "";
+        const command = isRecord(input["tool_input"])
+            ? (input["tool_input"]["command"] ?? input["tool_input"]["cmd"])
+            : undefined;
+        const changes = tool === "Bash"
+            ? typeof command !== "string" || !readsOnlyCommand(command)
+            : targetsOf(tool, input["tool_input"], cwd, env).some((target) => target.kind === "write");
+        return changes ? deny(watchRefusal(idle), null) : "";
     }
     const toolCwd = tool === "Bash" ? toolFolder(input["tool_input"], cwd) : cwd;
+    // A zero-touch run lists a refused call for the end report instead of only denying it; read once, and only when needed.
+    let zeroRun;
+    const zeroTouch = () => {
+        if (zeroRun === undefined) {
+            const run = loadRun(cwd, sessionId, ["active"]);
+            const work = run === null ? null : workOf(readAutopilot(run.root), run.work.work_id, `codex:${sessionId}`);
+            zeroRun = run !== null && work !== null && zeroTouchActive(work) ? run : null;
+        }
+        return zeroRun;
+    };
     for (const target of targetsOf(tool, input["tool_input"], toolCwd, env)) {
         const reason = protectedReason(target.path, target.kind, env) ??
             (target.kind === "write" ? containedReason(target.path, env, [root]) : null);
+        if (reason !== null || (target.kind === "write" && tool !== "Bash" && zeroTouch() !== null)) {
+            const run = zeroTouch();
+            if (run !== null) {
+                const raw = isRecord(input["tool_input"])
+                    ? (input["tool_input"]["command"] ?? input["tool_input"]["cmd"])
+                    : null;
+                const refused = tool === "Bash"
+                    ? refuse(run, protectedReason(target.path, "read", env) !== null ? RULE.secret : RULE.protected, typeof raw === "string" ? raw : target.path, toolCwd, "Bash")
+                    : zeroTouchTarget(run, target.path, tool, env);
+                if (refused !== null)
+                    return deny(refused.reason, null);
+            }
+        }
         if (reason !== null) {
             return deny(`LitCodex start-work refused this call: ${inert(target.path)} is ${reason}, and a start-work run never reads or edits secrets or Codex settings. Nobody can approve it here, \`lit approve\` included. Do not retry it another way; if a row needs it, write \`BLOCKED: <reason>\` under that row and continue with the next row.`);
         }
@@ -74,7 +112,8 @@ export function runPreToolUseHook(input, options = {}) {
         }
         try {
             const lane = typeof input["agent_id"] === "string" && input["agent_id"] !== "";
-            const parked = guardShellCall(run, command, toolCwd, { env, lane });
+            const turn = typeof input["turn_id"] === "string" && input["turn_id"] !== "" ? input["turn_id"] : undefined;
+            const parked = guardShellCall(run, command, toolCwd, { env, lane, ...(turn === undefined ? {} : { turn }) });
             if (parked !== null)
                 return deny(parked.reason, parked.ping);
         }

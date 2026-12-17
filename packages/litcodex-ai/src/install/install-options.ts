@@ -11,6 +11,7 @@ import { unsafeEffectiveRoute } from "../config-migration/gpt56-policy.js";
 import { resolveCodexHome } from "./codex.js";
 import { InstallError } from "./errors.js";
 import { managedMarketplaceRoot } from "./marketplace.js";
+import { PERMISSION_MODES, type PermissionMode } from "./permission-modes.js";
 import type { InstallOptions } from "./types.js";
 
 export const INSTALL_FLAGS: ReadonlySet<string> = new Set([
@@ -28,6 +29,7 @@ export const INSTALL_FLAGS: ReadonlySet<string> = new Set([
 	"--style",
 	"--round",
 	"--glyphs",
+	"--permission-mode",
 	"--sunset-footer",
 	"--yes",
 	"--reconfigure",
@@ -44,6 +46,7 @@ export const VALUE_FLAGS = [
 	"--subagent-effort",
 	"--style",
 	"--glyphs",
+	"--permission-mode",
 ] as const;
 
 interface ModelChoice {
@@ -70,6 +73,7 @@ export function parseInstallOptions(
 	const codexHome = resolveCodexHome(context.env);
 	const style = styleChoice(args);
 	const glyphs = glyphsChoice(args);
+	const permissionMode = permissionModeChoice(args);
 	const lead = modelChoice(args);
 	const effort = effortChoice(args, lead);
 	const subagent = subagentModelChoice(args);
@@ -89,6 +93,7 @@ export function parseInstallOptions(
 		subagentEffort,
 		...(style === undefined ? {} : { style }),
 		...(glyphs === undefined ? {} : { glyphs }),
+		...(permissionMode === undefined ? {} : { permissionMode }),
 		round: args.includes("--round"),
 		sunsetFooter: args.includes("--sunset-footer"),
 		reconfigure: args.includes("--reconfigure") || args.includes("--managed-upgrade"),
@@ -209,6 +214,16 @@ function glyphsChoice(args: readonly string[]): GlyphChoice | undefined {
 	const choice = GLYPH_CHOICES.find((known) => known === args[index + 1]);
 	if (choice === undefined) throw badFlag(`--glyphs requires one of: ${GLYPH_CHOICES.join(", ")}`, "--glyphs");
 	return choice;
+}
+
+function permissionModeChoice(args: readonly string[]): PermissionMode | undefined {
+	const index = args.indexOf("--permission-mode");
+	if (index === -1) return undefined;
+	const mode = PERMISSION_MODES.find((known) => known === args[index + 1]);
+	if (mode === undefined) {
+		throw badFlag(`--permission-mode requires one of: ${PERMISSION_MODES.join(", ")}`, "--permission-mode");
+	}
+	return mode;
 }
 
 function repoUrl(args: readonly string[], codexHome: string): string {

@@ -20,8 +20,12 @@ const writableRepoPaths = [repo, realpathSync(gitDir), realpathSync(join(commonG
 const protectedHome = realpathSync(process.env.LITCODEX_TEST_PROTECTED_HOME || homedir());
 const protectedCodex =
 	process.env.LITCODEX_TEST_PROTECTED_CODEX_HOME || process.env.CODEX_HOME || join(protectedHome, ".codex");
-const sandbox = realpathSync(mkdtempSync(join(tmpdir(), "litcodex-tests-")));
-const env = { ...process.env };
+// One suite folder holds the sandbox and every temp folder a test makes, so removing it at the end leaves nothing
+// behind, even when a test forgets its own cleanup. It keeps the platform's temp path form (a link on macOS, as tests
+// expect), and its short name keeps temp paths near their usual length: some messages clip a path at 120 characters.
+const suiteTemp = mkdtempSync(join(tmpdir(), "lct-"));
+const sandbox = realpathSync(mkdtempSync(join(suiteTemp, "litcodex-tests-")));
+const env = { ...process.env, TMPDIR: suiteTemp, TMP: suiteTemp, TEMP: suiteTemp };
 for (const [key, folder] of Object.entries({
 	HOME: "home",
 	CODEX_HOME: "codex",
@@ -62,5 +66,5 @@ try {
 	if (result.error) throw result.error;
 	process.exitCode = result.status ?? 1;
 } finally {
-	rmSync(sandbox, { recursive: true, force: true });
+	rmSync(suiteTemp, { recursive: true, force: true });
 }

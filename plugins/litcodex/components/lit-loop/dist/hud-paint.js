@@ -2,6 +2,7 @@
 //
 // The HUD draws a frame as rows of cells, so every part knows which cells hold words, and only cells that
 // changed are written again. Colours move in eight steps, so neighbours share one escape.
+import { BRAND_STOPS, nearest256, toneInk } from "./brand-ink.js";
 import { cells, PILL_TEXT, RESET } from "./hud.js";
 const CAP_LEFT = "\ue0b6";
 const CAP_RIGHT = "\ue0b4";
@@ -46,8 +47,11 @@ export function push(row, text, width, style) {
     for (let taken = 1; taken < width; taken++)
         row.push({ text: "" });
 }
-/** The brand pill; round caps replace its two padding cells, so it is as wide either way. */
-export function brandPill(caps, stops = SUNSET) {
+/**
+ * The brand pill; round caps replace its two padding cells, so it is as wide either way. On the Tokyo Night brand
+ * stops each letter takes its cell's own hue (tone-on-tone, 4.5:1 or better); a state's own stops keep the dark ink.
+ */
+export function brandPill(caps, stops = BRAND_STOPS) {
     const pieces = cells(PILL_TEXT);
     const row = [];
     pieces.forEach((piece, index) => {
@@ -56,7 +60,7 @@ export function brandPill(caps, stops = SUNSET) {
         if (caps && edge !== null)
             push(row, edge, 1, { fg: fill });
         else
-            push(row, piece.text, piece.width, { fg: INK, bg: fill, bold: true });
+            push(row, piece.text, piece.width, { fg: stops === BRAND_STOPS ? toneInk(fill) : INK, bg: fill, bold: true });
     });
     return row;
 }
@@ -170,18 +174,6 @@ function turnTo(from, to) {
     const own = codes.length === 0 ? "" : `\u001b[${codes.join(";")}m`;
     return (dropped && !plain ? RESET : "") + (dropped ? (to.sgr ?? "") : "") + own;
 }
-/** The entry of the 256-colour palette nearest to a colour; the 16 a theme owns are left out. */
-function nearest(red, green, blue) {
-    const level = (value) => (value < 48 ? 0 : value < 115 ? 1 : Math.floor((value - 35) / 40));
-    const value = (at) => (at === 0 ? 0 : 55 + at * 40);
-    const cube = [red, green, blue].map(level);
-    const step = Math.max(0, Math.min(23, Math.round(((red + green + blue) / 3 - 8) / 10)));
-    const far = (r, g, b) => (r - red) ** 2 + (g - green) ** 2 + (b - blue) ** 2;
-    const grey = 8 + step * 10;
-    return far(grey, grey, grey) < far(value(cube[0]), value(cube[1]), value(cube[2]))
-        ? 232 + step
-        : 16 + 36 * cube[0] + 6 * cube[1] + cube[2];
-}
 /**
  * Painted text with its 24-bit colours taken to the 256-colour palette. Only the colours of an escape sequence change:
  * a `38;2;r;g;b` run in the words themselves (a task name, say) stays as it is.
@@ -194,7 +186,7 @@ export function in256(text) {
             const part = parts[at] ?? "";
             const mode = parts[at + 1];
             if ((part === "38" || part === "48") && mode === "2" && at + 4 < parts.length) {
-                out.push(part, "5", String(nearest(Number(parts[at + 2]), Number(parts[at + 3]), Number(parts[at + 4]))));
+                out.push(part, "5", String(nearest256(Number(parts[at + 2]), Number(parts[at + 3]), Number(parts[at + 4]))));
                 at += 4;
             }
             else if ((part === "38" || part === "48") && mode === "5" && at + 2 < parts.length) {

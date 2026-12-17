@@ -2,7 +2,9 @@
 // behind dedicated modules; unknown routes return a plain usage error.
 // `dispatch` is pure; `runCli` owns install/config/loop/hud/hook process routes.
 
+import { statSync } from "node:fs";
 import { createRequire } from "node:module";
+import { join } from "node:path";
 import { GLYPH_CHOICES } from "@litcodex/lit-loop/dist/glyph-choice.js";
 import { runForegroundAutoUpdate } from "./auto-update.js";
 import {
@@ -16,12 +18,24 @@ import { acceptedModelIds, FALLBACK_CATALOG } from "./config-migration/catalog.j
 import { runConfigMigrateCli } from "./config-migration/cli.js";
 import { runAgentFileProjectCli, runConfigAgentFileCli, runConfigAttributionCli } from "./install/agent-file/cli.js";
 import { AGENT_GUIDE, RUN } from "./install/agent-guide.js";
+import { runConfigAutonomyCli } from "./install/autonomy-setting.js";
 import { resolveCodexHome } from "./install/codex.js";
 import { realFs, realSpawn, renderDryRunPlan, runDoctorCli, runInstallCli, runUninstallCli } from "./install/index.js";
 import { VALUE_FLAGS } from "./install/install-options.js";
 import { managedMarketplaceRoot } from "./install/marketplace.js";
+import { runConfigParkNoticeCli } from "./install/park-notice-setting.js";
 import { buildInstallPlan } from "./install/plan.js";
+import { runConfigQualityGateCli } from "./install/quality-gates-setting.js";
 import { renderInstallPlan } from "./install/render-plan.js";
+import {
+	renderSettings,
+	runConfigSettingCli,
+	SETTING_KEYS,
+	SETTING_VERB_KEYS,
+	settingRows,
+	settingValueKnown,
+	unknownSettingMessage,
+} from "./install/settings-command.js";
 import { renderBanner, shouldDecorate } from "./ui.js";
 import { maybeNotifyAndRefresh } from "./update-check.js";
 
@@ -96,6 +110,10 @@ const ROUTES: Readonly<Record<string, RouteHandler>> = {
 	},
 	config: configRouteHandler,
 	loop: () => ok("litcodex loop\n"),
+	why: (rest) =>
+		rest.join(" ").trim() === ""
+			? { stdout: "", stderr: 'Usage: litcodex why "<prompt>"\n', exitCode: 64 }
+			: ok("litcodex why\n"),
 	hud: () => ok("litcodex hud\n"),
 	statusline: () => ok(""),
 	run: () => ok("litcodex run\n"),
@@ -112,6 +130,14 @@ const ROUTES: Readonly<Record<string, RouteHandler>> = {
 			? ok(`litcodex sunset ${rest[0]}\n`)
 			: { stdout: "", stderr: "Usage: litcodex sunset on|off|status\n", exitCode: 64 },
 	hook: () => ok("litcodex hook\n"),
+	update: () => ok("litcodex update\n"),
+	path: () => ok("litcodex path\n"),
+	prune: () => ok("litcodex prune\n"),
+	invite: () => ok("litcodex invite\n"),
+	sessions: () => ok("litcodex sessions\n"),
+	evidence: () => ok("litcodex evidence\n"),
+	"workflow-check": () => ok("litcodex workflow-check\n"),
+	"workflow-stage": () => ok("litcodex workflow-stage\n"),
 };
 
 /**
@@ -129,12 +155,36 @@ function configRouteHandler(rest: readonly string[]): DispatchResult {
 	if (rest[0] === "attribution" && rest.length === 2 && (rest[1] === "keep" || rest[1] === "off")) {
 		return ok("");
 	}
+	if (rest[0] === "autonomy" && rest.length === 2 && ["zero-touch", "ask", "status"].includes(rest[1] ?? "")) {
+		return ok("");
+	}
+	if (rest[0] === "park-notice" && rest.length === 2 && ["on", "off", "status"].includes(rest[1] ?? "")) {
+		return ok("");
+	}
+	if (
+		rest[0] === "receipt-gate" &&
+		rest.length === 2 &&
+		["off", "shadow", "enforce", "status"].includes(rest[1] ?? "")
+	) {
+		return ok("");
+	}
+	if (rest[0] === "verify-nudge" && rest.length === 2 && ["on", "off", "status"].includes(rest[1] ?? "")) {
+		return ok("");
+	}
+	if (rest.length === 0) return ok("");
+	if (rest.length === 2 && settingValueKnown(rest[0] ?? "", rest[1])) return ok("");
+	if ((rest[0] === "screen-status" || rest[0] === "sunset") && rest.length === 2) {
+		return (ROUTES[rest[0]] as RouteHandler)(rest.slice(1), false);
+	}
 	const sub = rest[0] ?? "<none>";
-	return {
-		stdout: "",
-		stderr: `litcodex config: unknown subcommand "${sub}". Did you mean \`config migrate\`?\n`,
-		exitCode: CONFIG_USAGE_EXIT_CODE,
-	};
+	if (SETTING_KEYS.includes(sub)) {
+		return {
+			stdout: "",
+			stderr: `litcodex config ${sub}: unknown value "${rest[1] ?? "<none>"}". Run \`litcodex config\` to see its choices. Nothing was changed.\n`,
+			exitCode: CONFIG_USAGE_EXIT_CODE,
+		};
+	}
+	return { stdout: "", stderr: unknownSettingMessage(sub), exitCode: CONFIG_USAGE_EXIT_CODE };
 }
 
 const KNOWN_SUBCOMMANDS = Object.keys(ROUTES);
@@ -149,12 +199,35 @@ function renderHelp(): string {
 		"  litcodex install [--dry-run] [options]   Install LitCodex into Codex",
 		"  litcodex doctor                          Diagnose the LitCodex install",
 		"  litcodex uninstall                       Remove LitCodex from Codex",
-		"  litcodex extensions list|check|install|update|remove|prune-backups  Manage the ten LitFamily extensions (dry run until --yes)",
+		"  litcodex update [--dry-run]              Check the registry now and install the newest LitCodex (rolls back on failure)",
+		"  litcodex prune [--json] [--root <dir>]   Report the AGENTS.md text Codex loads every session (changes nothing)",
+		"  litcodex invite [@<github-id>] [--json]  Record who invited you (on this machine only); bare: the line to share",
+		"  litcodex sessions [--json]               List this project's live LIT sessions, newest first",
+		"  litcodex evidence [--session <id>]       Print criteria, lanes and gates (writes nothing)",
+		"  litcodex workflow-check [--json]         Report whether Codex has hooks, plugins, goals and helper agents on",
+		"  litcodex workflow-stage <family> <stage> Move the LIT card's workflow map (families: main, research, loop)",
+		"  litcodex extensions list|check|install|update|remove|prune-backups|prune-versions  Manage the ten LitFamily extensions (dry run until --yes)",
+		"  litcodex config                          Show every setting, its value and its choices (writes nothing)",
 		"  litcodex config migrate                  Migrate Codex config for LitCodex",
+		"  litcodex config mark on|meta|off         Mark files the extension engines make: visible mark and metadata, metadata only, or none",
+		"  litcodex config club on|off              Show the club look on the card once an inviter is recorded (on by default)",
+		"  litcodex config look on|still|off        Theme and moving backdrop in the app card (on by default)",
+		"  litcodex config motion full|subtle|off   Card motion level (full by default)",
+		"  litcodex config accent sunset|amber|lime|violet|rose  Card accent colour (sunset by default)",
+		"  litcodex config appearance auto|dark|light  Card colour appearance (auto by default)",
+		"  litcodex config band always|auto|off     Show the card always, only during active tasks (auto), or never (off)",
+		"  litcodex config notify off|finish|finish+sound  Notify when LIT work completes or a long turn ends (off by default)",
+		"  litcodex config glyphs auto|round|square Save how pills end, as install --glyphs does",
+		"  litcodex config screen-status|sunset <value>  The same as litcodex screen-status or litcodex sunset",
 		"  litcodex config agentFile on|off        Add or remove the LitFamily block in the global AGENTS.md",
 		"  litcodex config attribution keep|off    Ask the model not to add AI attribution to commits and PRs (a request, not a guarantee)",
+		"  litcodex config autonomy zero-touch|ask|status  How start-work runs: every local step on its own, or park outward steps for `lit approve`",
+		"  litcodex config park-notice on|off|status  Show one line in the thread for each step a start-work run parks (on by default)",
+		"  litcodex config receipt-gate off|shadow|enforce|status  Warn (shadow, the default) or hold the turn (enforce) when lit code changed after the last passing check",
+		"  litcodex config verify-nudge on|off|status  Hold a turn once after a code edit with no check since (off by default)",
 		"  litcodex agent-file project [--dir <path>] Add the LitFamily block to a repo AGENTS.md",
 		"  litcodex loop <sub>                      Run a Lit-Loop subcommand",
+		'  litcodex why "<prompt>"                  Show which route a prompt takes and the rule that chose it (writes nothing)',
 		"  litcodex hud [--session <id>] [--once]   Watch the LIT card live from a second terminal window",
 		"  litcodex screen-status on|off|status     Colour the LIT card; terminal `codex` only (off by default)",
 		"  litcodex screen-status light|dark|truecolor|256",
@@ -162,6 +235,7 @@ function renderHelp(): string {
 		"  litcodex statusline                      Print the newest LIT status as one line for a status line command",
 		"  litcodex sunset on|off|status            Show the LIT sunset in the footer of the terminal `codex` (off by default)",
 		"  litcodex run [-- <codex args>]           Run Codex with a live LIT panel in the bottom rows of this terminal",
+		"  litcodex path                            Print the installed plugin folder (or the install line, exit 1)",
 		"  litcodex hook user-prompt-submit         Run the UserPromptSubmit hook",
 		"  litcodex --dry-run <command>             Resolve a command without applying it",
 		"  litcodex --help                          Show this help",
@@ -176,6 +250,7 @@ function renderHelp(): string {
 		"  --no-agent-file                        Skip the global AGENTS.md block for this run",
 		"  --round                                  Add the icon font for round pill ends when none is here",
 		`  --glyphs <${GLYPH_CHOICES.join("|")}>            Save how pills end (auto: by the terminal and the fonts)`,
+		"  --permission-mode <safe|balanced|yolo>   Print the Codex flags for that mode; LitCodex writes no permission setting",
 		"  --sunset-footer                          Turn on the LIT sunset in the Codex footer (Codex 0.172 or later)",
 		"  --agent                                  Print the install guide for coding agents and stop",
 		"  --reconfigure                           Explicitly apply the choice to the root model/effort",
@@ -277,6 +352,71 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 	const isHelp = rest.includes("--help") || rest.includes("-h");
 	const isVersion = rest.includes("--version") || rest.includes("-v");
 
+	// Read-only routes: a dry run is the real run.
+	if (head === "prune") {
+		const { pruneCommand } = await import("@litcodex/lit-loop/dist/prune.js");
+		return pruneCommand(rest.slice(1), {
+			cwd: process.cwd(),
+			env: process.env,
+			stdout: process.stdout,
+			stderr: process.stderr,
+		});
+	}
+	if (head === "evidence") {
+		const { evidenceCommand } = await import("@litcodex/lit-loop/dist/evidence-view.js");
+		return evidenceCommand(rest.slice(1), {
+			cwd: process.cwd(),
+			env: process.env,
+			stdout: process.stdout,
+			stderr: process.stderr,
+		});
+	}
+	if (head === "sessions") {
+		const { sessionsCommand } = await import("@litcodex/lit-loop/dist/sessions-list.js");
+		return sessionsCommand(rest.slice(1), { cwd: process.cwd(), stdout: process.stdout, stderr: process.stderr });
+	}
+	if (head === "workflow-check") {
+		const { workflowCheckCommand } = await import("./workflow-check.js");
+		return workflowCheckCommand(rest.slice(1), { stdout: process.stdout, stderr: process.stderr, env: process.env });
+	}
+	if (head === "invite") {
+		const { inviteCommand } = await import("@litcodex/lit-loop/dist/invite.js");
+		if (dryRun && rest.length > 1 && !isHelp) {
+			return writeDryRun(`litcodex invite ${rest.slice(1).join(" ")}`, [
+				`Record the inviter in ${resolveCodexHome(process.env)}/litcodex/invite.json unless one is already there`,
+			]);
+		}
+		return inviteCommand(rest.slice(1), { env: process.env, stdout: process.stdout, stderr: process.stderr });
+	}
+	if (head === "workflow-stage") {
+		if (dryRun && !isHelp) {
+			return writeDryRun(`litcodex workflow-stage ${rest.slice(1).join(" ")}`.trimEnd(), [
+				"Record the stage on this session's workflow stack under .litcodex/",
+			]);
+		}
+		const { workflowStageCommand } = await import("./workflow-check.js");
+		return workflowStageCommand(rest.slice(1), {
+			stdout: process.stdout,
+			stderr: process.stderr,
+			cwd: process.cwd(),
+			env: process.env,
+		});
+	}
+	if (head === "update") {
+		const { updateCommand } = await import("./update-command.js");
+		return updateCommand(dryRun ? [...rest.slice(1), "--dry-run"] : rest.slice(1), {
+			stdout: process.stdout,
+			stderr: process.stderr,
+			env: process.env,
+			current: manifest.version,
+		});
+	}
+
+	if (head === "config" && (rest[1] === "screen-status" || rest[1] === "sunset")) {
+		// The settings list names these two; their own commands do the work.
+		return runCli(dryRun ? [...rest.slice(1), "--dry-run"] : rest.slice(1));
+	}
+
 	if (head === "hud") {
 		// Read-only, so a dry run is the real run; `hud --help` prints the command's own usage.
 		const { hudCommand } = await import("@litcodex/lit-loop/dist/hud-cli.js");
@@ -341,6 +481,28 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 			return runConfigMigrateCli(passthrough);
 		}
 
+		if (head === "config" && rest.length === 1) {
+			// Read-only, so a dry run is the real run.
+			const codexHome = resolveCodexHome(process.env);
+			process.stdout.write(renderSettings(settingRows({ codexHome, env: process.env, cwd: process.cwd() })));
+			return 0;
+		}
+
+		if (head === "config" && SETTING_VERB_KEYS.includes(rest[1] ?? "")) {
+			const key = rest[1] as string;
+			if (dryRun && settingValueKnown(key, rest[2]) && rest.length === 3) {
+				return writeDryRun(`litcodex config ${key} ${rest[2]}`, [
+					`Write ${resolveCodexHome(process.env)}/litcodex/${key === "glyphs" ? "glyphs" : "settings"}.json with ${key} ${rest[2]}`,
+				]);
+			}
+			return runConfigSettingCli(key, rest.slice(2), {
+				out: process.stdout,
+				err: process.stderr,
+				codexHome: resolveCodexHome(process.env),
+				env: process.env,
+			});
+		}
+
 		if (head === "config" && rest[1] === "agentFile") {
 			if (dryRun) {
 				return writeDryRun(`litcodex config agentFile ${rest[2] ?? ""}`.trimEnd(), [
@@ -371,6 +533,46 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 			});
 		}
 
+		if (head === "config" && rest[1] === "autonomy") {
+			if (dryRun && rest[2] !== "status") {
+				return writeDryRun(`litcodex config autonomy ${rest[2] ?? ""}`.trimEnd(), [
+					`Write ${resolveCodexHome(process.env)}/litcodex/autonomy.json with the start-work mode ${rest[2] ?? ""}`.trimEnd(),
+				]);
+			}
+			return runConfigAutonomyCli(rest.slice(2), {
+				out: process.stdout,
+				err: process.stderr,
+				codexHome: resolveCodexHome(process.env),
+			});
+		}
+
+		if (head === "config" && (rest[1] === "receipt-gate" || rest[1] === "verify-nudge")) {
+			const key = rest[1];
+			if (dryRun && rest[2] !== "status") {
+				return writeDryRun(`litcodex config ${key} ${rest[2] ?? ""}`.trimEnd(), [
+					`Write ${resolveCodexHome(process.env)}/litcodex/quality-gates.json with ${key} ${rest[2] ?? ""}`.trimEnd(),
+				]);
+			}
+			return runConfigQualityGateCli(key, rest.slice(2), {
+				out: process.stdout,
+				err: process.stderr,
+				codexHome: resolveCodexHome(process.env),
+			});
+		}
+
+		if (head === "config" && rest[1] === "park-notice") {
+			if (dryRun && rest[2] !== "status") {
+				return writeDryRun(`litcodex config park-notice ${rest[2] ?? ""}`.trimEnd(), [
+					`Write ${resolveCodexHome(process.env)}/litcodex/park-notice.json with the park notice ${rest[2] ?? ""}`.trimEnd(),
+				]);
+			}
+			return runConfigParkNoticeCli(rest.slice(2), {
+				out: process.stdout,
+				err: process.stderr,
+				codexHome: resolveCodexHome(process.env),
+			});
+		}
+
 		if (head === "agent-file") {
 			if (dryRun) {
 				return writeDryRun("litcodex agent-file project", [
@@ -398,6 +600,26 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 			const barrierExitCode = notifyAfterManagementCommand("doctor", argv, exitCode);
 			return barrierExitCode ?? exitCode;
 		}
+		if (head === "path") {
+			const refused = refuseUnknownOptions("path", rest.slice(1), []);
+			if (refused !== undefined) return refused;
+			const folder = join(managedMarketplaceRoot(resolveCodexHome(process.env)), "plugins", "litcodex");
+			const manifest = join(folder, ".codex-plugin", "plugin.json");
+			let installed = false;
+			try {
+				installed = statSync(folder).isDirectory() && statSync(manifest).isFile();
+			} catch {
+				installed = false;
+			}
+			if (installed) {
+				process.stdout.write(`${folder}\n`);
+				return 0;
+			}
+			process.stderr.write(
+				`litcodex is not installed in ${resolveCodexHome(process.env)}. Install it first: ${RUN} install\n`,
+			);
+			return 1;
+		}
 		if (head === "uninstall") {
 			const refused = refuseUnknownOptions("uninstall", rest.slice(1), ["--json", "--no-tui", "--no-auto-update"]);
 			if (refused !== undefined) return refused;
@@ -410,6 +632,12 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 			return writeDryRun(`litcodex hook ${rest[1] ?? ""}`.trimEnd(), [
 				"Read the hook payload from stdin and run the hook (skipped: hooks change session and project state)",
 			]);
+		}
+		if (head === "why") {
+			const prompt = rest.slice(1);
+			if (prompt.join(" ").trim() === "") return dispatchExit(dispatch(rest));
+			const { whyCommand } = await import("@litcodex/lit-loop/dist/route-why.js");
+			return whyCommand(prompt, { stdout: process.stdout, stderr: process.stderr });
 		}
 		if (head === "loop") {
 			const { loopCommand } = await import("@litcodex/lit-loop/dist/loop-cli.js");

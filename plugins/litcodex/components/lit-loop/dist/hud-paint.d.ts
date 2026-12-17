@@ -25,7 +25,10 @@ export declare const BLANK: Cell;
 export declare function mix(from: Color, to: Color, share: number): Color;
 export declare function along(stops: readonly Color[], share: number): Color;
 export declare function push(row: Cell[], text: string, width: number, style: Omit<Cell, "text">): void;
-/** The brand pill; round caps replace its two padding cells, so it is as wide either way. */
+/**
+ * The brand pill; round caps replace its two padding cells, so it is as wide either way. On the Tokyo Night brand
+ * stops each letter takes its cell's own hue (tone-on-tone, 4.5:1 or better); a state's own stops keep the dark ink.
+ */
 export declare function brandPill(caps: boolean, stops?: readonly Color[]): Cell[];
 /** Cells `from` up to `to` as a pill graded along `stops`, in dark ink; nothing moves. */
 export declare function gradePill(row: Cell[], from: number, to: number, stops: readonly Color[], caps: boolean, ink?: Color, bold?: boolean): void;

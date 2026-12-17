@@ -151,13 +151,26 @@ export function inspectAutoHandoff(
 	return { state: "on", percent, source, compaction, warnings };
 }
 
+/**
+ * Short form of RUN_RESUME_NOTE in the lit-loop component (`lit-handoff auto status` prints the long one): when a
+ * start-work run or lit-loop goal resumes by itself, and the host limit behind it. Short because the doctor text
+ * has a byte budget.
+ */
+export const AUTO_HANDOFF_RESUME_NOTE =
+	"by itself only inside a turn; Codex hooks cannot send a prompt or ask to compact";
+
+/** The doctor's second automatic-handoff line, shown only while the feature is on. */
+export function autoHandoffResumeLine(report: AutoHandoffDoctorReport): string | null {
+	return report.state === "on" ? `run resume after compaction: ${AUTO_HANDOFF_RESUME_NOTE}` : null;
+}
+
 export function autoHandoffLine(report: AutoHandoffDoctorReport): string {
 	if (report.state === "off") return "off";
 	const how =
 		report.compaction === "codex-after-handoff-turn"
 			? "Codex compacts after the handoff turn"
 			: report.source === "default"
-				? "you run /compact after the handoff, or send `lit-handoff auto on` so Codex does it"
+				? "you run /compact after the handoff, or send `lit-handoff auto on compact` so Codex does it"
 				: "you run /compact after the handoff";
 	return `on at ${report.percent}% (${report.source}; ${how})`;
 }

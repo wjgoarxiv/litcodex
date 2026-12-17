@@ -9,7 +9,7 @@ import { ROUTE_HEADS, skillInvocationHead } from "./route-heads.js";
 /** Every route reports under the always-on reader-facing contract that SessionStart delivers. */
 const READER_LINE = "Apply the always-on reader-facing communication contract: report the result, material risk and required action, and do not list routine successful checks, commands or evidence paths unless asked.";
 /** Lead-in for the list of files a route names instead of pasting them. */
-const ROUTE_FILES_INTRO = "Read these files when a step needs more than the summary above; they ship with the plugin and are not pasted here. Where they mention an embedded skill body, they mean the skill file.";
+const ROUTE_FILES_INTRO = "Read these files when a step needs more than the summary above; they ship with the plugin and are not pasted here.";
 function routeFiles(skillName, skillPath, directive) {
     return [
         ROUTE_FILES_INTRO,

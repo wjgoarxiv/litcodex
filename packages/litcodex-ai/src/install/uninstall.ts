@@ -2,11 +2,13 @@ import { createHash } from "node:crypto";
 import { lstatSync as nativeLstatSync } from "node:fs";
 import { join } from "node:path";
 import { readSunsetRecord } from "@litcodex/lit-loop/dist/sunset-settings.js";
-import { acceptedModelIds, modelDefinition } from "../config-migration/catalog.js";
+import { acceptedModelIds, modelDefinition, type ReasoningProfile } from "../config-migration/catalog.js";
 import { unsafeEffectiveRoute } from "../config-migration/gpt56-policy.js";
-import { removeSubagentDefaults } from "../config-migration/multi-agent-v2-guard.js";
+import { removeStableMultiAgent, removeSubagentDefaults } from "../config-migration/multi-agent-v2-guard.js";
 import { ensureNativeDefaultAgentConfig } from "../config-migration/native-default-route.js";
 import { GPT56_PROFILE_FILE_NAMES, isManagedGpt56ProfileContent } from "../config-migration/profile-files.js";
+import { restoreRootSettings } from "../config-migration/root-settings.js";
+import { resolveStatePath } from "../config-migration/state.js";
 import { isTomlTableHeader } from "../config-migration/toml-lines.js";
 import { withoutSunset } from "../sunset.js";
 import { NATIVE_DEFAULT_AGENT_FILE } from "./agent-routing.js";
@@ -36,6 +38,8 @@ export interface UninstallDeps {
 	readonly codexHome: string;
 	readonly spawn: SpawnLike;
 	readonly fs: UninstallFs;
+	/** Names the migration state file; without it the root model keys LitCodex wrote are left as they are. */
+	readonly env?: NodeJS.ProcessEnv;
 }
 
 export function runUninstall(deps: UninstallDeps): { readonly ok: boolean; readonly codexHome: string } {
@@ -54,6 +58,7 @@ export function runUninstall(deps: UninstallDeps): { readonly ok: boolean; reado
 	}
 	removeManagedAgents(deps);
 	removeManagedSubagentDefaults(deps);
+	restoreManagedConfig(deps);
 	removeSunsetFooter(deps);
 	removeManagedProfileFiles(deps);
 	return { ok: pluginOk && marketplaceOk, codexHome: deps.codexHome };
@@ -66,6 +71,7 @@ export function uninstallPlanSteps(codexHome: string): readonly string[] {
 		`Remove the marketplace: codex plugin marketplace remove ${LITCODEX_MARKETPLACE}, then delete ${managedMarketplaceRoot(codexHome)} only if the marketplace removal succeeds`,
 		`Remove LitCodex agent roles from ${join(codexHome, "agents")} and the native default route ${join(codexHome, NATIVE_DEFAULT_AGENT_FILE)}, when they still match what LitCodex installed`,
 		`Remove the managed [agents] defaults from ${join(codexHome, "config.toml")} and LitCodex-generated profile files from ${codexHome}`,
+		`Give back the model settings and the multi-agent settings LitCodex wrote to ${join(codexHome, "config.toml")}, from the newest backup taken before LitCodex changed them; settings you changed since stay`,
 		`Remove the LIT sunset footer from ${join(codexHome, "config.toml")} when it is on`,
 		`Remove the icon font files LitCodex added, while they are unchanged, and the saved pill ends in ${join(codexHome, "litcodex", "glyphs.json")}; other products on this machine may then draw square ends`,
 		`Remove the LitFamily block from ${join(codexHome, "AGENTS.md")} (your own text stays; a file the block alone created is deleted)`,
@@ -117,6 +123,70 @@ function removeManagedSubagentDefaults(deps: UninstallDeps): void {
 		if (after !== before) writeFileSync(configPath, after);
 	} catch {
 		// Config cleanup must not hide the authoritative Codex removal result.
+	}
+}
+
+/**
+ * Give back what an install (with `--reconfigure`) overwrote in config.toml: the managed multi-agent settings and the
+ * root model keys LitCodex still owns return to their values in the newest backup taken before LitCodex changed the
+ * file, or go when it had none. Best-effort.
+ */
+function restoreManagedConfig(deps: UninstallDeps): void {
+	const { readFileSync, writeFileSync } = deps.fs;
+	if (readFileSync === undefined || writeFileSync === undefined) return;
+	const configPath = join(deps.codexHome, "config.toml");
+	if (!deps.fs.existsSync(configPath)) return;
+	try {
+		const before = readFileSync(configPath, "utf8");
+		const original = originalConfig(deps);
+		let after = removeStableMultiAgent(before, original);
+		const written = deps.env === undefined ? null : managedRoute(deps, deps.env, configPath);
+		if (written !== null) after = restoreRootSettings(after, written, original);
+		if (after !== before) writeFileSync(configPath, after);
+	} catch {
+		// Config cleanup must not hide the authoritative Codex removal result.
+	}
+}
+
+/** The newest `config.toml` backup without the LitCodex multi-agent marker, or "" when there is none. */
+function originalConfig(deps: UninstallDeps): string {
+	const prefix = "config.toml.litcodex-bak.";
+	const names = deps.fs
+		.readdirSync(deps.codexHome)
+		.filter((name) => name.startsWith(prefix))
+		.sort()
+		.reverse();
+	for (const name of names) {
+		const path = join(deps.codexHome, name);
+		if (!isRegularNonSymlink(deps, path)) continue;
+		try {
+			const text = deps.fs.readFileSync?.(path, "utf8");
+			if (text !== undefined && !text.includes("Managed by LitCodex")) return text;
+		} catch {
+			// An unreadable backup is skipped.
+		}
+	}
+	return "";
+}
+
+/** The root route LitCodex wrote to `configPath`, from the migration state, when it still manages the file. */
+function managedRoute(
+	deps: UninstallDeps,
+	env: NodeJS.ProcessEnv,
+	configPath: string,
+): Partial<ReasoningProfile> | null {
+	try {
+		const state: unknown = JSON.parse(deps.fs.readFileSync?.(resolveStatePath(env), "utf8") ?? "");
+		const files = typeof state === "object" && state !== null ? (state as { files?: unknown }).files : undefined;
+		const entry =
+			typeof files === "object" && files !== null ? (files as Record<string, unknown>)[configPath] : undefined;
+		if (typeof entry !== "object" || entry === null) return null;
+		const { managed, written } = entry as { managed?: unknown; written?: unknown };
+		return managed === true && typeof written === "object" && written !== null
+			? (written as Partial<ReasoningProfile>)
+			: null;
+	} catch {
+		return null;
 	}
 }
 

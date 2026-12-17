@@ -138,7 +138,7 @@ function colouredRows(input, width, safe, limit, options) {
     const said = turn ? inks.turn : inks.text;
     const caps = options.caps === true;
     const head = [
-        ...brandPill(caps, state === null ? SUNSET : STATE_COLOURS[state].pill),
+        ...(state === null ? brandPill(caps) : brandPill(caps, STATE_COLOURS[state].pill)),
         BLANK,
         ...words(clean(input.mode), inks.name, { bold: true }),
     ];

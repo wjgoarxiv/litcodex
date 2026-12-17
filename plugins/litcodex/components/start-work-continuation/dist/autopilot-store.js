@@ -14,6 +14,14 @@ export const MAX_REFUSED = 64;
 const MAX_FILE_BYTES = 512_000;
 const LOCK_STALE_MS = 10_000;
 const LOCK_ATTEMPTS = 40;
+/** A parked step nobody asked for again in this long belongs to work that moved on: it expires on load. */
+export const PARKED_STEP_TTL_MS = 12 * 60 * 60 * 1000;
+export const MAX_SKIPPED_STEPS = 64;
+export const MAX_UNASKED = 32;
+/** Log a step that ran without asking; the oldest entries go once the log holds `MAX_UNASKED`. */
+export function logUnasked(work, step) {
+    return { ...work, unasked: [...(work.unasked ?? []), step].slice(-MAX_UNASKED) };
+}
 const EMPTY = { version: 1, works: {}, consents: {} };
 export function autopilotPathFor(root) {
     return join(root, ".litcodex", "start-work", "autopilot.json");
@@ -79,7 +87,7 @@ export function parkStep(work, step, at) {
     if (same !== undefined) {
         const asked = same.asked + 1;
         return {
-            work: { ...work, steps: work.steps.map((item) => (item === same ? { ...item, asked } : item)) },
+            work: { ...work, steps: work.steps.map((item) => (item === same ? { ...item, asked, last_seen: at } : item)) },
             outcome: "again",
             asked,
         };
@@ -149,7 +157,11 @@ function normalize(value) {
 function normalizeWork(value) {
     if (!isRecord(value) || typeof value["session"] !== "string")
         return null;
-    const steps = Array.isArray(value["steps"]) ? value["steps"].filter(isStep) : [];
+    const stored = Array.isArray(value["steps"]) ? value["steps"].filter(isStep) : [];
+    // Answered days later, an old step would run against a changed tree; it expires and frees its slot instead.
+    const cutoff = Date.now() - PARKED_STEP_TTL_MS;
+    const steps = stored.filter((step) => !(Date.parse(step.last_seen ?? step.parked_at) < cutoff));
+    const expired = (typeof value["expired"] === "number" ? value["expired"] : 0) + stored.length - steps.length;
     const refused = Array.isArray(value["refused"])
         ? value["refused"].filter((item) => isRecord(item) && typeof item["command"] === "string" && typeof item["cwd"] === "string")
         : [];
@@ -170,12 +182,56 @@ function normalizeWork(value) {
         paused: value["paused"] === true,
         check,
         overflow: typeof value["overflow"] === "number" ? value["overflow"] : 0,
+        ...(expired > 0 ? { expired } : {}),
         released: Array.isArray(value["released"])
             ? value["released"]
                 .filter((item) => isRecord(item) && typeof item["row"] === "string" && typeof item["command"] === "string")
                 .slice(0, 32)
             : [],
+        unasked: Array.isArray(value["unasked"])
+            ? value["unasked"]
+                .filter((item) => isRecord(item) &&
+                typeof item["command"] === "string" &&
+                typeof item["cwd"] === "string" &&
+                typeof item["at"] === "string")
+                .slice(-MAX_UNASKED)
+            : [],
+        ...(value["autonomy"] === "zero-touch" || value["autonomy"] === "ask" ? { autonomy: value["autonomy"] } : {}),
+        ...(typeof value["autonomy_note"] === "string" ? { autonomy_note: value["autonomy_note"] } : {}),
+        ...(isRestorePoint(value["restore_point"]) ? { restore_point: value["restore_point"] } : {}),
+        ...(Array.isArray(value["skipped_steps"])
+            ? { skipped_steps: value["skipped_steps"].filter(isSkipped).slice(-MAX_SKIPPED_STEPS) }
+            : {}),
+        ...(isEnded(value["ended"]) ? { ended: value["ended"] } : {}),
     };
+}
+function isRestorePoint(value) {
+    if (!isRecord(value))
+        return false;
+    if (value["ok"] === false)
+        return typeof value["reason"] === "string";
+    return (value["ok"] === true &&
+        typeof value["ref"] === "string" &&
+        typeof value["commit"] === "string" &&
+        typeof value["files"] === "number" &&
+        typeof value["bytes"] === "number" &&
+        typeof value["taken_at"] === "string");
+}
+function isSkipped(value) {
+    return (isRecord(value) &&
+        typeof value["command"] === "string" &&
+        typeof value["cwd"] === "string" &&
+        typeof value["rule"] === "string" &&
+        typeof value["tool"] === "string" &&
+        (value["row"] === null || typeof value["row"] === "string") &&
+        typeof value["at"] === "string" &&
+        typeof value["hits"] === "number");
+}
+function isEnded(value) {
+    return (isRecord(value) &&
+        typeof value["at"] === "string" &&
+        typeof value["done"] === "number" &&
+        typeof value["total"] === "number");
 }
 function isStep(value) {
     return (isRecord(value) &&
@@ -187,7 +243,16 @@ function isStep(value) {
         typeof value["outward"] === "boolean" &&
         (value["row"] === null || typeof value["row"] === "string") &&
         typeof value["parked_at"] === "string" &&
-        typeof value["asked"] === "number");
+        typeof value["asked"] === "number" &&
+        (value["last_seen"] === undefined || typeof value["last_seen"] === "string") &&
+        (value["turn"] === undefined || typeof value["turn"] === "string") &&
+        (value["targets"] === undefined || (Array.isArray(value["targets"]) && value["targets"].every(isTarget))));
+}
+function isTarget(value) {
+    return (isRecord(value) &&
+        typeof value["path"] === "string" &&
+        (value["absent"] === true ||
+            (typeof value["size"] === "number" && typeof value["mtime_ms"] === "number" && value["absent"] === undefined)));
 }
 function isSnapshot(value) {
     return (isRecord(value) &&
@@ -197,7 +262,10 @@ function isSnapshot(value) {
             typeof step["id"] === "string" &&
             typeof step["command"] === "string" &&
             typeof step["cwd"] === "string" &&
-            (step["tier"] === "B" || step["tier"] === "X")));
+            (step["tier"] === "B" || step["tier"] === "X")) &&
+        (value["parked_ids"] === undefined ||
+            (Array.isArray(value["parked_ids"]) && value["parked_ids"].every((id) => typeof id === "string"))) &&
+        (value["shown_at"] === undefined || typeof value["shown_at"] === "string"));
 }
 function isBudget(value) {
     return (isRecord(value) &&

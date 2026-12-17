@@ -42,6 +42,7 @@ export function resolveModelMetadata(model, structuredCatalog) {
 export function managedGpt56Slug(model) {
     const normalized = model.trim().toLowerCase();
     for (const slug of [
+        "gpt-6.3-astra",
         "gpt-6.2-astra",
         "gpt-6.2-sol",
         "gpt-6-astra",

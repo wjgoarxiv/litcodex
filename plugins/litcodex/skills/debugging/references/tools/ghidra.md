@@ -208,5 +208,6 @@ ls ~/ghidra-projects/ 2>/dev/null
 # If you promoted the project (kept it), it's not cleanup — note it in the final summary to the user
 
 # Kill any running Ghidra headless processes
-pkill -f 'analyzeHeadless' || true
+# Only the PIDs you journalled: a name match also ends analyses this session did not start.
+kill <PID in the journal>
 ```

@@ -11,8 +11,10 @@ Before implementation:
 1. resolve the real repository or authorized worktree;
 2. read applicable instructions, the selected plan, current lifecycle state, and recent ledger;
 3. inspect the dirty worktree and preserve unrelated state;
-4. confirm the plan has executable top-level checkboxes, dependencies, acceptance criteria, and a
-   final verification wave;
+4. confirm the plan has executable top-level checkboxes; dependencies, explicit acceptance criteria,
+   QA channel names, cleanup receipts, and a final verification wave are optional — a plain checklist
+   gets defaults (the row's tests or one delivery run as acceptance and QA; cleanup of run-created
+   resources), noted in the ledger;
 5. confirm requested actions and roots fit persisted authority;
 6. select exactly one active plan for the current Codex session.
 

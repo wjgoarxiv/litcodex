@@ -123,17 +123,18 @@ interface Tone {
 	readonly ansi16: number;
 }
 
-const PINK: Tone = { hex: "#ff2d95", ansi16: 95 };
-const VIOLET: Tone = { hex: "#b48cff", ansi16: 94 };
-const ORANGE: Tone = { hex: "#ff8f3c", ansi16: 93 };
+// Tokyo Night, the family's installer palette.
+const PINK: Tone = { hex: "#bb9af7", ansi16: 95 };
+const VIOLET: Tone = { hex: "#7aa2f7", ansi16: 94 };
+const ORANGE: Tone = { hex: "#ff9e64", ansi16: 93 };
 /** LitCodex's own mint, from the top of the mark's letters. */
 const MINT: Tone = { hex: CHROME_STOPS[1] ?? "#7cf5b0", ansi16: 92 };
-const INK: Tone = { hex: "#0b0e14", ansi16: 30 };
-const IVORY: Tone = { hex: "#f2efdf", ansi16: 97 };
-const SELECTED: Tone = { hex: "#34205c", ansi16: 35 };
-const GREEN: Tone = { hex: "#50e68c", ansi16: 92 };
-const AMBER: Tone = { hex: "#ffb02e", ansi16: 93 };
-const RED: Tone = { hex: "#ff5577", ansi16: 91 };
+const INK: Tone = { hex: "#16161e", ansi16: 30 };
+const IVORY: Tone = { hex: "#c0caf5", ansi16: 97 };
+const SELECTED: Tone = { hex: "#292e42", ansi16: 35 };
+const GREEN: Tone = { hex: "#9ece6a", ansi16: 92 };
+const AMBER: Tone = { hex: "#e0af68", ansi16: 93 };
+const RED: Tone = { hex: "#f7768e", ansi16: 91 };
 
 type Depth = ColorMode | "16";
 

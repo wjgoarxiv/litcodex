@@ -2,7 +2,7 @@
 import { createHash } from "node:crypto";
 import { PILL_STOPS } from "@litcodex/lit-loop/dist/hud.js";
 import { describe, expect, it } from "vitest";
-import { CHROME_STOPS, FALLBACK_LINE, pickSize, synthwaveRows } from "./synthwave.js";
+import { FALLBACK_LINE, pickSize, synthwaveRows } from "./synthwave.js";
 import { MONO_ROWS, PIXEL_ROWS, SHARED_COLOURS, SPEC_DIGEST } from "./synthwave-data.js";
 import { renderBanner } from "./ui.js";
 
@@ -26,9 +26,9 @@ describe("synthwave data", () => {
 		expect(SPEC_DIGEST).toBe(SPEC_JSON_DIGEST);
 	});
 
-	it("keeps the HUD pill on chrome stops 1 and 4", () => {
-		const hex = (rgb: readonly number[]): string => `#${rgb.map((v) => v.toString(16).padStart(2, "0")).join("")}`;
-		expect(PILL_STOPS.map(hex)).toEqual([CHROME_STOPS[1], CHROME_STOPS[4]]);
+	it("keeps the HUD pill on the family's Tokyo Night brand stops", () => {
+		const hex = (color: number): string => `#${color.toString(16).padStart(6, "0")}`;
+		expect(PILL_STOPS.map(hex)).toEqual(["#7dcfff", "#7aa2f7", "#bb9af7", "#f7768e"]);
 	});
 });
 

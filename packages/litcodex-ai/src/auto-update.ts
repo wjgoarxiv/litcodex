@@ -13,6 +13,8 @@ export interface ForegroundAutoUpdateOptions extends CheckGate {
 	readonly stderr: NodeJS.WritableStream;
 	readonly cwd?: string;
 	readonly helperPath?: string;
+	/** `litcodex update` asked by name: skip the install/doctor terminal gate. */
+	readonly force?: boolean;
 }
 
 export interface ForegroundAutoUpdateReceipt {
@@ -34,7 +36,7 @@ export interface ForegroundAutoUpdateReceipt {
  * the foreground process and carries only typed command metadata into the updater child.
  */
 export function runForegroundAutoUpdate(options: ForegroundAutoUpdateOptions): ForegroundAutoUpdateReceipt | null {
-	if (!shouldCheck(options)) return null;
+	if (options.force !== true && !shouldCheck(options)) return null;
 	const helper = options.helperPath ?? resolveAutoUpdateHelper();
 	if (!helper || !existsSync(helper)) return null;
 	const helperEnv: NodeJS.ProcessEnv = {

@@ -20,7 +20,7 @@ Runtime contract: resume active state, not memory. Paused state is silent until 
 | Mode | Trigger | Required behavior |
 | --- | --- | --- |
 | Continuation | Stop hook sees active `codex:` work | Read plan/ledger; advance the first unchecked task. |
-| Direct fallback | `multi_agent_v1` absent | Execute directly; record fallback. |
+| Direct fallback | No subagent tools | Execute directly; record fallback. |
 | Hard blocker | User authority or a safe required capability is missing | Park the step once, continue other tasks. |
 | Completion | All tasks checked | Run review/debug gates. |
 
@@ -67,12 +67,12 @@ Context includes work/revision, plan/state paths, counts, nullable canonical `wo
 
 1. Read `START_WORK_CONTEXT.planPath` and `START_WORK_CONTEXT.ledgerPath` first; they override memory.
 2. Pick the first unchecked todo/final-verification checkbox; ignore nested acceptance/evidence checkboxes.
-3. Follow `plugins/litcodex/skills/start-work/SKILL.md` in full.
+3. Follow `{{START_WORK_SKILL}}` in full.
 4. Classify LIGHT for a narrow change or HEAVY for architecture, security, external integration, schema, concurrency, cross-domain, or care signals. When unsure, take HEAVY; never downgrade. Apply its real-surface and adversarial gates.
-5. Decompose atomic work. If `multi_agent_v1` tools are exposed, parallelize independent tasks with `multi_agent_v1.spawn_agent` and `fork_context: false`. Otherwise execute directly, do NOT block for that reason, and record `subagent_unavailable_direct_execution`.
+5. Decompose atomic work. If `multi_agent_v1` tools are exposed, parallelize independent tasks with `multi_agent_v1.spawn_agent` and `fork_context: false`, or `collaboration.spawn_agent` and `fork_turns: "none"`. With neither, execute directly, do NOT block for that reason, and record `subagent_unavailable_direct_execution`.
 6. Each assignment is self-contained: `TASK:`, `DELIVERABLE`, `SCOPE`, `VERIFY`, exact Manual-QA PASS/FAIL, applicable QA classes, artifact, and cleanup.
 7. AdversarialVerify every DoneClaim; only `confirmed` passes. Direct execution records `verifier_independence: limited_by_host_tooling` with reproducible evidence.
-8. Use `multi_agent_v1.wait_agent` for mailbox signals, not proof. Require `WORKING:` before long passes. For stopped, ack-only, or deliverable-free workers send `TASK STILL ACTIVE: return <deliverable> or BLOCKED: <reason>`; then record inconclusive and respawn a smaller `fork_context: false` task if needed.
+8. Use `wait_agent` for mailbox signals, not proof. Require `WORKING:` before long passes. For stopped, ack-only, or deliverable-free workers send `TASK STILL ACTIVE: return <deliverable> or BLOCKED: <reason>`; then record inconclusive and respawn a smaller fresh-context task if needed.
 9. After all verification, mark the checkbox `- [x]`, confirm the count decreased, append `task-completed`, and continue.
 10. Re-dispatch failures with `FAILED:`, `Diagnosis:`, and `Fix:`; do not restart blindly.
 
@@ -95,7 +95,6 @@ Do not print `ORCHESTRATION COMPLETE`, create PR/handoff, or write a final compl
 
 # Stop conditions for THIS turn
 
-- A top-level checkbox flipped to `- [x]` after the 5-phase QA gate. The Stop hook re-evaluates.
 - Three same-failure cycles → escalate to a reviewer or focused direct review, record the limitation, and stop dispatch.
 - A parked call is no stop: take the next row. Mark a row only the user can unblock `BLOCKED: <reason>`, an unanswerable one `IMPOSSIBLE: <reason>`; a reply that waits on the user starts `WAITING-ON-USER:`. Every row ticked plus a passing Done-when check closes the run.
 - All top-level checkboxes `- [x]` AND the Global Review and Debugging Gate passed → print the ORCHESTRATION COMPLETE block and end.
@@ -106,4 +105,4 @@ Do not print `ORCHESTRATION COMPLETE`, create PR/handoff, or write a final compl
   keep details internal unless requested, never a work diary or routine success receipt.
 - Do NOT print "Should I continue?", restate the plan, or recap prior turns; the Stop hook continues you.
 
-Begin now. Pick the next checkbox, use subagents when exposed or direct execution when unavailable, verify, mark, continue.
+Begin now. Pick the next checkbox, execute, verify, mark, continue.

@@ -26,6 +26,12 @@ export interface PlanFacts {
     readonly nativeGoal: boolean;
     /** sha256 over the `Run charter:` and `Scope roots:` lines, so a consent can be bound to them. */
     readonly charterDigest: string;
+    /** `Scope roots: <path> (<actions>)` lines: the path as written and whether an action is `write` or `edit`. */
+    readonly scopeRoots: readonly PlanScopeRoot[];
+}
+export interface PlanScopeRoot {
+    readonly path: string;
+    readonly write: boolean;
 }
 export declare function readPlanFacts(markdown: string): PlanFacts;
 /** Rows still to do: unticked and not skipped. */

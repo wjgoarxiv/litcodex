@@ -2,14 +2,14 @@
 
 [README](../README.md) · [한국어](./install-Ko-KR.md)
 
-This page has the whole install story: the variants, what a global install downloads, how to try LitCodex apart from your setup, what the installer prints, and what it will and will not touch. The [README](../README.md#install) has the short version.
+This page has the whole install story: the variants, what a global install prints, how to try LitCodex apart from your setup, what the installer prints, and what it will and will not touch. The [README](../README.md#install) has the short version.
 
 ## Install
 
 You need Node.js 22 or later and Codex CLI. Then run:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex install
 ```
 
 The installer sets LitCodex up inside Codex. It registers the plugin, its hooks and its agents, and
@@ -19,7 +19,7 @@ it asks one more: whether to add the short LitFamily block to the global `~/.cod
 it, no leaves the file alone and remembers off, `install --yes` answers yes, and `--no-agent-file` skips it. If you
 say yes and have not chosen before, a last question asks whether the block should also ask for no AI attribution.
 On a fresh install the lead is
-`gpt-6.2-astra` at `xhigh` and ordinary helpers use `gpt-6-luna` at `max`. Pick another supported model
+`gpt-6.3-astra` at `xhigh` and ordinary helpers use `gpt-6-luna` at `max`. Pick another supported model
 and effort if you prefer.
 
 Everything comes in the npm package, so there is nothing to clone and no GitHub sign-in. You need your
@@ -27,8 +27,8 @@ Codex sign-in and model access once real model work starts.
 
 Two variants are worth knowing:
 
-- If you want to see what would change before anything does, run `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex --dry-run install`.
-- If you are setting up a machine without anyone at the keyboard, run `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex install --yes`. A `--style <id>` you pass is still used.
+- If you want to see what would change before anything does, run `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex --dry-run install`.
+- If you are setting up a machine without anyone at the keyboard, run `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex install --yes`. A `--style <id>` you pass is still used.
 
 Want to see what the installer prints before you run it? [What you will see on screen](#what-you-will-see-on-screen) shows the questions, the receipt and the doctor check.
 
@@ -43,11 +43,12 @@ npm install -g @litfamily/litcodex
 litcodex install
 ```
 
-A global install also runs a short setup script. Unless `CI` is set, it prints a welcome with the next
-steps. It downloads nothing. Add `--ignore-scripts` to `npm install -g`, or set `CI=1` for that one
-command, to leave it out.
+A global install also runs a short setup script. It prints the install line (`npx --yes @litfamily/litcodex@latest install`)
+and nothing else, downloads nothing and sets nothing up. npm hides postinstall output by default, so the line may not
+appear; `--foreground-scripts` shows it. `LITCODEX_POSTINSTALL_SKIP=1` (or `LITCODEX_AUTO_INSTALL=0`) prints nothing, and
+`--ignore-scripts` leaves the script out.
 
-> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex <command>`, such as `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex doctor`.
+> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex <command>`, such as `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex doctor`.
 
 ### Trying it apart from your setup
 
@@ -64,6 +65,19 @@ has no fallback font setting, so it takes a full Nerd Font. Install, update and 
 says what holds and the one thing that changes it.
 
 A coding agent can read the whole procedure with `litcodex install --agent`.
+
+### Permission modes, plugin only, update and path
+
+`litcodex install --permission-mode safe`, `balanced` or `yolo` prints the Codex flags that start a session in that
+mode. LitCodex writes no permission setting of its own. To install only the plugin, register the bundled marketplace
+folder in `$CODEX_HOME/marketplaces/litcodex/` in Codex and install the plugin from it there; the status line, footer,
+agent files and hooks the installer writes are not part of that route. When a same-name skill or plugin is owned by
+something else, the installer stops with `INSTALL_OWNERSHIP_CONFLICT:` and says where to move it aside, and it backs
+up a skill file you changed before replacing it.
+
+Afterwards, `litcodex update` checks the registry now and installs the newest version, rolling back a copy that fails
+its check. `litcodex path` prints the installed plugin folder, or the install line with exit 1 before install, and
+`litcodex doctor` prints an `OFFICIAL_BUILD` line and warns when your copy names another package or repository.
 
 ### Windows
 
@@ -88,35 +102,35 @@ UTF-8 draws them in plain ASCII. Pipes, CI, `--yes`, `TERM=dumb` and smaller win
 On a dark truecolor terminal the pills, the highlighted row and the buttons end round where the HUD's do;
 `--glyphs round` or `--glyphs square` settles it when the guess is wrong (see [Round ends](#round-ends)).
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-install-questions-dark.webp" /><img src="./assets/screens/screen-install-questions-light.webp" width="688" alt="A terminal window running litcodex install. The card LIT 1/6, &quot;Lead model&quot;, says &quot;Plans and reviews the work; press Enter to take gpt-6-astra · xhigh.&quot; and shows the first twelve of 40 rows with gpt-6-astra · xhigh highlighted as the recommended lead and default. Three folded answers follow: Lead model gpt-6-astra · xhigh, Helper model gpt-6-luna · max, Output style ELI5 (English). The card LIT 4/6, &quot;Ready to install&quot;, lists Provider openai, Lead, Helpers and Writes ~/.codex/config.toml (managed keys only), with an Install button and &quot;Ctrl+C stop, nothing written yet&quot;." /></picture><br /><sub>Captured from a real litcodex install in a temporary home, with the round ends on. The start banner and the second and third cards are cut; each … marks a cut.</sub></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-install-questions-dark.webp" /><img src="./assets/screens/screen-install-questions-light.webp" width="688" alt="A terminal window running litcodex install. The card LIT 1/7, &quot;Lead model&quot;, says &quot;Plans and reviews the work; press Enter to take gpt-6.3-astra · xhigh.&quot; and shows the first twelve of 57 rows with gpt-6.3-astra · xhigh highlighted as the recommended lead and default. Three folded answers follow: Lead model gpt-6.3-astra · xhigh, Helper model gpt-6-luna · max, Output style ELI5 (English). The card LIT 4/7, &quot;Ready to install&quot;, lists Provider openai, Lead, Helpers and Writes ~/.codex/config.toml (managed keys only), with an Install button and &quot;Ctrl+C stop, nothing written yet&quot;." /></picture><br /><sub>Captured from a real litcodex install in a temporary home, with the round ends on. The start banner and the second and third cards are cut; each … marks a cut.</sub></p>
 
 After that Enter one card names every check and step up front and marks each as it runs and finishes. A clean run folds
 it to one line. Codex's usual messages are left out; anything else it says is kept on the receipt card. The
-receipt card comes last. Start with the Status row: Ready for Codex means the plugin, the hook, the seven agent roles
+receipt card comes last. Start with the Status row: Ready for Codex means the plugin, the hook, the thirteen agent roles
 and the managed config keys are in place and the doctor check passed. If a step fails, the step card stays, and a red
 card names the stage, the reason, the code, what was left untouched and what to do next.
 
 `litcodex uninstall` in a terminal prints one card with what was removed. When Codex refuses, everything Codex printed
 comes first, unchanged, and a red card follows.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-install-receipt-dark.webp" /><img src="./assets/screens/screen-install-receipt-light.webp" width="620" alt="A terminal window with two moments of litcodex install. The card &quot;Installing LitCodex 1.0.62&quot; ticks Host check, Config check, Package and Marketplace, shows a spinner at Plugin, and lists Hooks, Subagents, Config and Health check as waiting. Below it three folded lines say Install steps 9 of 9 checked, LitFamily block add and No-attribution line no. The card &quot;LitCodex 1.0.62 is installed&quot; shows Status Ready for Codex, Plugin, Plugin path, Marketplace, Subagents, Config, Steps and AGENTS.md, and under Next says to restart Codex, approve the LitCodex hooks and start a request with lit." /></picture><br /><sub>Captured from the same install, at two moments. The Settings rows of the receipt card and the extensions notice below it are cut; each … marks a cut.</sub></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-install-receipt-dark.webp" /><img src="./assets/screens/screen-install-receipt-light.webp" width="620" alt="A terminal window with two moments of litcodex install. The card &quot;Installing LitCodex 1.1.0&quot; ticks Host check, Config check, Package and Marketplace, shows a spinner at Plugin, and lists Hooks, Subagents, Config and Health check as waiting. Below it four folded lines say Install steps 9 of 9 checked, LitFamily block add, No-attribution line no and LIT sunset footer show. The card &quot;LitCodex 1.1.0 is installed&quot; shows Status Ready for Codex, Plugin, Plugin path, Marketplace, Subagents, Config, Steps and AGENTS.md, and under Next says to restart Codex, approve the LitCodex hooks and start a request with lit." /></picture><br /><sub>Captured from the same install, at two moments. The Settings rows of the receipt card and the extensions notice below it are cut; each … marks a cut.</sub></p>
 
 `litcodex doctor` is the quickest way to check the result. Most rows answer yes or no, and a clean run ends with
 All checks passed.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-doctor-dark.webp" /><img src="./assets/screens/screen-doctor-light.webp" width="317" alt="A terminal window running litcodex doctor. Rows read &quot;binary: yes&quot;, &quot;marketplace: yes&quot;, &quot;plugin: yes&quot;, &quot;hook: yes&quot;, &quot;managed config: yes&quot;, &quot;agents: yes&quot;, &quot;skills complete: yes&quot;, &quot;lit-handoff: yes&quot;, &quot;science payload: yes&quot; and &quot;automatic handoff: off&quot;, followed by &quot;All checks passed.&quot; and &quot;office runtime: ready&quot;." /></picture><br /><sub>Captured from litcodex doctor in the same home after the install. The start banner, the rows about model routes, concurrency and updates, the warnings that a home without a Codex sign-in produces, the status-line suggestion and the film-tool lines are cut.</sub></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-doctor-dark.webp" /><img src="./assets/screens/screen-doctor-light.webp" width="317" alt="A terminal window running litcodex doctor. Rows read &quot;binary: yes&quot;, &quot;marketplace: yes&quot;, &quot;plugin: yes&quot;, &quot;hook: yes&quot; and &quot;managed config: yes&quot;, then &quot;agents: yes&quot;, &quot;skills complete: yes&quot;, &quot;lit-handoff: yes&quot; and &quot;automatic handoff: on at 60% (command; you run /compact after the handoff)&quot;, followed by &quot;All checks passed.&quot; and a LitFamily extensions line saying none installed." /></picture><br /><sub>Captured from litcodex doctor in the same home after the install. The start banner, the rows about model routes, concurrency and updates, the warnings that a home without a Codex sign-in produces, the status-line suggestion and the film-tool lines are cut.</sub></p>
 
 Type a request that starts with `lit` and the hook answers before the model does. It prints the five-row LIT
 mark and a line that names the route it picked. The same mark appears for `handoff` and `lit adhd`, each with its
 own route name, so you can tell at a glance which mode took the request.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-lit-ignited-dark.webp" /><img src="./assets/screens/screen-lit-ignited-light.webp" width="543" alt="A Codex terminal window with three prompts. &quot;lit add input validation to the signup form&quot; is followed by &quot;Hook ·&quot;, a five-row LIT mark, &quot;🔥 LIT IGNITED · lit-loop 🔥&quot; and the workflow map line &quot;🔨 WORK › 🔍 · › 🏁 ·&quot;. &quot;handoff&quot; is followed by the same mark and &quot;🔥 LIT IGNITED · lit-handoff 🔥&quot;, and &quot;lit recap&quot; by the mark and &quot;🔥 LIT IGNITED · lit-recap 🔥&quot;. Each turn ends with &quot;Hook · ✨ turn done&quot;." /></picture><br /><sub>Captured from a real Codex 0.162 session with the LitCodex hooks and a local stand-in for the model, so nothing left the machine. The startup banner, the folder-trust and hook-review screens and the model replies are cut.</sub></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-lit-ignited-dark.webp" /><img src="./assets/screens/screen-lit-ignited-light.webp" width="543" alt="A Codex terminal window with three prompts. &quot;lit add input validation to the signup form&quot; is followed by the LIT block mark, &quot;🔥 LIT IGNITED · lit-loop 🔥&quot;, the stage line &quot;● work — ○ review — ○ done&quot; and &quot;🔥 LIT · lit-loop · turn done&quot;. &quot;handoff&quot; is followed by the same mark, &quot;🔥 LIT IGNITED · lit-handoff 🔥&quot; and its turn-done line, and &quot;lit recap&quot; by the mark, &quot;🔥 LIT IGNITED · lit-adhd 🔥&quot; and its turn-done line." /></picture><br /><sub>Captured from a real Codex 0.178 session with the LitCodex hooks and a local stand-in for the model, so nothing left the machine. The startup banner, the folder-trust and hook-review screens and the model replies are cut.</sub></p>
 
 Behind the mark, the loop keeps score in your project. A new goal starts with three criteria and none passing. Each
 recorded result moves the count, and a request to complete the goal early is refused until every criterion has
 passed.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-loop-dark.webp" /><img src="./assets/screens/screen-loop-light.webp" width="729" alt="A terminal window with loop commands. &quot;litcodex loop create &quot;Fix login&quot;&quot; prints &quot;lit-loop plan created: 1 goal(s)&quot; and the paths of the brief, goals and ledger files. &quot;litcodex loop status&quot; prints &quot;- G001-fix-login [pending] Fix login (criteria 0/3 pass)&quot;. After one record-evidence command prints &quot;lit-loop evidence recorded: G001-fix-login/C001 -&gt; pass&quot;, status shows &quot;criteria 2/3 pass&quot;. &quot;litcodex loop checkpoint&quot; then prints &quot;[lit-loop] Goal G001-fix-login has unresolved criteria.&quot;" /></picture><br /><sub>Captured from the real loop commands in an empty project. The long commands are split with backslashes to fit, and the output of the second evidence command is cut. The pictures and how they were made are listed in the <a href="./assets/screens/README.md">media notes</a>.</sub></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-loop-dark.webp" /><img src="./assets/screens/screen-loop-light.webp" width="729" alt="A terminal window with loop commands. &quot;litcodex loop create &quot;Fix login&quot;&quot; prints &quot;lit-loop plan created: 1 goal(s)&quot; and the paths of the brief, goals and ledger files. &quot;litcodex loop status&quot; prints &quot;- G001-fix-login [pending] Fix login (criteria 0/3 pass)&quot;. After one record-evidence command prints &quot;lit-loop evidence recorded: G001-fix-login/C001 -&gt; pass&quot;, status shows &quot;criteria 2/3 pass&quot;. A checkpoint command follows; its output is cut." /></picture><br /><sub>Captured from the real loop commands in an empty project. The long commands are split with backslashes to fit, and the output of the second evidence command is cut. The pictures and how they were made are listed in the <a href="./assets/screens/README.md">media notes</a>.</sub></p>
 
 ## Safety
 

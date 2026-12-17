@@ -228,6 +228,15 @@ describe("A3: a bare lit plans every fitting skill", () => {
 		expect(context).toContain("9 lit-docx");
 	});
 
+	it("the code-task check stays linear on a huge dotless token and a long path", () => {
+		const prompt = `lit write the report ${"a".repeat(100_000)} ${Array.from({ length: 50_000 }, () => "a").join("/")}`;
+		const start = performance.now();
+		naturalCompanions(prompt);
+		expect(performance.now() - start).toBeLessThan(200);
+		expect(naturalCompanions(`lit fix ${"d/".repeat(60)}report.mjs and make the 보고서`)).not.toContain("lit-docx");
+		expect(naturalCompanions("lit make the 보고서")).toContain("lit-docx");
+	});
+
 	it("lit plan keeps its own lead", () => {
 		const plan = buildSkillPlan({ primary: "lit-plan", companions: ["lit-pptx", "lit-docx"], text: "" });
 		expect(plan?.entries[0]?.id).toBe("lit-plan");

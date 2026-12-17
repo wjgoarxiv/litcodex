@@ -261,7 +261,23 @@ function classifyInvocation(first, tail) {
 		if (sub === undefined || sub.startsWith("<")) return { ok: true, shown: "extensions" };
 		return { ok: EXTENSIONS_VERBS.includes(sub), shown: `extensions ${sub}` };
 	}
-	const TOP = ["install", "doctor", "uninstall", "hud", "statusline", "run"];
+	const TOP = [
+		"install",
+		"doctor",
+		"uninstall",
+		"hud",
+		"statusline",
+		"run",
+		"why",
+		"update",
+		"prune",
+		"invite",
+		"sessions",
+		"evidence",
+		"workflow-check",
+		"workflow-stage",
+		"path",
+	];
 	return { ok: TOP.includes(first), shown: first };
 }
 
@@ -282,7 +298,9 @@ const EXTENSIONS_VERBS = Object.freeze([
 	"update",
 	"remove",
 	"prune-backups",
+	"prune-versions",
 	"list|check|install|update|remove|prune-backups",
+	"list|check|install|update|remove|prune-backups|prune-versions",
 ]);
 
 const RETIRED_ROUTES = Object.freeze(["office-runtime", "motion-runtime"]);

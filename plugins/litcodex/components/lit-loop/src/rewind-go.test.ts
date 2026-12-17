@@ -1,4 +1,4 @@
-// `go` after a lit-adhd brief: the note is read once, bound to its session, good for thirty minutes, and
+// `go` after a lit-adhd brief: the note is read once, bound to its session, good for two hours, and
 // checked again against the saved state before it starts anything. State lives in a scratch workspace only.
 
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -76,17 +76,24 @@ describe("takeGo", () => {
 		expect(takeGo(cwd, "sess-1", NOW + MIN)).toMatchObject({ kind: "run", prompt: "lit continue" });
 	});
 
-	it("is good at 29 minutes and expired at 31, and says so once", () => {
+	it("is good at 119 minutes and expired at 121, and says so once", () => {
 		const cwd = workspace();
 		withPlan(cwd);
 		brief(cwd, "sess-1", NOW);
-		expect(takeGo(cwd, "sess-1", NOW + 29 * MIN)?.kind).toBe("run");
+		expect(takeGo(cwd, "sess-1", NOW + 119 * MIN)?.kind).toBe("run");
 		brief(cwd, "sess-1", NOW);
-		const late = takeGo(cwd, "sess-1", NOW + 31 * MIN);
+		const late = takeGo(cwd, "sess-1", NOW + 121 * MIN);
 		expect(late).toMatchObject({ kind: "hint" });
-		expect(late?.kind === "hint" && late.text).toMatch(/older than 30 minutes/u);
-		expect(takeGo(cwd, "sess-1", NOW + 31 * MIN)).toBeNull();
-		expect(GO_WINDOW_MS).toBe(30 * MIN);
+		expect(late?.kind === "hint" && late.text).toMatch(/older than 2 hours/u);
+		expect(takeGo(cwd, "sess-1", NOW + 121 * MIN)).toBeNull();
+		expect(GO_WINDOW_MS).toBe(120 * MIN);
+	});
+
+	it("still starts on a go 90 minutes after the brief", () => {
+		const cwd = workspace();
+		withPlan(cwd);
+		brief(cwd, "sess-1", NOW);
+		expect(takeGo(cwd, "sess-1", NOW + 90 * MIN)).toMatchObject({ kind: "run", prompt: "start-work ship" });
 	});
 
 	it("is consumed by the first go", () => {
@@ -150,12 +157,20 @@ describe("takeGo", () => {
 });
 
 describe("boundary answers", () => {
-	it.each(["lit approve", "lit deny", "lit cancel", "lit 승인", "lit 거절", "lit 취소", "  lit approve  "])(
-		"%j is an answer",
-		(prompt) => {
-			expect(isBoundaryAnswer(prompt)).toBe(true);
-		},
-	);
+	it.each([
+		"lit approve",
+		"lit deny",
+		"lit clear",
+		"lit cancel",
+		"lit 승인",
+		"lit 거절",
+		"lit 비우기",
+		"lit 취소",
+		"  lit approve  ",
+		"lit check-back",
+	])("%j is an answer", (prompt) => {
+		expect(isBoundaryAnswer(prompt)).toBe(true);
+	});
 
 	it.each([
 		"lit approve it",
@@ -163,6 +178,7 @@ describe("boundary answers", () => {
 		"approve",
 		"lit approves",
 		"lit cancel now",
+		"lit check-back now",
 		"Lit cancel",
 		"lit approve\nrm -rf",
 		`lit approve${" ".repeat(600)}`,

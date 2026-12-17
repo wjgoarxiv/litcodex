@@ -27,6 +27,25 @@ test("test child inherits disposable HOME and CODEX_HOME", () => {
 	assert.equal(result.status, 0, result.stderr);
 });
 
+test("test child temp folders live in the run's own folder and are gone after it", () => {
+	const result = spawnSync(
+		process.execPath,
+		[
+			fileURLToPath(runner),
+			process.execPath,
+			"-e",
+			"const fs=require('fs'),os=require('os'),p=require('path'); const left=fs.mkdtempSync(p.join(os.tmpdir(),'left-behind-')); process.stdout.write(JSON.stringify({tmp:os.tmpdir(),vars:[process.env.TMPDIR,process.env.TMP,process.env.TEMP],left}));",
+		],
+		{ encoding: "utf8" },
+	);
+	assert.equal(result.status, 0, result.stderr);
+	const { tmp, vars, left } = JSON.parse(result.stdout);
+	assert.match(tmp, /[/\\]lct-[^/\\]+$/u);
+	assert.deepEqual(vars, [tmp, tmp, tmp]);
+	assert.equal(existsSync(left), false, "a temp folder a test leaves behind must go with the run's folder");
+	assert.equal(existsSync(tmp), false);
+});
+
 test("macOS guard rejects real-home and explicit CODEX_HOME writes from child processes", {
 	skip: process.platform !== "darwin",
 }, () => {

@@ -21,7 +21,7 @@
 import { isAbsolute } from "node:path";
 import { isExactBrowserDrivePrompt, shouldSuppressBrowserDriveInjection } from "./browser-drive-route.js";
 import { LitLoopDirectiveError } from "./directive.js";
-import { hasContextPressureMarker, shouldSuppressInjection, transcriptHasContextPressureMarker, transcriptHasDirectiveMarker, } from "./guards.js";
+import { isContextPressurePrompt, shouldSuppressInjection, transcriptHasContextPressureMarker, transcriptHasDirectiveMarker, } from "./guards.js";
 import { isExactBareHandoffPrompt, shouldSuppressHandoffInjection } from "./handoff-route.js";
 import { activationMessage } from "./lit-mark.js";
 import { BROWSER_DRIVE_MODE_SPEC, HANDOFF_MODE_SPEC, modeForToken, resolveSkillPath, SCIENTIFIC_VISUALIZATION_MODE_SPEC, } from "./modes.js";
@@ -29,11 +29,13 @@ import { motionRouteContext } from "./motion-route.js";
 import { continueContext, enterRoute, entryNotes, NO_REENTRY } from "./reentry.js";
 import { loadRouteContext, loadSkillInvocationContext } from "./route-context.js";
 import { REVIEW_PLAN_FORCED } from "./route-heads.js";
+import { LADDER_ROUTES, routeLadderLine, routeRung } from "./route-ladder.js";
 import { classifySchematicRequest } from "./schematic-route.js";
 import { isExactBareScientificVisualizationPrompt, isScientificVisualizationWhitespaceNearMiss, shouldSuppressScientificVisualizationInjection, } from "./scientific-visualization-route.js";
 import { skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
 import { maskMarkdownCode, maskRelayedText, matchLitTrigger, startWorkSelector } from "./trigger.js";
+import { workflowGateLine } from "./workflow-gate.js";
 const HOOK_EVENT_NAME = "UserPromptSubmit";
 const PRE_TOOL_USE_EVENT_NAME = "PreToolUse";
 const CREATE_GOAL_TOOL_NAME = "create_goal";
@@ -49,6 +51,19 @@ export const EXPLICIT_SKILL_ROUTES = [
         route: /^\s*(?:lit\s+ultra[\s-]?brainstorm(?:ing)?|ultra-brainstorm|\$litcodex:ultra-brainstorm)(?![\p{L}\p{N}_-])/iu,
     },
     { skill: "lit-team", route: /^\s*lit\s+team(?:\s+mode)?(?![\p{L}\p{N}_-])/iu },
+    {
+        // Picker families: only the picker's $litcodex: form opens them; bare and nested-mode words stay inert.
+        skill: "autoconference",
+        route: /^\s*\$litcodex:autoconference(?![\p{L}\p{N}_-])/iu,
+    },
+    {
+        skill: "autoresearch",
+        route: /^\s*\$litcodex:autoresearch(?![\p{L}\p{N}_-])/iu,
+    },
+    {
+        skill: "wikify",
+        route: /^\s*\$litcodex:wikify(?![\p{L}\p{N}_-])/iu,
+    },
 ];
 /**
  * Which lit-adhd view the prompt asked for. The old lit-recap words (`lit recap`, `litrecap`, `recap`, `리캡`,
@@ -211,7 +226,7 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
     const masked = maskRelayedText(input.prompt);
     const explicit = EXPLICIT_SKILL_ROUTES.find(({ route }) => route.test(masked))?.skill;
     if (explicit !== undefined) {
-        if (hasContextPressureMarker(input.prompt) || transcriptHasContextPressureMarker(transcriptPath))
+        if (isContextPressurePrompt(input.prompt) || transcriptHasContextPressureMarker(transcriptPath))
             return { kind: "noop" };
         try {
             const context = loadSkillInvocationContext(explicit, resolveSkillPath(explicit));
@@ -228,7 +243,7 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
     const renamed = matchRenamedSkillInvocation(masked, match?.index ?? Infinity);
     if (renamed !== null) {
         const marker = `<${renamed.skillId}-mode>`;
-        if (hasContextPressureMarker(input.prompt) ||
+        if (isContextPressurePrompt(input.prompt) ||
             transcriptHasContextPressureMarker(transcriptPath) ||
             transcriptHasDirectiveMarker(transcriptPath, marker))
             return { kind: "noop" };
@@ -304,7 +319,13 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
         ? skillPlanDetail(input.prompt, route, process.env, promptCwd)
         : null;
     const plan = planned?.context ?? "";
+    // The orchestration ladder: a typed `lit` work prompt whose wording shows a helper shape gets one Route line.
+    const ladder = !keeps && LADDER_ROUTES.has(route) && /^lit$/iu.test(match.raw.split(/\s/u)[0] ?? "")
+        ? (routeLadderLine(routeRung(masked)) ?? "")
+        : "";
     const typedPlan = route === "start-work" && !keeps ? typedPlanLine(input.prompt) : "";
+    // `lit workflow` / `lit ultracode`: propose the multi-agent lanes and start them only after the user's yes (X18).
+    const workflowGate = keeps ? "" : workflowGateLine(input.prompt);
     const stdout = context === ""
         ? ""
         : formatAdditionalContextOutput([
@@ -315,6 +336,8 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
             view,
             film,
             plan,
+            ladder,
+            workflowGate,
             skillRenameNote(match.raw),
         ]
             .filter(Boolean)

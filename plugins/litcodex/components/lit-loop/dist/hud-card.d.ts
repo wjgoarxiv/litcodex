@@ -1,5 +1,6 @@
 import { type HudView } from "./hud.js";
 import { type Cell } from "./hud-paint.js";
+import { type AccentChoice, type BandChoice, type MotionChoice } from "./screen-settings.js";
 export interface CardOptions {
     /** Cells the card takes, frame included. */
     readonly width: number;
@@ -9,6 +10,13 @@ export interface CardOptions {
     readonly now: number;
     /** Drawn under Codex in Codex's own window: exactly `rows` high, and it never says to start Codex. */
     readonly docked?: boolean;
+    readonly motion?: MotionChoice;
+    readonly accent?: AccentChoice;
+    readonly band?: BandChoice;
+    /** Transient change toast shown on the card (`X29`). */
+    readonly toast?: string | null;
+    /** Light ground, only when appearance is light. */
+    readonly light?: boolean;
 }
 export interface HudCard {
     /** Whether the card moves by itself: LIT is working. */
@@ -18,5 +26,7 @@ export interface HudCard {
 }
 /** Past this many cells the card stops growing, so a wide window does not stretch it thin. */
 export declare const CARD_MAX = 120;
+/** A quarter ring of a rate window's share used: ◔ up to 25 %, ◑ to 50 %, ◕ to 75 %, ● past that. */
+export declare function rateRing(percent: number): string;
 /** The card and its scene, laid out once for this view and window. */
 export declare function composeCard(view: HudView, options: CardOptions): HudCard;

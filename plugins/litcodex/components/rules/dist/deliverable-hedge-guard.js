@@ -83,7 +83,13 @@ export function runHumanizerPreToolUse(input, options = {}) {
         // only findings that touch a changed line count.
         const findings = units.flatMap((unit) => {
             const masked = maskQuotedUserText(unit.text);
-            return [...(options.scan ?? inspectHumanizerText)(masked), ...negationClusterFindings(masked)].filter((item) => touchesChangedLine(item, unit.changed));
+            const scan = options.scan ?? inspectHumanizerText;
+            const touched = [...scan(masked), ...negationClusterFindings(masked)].filter((item) => touchesChangedLine(item, unit.changed));
+            if (unit.before === undefined || !touched.some((item) => item.severity === "block"))
+                return touched;
+            const before = maskQuotedUserText(unit.before);
+            const old = touched.some((item) => item.rule !== NEGATION_CLUSTER) ? scan(before) : [];
+            return touched.filter((item) => !alreadyThere(item, old, masked, before));
         });
         return findingsOutput("PreToolUse", findings, writes.length);
     }
@@ -561,7 +567,7 @@ function applyEdits(edits, cwd) {
         text = applied.text;
     }
     try {
-        return { text, changed: oneBased(addedLineIndexes(current, text)) };
+        return { text, changed: oneBased(addedLineIndexes(current, text)), before: current };
     }
     catch {
         return null;
@@ -574,19 +580,29 @@ function applyEdits(edits, cwd) {
 function scanUnit(part, cwd) {
     if (part.hunks !== undefined) {
         const current = part.path === undefined ? null : readContextText(part.path, cwd);
-        return (current === null ? null : applyHunks(current, part.hunks)) ?? rebuildFromHunks(part.hunks);
+        const applied = current === null ? null : applyHunks(current, part.hunks);
+        if (current !== null && applied !== null)
+            return { ...applied, before: current };
+        const old = part.hunks.map((hunk) => hunk.filter((line) => line.kind !== "+").map((line) => line.text));
+        return { ...rebuildFromHunks(part.hunks), before: old.map((lines) => lines.join("\n")).join("\n\n") };
     }
     if (part.before !== undefined) {
         const current = part.path === undefined ? null : readContextText(part.path, cwd);
         const applied = current === null ? null : applyEdit(current, { ...part, before: part.before });
-        return applied ?? { text: part.text, changed: oneBased(addedLineIndexes(part.before, part.text)) };
+        if (current !== null && applied !== null)
+            return { ...applied, before: current };
+        return {
+            text: part.text,
+            changed: oneBased(addedLineIndexes(part.before, part.text)),
+            before: part.before,
+        };
     }
     if (part.path === undefined)
         return { text: part.text, changed: null };
     const before = readSafeExistingText(part.path, cwd);
     return before === null
         ? { text: part.text, changed: null }
-        : { text: part.text, changed: oneBased(addedLineIndexes(before, part.text)) };
+        : { text: part.text, changed: oneBased(addedLineIndexes(before, part.text)), before };
 }
 /** The current file as context for an edit, or null when it cannot be read safely or is too large to scan. */
 function readContextText(path, cwd) {
@@ -600,6 +616,33 @@ function readContextText(path, cwd) {
 }
 function oneBased(indexes) {
     return new Set(indexes.map((index) => index + 1));
+}
+const flat = (text) => text.replace(/\s+/gu, " ").trim();
+const negations = (text) => patternCount(NEGATION_KO_PATTERNS, text) + patternCount(NEGATION_EN_PATTERNS, text);
+/** Two passages share at least four of five words, so one is a small fix of the other. */
+function nearlySame(left, right) {
+    const rest = flat(right).split(" ");
+    const words = flat(left).split(" ");
+    const longest = Math.max(words.length, rest.length);
+    const shared = words.filter((word) => {
+        const at = rest.indexOf(word);
+        if (at >= 0)
+            rest.splice(at, 1);
+        return at >= 0;
+    }).length;
+    return shared / longest >= 0.8;
+}
+/**
+ * The file already said it before this edit: the same rule fired there on nearly the same words, or the edit adds no
+ * negation. Such a line may be the user's, so a small fix in it never asks for a rewrite.
+ */
+function alreadyThere(finding, old, after, before) {
+    if (finding.rule === NEGATION_CLUSTER)
+        return negations(after) <= negations(before);
+    const excerpt = finding.excerpt;
+    if (excerpt === undefined || (finding.endLine ?? finding.line) !== finding.line)
+        return false;
+    return old.some((item) => item.rule === finding.rule && nearlySame(item.excerpt ?? "", excerpt));
 }
 /**
  * A negation-cluster finding covers its whole block. A detector finding is its matched occurrences: for a

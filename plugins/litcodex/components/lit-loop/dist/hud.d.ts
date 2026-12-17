@@ -29,6 +29,8 @@ export interface HudRenderOptions {
     /** The window is light: words in its own ink, and one line in a tint that reads on white. */
     readonly light?: boolean;
     readonly now: number;
+    /** The running LitCodex version, shown in the pill as `v<version>`; left out when unknown. */
+    readonly version?: string | null;
 }
 /** Every session with a readable pointer, newest LIT activity first. */
 export declare function listSessions(env: NodeJS.ProcessEnv): HudSession[];
@@ -69,11 +71,15 @@ export declare const LIGHT_INK: {
 export declare const RAINBOW: number[];
 export declare const BRAND = "\uD83D\uDD25 LIT";
 export declare const PILL_TEXT = " \uD83D\uDD25 LIT ";
-/** Chrome stops 1 and 4 of the LitCodex palette in the LitFamily synthwave spec. */
-export declare const PILL_STOPS: readonly [readonly [number, number, number], readonly [number, number, number]];
-export declare const PILL_INK = "\u001B[1m\u001B[38;2;11;14;20m";
-/** The LIT pill: dark bold ink on a mint gradient background, one colour step per cell. Truecolor only. */
-export declare function litPill(): string;
+/** The brand pill's Tokyo Night stops, cyan to red. */
+export declare const PILL_STOPS: readonly number[];
+/** The plain HUD's pill text: `🔥 LIT`, then `v<version>` when the running version is known. */
+export declare function pillText(version?: string | null): string;
+/**
+ * The LIT pill: bold tone-on-tone letters (each the hue of its cell, 4.5:1 or better) on the Tokyo Night gradient,
+ * one colour step per cell. Truecolor only.
+ */
+export declare function litPill(version?: string | null): string;
 /** One line of the card before it is cut to a width. */
 export interface HudLine {
     readonly text: string;

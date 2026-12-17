@@ -24,7 +24,7 @@ import { isExactBrowserDrivePrompt, shouldSuppressBrowserDriveInjection } from "
 import { LitLoopDirectiveError } from "./directive.js";
 import {
 	type GuardTranscriptInput,
-	hasContextPressureMarker,
+	isContextPressurePrompt,
 	shouldSuppressInjection,
 	transcriptHasContextPressureMarker,
 	transcriptHasDirectiveMarker,
@@ -44,6 +44,7 @@ import { motionRouteContext } from "./motion-route.js";
 import { continueContext, enterRoute, entryNotes, NO_REENTRY, type ReentryContext } from "./reentry.js";
 import { loadRouteContext, loadSkillInvocationContext } from "./route-context.js";
 import { REVIEW_PLAN_FORCED } from "./route-heads.js";
+import { LADDER_ROUTES, routeLadderLine, routeRung } from "./route-ladder.js";
 import { classifySchematicRequest } from "./schematic-route.js";
 import {
 	isExactBareScientificVisualizationPrompt,
@@ -53,6 +54,7 @@ import {
 import { type PlannedSkill, skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
 import { maskMarkdownCode, maskRelayedText, matchLitTrigger, startWorkSelector } from "./trigger.js";
+import { workflowGateLine } from "./workflow-gate.js";
 
 /**
  * Accepted stdin event shape AFTER JSON.parse. The declared canonical wire form is snake_case;
@@ -99,7 +101,7 @@ const CREATE_GOAL_DENY_REASON =
  * `lit … brainstorm` never takes it; `lit team <goal>` and `lit team mode <goal>` name the team orchestrator.
  */
 export const EXPLICIT_SKILL_ROUTES: readonly {
-	readonly skill: "ultra-brainstorm" | "lit-team";
+	readonly skill: "ultra-brainstorm" | "lit-team" | "autoconference" | "autoresearch" | "wikify";
 	readonly route: RegExp;
 }[] = [
 	{
@@ -107,6 +109,19 @@ export const EXPLICIT_SKILL_ROUTES: readonly {
 		route: /^\s*(?:lit\s+ultra[\s-]?brainstorm(?:ing)?|ultra-brainstorm|\$litcodex:ultra-brainstorm)(?![\p{L}\p{N}_-])/iu,
 	},
 	{ skill: "lit-team", route: /^\s*lit\s+team(?:\s+mode)?(?![\p{L}\p{N}_-])/iu },
+	{
+		// Picker families: only the picker's $litcodex: form opens them; bare and nested-mode words stay inert.
+		skill: "autoconference",
+		route: /^\s*\$litcodex:autoconference(?![\p{L}\p{N}_-])/iu,
+	},
+	{
+		skill: "autoresearch",
+		route: /^\s*\$litcodex:autoresearch(?![\p{L}\p{N}_-])/iu,
+	},
+	{
+		skill: "wikify",
+		route: /^\s*\$litcodex:wikify(?![\p{L}\p{N}_-])/iu,
+	},
 ];
 
 /**
@@ -289,7 +304,7 @@ export function runUserPromptSubmitHook(
 	const masked = maskRelayedText(input.prompt);
 	const explicit = EXPLICIT_SKILL_ROUTES.find(({ route }) => route.test(masked))?.skill;
 	if (explicit !== undefined) {
-		if (hasContextPressureMarker(input.prompt) || transcriptHasContextPressureMarker(transcriptPath))
+		if (isContextPressurePrompt(input.prompt) || transcriptHasContextPressureMarker(transcriptPath))
 			return { kind: "noop" };
 		try {
 			const context = loadSkillInvocationContext(explicit, resolveSkillPath(explicit));
@@ -305,7 +320,7 @@ export function runUserPromptSubmitHook(
 	if (renamed !== null) {
 		const marker = `<${renamed.skillId}-mode>`;
 		if (
-			hasContextPressureMarker(input.prompt) ||
+			isContextPressurePrompt(input.prompt) ||
 			transcriptHasContextPressureMarker(transcriptPath) ||
 			transcriptHasDirectiveMarker(transcriptPath, marker)
 		)
@@ -385,7 +400,14 @@ export function runUserPromptSubmitHook(
 			? skillPlanDetail(input.prompt, route, process.env, promptCwd)
 			: null;
 	const plan = planned?.context ?? "";
+	// The orchestration ladder: a typed `lit` work prompt whose wording shows a helper shape gets one Route line.
+	const ladder =
+		!keeps && LADDER_ROUTES.has(route) && /^lit$/iu.test(match.raw.split(/\s/u)[0] ?? "")
+			? (routeLadderLine(routeRung(masked)) ?? "")
+			: "";
 	const typedPlan = route === "start-work" && !keeps ? typedPlanLine(input.prompt) : "";
+	// `lit workflow` / `lit ultracode`: propose the multi-agent lanes and start them only after the user's yes (X18).
+	const workflowGate = keeps ? "" : workflowGateLine(input.prompt);
 	const stdout =
 		context === ""
 			? ""
@@ -398,6 +420,8 @@ export function runUserPromptSubmitHook(
 						view,
 						film,
 						plan,
+						ladder,
+						workflowGate,
 						skillRenameNote(match.raw),
 					]
 						.filter(Boolean)

@@ -458,11 +458,11 @@ describe("live step hooks", () => {
 		expect(await contextOf("thanks, looks good")).not.toContain("lit_card");
 		const second = await contextOf("lit plan another flag");
 		expect(second).toContain("call the `lit_card` tool once now");
-		expect(second).toContain("folds");
+		expect(second).toContain("(litcodex MCP server)");
 		expect(second).not.toContain("in this thread");
 		const continued = await contextOf("lit plan one more flag");
 		expect(continued).toContain("`lit_card`");
-		expect(continued).not.toContain("folds");
+		expect(continued).not.toContain("(litcodex MCP server)");
 		expect(readThreadPointer({ CODEX_HOME: home }, "s5")?.cardOfferedAt).toEqual(expect.any(Number));
 	});
 });

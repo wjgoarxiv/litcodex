@@ -147,7 +147,7 @@ describe("doctor model-routing health", () => {
 
 		await migrateCodexConfig({ env, cwd: root, mode: "install", reconfigure: true });
 		const alias = readFileSync(configPath, "utf8");
-		expect(alias).toContain('model = "gpt-6.2-astra"');
+		expect(alias).toContain('model = "gpt-6.3-astra"');
 		expect(alias).toContain(
 			`[agents.default]\nconfig_file = ${JSON.stringify(join(codexHome, "litcodex-default.toml"))}`,
 		);

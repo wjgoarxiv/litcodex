@@ -156,7 +156,7 @@ export function matchLitTrigger(prompt: string): LitTriggerMatch | null {
 	if (explicitStartWork !== null && hasValidStartWorkGrammar(prompt)) {
 		return { token: START_WORK, raw: explicitStartWork, index: 0 };
 	}
-	const searchable = maskRelayedText(prompt);
+	const searchable = maskProductMentions(maskRelayedText(prompt));
 	const scan =
 		/(?:^|[^\p{L}\p{N}_])(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|lit-rewind|lit-adhd|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit)(?![\p{L}\p{N}_-])/giu;
 	for (const m of searchable.matchAll(scan)) {
@@ -363,6 +363,20 @@ function maskInlineCode(chars: string[], input: string, start: number, end: numb
 }
 
 const blankSpan = (span: string): string => span.replace(/[^\r\n]/gu, " ");
+
+/**
+ * The product named in prose, not the route word: a quoted `"lit"` (`"lit" vs. vanilla`) and `lit` before a Korean
+ * "with it applied / switched on" modifier (`lit 바른게 좋네`, the one with lit on). Only that narrow verb list counts,
+ * so `lit 수정한거 다시 확인해줘` still routes. A prompt that is nothing but the quoted word (`"lit"`) still routes.
+ */
+const QUOTED_LIT = /["'“‘「『【《〈«‹]lit(?:work)?["'”’」』】》〉»›]/giu;
+const MODIFIER_LIT =
+	/(?<![\p{L}\p{N}_])lit(?=\s*(?:바른|발라진|켠|켜진|깐|깔린|입힌|적용한|적용된|설치한|설치된|넣은)\s?(?:게|거|것|건|쪽|버전)(?=$|[\s.,!?~ㅋㅎ가이는은를을도]))/giu;
+
+export const maskProductMentions = (input: string): string => {
+	const prose = /[\p{L}\p{N}]/u.test(input.replace(QUOTED_LIT, " "));
+	return (prose ? input.replace(QUOTED_LIT, blankSpan) : input).replace(MODIFIER_LIT, blankSpan);
+};
 
 /**
  * The prompt with every part the user did not write blanked at the same length, so a route word or a skill hatch in it

@@ -20,11 +20,18 @@ lit-handoff auto on 60
 ```
 
 LitCodex가 바로 답하고, 이 프롬프트는 모델에게 가지 않습니다. Codex는 훅이 스스로 답한 프롬프트를 "Blocked by
-hook" 아래에 보여 줍니다.
+hook" 아래에 보여 줍니다. `on 60`만 보내면 60%에서 핸드오프를 저장한 뒤 `/compact`를 직접 실행하라고 알려 줍니다.
+Codex가 스스로 압축하게 하려면 `compact`를 붙이세요.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-on-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-on-light.webp" width="764" alt="Codex 터미널 창입니다. &quot;lit-handoff auto on 60&quot; 프롬프트 아래에 &quot;Blocked by hook&quot;과 답장 &quot;Automatic handoff is ON at 60%. When a conversation reaches 60% of the context window, Codex is asked to save a handoff. Codex compacts the conversation as soon as the turn that saved the handoff ends.&quot;가 보입니다." /></picture></p>
+```text
+lit-handoff auto on 60 compact
+```
 
-이 명령은 프로젝트의 `.codex/config.toml` 맨 위에도 표시가 붙은 블록으로 퍼센트를 적어 둡니다.
+아래 그림은 `compact`가 따로 생기기 전에 찍은 것이라, 그림 속 답장은 지금의 `on 60 compact` 답장과 같습니다.
+
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-on-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-on-light.webp" width="764" alt="Codex 터미널 창입니다. &quot;lit-handoff auto on 60&quot; 프롬프트 아래에 &quot;Blocked by hook&quot;과 답장 &quot;Automatic handoff is ON at 60%. When a conversation reaches 60% of the context window, Codex is asked to save a handoff. After the handoff is saved you will be asked to run /compact yourself.&quot;가 보입니다." /></picture></p>
+
+`compact`를 붙이면 이 명령은 프로젝트의 `.codex/config.toml` 맨 위에도 표시가 붙은 블록으로 퍼센트를 적어 둡니다.
 
 ```toml
 # litcodex automatic handoff (managed by `lit-handoff auto`; `lit-handoff auto off` removes it)
@@ -44,15 +51,16 @@ until then you will be asked to run /compact yourself." 프로젝트 파일에 �
 알려 줍니다. `lit-handoff auto off`는 기능을 끄고 숫자는 다음을 위해 남겨 둡니다. 나중에 숫자 없이
 `lit-handoff auto on`을 보내면 그 숫자로, 숫자를 고른 적이 없다면 80으로 다시 켜집니다.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-status-off-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-status-off-light.webp" width="764" alt="프롬프트 두 개가 있는 Codex 터미널 창입니다. &quot;lit-handoff auto status&quot; 아래에 &quot;Blocked by hook&quot;과 &quot;Automatic handoff is ON at 60% (set by command). Codex compacts the conversation as soon as the turn that saved the handoff ends.&quot;가 나오고, 이어서 &quot;lit-handoff auto off&quot; 아래에 &quot;Blocked by hook&quot;과 &quot;Automatic handoff is OFF. Your last percent (60%) is kept for next time.&quot;가 나옵니다." /></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-status-off-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-status-off-light.webp" width="764" alt="프롬프트 두 개가 있는 Codex 터미널 창입니다. &quot;lit-handoff auto status&quot; 아래에 &quot;Blocked by hook&quot;과 &quot;Automatic handoff is ON at 60% (set by command). After the handoff is saved you will be asked to run /compact yourself.&quot;가 나오고, 이어서 &quot;lit-handoff auto off&quot; 아래에 &quot;Blocked by hook&quot;과 &quot;Automatic handoff is OFF. Your last percent (60%) is kept for next time.&quot;가 나옵니다." /></picture></p>
 
 끄면 `.codex/config.toml`에서 표시가 붙은 블록만 지우고, 파일에 다른 내용이 없었다면 파일도 지웁니다.
 `LITCODEX_AUTO_HANDOFF=0`처럼 다른 이유로 꺼진 경우에도 같은 정리가 일어납니다. 다음 훅 실행이나
 `lit-handoff auto` 프롬프트가 블록을 지우며, 블록이 남아 있는 동안에는 `litcodex doctor`가 경고합니다. 설정 파일을
 지우면 기능이 기본 퍼센트로 돌아가는데 그 블록은 더 이상 맞지 않으므로 블록도 함께 지워집니다.
 
-기본값만 쓸 때는 `.codex/config.toml`이 사용자가 적은 그대로 남습니다. 핸드오프 뒤에 `/compact`를 직접 실행하거나,
-`lit-handoff auto on`을 보내 Codex가 압축하게 할 수 있습니다. 1에서 99 사이의 정수만 받아들이고, 그 밖의 값은 설정을
+기본값만 쓸 때와 `compact` 없이 `on`을 보냈을 때는 `.codex/config.toml`이 사용자가 적은 그대로 남습니다(`compact` 없는
+`on`은 앞서 `on … compact`가 적은 블록을 지웁니다). 핸드오프 뒤에 `/compact`를 직접 실행하거나,
+`lit-handoff auto on compact`를 보내 Codex가 압축하게 할 수 있습니다. 1에서 99 사이의 정수만 받아들이고, 그 밖의 값은 설정을
 그대로 두며, `lit-handoff auto` 뒤에 다른 말을 붙이면 사용법 한 줄이 돌아옵니다. LitCodex가 설정 파일을 읽을 수
 없으면 사용자의 선택을 알 수 없으므로 기능은 꺼진 채로 둡니다.
 
@@ -68,7 +76,7 @@ until then you will be asked to run /compact yourself." 프로젝트 파일에 �
 
 보이는 한 줄은 누가 압축하느냐에 따라 다릅니다. Codex가 스스로 압축한다면 "Handoff saved. Codex compacts the
 conversation next."이고, 그렇지 않다면 "Handoff saved. Run /compact now."이므로 `/compact`를 입력하면 됩니다.
-기본값 그대로일 때는 그 줄 뒤에 "To let Codex do this itself, send `lit-handoff auto on`."이 붙습니다. 보낼지는 사용자가
+기본값 그대로일 때는 그 줄 뒤에 "To let Codex do this itself, send `lit-handoff auto on compact`."이 붙습니다. 보낼지는 사용자가
 정합니다. 그 줄은 명령을 알려 줄 뿐이고, 사용자가 보내기 전에는 `.codex/config.toml`에 아무것도 쓰지 않습니다.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-saved-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-saved-light.webp" width="764" alt="Codex 터미널 창입니다. 모델이 남긴 &quot;Handoff saved. Run /compact now.&quot; 줄 아래에 &quot;/compact&quot; 프롬프트가 보입니다." /></picture></p>
@@ -78,6 +86,29 @@ conversation next."이고, 그렇지 않다면 "Handoff saved. Run /compact now.
 
 Codex가 스스로 압축하는 지점보다 낮은 퍼센트를 고르세요. 그렇지 않으면 핸드오프를 저장하기 전에 Codex가 먼저
 압축할 수 있고, 퍼센트가 그 지점에 닿으면 `litcodex doctor`가 경고합니다.
+
+## Start Work 실행이나 lit-loop 목표가 진행 중일 때
+
+실행은 사용자가 없어도 이어지도록 만든 것이라, 핸드오프 때문에 턴을 끝내면 그 자리에 멈춰 버립니다. 그래서 이
+세션이 열린 행이 남은 Start Work 실행을 맡고 있거나, 자기 lit-loop 장부에 끝나지 않은 목표가 있으면, 훅은 정한
+퍼센트에서 똑같이 핸드오프를 요청하되 모델이 저장을 마친 뒤 같은 턴에서 지금 행을 계속하게 합니다. 이때 보이는
+줄은 "Handoff saved. The run goes on: if Codex compacts during this turn, the run reloads the handoff and continues
+by itself; after a compaction between turns (/compact) it waits for your next prompt, because Codex hooks cannot send
+a prompt."입니다. 실행의 턴은 대부분 Start Work가 이미 이어 붙인 Stop으로 이루어지므로, 훅은 그런 Stop에서도
+요청합니다. 세션 기록이 있어서 선을 넘을 때마다 한 번이라는 규칙은 그대로입니다.
+
+Codex는 긴 턴 안에서 스스로 압축하고, 그다음 source가 `compact`인 SessionStart 훅을 실행합니다. LitCodex는 거기에
+핸드오프 앞부분과 함께 파일을 읽고 지금 행을 계속하라는 줄을 하나 넣고, 턴은 그대로 이어집니다. Codex 훅에는
+프롬프트를 보내거나 압축을 요청하는 방법이 없습니다. 그래서 턴과 턴 사이에 압축한 뒤에는(`/compact`, 또는 턴이
+끝난 뒤 프로젝트 키에 따른 압축) 실행이 다음 프롬프트를 기다리고, 그 프롬프트에 같은 줄이 한 번 실립니다.
+`lit-handoff auto status`는 이 내용을 그대로 알려 주고, `litcodex doctor`는 `automatic handoff` 아래
+`run resume after compaction` 줄에 짧게 적습니다.
+
+압축 직전에는, 직접 한 압축이든 자동 압축이든, Codex가 PreCompact 훅을 실행하고 LitCodex가 이 세션의 짧은 메모를
+남깁니다. 실행 중인 Start Work 계획, 끝난 줄 수, 지금 줄(`BLOCKED:`로 사용자를 기다리는 줄은 고르지 않습니다),
+`git status --short`가 들어갑니다. 압축 뒤 SessionStart나 `/compact` 다음 프롬프트가 이 메모를 한 번 다시 싣고,
+최근 두 시간 안에 쓴 루트 `HANDOFF.md`가 있으면 그것부터 다시 읽으라고 알려 줍니다. 도우미 에이전트의 압축은
+메인 세션의 메모를 쓰지도, 다시 싣지도 않습니다.
 
 ## 환경 변수로 켜기
 
@@ -95,11 +126,11 @@ LITCODEX_AUTO_HANDOFF=1 LITCODEX_AUTO_HANDOFF_PERCENT=60 codex
 ## 셸에서 확인하기
 
 `litcodex doctor`는 프롬프트가 알려 주는 상태와 같은 `automatic handoff` 줄을 하나 출력하며, 기본값에서는
-``on at 80% (default; you run /compact after the handoff, or send `lit-handoff auto on` so Codex does it)``로 나옵니다. 아래는 기능이 꺼진 채 시작하던 이전 버전에서
+``on at 80% (default; you run /compact after the handoff, or send `lit-handoff auto on compact` so Codex does it)``로 나옵니다. 아래는 기능이 꺼진 채 시작하고 `compact` 없는 `on`도 압축하던 이전 버전에서
 같은 프로젝트로 세 번 실행한 결과입니다. 기능을 켜기 전, 신뢰한 프로젝트에서 `lit-handoff auto on 60`을 보낸 뒤,
 다시 끈 다음 환경 변수를 붙였을 때입니다.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-doctor-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-doctor-light.webp" width="836" alt="litcodex doctor를 세 번 실행하고 각각 한 줄만 남긴 터미널 창입니다. &quot;automatic handoff: off&quot;, 이어서 &quot;automatic handoff: on at 60% (command; Codex compacts after the handoff turn)&quot;, 마지막으로 LITCODEX_AUTO_HANDOFF=1 LITCODEX_AUTO_HANDOFF_PERCENT=60 litcodex doctor로 실행한 &quot;automatic handoff: on at 60% (environment; you run /compact after the handoff)&quot;가 보입니다." /></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-doctor-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-doctor-light.webp" width="836" alt="litcodex doctor를 세 번 실행하고 각각 한 줄만 남긴 터미널 창입니다. &quot;automatic handoff: on at 80% (default; you run /compact after the handoff)&quot;, 이어서 &quot;automatic handoff: on at 60% (command; you run /compact after the handoff)&quot;, 마지막으로 LITCODEX_AUTO_HANDOFF=1 LITCODEX_AUTO_HANDOFF_PERCENT=60 litcodex doctor로 실행한 &quot;automatic handoff: on at 60% (environment; you run /compact after the handoff)&quot;가 보입니다." /></picture></p>
 
 doctor는 퍼센트가 Codex 자체 압축 지점 이상일 때, 프로젝트 파일이 정한 퍼센트보다 낮은 곳에서 압축할 때, 기능을
 끈 뒤에도 표시가 붙은 블록이 남아 있을 때도 경고합니다.

@@ -26,6 +26,11 @@ export declare const USER_HOME_SINGLE_FILES: readonly string[];
  */
 export declare const BUNDLED_RULE_SUBDIR = "bundled-rules";
 /**
+ * Placeholder a bundled rule writes for the installed rules component root, so its short always-on text can name
+ * the on-demand reference file beside it by an absolute path.
+ */
+export declare const RULES_ROOT_PLACEHOLDER = "{rules-root}";
+/**
  * File extensions accepted as rule files in scanned directories.
  */
 export declare const RULE_FILE_EXTENSIONS: readonly string[];

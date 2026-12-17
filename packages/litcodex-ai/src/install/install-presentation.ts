@@ -461,7 +461,17 @@ export function renderUninstallCard(
 }
 
 /** The `uninstall --dry-run` steps as a card. */
-const PLAN_LABELS = ["Plugin", "Marketplace", "Agent roles", "Config", "Footer", "Round ends", "AGENTS.md", "Safety"];
+const PLAN_LABELS = [
+	"Plugin",
+	"Marketplace",
+	"Agent roles",
+	"Config",
+	"Restore",
+	"Footer",
+	"Round ends",
+	"AGENTS.md",
+	"Safety",
+];
 
 export function renderUninstallPlanCard(cards: InstallCards, steps: readonly string[]): string {
 	return cards.panel({

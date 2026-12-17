@@ -15,8 +15,10 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { interfaceMode, interfaceModeLine } from "./interface-mode.js";
 import { classifyFilmRequest } from "./motion-route.js";
 import { classifySchematicRequest } from "./schematic-route.js";
+import { coredIds, coresFor } from "./skill-cores.js";
 import { maskRelayedText } from "./trigger.js";
 
 /** The most companions one plan keeps beside its primary; the rest are named as left out. */
@@ -126,10 +128,52 @@ function routableText(prompt: string): string {
 }
 
 const MAKE =
-	/\b(?:make|making|build|building|create|creating|design|designing|draft|write|produce|add)\b|만들|제작|작성|그려|넣/u;
+	/\b(?:make|making|build|building|create|creating|design|designing|draft|write|produce|add)\b|만들|제작|작성|그려|넣|정리해/u;
+
+/** The deliverable nouns the set-aside step looks at. */
+const NOUN = String.raw`(?:pptx?|피피티|파워포인트|발표\s?자료|슬라이드|(?<![가-힣])덱|slide\s+decks?|slides?|decks?|presentations?|keynotes?|보고서|리포트|기획서|제안서|워드\s?(?:문서|파일)?|docx|word\s+(?:documents?|files?)|reports?|documents?|엑셀|스프레드\s?시트|spreadsheets?|excel|xlsx|대시보드|dashboards?|다이어그램|diagrams?|차트|charts?|그래프|graphs?)`;
+/**
+ * X14: a deliverable named only to refuse it (`PPT 말고`, `no slides`), one that already exists (`예전에 만든 발표자료`,
+ * `the deck I made`, `기존 보고서`) or one the request puts something into (`보고서에 … 넣어줘`, `to the report`) is the
+ * task's material, not its deliverable: those spans are blanked before any deliverable noun counts.
+ */
+const SET_ASIDE: readonly RegExp[] = [
+	new RegExp(
+		String.raw`${NOUN}\s*(?:은|는|이|가)?\s*(?:말고|말구|빼고|없이|아니고|제외하고|나중에|건드리지\s?말고)`,
+		"gu",
+	),
+	new RegExp(
+		String.raw`\b(?:no|without|instead\s+of|skip(?:\s+the)?|never)\s+(?:(?:a|an|the|any)\s+)?(?:\w+\s+)?${NOUN}`,
+		"gu",
+	),
+	new RegExp(
+		String.raw`(?:예전에|이전에|지난번에|지난\s?주에|전에|이미|기존의?|내가|우리가|첨부한|첨부된|받은)\s*(?:만든|만들었던|작성한|쓴|받은)?\s*${NOUN}`,
+		"gu",
+	),
+	new RegExp(
+		String.raw`\b(?:the|my|our|this|that)\s+${NOUN}\s+(?:i|we|you)\s+(?:made|wrote|built|sent|shared)\b|\b(?:existing|attached|previous|old)\s+${NOUN}`,
+		"gu",
+	),
+	new RegExp(String.raw`${NOUN}(?:에|의)(?=\s)|\b(?:to|into|in)\s+the\s+${NOUN}`, "gu"),
+];
+/** A question about whether a deliverable can be made is answered, not built. */
+const ABILITY_QUESTION =
+	/(?:만들|작성할|만들어\s?줄|그릴)\s?수\s?있(?:어|나요|니|을까|어요|습니까)\s*\??\s*$|^\s*(?:lit\s+)?(?:can|could)\s+you\s+(?:make|create|build|write|draw)\b[^.!]*\?\s*$/u;
+
+function setAside(text: string): string {
+	return SET_ASIDE.reduce((rest, pattern) => rest.replace(pattern, (span) => " ".repeat(span.length)), text);
+}
 const DECK =
 	/발표\s?자료|슬라이드|피피티|(?<![가-힣])덱(?![가-힣])|\b(?:slides?|slide\s+deck|decks?|pptx?|powerpoint)\b/u;
 const DOC = /보고서|기획서|제안서|워드\s?문서|\b(?:docx|word\s+(?:document|report|file)|report\s+in\s+word)\b/u;
+/**
+ * A code task names a source file, a call, a test command or a bug number. Its "report" (보고서) is program output, so
+ * lit-docx joins only when a Word file is named. Read from the raw prompt: the test command often sits in backticks.
+ * The file name starts only at a token start and spans at most 200 characters, so a huge token stays linear.
+ */
+const CODE_TASK =
+	/(?<![\w./-])[\w./-]{1,200}\.(?:m?[jt]sx?|cjs|py|go|rs|java|rb|php|c|cc|cpp|h|hpp|cs|kt|swift|sh|sql)\b|\b[a-z_]\w*\([^()\n]{0,40}\)|\bnpm\s+(?:test|run)\b|\bpytest\b|\b(?:regression|unit)\s+tests?\b|\bbug\s*#\d+|회귀\s?테스트|단위\s?테스트/u;
+const WORD_FILE = /\bdocx\b|\bword\s+(?:document|file|doc|report)\b|\breport\s+in\s+word\b|워드\s?(?:파일|문서|로)/u;
 const SHEET =
 	/엑셀|스프레드\s?시트|예산표|재무\s?모델|\b(?:spreadsheets?|excel\s+(?:file|workbook|sheet)|xlsx\s+(?:file|workbook)|workbooks?)\b/u;
 const RESEARCH = /\b(?:research|prior\s+art|literature|survey\s+the)\b|조사해|선행\s?연구|문헌/u;
@@ -150,15 +194,19 @@ const STRUCTURAL_SHAPE =
  * document, research, interface, data figure, diagram, structural search), deduplicated.
  */
 export function naturalCompanions(prompt: string): string[] {
-	const text = routableText(prompt);
+	const routable = routableText(prompt);
+	if (ABILITY_QUESTION.test(routable.trim())) return [];
+	const text = setAside(routable);
 	const routes: string[] = [];
 	if (classifyFilmRequest(text) !== null) routes.push("lit-typographic-motion");
 	if (classifySchematicRequest(text)) routes.push("lit-schematic");
 	if (DECK.test(text) && MAKE.test(text)) routes.push("lit-pptx");
-	if (DOC.test(text) && MAKE.test(text)) routes.push("lit-docx");
+	const codeTask = CODE_TASK.test(String(prompt).toLowerCase());
+	if (DOC.test(text) && MAKE.test(text) && (!codeTask || WORD_FILE.test(text))) routes.push("lit-docx");
 	if (SHEET.test(text) && MAKE.test(text)) routes.push("lit-xlsx");
 	if (RESEARCH.test(text)) routes.push("litresearch");
-	if (UI.test(text) && MAKE.test(text)) routes.push("frontend-ui-ux");
+	const mode = interfaceMode(text);
+	if ((UI.test(text) && MAKE.test(text)) || (mode !== null && mode !== "build")) routes.push("frontend-ui-ux");
 	if (VIZ_NOUN.test(text) && VIZ_CUE.test(text)) routes.push("lit-scientific-visualization");
 	if (DIAGRAM.test(text) && MAKE.test(text)) routes.push("lit-diagram-drawer");
 	if (STRUCTURAL_VERB.test(text) && STRUCTURAL_SHAPE.test(text)) routes.push("structural-search");
@@ -363,17 +411,34 @@ function renderPlan(plan: SkillPlan, installed: ReadonlySet<string>, unknownCut:
 		}
 	} else {
 		lines.push(
-			"Companions are candidates, not orders: keep or drop each (drop one with a `SKIP <skill>: <reason>` line), and add at most one catalog skill the work clearly needs.",
+			"Companions are candidates, not orders: keep or drop each, and add at most one catalog skill the work clearly needs.",
 		);
 	}
 	for (const { id, why } of plan.dropped) lines.push(`Left out: ${id} (${why}).`);
 	lines.push(
 		"Put the final plan, same form, on the line after the banner. Read a companion's SKILL.md (skills folder above, or `$CODEX_HOME/skills/<id>`) only when its part starts. A skill not installed is skipped after its install line, given once.",
-		"Every installed companion is read (an extension from its installed copy, never the litcodex stub) or answered with one line `SKIP <skill>: <reason>`; at turn end LitCodex stops once when one was neither.",
+		"Every installed companion is read (an extension from its installed copy, never the litcodex stub) or answered with one line `SKIP <skill>: <reason>` (a `Skills:` line settles one whose core is below); at turn end LitCodex stops once when one was neither.",
 	);
 	const catalog = plan.forced ? [] : catalogLines(plan, installed);
 	if (catalog.length > 0) lines.push(`Catalog (installed here): ${catalog.join("; ")}.`);
 	return `<litcodex-skill-plan>\n${lines.join("\n")}\n</litcodex-skill-plan>`;
+}
+
+/** Work routes whose plan inlines its companions' cores; review, research and plan routes keep the plan block alone. */
+const WORK_PRIMARIES: ReadonlySet<string> = new Set(["lit-loop", "litwork"]);
+
+/**
+ * The decision line and the inlined cores for the cored companions, or "" when none has a core. A block of its own
+ * beside the plan block, so the plan's PLAN_BYTES cut never drops a companion to make room for a core.
+ */
+export function skillCoresBlock(ids: readonly string[]): string {
+	// review-work keeps its own route: a `Skills:` line never settles it, so the block does not ask for one.
+	const own = ids.filter((id) => id !== "review-work");
+	const cores = coresFor(own);
+	if (cores.length === 0) return "";
+	const cored = coredIds(own).slice(0, cores.length);
+	const decision = `Before the first file change, write one line \`Skills: ${cored.map((id) => `${id} use`).join(" | ")}\` (or \`<id> skip: <reason>\` for one that does not fit). \`use\` means following its core below; that line settles the turn-end check. Reading and checks may come first.`;
+	return `<litcodex-skill-cores>\n${[decision, ...cores].join("\n")}\n</litcodex-skill-cores>`;
 }
 
 /**
@@ -407,7 +472,10 @@ export function skillPlanDetail(
 			.slice(1)
 			.filter((entry) => entry.installed)
 			.map(({ id, extension }) => ({ id, extension }));
-		return { context: skillPlanContext(plan, installed), required };
+		const cores = WORK_PRIMARIES.has(primary) ? skillCoresBlock(required.map(({ id }) => id)) : "";
+		const mode = plan.entries.some((entry) => entry.id === "frontend-ui-ux") ? interfaceMode(prompt) : null;
+		const modeLine = mode === null ? "" : interfaceModeLine(mode);
+		return { context: [skillPlanContext(plan, installed), modeLine, cores].filter(Boolean).join("\n"), required };
 	} catch {
 		return { context: "", required: [] };
 	}

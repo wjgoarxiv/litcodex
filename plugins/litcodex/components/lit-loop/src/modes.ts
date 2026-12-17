@@ -78,6 +78,9 @@ export type LitMode =
 	| "ultra-brainstorm"
 	| "lit-schematic"
 	| "lit-hijack"
+	| "autoconference"
+	| "autoresearch"
+	| "wikify"
 	| "lit-adhd";
 
 /** Per-mode routing spec: its marker pair (guard) + resolved directive path (loader). */

@@ -30,14 +30,24 @@ export interface PlanFacts {
 	readonly nativeGoal: boolean;
 	/** sha256 over the `Run charter:` and `Scope roots:` lines, so a consent can be bound to them. */
 	readonly charterDigest: string;
+	/** `Scope roots: <path> (<actions>)` lines: the path as written and whether an action is `write` or `edit`. */
+	readonly scopeRoots: readonly PlanScopeRoot[];
+}
+
+export interface PlanScopeRoot {
+	readonly path: string;
+	readonly write: boolean;
 }
 
 const CHECKBOX = /^- \[([ xX])\] (.*)$/su;
 const NOTE = /^[ \t]+(?:[-*][ \t]+)?(BLOCKED|IMPOSSIBLE):[ \t]*(.+?)[ \t]*$/su;
 const CHARTER = /^Run charter:[ \t]*commit on[ \t]+(\S+)[ \t]+in[ \t]+(.+?)[ \t]*$/u;
 const SCOPE = /^Scope roots:.*$/u;
+const SCOPE_GRANT = /^Scope roots:[ \t]+(\S+)[ \t]+\(([^)]*)\)[ \t]*$/u;
 const GOAL = /^goal:[ \t]*native[ \t]*$/iu;
 const CHECK = /^check:[ \t]*(?:`([^`]+)`|(.+?))[ \t]*$/u;
+/** The bulleted form lit-plan writes; a bullet without a code span is prose. */
+const BULLET_CHECK = /^[-*][ \t]+check:[ \t]*`([^`]+)`[ \t]*$/u;
 
 export function readPlanFacts(markdown: string): PlanFacts {
 	const lines = markdown.split(/\r?\n/u);
@@ -45,6 +55,7 @@ export function readPlanFacts(markdown: string): PlanFacts {
 	const hasSections = visible.some(({ text }) => sectionOf(text) !== undefined && sectionOf(text) !== null);
 	const rows: PlanRow[] = [];
 	const charters: PlanCharter[] = [];
+	const scopeRoots: PlanScopeRoot[] = [];
 	const bound: string[] = [];
 	let section: string | null = null;
 	let inDoneWhen = false;
@@ -73,10 +84,19 @@ export function readPlanFacts(markdown: string): PlanFacts {
 		if (charter !== null) {
 			charters.push({ branch: charter[1] ?? "", repo: charter[2] ?? "" });
 			bound.push(text.trim());
-		} else if (SCOPE.test(text)) bound.push(text.trim());
+		} else if (SCOPE.test(text)) {
+			bound.push(text.trim());
+			const grant = text.match(SCOPE_GRANT);
+			const path = grant?.[1] ?? "";
+			// `/`, `~` and any `~` path would name a whole disk or a home folder: never granted.
+			if (grant !== null && path !== "/" && !path.startsWith("~")) {
+				const actions = (grant[2] ?? "").split(/[\s,]+/u).filter(Boolean);
+				scopeRoots.push({ path, write: actions.some((action) => action === "write" || action === "edit") });
+			}
+		}
 		if (GOAL.test(text.trim())) nativeGoal = true;
 		if (inDoneWhen && check === null) {
-			const found = text.trim().match(CHECK);
+			const found = text.trim().match(CHECK) ?? text.trim().match(BULLET_CHECK);
 			if (found !== null) check = (found[1] ?? found[2] ?? "").trim() || null;
 		}
 		const box = text.match(CHECKBOX);
@@ -118,6 +138,7 @@ export function readPlanFacts(markdown: string): PlanFacts {
 		charters,
 		nativeGoal,
 		charterDigest: createHash("sha256").update(bound.join("\n")).digest("hex"),
+		scopeRoots,
 	};
 }
 

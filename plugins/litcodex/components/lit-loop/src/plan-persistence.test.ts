@@ -46,7 +46,7 @@ const CHECKBOX_PLAN =
 	"# Plan\n\n## Todos\n- [ ] 1. First task\n- [ ] 2. Second task\n\n## Final verification wave\n- [ ] F1. Verify\n";
 const PROSE_PLAN = "# Plan\n\nWe will do things.\n\n## Todos\n- First task (no checkbox)\n";
 
-function stopInput(root: string, sessionId = "sess_plan"): string {
+function stopInput(root: string, sessionId = "sess_plan", lastMessage = "done"): string {
 	return JSON.stringify({
 		hook_event_name: "Stop",
 		session_id: sessionId,
@@ -56,7 +56,7 @@ function stopInput(root: string, sessionId = "sess_plan"): string {
 		model: "gpt-5.6-luna",
 		permission_mode: "default",
 		stop_hook_active: false,
-		last_assistant_message: "done",
+		last_assistant_message: lastMessage,
 	});
 }
 
@@ -80,6 +80,24 @@ async function run(
 	const code = await entry(stdin, stdout, stderr, root);
 	return { code, stdout: out, stderr: err };
 }
+
+describe("an interview turn that asks and then lists the options", () => {
+	it("is not blocked for a missing plan file; a turn that asks nothing still is", async () => {
+		const question =
+			"I read the retry loop.\n\n**Which limit should the plan use?**\n\n1. Three tries (recommended)\n2. Five tries\n\nPick one or name another.";
+		const asking = workspace();
+		recordLitPlanActivation(asking, "sess_plan", 5_000);
+		expect(
+			(await run(runStopPlanPersistenceHookCli, asking, stopInput(asking, "sess_plan", question))).stdout,
+		).not.toContain('"decision":"block"');
+		const telling = workspace();
+		recordLitPlanActivation(telling, "sess_plan", 5_000);
+		const told = "## What changed?\nI read the retry loop.";
+		expect(
+			(await run(runStopPlanPersistenceHookCli, telling, stopInput(telling, "sess_plan", told))).stdout,
+		).toContain('"decision":"block"');
+	});
+});
 
 describe("lit-plan persistence guard (pure evaluator)", () => {
 	it("passes when no lit-plan activation was recorded for the session", () => {
@@ -163,12 +181,20 @@ describe("a saved plan arms `go`", () => {
 		expect(takeGo(root, "sess_plan", NOW + MIN)).toMatchObject({ kind: "run", prompt: "start-work feature" });
 	});
 
-	it("does nothing for a note older than thirty minutes", () => {
+	it("does nothing for a note older than two hours", () => {
 		const root = workspace();
 		recordLitPlanActivation(root, "sess_plan", NOW - 10 * MIN);
 		writePlan(root, "feature.md", CHECKBOX_PLAN, NOW - MIN);
 		evaluatePlanPersistence(root, "sess_plan", NOW);
-		expect(takeGo(root, "sess_plan", NOW + 31 * MIN)?.kind).toBe("hint");
+		expect(takeGo(root, "sess_plan", NOW + 121 * MIN)?.kind).toBe("hint");
+	});
+
+	it("still starts the plan on a go 90 minutes after it was saved", () => {
+		const root = workspace();
+		recordLitPlanActivation(root, "sess_plan", NOW - 10 * MIN);
+		writePlan(root, "feature.md", CHECKBOX_PLAN, NOW - MIN);
+		evaluatePlanPersistence(root, "sess_plan", NOW);
+		expect(takeGo(root, "sess_plan", NOW + 90 * MIN)).toMatchObject({ kind: "run", prompt: "start-work feature" });
 	});
 
 	it("still starts the named plan when another plan is open too", () => {
@@ -210,6 +236,36 @@ describe("lit-plan persistence guard (hook CLI)", () => {
 		// A pass carries only the LIT turn summary card, never a block decision.
 		const card = "🔥 LIT · lit-plan · turn done\n✓ interview ── ● plan ── ○ work\n○ review ── ○ done";
 		expect(passed).toEqual({ code: 0, stdout: `${JSON.stringify({ systemMessage: card })}\n`, stderr: "" });
+	});
+
+	it("lets an interview question end the turn and keeps its blocks for a plan that was never saved", async () => {
+		const root = workspace();
+		recordLitPlanActivation(root, "sess_plan", Date.now());
+		const stop = (message: string, extra: Record<string, unknown> = {}) =>
+			run(
+				runStopPlanPersistenceHookCli,
+				root,
+				JSON.stringify({ ...JSON.parse(stopInput(root)), last_assistant_message: message, ...extra }),
+			);
+		expect((await stop("Which database should the plan target?")).stdout).not.toContain('"decision":"block"');
+		expect((await stop("BLOCKED: no access to the schema")).stdout).not.toContain('"decision":"block"');
+		for (let index = 0; index < PLAN_PERSISTENCE_MAX_BLOCKS; index += 1) {
+			expect((await stop("The plan is finished.")).stdout).toContain('"decision":"block"');
+		}
+	});
+
+	it("a subagent's Stop spends none of the parent's blocks", async () => {
+		const root = workspace();
+		recordLitPlanActivation(root, "sess_plan", Date.now());
+		const state = join(root, ".litcodex/lit-plan/sess_plan.json");
+		const before = readFileSync(state, "utf8");
+		const child = await run(
+			runStopPlanPersistenceHookCli,
+			root,
+			JSON.stringify({ ...JSON.parse(stopInput(root)), agent_id: "agent-1" }),
+		);
+		expect(child.stdout).toBe("");
+		expect(readFileSync(state, "utf8")).toBe(before);
 	});
 
 	it("does not block a Stop for a session that never activated lit-plan", async () => {

@@ -145,11 +145,11 @@ describe("docs-audit command surface (pure)", () => {
 	});
 
 	test("fake loop subcommand fails", () => {
-		const report = auditCommandSurface("```\nlitcodex loop steer\n```");
-		assert.ok(report.offenders.some((o) => o.kind === "unknown-command" && o.value.includes("steer")));
+		const report = auditCommandSurface("```\nlitcodex loop wander\n```");
+		assert.ok(report.offenders.some((o) => o.kind === "unknown-command" && o.value.includes("wander")));
 		// Cross-check the flagged sub is genuinely not in the canonical surface.
-		assert.ok(!LOOP_SUBCOMMANDS.includes("steer"));
-		evidence("task-27-surface-fake-loop.txt", "litcodex loop steer flagged\nSTATUS: PASS");
+		assert.ok(!LOOP_SUBCOMMANDS.includes("wander"));
+		evidence("task-27-surface-fake-loop.txt", "litcodex loop wander flagged\nSTATUS: PASS");
 	});
 
 	test("removed top-level routes are rejected", () => {

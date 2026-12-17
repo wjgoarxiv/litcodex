@@ -102,18 +102,18 @@ This removes old skill directories even at the same package version and preserve
 The recommended path is one command:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex install
 ```
 
 This registers the marketplace and plugin, wires `UserPromptSubmit`, installs the litwork agents, and makes a
 non-destructive update to `~/.codex/config.toml`. Preview the plan first:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex --dry-run install
 ```
 
-> Without a global install, run later commands as `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex <command>`, for example
-> `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex doctor`.
+> Without a global install, run later commands as `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex <command>`, for example
+> `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex doctor`.
 
 For a persistent `litcodex` command, install globally and then install the plugin:
 
@@ -122,7 +122,11 @@ npm install -g @litfamily/litcodex
 litcodex install
 ```
 
-For an unattended install, use `litcodex install --yes` (or `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex install --yes`).
+The global install's postinstall step prints only that second line and sets nothing up by itself, but npm hides
+postinstall output by default, so the line may not appear; with `--foreground-scripts` it does.
+`LITCODEX_POSTINSTALL_SKIP=1` (or `LITCODEX_AUTO_INSTALL=0`) prints nothing.
+
+For an unattended install, use `litcodex install --yes` (or `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex install --yes`).
 Model, style, and confirmation prompts are skipped with `--yes`, `CI` (even empty), non-TTY input/output,
 `--no-tui`, `--json`, or `--dry-run`. An explicit `--style <id>` still applies on installation.
 `NO_COLOR` (even empty) keeps interactive choices available with plain prompts and no ANSI escapes.
@@ -138,11 +142,11 @@ fails with `LITCODEX_INSTALL_CODEX_VERSION_UNSUPPORTED · codex-version-unrecogn
 certainly running a pre-0.3.66 copy from the npx cache; run the pinned recovery command:
 
 ```powershell
-npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex install
 ```
 
 > `npx` caches packages, so a bare `npm exec --package @litfamily/litcodex -- litcodex` can keep executing an older cached version.
-> Pinning the version (`@1.0.62` or `@latest`) forces npx past the stale cache entry.
+> Pinning the version (`@1.1.0` or `@latest`) forces npx past the stale cache entry.
 
 Lit-loop's descriptor-bound filesystem guarantees are POSIX-only. Node does not expose the Windows
 directory-descriptor and `openat`/`dir_fd` contract these checks require, and Python's `dir_fd` APIs
@@ -193,7 +197,7 @@ blocked native goal needs the documented recovery step below; a handoff does not
 | --- | --- | --- |
 | `lit` or `lit-loop` | **lit-loop** | Durable, evidence-checkpointed execution |
 | `litwork` | **litwork** | Outcome-first work with manual-QA evidence |
-| `lit-plan` or `lit plan` | **lit-plan** | Planning-only, bounded plan with evidence and a Final DoneClaim; once the plan is saved, type `go` within 30 minutes in the same session to start it. Paths outside the project go on `Scope roots: <path> (<actions>)` lines, and the Stop hook names a missing one once |
+| `lit-plan` or `lit plan` | **lit-plan** | Planning-only, bounded plan with evidence and a Final DoneClaim; once the plan is saved, type `go` within 2 hours in the same session to start it. Paths outside the project go on `Scope roots: <path> (<actions>)` lines, and the Stop hook names a missing one once |
 | `deep-interview` or `lit deep interview` | **deep-interview** | Planning-only discovery for ambiguous briefs |
 | `lit brainstorm`, `lit ideation` or `lit idea` | **lit-brainstorm** | Many different options, then a short list to pick from; nothing is built |
 | `lit schematic` or `lit-schematic` | **lit-schematic** | Draw real equipment as SVG, PDF and PNG: P&ID, PFD, apparatus figure or isometric cutaway; a bare `lit` with such a request reaches it too |
@@ -207,7 +211,7 @@ blocked native goal needs the documented recovery step below; a handoff does not
 | `review-work` or `lit review` | **review-work** | Read-only plan review before Start Work and work review after it; auto-picked from what exists, or forced with `lit review plan` or `lit review work` |
 | `review-plan`, `lit plan review` or `lit 계획 리뷰` | **review-work** | The plan review on its own route: read-only, and it also audits the plan's dependency matrix and `## Orchestration` section |
 | `litresearch`, `/litresearch`, or `lit research` | **litresearch** | Research journal separating facts, hypotheses, sources, and uncertainty |
-| `lit start work <plan-name>` | **Start Work** | Execute an approved plan with durable evidence. Risky steps are parked and asked about once at the end (`lit approve`, exactly `lit approve x`, `lit deny`, `lit skip-row`, `lit pause`/`lit resume`), and the run closes itself when its `## Done when` `check:` passes. Type `lit cancel` (`lit 취소`) to end a run from any window. |
+| `lit start work <plan-name>` | **Start Work** | Execute an approved plan with durable evidence. A run you start yourself saves a restore point, runs every local step without asking and skips only forbidden actions, which the end report lists with the restore command; `litcodex config autonomy ask` makes it park them instead and ask once at the end (`lit approve`, exactly `lit approve x`, `lit deny`, `lit clear`, `lit skip-row`; see the Start Work runs section below). `lit pause`/`lit resume` hold and restart a run in either mode, and the run closes itself when its `## Done when` `check:` passes. Type `lit cancel` (`lit 취소`) to end a run from any window or folder of the project. `go` answers lit-plan's question as `yes` does, for 2 hours. |
 | exact bare `handoff` | **lit-handoff** | Create or refresh a secret-safe continuation packet |
 | exact bare `lit-scientific-visualization` | **lit-scientific-visualization** | Load the publication plotting adapter through the hook |
 
@@ -223,6 +227,55 @@ from the Codex picker or with a scoped mention, including `$litcodex:lit-handoff
 `$litcodex:lit-scientific-visualization`.
 For report or proposal output, bare `lit` loads `lit-docx`; for slide or presentation output it loads `lit-pptx`; a count-only request such as "a 10-slide deck in neo-brutalism" counts as a slide request. Both are loaded when both formats are requested. Explicit picker or `$litcodex:lit-docx` and `$litcodex:lit-pptx` selection also works. Both skills now live in wjgoarxiv-skills and bring their own pinned tools; until you copy them into `~/.codex/skills/`, their LitCodex stubs answer with the copy command.
 
+## Start Work runs
+
+A Start Work run reads an approved plan from `.litcodex/plans/`, ticks its rows and closes when the `## Done when`
+check passes. One setting, `autonomy`, decides how it treats the steps it must not take alone.
+
+| | `zero-touch`: the run that does not ask | `ask`: the run that asks |
+| --- | --- | --- |
+| Chosen when | A run you start yourself (a typed `lit start work`, or `yes` or `go` to the plan question) and nothing is set | A run the model starts by itself and nothing is set, or `litcodex config autonomy ask` |
+| Before the first step | A restore point is saved | Nothing is saved |
+| A forbidden step | Refused, recorded as a skipped step, never parked | Parked with its exact text and folder |
+| An ordinary local step | Runs | Runs when the guard can read it; otherwise parked |
+| The end | One report: rows done, `BLOCKED:` reasons, skipped steps as commands, the restore command | One inbox, answered by `lit approve`, `lit approve x`, `lit deny`, `lit clear`, `lit skip-row [N]`, `lit pause` or `lit resume` |
+
+`litcodex config autonomy zero-touch`, `ask` or `status` writes and reads `<CODEX_HOME>/litcodex/autonomy.json`
+(`{"autonomy":"zero-touch"}` or `{"autonomy":"ask"}`). A stored value wins, and a change applies to the next run.
+
+**The restore point.** At the start of a zero-touch run LitCodex records the project in a private bare Git store,
+`.litcodex/snapshots.git`, as `refs/runs/<work-id>`, through a private index, so the project's own Git is never touched.
+It leaves out `.git`, the state folder (only `.litcodex/plans` is kept), `node_modules`, `.env*`, `*.pem`, `*.key`, `id_*`
+and any file over 5 MB, and a project over 500 MB or 50,000 files gets none. A folder that holds its own `.git` is
+recorded as a link, and `--exact` never removes anything inside it. The last five runs are kept. When there is no Git, or
+the copy cannot be taken, the run says so once and continues as `ask`.
+
+The end report prints the exact command, ready to paste. It is the `restore <work-id> [--exact] --cwd <project>` command
+of the Start Work component's own CLI, which lives in the plugin folder that `litcodex path` prints. Without `--exact` it
+writes the saved files back and leaves newer files in place; with it, files the snapshot did not have are removed too.
+
+**What a zero-touch run refuses.** A push, a publish, a tag, a version bump and a reset; a commit outside the run
+charter and every command that makes one (merge, cherry-pick, revert, rebase, `am`, pull, a branch switch before a
+commit) or rewrites history; secrets and settings, including commands that print a saved credential or the whole Git
+config; writes into `.git`, the state folder, or outside the project and the temp folders; a download piped into a
+shell; and any command that asks for administrator rights. Everything else local runs. Secrets, Codex settings and the Codex
+home stay refused in both modes and are never parked.
+
+**Both modes.**
+
+- A plan line `Run charter: commit on <branch> in <repo>` lets the run commit on that branch after your typed start, and
+  a `Scope roots: <path> (<actions>)` line grants a folder only while your typed start covers the line as written.
+  `goal: native` arms Codex's own goal, which always ends.
+- Another Codex session in the same project may read while a run goes on and may not change anything. After the owner has
+  been idle for 2 hours, a typed `lit start work` in the other session takes the run over.
+- A helper lane silent for 30 minutes is named in the inbox with the command that closes it
+  (`lane-finalize`, usable only by the session that owns the run).
+- When parallel writers split the ledger (`LEDGER_CONFLICT`), `repair-ledger --cwd <path>`, a command of the same CLI, keeps the event the state
+  file holds, moves the losing lines to `.litcodex/lit-loop/ledger.quarantine.jsonl` and refuses a conflict it cannot
+  decide.
+- A `## Done when` line that LitCodex cannot run is handed to the model once and then reported as not run, and the run
+  still closes.
+
 ## Commands
 
 | Command | Purpose |
@@ -230,18 +283,35 @@ For report or proposal output, bare `lit` loads `lit-docx`; for slide or present
 | `litcodex install` | Register the LitCodex plugin and hook |
 | `litcodex doctor` | Diagnose installation, loop state, host capabilities, and effective config |
 | `litcodex uninstall` | Remove the plugin and LitCodex-managed config |
-| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | Manage the ten LitFamily extensions in `~/.codex/skills/`; every write is a dry run until `--yes` |
+| `litcodex update` | Check the npm registry now and install the newest LitCodex; a copy that fails its check is rolled back |
+| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups`, `prune-versions` | Manage the ten LitFamily extensions in `~/.codex/skills/`; every write is a dry run until `--yes`. `prune-versions` removes nothing: Codex keeps one copy of each |
+| `litcodex config` | Show every setting with its value and choices; writes nothing |
+| `litcodex config <key> <value>` | Change one setting: `autonomy`, `park-notice`, `receipt-gate`, `verify-nudge`, `agentFile`, `attribution`, `mark`, `club`, `look`, `motion`, `accent`, `appearance`, `band`, `notify`, `glyphs`, `screen-status`, `sunset`. A wrong key or value exits 64 and writes nothing |
+| `litcodex config mark on\|meta\|off` | How extension engines mark the files they make: visible mark and metadata, metadata only, or none |
+| `litcodex config club on\|off` | Show the club look on the card once an inviter is recorded |
+| `litcodex config autonomy zero-touch\|ask\|status` | Pick the Start Work run that does not ask or the run that asks; see the Start Work runs section below |
 | `litcodex config migrate` | Preview or apply managed Codex config keys |
+| `litcodex why "<prompt>"` | Show which route a prompt takes and the rule that chose it; writes nothing |
+| `litcodex prune [--json]` | Report the AGENTS.md text Codex loads every session, with token estimates and lines that restate the repository; changes no file. The whole prompt `lit prune` shows the same report in the thread |
+| `litcodex invite [@<github-id>]` | Record who invited you, on this machine only (the first inviter stays); bare `invite` prints the line to share. The whole prompt `lit invite @<id>` does the same |
+| `litcodex sessions [--json]` | List this project's live LIT sessions, newest first, with the run each owns and its open goal |
+| `litcodex evidence [--session <id>]` | Print the goal's criteria, helper lanes and gates. Writes nothing |
+| `litcodex workflow-check [--json]` | Report whether Codex has hooks, plugins, goals and helper agents on; changes nothing |
+| `litcodex workflow-stage <family> <stage>` | Move the card's workflow map (`main`, `research` or `loop`) |
+| `litcodex install --permission-mode safe\|balanced\|yolo` | Print the Codex flags that start a session in that mode; LitCodex writes no permission setting |
 | `litcodex hook user-prompt-submit` | Run the host hook entrypoint |
+| `node <plugin folder>/components/wikify-knowledge/dist/cli.js query <words>` | Print the accepted wikify records that match the words; read-only. `event capture` and `review save` are the other two verbs |
 | `litcodex loop create` | Derive goals and criteria from a brief |
 | `litcodex loop status --json` | Inspect loop state as JSON |
 | `litcodex loop run` | Select the next runnable goal |
 | `litcodex loop record-evidence` | Record a criterion pass, fail, or blocked result |
 | `litcodex loop checkpoint` | Complete a goal only when every criterion passes |
+| `litcodex loop steer --decision <d> --reason "<why>"` | Record a steering decision (`continue`, `narrow`, `widen`, `pivot`, `stop`); `loop status` shows the last one |
 | `litcodex loop doctor` | Diagnose or recover loop state |
 | `litcodex hud` | Watch the most recently active LIT session's card live from a second terminal window |
 | `litcodex statusline` | Print the LIT status as one line for a status line command; always exits 0 |
 | `litcodex run [-- <codex args>]` | Run Codex in this terminal with the live LIT card in the bottom rows |
+| `litcodex path` | Print the installed plugin folder; before install it prints the install line and exits 1 |
 | `litcodex sunset on\|off\|status` | Show the LIT sunset in the footer of the terminal `codex` (off by default) |
 | `litcodex screen-status on\|off\|status` | Colour the hook card; terminal `codex` only (off by default) |
 | `litcodex screen-status light\|dark\|truecolor\|256` | Fit that colour to a white window, or to 256 colours |
@@ -253,11 +323,11 @@ explains it in plain words; this section lists the pieces for anyone reading the
 
 | Piece | Where it lives | What it does |
 | --- | --- | --- |
-| Switch | prompt `lit-handoff auto off`, `on <percent>`, `status`; or `LITCODEX_AUTO_HANDOFF=0` / `=1` with `LITCODEX_AUTO_HANDOFF_PERCENT` | On at 80% unless turned off; chooses another percent (1 to 99). The command blocks the prompt so the model never sees it. |
-| Watch and ask | Stop hook, `litcodex hook stop` | Reads the last token count from the session transcript and, at or above the percent, blocks the stop once per crossing with the instruction to save the handoff. `stop_hook_active` never triggers it. |
+| Switch | prompt `lit-handoff auto off`, `on <percent> [compact]`, `status`; or `LITCODEX_AUTO_HANDOFF=0` / `=1` with `LITCODEX_AUTO_HANDOFF_PERCENT` | On at 80% unless turned off; chooses another percent (1 to 99). The command blocks the prompt so the model never sees it. |
+| Watch and ask | Stop hook, `litcodex hook stop` | Reads the last token count from the session transcript and, at or above the percent, blocks the stop once per crossing with the instruction to save the handoff. `stop_hook_active` triggers it only while this session's Start Work run or lit-loop goal is open, and then the instruction says to continue the current row in the same turn. |
 | Compact | project `.codex/config.toml` key `model_post_turn_compact_threshold_percent`, or the user's `/compact` | Codex compacts after the handoff turn when the key is set and the project is trusted in the Codex config (Codex CLI 0.158 or newer); otherwise the model asks the user to run `/compact`. |
 | Note the compaction | PostCompact hook, `litcodex hook post-compact` | Marks a session that asked for a handoff as compacted. |
-| Bring it back | SessionStart hook (source `compact`), `litcodex hook session-start`, and the next UserPromptSubmit | Injects the start of this session's fresh handoff once. A stale handoff, or one without this session's marker line, is refused. |
+| Bring it back | SessionStart hook (source `compact`), `litcodex hook session-start`, and the next UserPromptSubmit | Injects the start of this session's fresh handoff once. A stale handoff, or one without this session's marker line, is refused. With a Start Work run or lit-loop goal open it adds one line to read the handoff and continue the current row; no Codex hook can send a prompt, so after a compaction between turns that line waits for the user's next prompt. |
 | Show the state | `litcodex doctor` line `automatic handoff`, and `lit-handoff auto status` | Reports off or on, the percent, where it came from, and warns when the percent reaches Codex's own compaction point. |
 
 The handoff file follows the [lit-handoff](../plugins/litcodex/skills/lit-handoff/SKILL.md) destination rules and
@@ -480,14 +550,14 @@ These are facts about Codex that the Start Work autopilot works around. It canno
 <details>
 <summary>Managed model and config compatibility</summary>
 
-On fresh installs, the default lead route is `gpt-6.2-astra` with `xhigh` effort and the default helper route is
+On fresh installs, the default lead route is `gpt-6.3-astra` with `xhigh` effort and the default helper route is
 `gpt-6-luna` with `max`. An explicit managed `--reconfigure` applies the selected route and does not override an
 explicit model choice. This is the product's selected route, not a claim about host metadata, entitlement, or model
 execution. The shipped `model-catalog.json` is authoritative: GPT-6 Astra and Sol support
-`low|medium|high|xhigh|max|ultra`, while GPT-6 Luna intentionally omits `ultra`; the listed GPT-5.6 ids remain
+`low|medium|high|xhigh|max|ultra`, GPT-6.3 Astra supports `low` through `max`, and GPT-6 Luna intentionally omits `ultra`; the listed GPT-5.6 ids remain
 selectable with their catalog bounds. The installer's lead and helper menus list every effort Codex accepts for
 each model: GPT-5.6 Sol and Terra offer `low` through `ultra`, and GPT-5.6 Luna offers `low` through `max`. `--model luna` keeps the legacy `model = "gpt-5.6-luna"` route and max effort.
-The recommended coding-lead alternative is `gpt-6.2-sol` with `xhigh`; `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol` and GPT-5.6 Sol remain selectable as previous-generation options, and a config that already names one of them keeps it. The catalog has no retirement metadata for the GPT-5.6 Sol, Terra, or Luna ids.
+The recommended coding-lead alternative is `gpt-6.2-sol` with `xhigh`; `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol` and GPT-5.6 Sol remain selectable as previous-generation options, and a config that already names one of them keeps it. The catalog has no retirement metadata for the GPT-5.6 Sol, Terra, or Luna ids.
 The catalog marks `gpt-5.5` as retiring on 2026-10-14 with an upgrade to `gpt-5.6-sol`; users need no recurring
 `-m gpt-5.5` workaround.
 
@@ -499,7 +569,7 @@ managed reconfiguration leave `model_context_window` and `model_auto_compact_tok
 defaults. Existing default-looking user root values and valid role TOMLs are not reset by an ordinary reinstall.
 
 Bundled litwork routing is explicit: `litcodex-plan`, `litcodex-momus`, and `litcodex-litwork-reviewer` use
-`gpt-6.2-astra` with `xhigh`; `litcodex-explorer`, `litcodex-librarian`, and `litcodex-metis` use
+`gpt-6.3-astra` with `xhigh`; `litcodex-explorer`, `litcodex-librarian`, and `litcodex-metis` use
 `gpt-6-luna` with `max`. The installer validates these TOMLs before writing, copies all six named-role developer
 instructions unchanged, and treats route-looking text inside those instructions as data. It rejects unknown or
 unsafe routes, such as `gpt-5.6-luna` or `gpt-6-luna` with `ultra`.
@@ -507,12 +577,12 @@ unsafe routes, such as `gpt-5.6-luna` or `gpt-6-luna` with `ultra`.
 Since 0.4.2 the interactive installer asks for the LEAD model (plans and reviews) and the HELPER
 model (spawned/delegated agents) with numbered menus, drawn as question cards on a terminal, and shows the model
 route before any write. Normal install accepts every canonical id and alias listed by `model-catalog.json` (including
-`gpt-6.2-astra`, `gpt-6.2-sol`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna`, and the selectable GPT-5.6 entries) with model-specific `--effort` bounds; the matching
+`gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna`, and the selectable GPT-5.6 entries) with model-specific `--effort` bounds; the matching
 `--subagent-model` and effort flags select an explicit helper route. The fresh/default helper is GPT-6 Luna/max even
 when the lead is Astra. The native Codex `[agents.default].config_file`
 binding points to the installed model-only generic role at `<CODEX_HOME>/litcodex-default.toml`, outside the
 autodiscovered `<CODEX_HOME>/agents/` directory; the six named roles remain under `agents/`. An explicit
-`--subagent-model gpt-6.2-astra --subagent-effort low` may select Astra/low for that native generic role. The direct
+`--subagent-model gpt-6.3-astra --subagent-effort low` may select Astra/low for that native generic role. The direct
 `litcodex config migrate --model` parser uses the same catalog ids and effort bounds. LitCodex writes no unsupported global
 `default_subagent_model` or `default_subagent_reasoning_effort` keys. Existing valid role/default bindings are
 reported as preserved on ordinary reinstall; `--reconfigure` is the explicit permission to update managed route

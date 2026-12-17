@@ -128,13 +128,15 @@ describe("start-work PreToolUse guard", () => {
 		expect(denial(guard(p, "Bash", { command: "cat ./.env", workdir: other }))).toContain(join(other, ".env"));
 	});
 
-	it("32bb. the plugin's own read-only analyze-plan passes; its writing routes and a copy elsewhere still park", () => {
+	it("32bb. the plugin's own analyze-plan and project publish-plan pass; other writing routes and a copy elsewhere park", () => {
 		const p = project();
 		startRun(p);
 		const plan = ".litcodex/plans/plan.md";
 		expect(guard(p, "Bash", { command: `cat ${plan} | node ${CLI_PATH} analyze-plan` })).toBe("");
 		expect(guard(p, "Bash", { command: `node ${CLI_PATH} analyze-plan < ${plan}` })).toBe("");
-		for (const route of ["init", "transition complete", "transition cancel", "publish-plan --cwd . --slug x"]) {
+		// 9.184: publish-plan into this project runs; into another folder it still parks.
+		expect(guard(p, "Bash", { command: `node ${CLI_PATH} publish-plan --cwd . --slug x < ${plan}` })).toBe("");
+		for (const route of ["init", "transition complete", "transition cancel", "publish-plan --cwd .. --slug x"]) {
 			expect(denial(guard(p, "Bash", { command: `node ${CLI_PATH} ${route}` })), route).toContain("parked");
 		}
 		expect(denial(guard(p, "Bash", { command: `node ${CLI_PATH} analyze-plan --out x.json` }))).toContain("parked");
@@ -223,7 +225,7 @@ describe("start-work PreToolUse guard", () => {
 			expect(reason.slice(FIRST.length), path).toMatch(/^LitCodex start-work/u);
 		}
 		expect(reasons["denied repeat"]).toContain("answered `lit deny`");
-		expect(reasons["list full"]).toContain("the parked list is full");
+		expect(reasons["list full"]).toContain("already wait for the user's OK");
 	});
 
 	it("32d. a lane's call that would park is refused with a hint and not stored", () => {

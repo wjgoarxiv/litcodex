@@ -13,6 +13,8 @@ export declare function runEndPath(repoRoot: string): string;
  * `detectWaitReason` read from the last assistant message.
  */
 export declare function outcomeFor(line: string | null, waitReason: string | null): RunOutcome | null;
+/** Whether the turn completed: its outcome is `sent`, whatever words the stop line used. */
+export declare function completedFor(line: string | null, waitReason: string | null): boolean;
 /** Append one run end. Never throws. */
 export declare function recordRunEnd(repoRoot: string, sessionId: string, entry: {
     readonly mode: string;

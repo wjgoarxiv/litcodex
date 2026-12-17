@@ -271,6 +271,36 @@ describe("edits keep the fence, quote and paragraph context around the changed l
 		expect(patch(root, `*** Update File: stats.md\n@@\n 방문 횟수입니다.\n-주민 수가 아님.\n+${after}`)).toBe("deny");
 	});
 
+	it("never asks to rewrite what the file already said: a small fix inside an old cluster or pledge line passes", () => {
+		const root = workspace();
+		const old = "방문 횟수 입니다.\n주민 수가 아님. 전망치도 아님.";
+		writeFileSync(join(root, "stats.md"), `# 통계\n\n${old}\n\n끝.\n`, "utf8");
+		const fixed = { file_path: "stats.md", old_string: "방문 횟수 입니다.", new_string: "방문 횟수입니다." };
+		expect(decision(root, "edit", fixed)).toBeUndefined();
+		expect(
+			decision(root, "edit", {
+				...fixed,
+				file_path: "gone.md",
+				old_string: old,
+				new_string: old.replace(" 입", "입"),
+			}),
+		).toBeUndefined();
+		expect(patch(root, "*** Update File: stats.md\n@@\n-방문 횟수 입니다.\n+방문 횟수입니다.")).toBeUndefined();
+		const pledge = "Source: field notes from the user.";
+		writeFileSync(join(root, "note.md"), `${pledge} The libary opens at nine.\n`, "utf8");
+		expect(
+			decision(root, "edit", { file_path: "note.md", old_string: "libary", new_string: "library" }),
+		).toBeUndefined();
+		// One more negation stacked on the user's two is the edit's own.
+		expect(
+			decision(root, "edit", {
+				file_path: "stats.md",
+				old_string: "방문 횟수 입니다.",
+				new_string: "방문 횟수이며 순위가 아님.",
+			}),
+		).toBe("deny");
+	});
+
 	it("allows an edit to another paragraph of a file that already holds a cluster", () => {
 		const root = workspace();
 		writeFileSync(

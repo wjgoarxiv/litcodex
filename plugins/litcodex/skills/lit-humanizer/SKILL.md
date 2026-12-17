@@ -17,7 +17,7 @@ skill_name: "lit-humanizer"
 host: Codex CLI
 reader_projection: shared_rule
 registration_surface: "Codex plugin skills root at plugins/litcodex/skills/lit-humanizer/SKILL.md"
-hook_surface: "UserPromptSubmit additionalContext can embed this body inside a <litcodex-skill-body> block"
+hook_surface: "UserPromptSubmit additionalContext names this file for a routed prompt"
 activation_banner: "emit the banner declared in the IMPORTANT block above before any other user-visible text"
 contract_priority:
   - current user task and safety constraints

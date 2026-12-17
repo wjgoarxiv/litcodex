@@ -30,7 +30,7 @@
 <tr>
 <td><img src="./assets/skills/start-approved-plan.webp" width="240" alt="승인된 계획을 다섯 관문으로 실행합니다. 끝에는 리뷰 다섯 개를 모두 통과해야 합니다." /></td>
 <td>Start Work<br /><sub><code>lit start work &lt;approved-plan&gt;</code></sub></td>
-<td>승인된 계획을 다섯 관문으로 실행합니다. 끝에는 리뷰 다섯 개를 모두 통과해야 합니다. 혼자 해서는 안 되는 단계는 묻지 않고 보관해 두었다가 끝에 한 번에 답을 받고(<code>lit approve</code>, <code>lit approve x</code>, <code>lit deny</code>), 모든 줄이 체크되고 <code>## Done when</code> 확인이 통과하면 스스로 끝납니다.</td>
+<td>승인된 계획을 다섯 관문으로 실행합니다. 끝에는 리뷰 다섯 개를 모두 통과해야 합니다. 내가 직접 시작한 실행은 되돌리기 지점을 저장하고, 일하는 동안 아무것도 묻지 않으며, 푸시나 배포처럼 절대 대신 하면 안 되는 단계만 건너뜁니다. 건너뛴 단계는 프로젝트를 되돌리는 명령과 함께 끝 보고에 나옵니다. <code>litcodex config autonomy ask</code>를 쓰면 그런 단계를 보관해 두었다가 끝에 한 번에 답을 받습니다(<code>lit approve</code>, <code>lit approve x</code>, <code>lit deny</code>, 거부 없이 목록만 비우는 <code>lit clear</code>). 어느 쪽이든 모든 줄이 체크되고 <code>## Done when</code> 확인이 통과하면 스스로 끝납니다.</td>
 </tr>
 <tr>
 <td><img src="./assets/skills/review-work.webp" width="240" alt="Start Work 전에는 계획 검토, 뒤에는 작업 검토를 합니다. 검사 다섯 개가 따로 돌고 하나라도 통과하지 못하면 승인이 나지 않으며, 모드는 있는 것을 보고 고릅니다." /></td>
@@ -282,9 +282,9 @@
   `lit adhd recap`이 됐습니다. `lit adhd 자세히`는 KPI 보드(끝남·진행 중·나를 기다림·남음 네 칸과 10칸 막대, 마일스톤,
   알림 최대 5개)를 보여 주고, 덧붙여 세션마다 요청, 나를 기다리는 것, `[▉▉▉░░] 3/5` 같은 게이지(두 숫자를 모두 알 때만, 아니면 `12 steps · 4m · last: apply_patch` 같은
   확인된 사실을 말로), 멈춘 작업, 끝낸 일·지금·나중을 날짜와 함께 보여 주는 로드맵, 다음 한 걸음이 나옵니다.
-  데스크톱 카드는 실행 중 무지개 모습으로 바뀌고, 쉬었다 돌아오면 카드와 세션 시작이 `lit adhd`를 조용히 권합니다. 30분 안에 `go`라고 입력하면 그 걸음을 실행합니다. 루프 도중 곁가지 스킬을 시작했다면
-  `lit continue`가 루프를 멈춘 단계와 개수 그대로 되살립니다. 아무것도 고치지 않으며, Start Work가 보류한
-  단계를 한꺼번에 정리하는 `lit approve`와 `lit deny`(둘 다 선택)와 `lit cancel`은 직접 입력해야 합니다.
+  데스크톱 카드는 실행 중 무지개 모습으로 바뀌고, 쉬었다 돌아오면 카드와 세션 시작이 `lit adhd`를 조용히 권합니다. 2시간 안에 `go`라고 입력하면 그 걸음을 실행합니다. 루프 도중 곁가지 스킬을 시작했다면
+  `lit continue`가 루프를 멈춘 단계와 개수 그대로 되살립니다. 아무것도 고치지 않으며, 묻는 Start Work가
+  보류한 단계를 한꺼번에 정리하는 `lit approve`와 `lit deny`(둘 다 선택)와 `lit cancel`은 직접 입력해야 합니다.
 - **Word와 PowerPoint.** 보고서·기획서는 `lit-docx`, 발표자료는 `lit-pptx`를 고릅니다. `lit`으로 둘 중 하나를
   요청하면 맞는 스킬을 알아서 읽고, 둘 다 요청하면 둘 다 씁니다. 두 스킬은 만들기 전에 자료를 읽고 이것이 어떤
   덱이나 문서인지부터 정합니다. 숫자 위주의 실적 보고인지, 발표용 피치인지, 강의인지, 읽히는 한국어 보고서형

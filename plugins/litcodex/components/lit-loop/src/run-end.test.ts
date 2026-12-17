@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
 import { runStopPlanPersistenceHookCli, runUserPromptSubmitHookCli } from "./hook-cli.js";
-import { outcomeFor, readRunEnds, recordRunEnd, runEndPath } from "./run-end.js";
+import { completedFor, outcomeFor, readRunEnds, recordRunEnd, runEndPath } from "./run-end.js";
 
 const roots: string[] = [];
 
@@ -66,6 +66,14 @@ describe("how a LIT run ended", () => {
 		expect(outcomeFor(null, "blocked")).toBe("waiting");
 		expect(outcomeFor(null, null)).toBe("nothing");
 		expect(outcomeFor("⏳ 1/3 tasks ✓ · continuing ▸ the parser", null)).toBeNull();
+	});
+
+	it("H06: a sent turn counts as completed whatever words its stop line uses", () => {
+		expect(completedFor("✨ turn done · the parser ships", null)).toBe(true);
+		expect(completedFor("✨ turn done · all 3 goals ✓", null)).toBe(true);
+		expect(completedFor("✨ turn done · next ▸ the parser", "question")).toBe(false);
+		expect(completedFor("⏳ 1/3 tasks ✓ · continuing ▸ the parser", null)).toBe(false);
+		expect(completedFor(null, null)).toBe(false);
 	});
 
 	it("records `sent` when the turn closed with its summary card", async () => {

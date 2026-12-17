@@ -14,7 +14,7 @@ const READER_LINE =
 
 /** Lead-in for the list of files a route names instead of pasting them. */
 const ROUTE_FILES_INTRO =
-	"Read these files when a step needs more than the summary above; they ship with the plugin and are not pasted here. Where they mention an embedded skill body, they mean the skill file.";
+	"Read these files when a step needs more than the summary above; they ship with the plugin and are not pasted here.";
 
 function routeFiles(skillName: string, skillPath: string, directive?: { mode: string; path: string }): string {
 	return [

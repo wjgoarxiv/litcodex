@@ -11,11 +11,15 @@ import { closeSync, fstatSync, lstatSync, readdirSync, readSync } from "node:fs"
 import { basename, isAbsolute, join } from "node:path";
 import { lookOf, REVIEW_LANE_IDS } from "./card-looks.js";
 import { clean, cleanDeep, cleanLines, clipped } from "./control-chars.js";
+import { readInvite } from "./invite.js";
 import { codexHomeFrom, openRegularFile, plainDirs, readLiveStep, readThreadPointer, } from "./live-step.js";
+import { AUTOLOOP_MODES, autoloopStatus } from "./loop-guards.js";
 import { installedPluginVersion, loadedPluginVersion, restartChip } from "./restart-chip.js";
-import { normalizeSessionId } from "./state-paths.js";
+import { readScreenSettings } from "./screen-settings.js";
+import { litLoopRelativeDir, normalizeSessionId } from "./state-paths.js";
 import { readThreads, threadLines } from "./threads.js";
-import { readWorkflowSignals, workflowMapCells, workflowMapText, workflowTurn, } from "./workflow-map.js";
+import { clipLastPrompt, estimateRunOutMs, handoffBadge, turnUsageFromRollout } from "./turn-usage.js";
+import { readWorkflowSignals, workflowMapCells, workflowMapText, workflowTurn, workRunEnded, } from "./workflow-map.js";
 import { breadcrumb, frameNote, readStack, stackGauge, stackRow } from "./workflow-stack.js";
 /** The rollout header carries the base instructions, so it is read up to this many bytes. */
 const MAX_ROLLOUT_HEADER_BYTES = 256 * 1024;
@@ -173,8 +177,22 @@ function tail(path, bytes) {
 function percent(value) {
     return typeof value === "number" && Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : null;
 }
-/** Context and quota use from the newest token count in a rollout tail; null when there is none. */
-export function usageFromRollout(text) {
+/** The tokens every thread starts with (prompts, tools); Codex leaves them out of both sides of its percent. */
+const CONTEXT_BASELINE_TOKENS = 12_000;
+/** Percent of the context in use, worked out as Codex's own footer does, so the card and the footer agree. */
+function contextPercent(tokens, window) {
+    if (typeof tokens !== "number" || typeof window !== "number" || !(window > CONTEXT_BASELINE_TOKENS))
+        return null;
+    const used = Math.max(0, tokens - CONTEXT_BASELINE_TOKENS) / (window - CONTEXT_BASELINE_TOKENS);
+    return percent(100 - Math.round((1 - used) * 100));
+}
+/** When a quota window resets in epoch ms (Codex writes seconds), or null where it does not say. */
+export function resetTime(window) {
+    const at = window?.["resets_at"];
+    return typeof at === "number" && Number.isFinite(at) ? at * 1000 : null;
+}
+/** Context and quota use from the newest token count in a rollout tail, without the windows reset by `now`; null when there is none. */
+export function usageFromRollout(text, now) {
     const lines = text.split("\n");
     for (let index = lines.length - 1; index >= 0; index--) {
         const line = lines[index] ?? "";
@@ -192,12 +210,16 @@ export function usageFromRollout(text) {
             continue;
         const info = isRecord(payload["info"]) ? payload["info"] : null;
         const last = info !== null && isRecord(info["last_token_usage"]) ? info["last_token_usage"] : null;
-        const input = last?.["input_tokens"];
-        const window = info?.["model_context_window"];
-        const ctx = typeof input === "number" && typeof window === "number" && window > 0 ? percent((input / window) * 100) : null;
+        const rawWindow = info?.["model_context_window"];
+        const contextWindow = typeof rawWindow === "number" && Number.isFinite(rawWindow) && rawWindow > 0 ? rawWindow : null;
+        const ctx = contextPercent(last?.["total_tokens"], rawWindow);
         let fiveHour = null;
+        let fiveHourRunOutMs = null;
         let week = null;
+        let weekRunOutMs = null;
         let weekLabel = null;
+        let until = null;
+        let expired = false;
         const limits = isRecord(payload["rate_limits"]) ? payload["rate_limits"] : null;
         for (const key of ["primary", "secondary"]) {
             const limit = limits !== null && isRecord(limits[key]) ? limits[key] : null;
@@ -205,30 +227,81 @@ export function usageFromRollout(text) {
             const used = percent(limit?.["used_percent"]);
             if (used === null || typeof minutes !== "number")
                 continue;
-            if (minutes <= 24 * 60)
+            const reset = resetTime(limit);
+            if (reset !== null && reset <= now) {
+                expired = true;
+                continue;
+            }
+            if (reset !== null)
+                until = Math.min(until ?? reset, reset);
+            const runOut = estimateRunOutMs(used, minutes, reset, now);
+            if (minutes <= 24 * 60) {
                 fiveHour = used;
+                fiveHourRunOutMs = runOut;
+            }
             else {
                 week = used;
+                weekRunOutMs = runOut;
                 weekLabel = limitLabel(minutes);
             }
         }
-        if (ctx === null && fiveHour === null && week === null)
+        if (ctx === null && fiveHour === null && week === null) {
+            if (expired)
+                return null;
             continue;
-        return { ctx, fiveHour, week, ...(weekLabel === null || weekLabel === "1w" ? {} : { weekLabel }) };
+        }
+        return {
+            ctx,
+            ...(contextWindow === null ? {} : { contextWindow }),
+            fiveHour,
+            ...(fiveHourRunOutMs === null ? {} : { fiveHourRunOutMs }),
+            week,
+            ...(weekRunOutMs === null ? {} : { weekRunOutMs }),
+            ...(weekLabel === null || weekLabel === "1w" ? {} : { weekLabel }),
+            ...(until === null ? {} : { until }),
+        };
     }
     return null;
 }
-function readUsage(threadId, env) {
+function lastPromptFromRollout(text) {
+    const lines = text.split("\n");
+    for (let index = lines.length - 1; index >= 0; index--) {
+        const line = lines[index] ?? "";
+        if (!line.includes('"user_message"'))
+            continue;
+        try {
+            const record = JSON.parse(line);
+            const payload = isRecord(record) && isRecord(record["payload"]) ? record["payload"] : null;
+            if (payload?.["type"] === "user_message" && typeof payload["message"] === "string") {
+                return clipLastPrompt(payload["message"]);
+            }
+        }
+        catch {
+            // skip malformed line
+        }
+    }
+    return null;
+}
+function readRolloutData(threadId, env, now) {
     const home = codexHomeFrom(env);
     const rollout = home === null ? null : findRollout(home, threadId);
     const text = rollout === null ? null : tail(rollout.path, MAX_ROLLOUT_TAIL_BYTES);
-    return text === null ? null : usageFromRollout(text);
+    if (text === null)
+        return { usage: null, turnUsage: null, lastPrompt: null };
+    return {
+        usage: usageFromRollout(text, now),
+        turnUsage: turnUsageFromRollout(text),
+        lastPrompt: lastPromptFromRollout(text),
+    };
+}
+function readUsage(threadId, env, now) {
+    return readRolloutData(threadId, env, now).usage;
 }
 /** How often the HUD looks at a thread's rollout, at most. */
 const USAGE_EVERY_MS = 5_000;
 /**
  * The newest usage of a thread for a caller that asks every second: the rollout is looked at once in five
- * seconds, and its tail read again only when its `lstat` identity changed.
+ * seconds, and its tail read again only when its `lstat` identity changed or a quota window in it has reset.
  */
 export function createUsageReader(env, read = readUsage) {
     let seen = null;
@@ -247,10 +320,24 @@ export function createUsageReader(env, read = readUsage) {
         catch {
             key = "unreadable";
         }
-        const usage = last !== null && last.key === key ? last.usage : read(threadId, env);
+        const fresh = last !== null && last.key === key && now < (last.usage?.until ?? Number.POSITIVE_INFINITY);
+        const usage = fresh ? last.usage : read(threadId, env, now);
         seen = { id: threadId, at: now, key, usage };
         return usage;
     };
+}
+/** The count the lit-loop Stop brake wrote for this thread; null while it holds none or its window is over. */
+function readAutoloop(cwd, thread, now) {
+    const text = readSmallText(join(cwd, litLoopRelativeDir({ sessionId: thread }), "autoloop.json"), 4096);
+    if (text === null)
+        return null;
+    try {
+        const status = autoloopStatus(JSON.parse(text), now);
+        return status !== null && status.blocks > 0 && status.minutesLeft !== 0 ? status : null;
+    }
+    catch {
+        return null;
+    }
 }
 /** A small regular file read without following a symlink at any moment; null on any failure. */
 function readSmallText(path, maxBytes) {
@@ -417,7 +504,9 @@ export function readCardStatus(threadId, env, now = Date.now(), options = {}) {
     const working = step !== null || turnWorking(live, lastStepAt, now);
     // A turn that ended by asking the person something is their turn, as the Stop card says, even over finished work.
     const asked = !working && turnOver && waitReason !== null;
-    const finished = completed === "nothing open" && turnOver && waitReason === null;
+    // A start-work run that ended leaves its stage behind, on this turn and on the next ones (9.186 c).
+    const runEnded = turn.mode === "start-work" && workRunEnded(cwd, thread);
+    const finished = (completed === "nothing open" && turnOver && waitReason === null) || (runEnded && !asked);
     const map = finished && drawn !== null ? finishedMap(drawn) : drawn;
     const state = (recorded && !asked) || finished ? "complete" : "ignited";
     const cardStack = readCardStack(cwd, thread);
@@ -440,8 +529,11 @@ export function readCardStatus(threadId, env, now = Date.now(), options = {}) {
     }
     // The done look fires only for an explicit plan/goal completion (recorded signal), not for a
     // routine turn that implicitly finishes at a finishing stage.
+    const parked = signals.work?.parked ?? null;
+    const parkedWaiting = parked?.state === "approval" || parked?.state === "waiting";
     const doneLook = state === "complete" && recorded;
-    const look = asked ? "turn" : doneLook ? "done" : skillLook;
+    const autoloop = state !== "complete" && AUTOLOOP_MODES.has(turn.mode) ? readAutoloop(cwd, thread, now) : null;
+    const look = asked || parkedWaiting ? "turn" : doneLook ? "done" : skillLook;
     // Review lane states from the workflow stack's verdicts.
     let reviewLanes = null;
     if (skillLook === "review" && reviewFrame !== undefined) {
@@ -456,6 +548,9 @@ export function readCardStatus(threadId, env, now = Date.now(), options = {}) {
             return "dim";
         });
     }
+    const rolloutData = rollout ? readRolloutData(thread, env, now) : { usage: null, turnUsage: null, lastPrompt: null };
+    const settings = readScreenSettings(env);
+    const club = settings.club === "on" && readInvite(env) !== null;
     // Every string here came from a record; none of it may carry a terminal control.
     return cleanDeep({
         version: 1,
@@ -472,9 +567,16 @@ export function readCardStatus(threadId, env, now = Date.now(), options = {}) {
         turnStartedAt: live?.turnStartedAt ?? null,
         turnEndedAt: turnOver ? live.turnEndedAt : null,
         working,
-        usage: rollout ? readUsage(thread, env) : null,
+        usage: rolloutData.usage,
+        turnUsage: rolloutData.turnUsage,
+        handoffBadge: handoffBadge(cwd, env),
+        lastPrompt: rolloutData.lastPrompt,
+        club,
+        parked,
+        autoloop,
+        screen: { look: settings.look, motion: settings.motion },
         stack: cardStack,
-        threads: restingThreads(readThreads(cwd, thread, now, signals), working),
+        threads: restingThreads(readThreads(cwd, thread, now, signals, env), working),
         reviewLanes,
         branch: readBranch(cwd),
         workspace,

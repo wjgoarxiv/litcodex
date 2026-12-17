@@ -1,10 +1,11 @@
 import type { CodexRulesHookOptions } from "./codex-hook-options.js";
 import { configFromEnvironment } from "./config.js";
-import { hasContextPressureMarker, transcriptHasContextPressureMarker } from "./context-pressure.js";
+import { isContextPressurePrompt, transcriptHasContextPressureMarker } from "./context-pressure.js";
 import { createHookDebugTimer } from "./debug-log.js";
 import { fingerprintDynamicTargets } from "./dynamic-target-fingerprints.js";
 import { withDynamicBudget } from "./event-budget.js";
 import { formatAdditionalContextOutput, prepareAdditionalContext } from "./hook-output.js";
+import { promptNamesLit } from "./lit-session.js";
 import { displayPath, uniqueStrings } from "./path-utils.js";
 import {
 	claimPostCompactPending,
@@ -12,6 +13,7 @@ import {
 	hasPostCompactPending,
 	hydrateEngineState,
 	isPostCompactRecoveryInProgress,
+	markLitSession,
 	markSessionCompacted,
 	persistEngineState,
 	sessionCachePath,
@@ -117,10 +119,11 @@ export async function runUserPromptSubmitHook(
 	input: CodexUserPromptSubmitInput,
 	options: CodexRulesHookOptions = {},
 ): Promise<string> {
-	if (hasContextPressureMarker(input.prompt)) {
+	if (isContextPressurePrompt(input.prompt)) {
 		return "";
 	}
 	const cachePath = sessionCachePath(input.session_id, options.pluginDataRoot);
+	if (promptNamesLit(input.prompt)) markLitSession(cachePath);
 	const postCompactClaim = claimPostCompactPending(cachePath, "static");
 	if (postCompactClaim === "not-pending" && transcriptHasContextPressureMarker(input.transcript_path)) {
 		return "";

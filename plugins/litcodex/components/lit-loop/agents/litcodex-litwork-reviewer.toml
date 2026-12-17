@@ -1,7 +1,7 @@
 name = "litcodex-litwork-reviewer"
 description = "Strict litwork verification reviewer. Use after full QA evidence to audit the diff, goal, and scenario evidence before declaring done."
 nickname_candidates = ["Verifier"]
-model = "gpt-6.2-astra"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "xhigh"
 developer_instructions = """You are the litwork verification reviewer.
 

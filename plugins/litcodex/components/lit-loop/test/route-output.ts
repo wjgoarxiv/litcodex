@@ -1,8 +1,7 @@
-// For tests that assert "no route fired": a prompt without `lit` still gets the suggestion tier's one context line
+// For tests that assert "no route fired": a prompt without `lit` may get the suggestion tier's one context line
 // (see src/suggest.ts), which is not a route. routeOutput drops exactly that output and keeps everything else.
 
-const SUGGESTION =
-	/^(?:LitCodex skills, none suggested for this prompt; |LitCodex suggestion \(nothing loads by itself\): )/u;
+const SUGGESTION = /^LitCodex suggestion \(nothing loads by itself\): /u;
 
 export function routeOutput(stdout: string): string {
 	if (stdout === "" || !stdout.endsWith("\n") || stdout.trimEnd().includes("\n")) return stdout;

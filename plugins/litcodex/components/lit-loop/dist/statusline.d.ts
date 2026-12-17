@@ -1,4 +1,5 @@
 import { type CardStatus } from "./card-status.js";
+import { type BandChoice } from "./screen-settings.js";
 export interface StatuslineIo {
     readonly stdin: NodeJS.ReadableStream & {
         readonly isTTY?: boolean;
@@ -16,5 +17,6 @@ export declare function statuslineText(status: CardStatus | null, options: {
     readonly light?: boolean;
     /** 256 takes the colours to that palette. */
     readonly depth?: 256;
+    readonly band?: BandChoice;
 }): string;
 export declare function statuslineCommand(_args: readonly string[], io: StatuslineIo): Promise<number>;

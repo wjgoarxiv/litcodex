@@ -2,42 +2,42 @@
 	"note": "npm run sync:lock rewrites skills and pack. budgets are hand-owned: every run keeps them, and refuses to write while a skill breaks one.",
 	"budgets": {
 		"autoconference": {
-			"minSkillBytes": 7500,
+			"minSkillBytes": 2987,
 			"maxSkillBytes": 12000,
 			"minFiles": 28,
 			"maxFiles": 42,
 			"maxBytes": 99000
 		},
 		"autoresearch": {
-			"minSkillBytes": 7800,
+			"minSkillBytes": 3182,
 			"maxSkillBytes": 12000,
 			"minFiles": 30,
 			"maxFiles": 45,
 			"maxBytes": 74000
 		},
 		"browser-drive": {
-			"minSkillBytes": 12500,
+			"minSkillBytes": 4312,
 			"maxSkillBytes": 19000,
 			"minFiles": 5,
 			"maxFiles": 8,
 			"maxBytes": 92000
 		},
 		"coding-session-audit": {
-			"minSkillBytes": 17700,
+			"minSkillBytes": 6608,
 			"maxSkillBytes": 27000,
 			"minFiles": 4,
 			"maxFiles": 6,
 			"maxBytes": 66000
 		},
 		"comment-checker": {
-			"minSkillBytes": 9700,
+			"minSkillBytes": 4612,
 			"maxSkillBytes": 15000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 22000
 		},
 		"debugging": {
-			"minSkillBytes": 19800,
+			"minSkillBytes": 13620,
 			"maxSkillBytes": 30000,
 			"minFiles": 19,
 			"maxFiles": 29,
@@ -51,7 +51,7 @@
 			"maxBytes": 28000
 		},
 		"frontend-ui-ux": {
-			"minSkillBytes": 3500,
+			"minSkillBytes": 2061,
 			"maxSkillBytes": 6000,
 			"minFiles": 1,
 			"maxFiles": 2,
@@ -65,77 +65,77 @@
 			"maxBytes": 66000
 		},
 		"lit-brainstorm": {
-			"minSkillBytes": 15000,
+			"minSkillBytes": 13418,
 			"maxSkillBytes": 30000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 30000
 		},
 		"lit-burnoff": {
-			"minSkillBytes": 30000,
+			"minSkillBytes": 22951,
 			"maxSkillBytes": 46000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 53000
 		},
 		"lit-burnoff-file": {
-			"minSkillBytes": 11900,
+			"minSkillBytes": 6543,
 			"maxSkillBytes": 18000,
 			"minFiles": 1,
 			"maxFiles": 2,
 			"maxBytes": 18000
 		},
 		"lit-code": {
-			"minSkillBytes": 44800,
+			"minSkillBytes": 36105,
 			"maxSkillBytes": 68000,
 			"minFiles": 74,
 			"maxFiles": 111,
 			"maxBytes": 1018000
 		},
 		"lit-commit": {
-			"minSkillBytes": 14200,
+			"minSkillBytes": 8580,
 			"maxSkillBytes": 22000,
 			"minFiles": 3,
 			"maxFiles": 5,
 			"maxBytes": 31000
 		},
 		"lit-comprehend": {
-			"minSkillBytes": 25100,
+			"minSkillBytes": 18519,
 			"maxSkillBytes": 38000,
 			"minFiles": 6,
 			"maxFiles": 9,
 			"maxBytes": 96000
 		},
 		"lit-crucible": {
-			"minSkillBytes": 17500,
+			"minSkillBytes": 12028,
 			"maxSkillBytes": 27000,
 			"minFiles": 3,
 			"maxFiles": 5,
 			"maxBytes": 36000
 		},
 		"lit-diagram-drawer": {
-			"minSkillBytes": 3700,
+			"minSkillBytes": 2123,
 			"maxSkillBytes": 6000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 6000
 		},
 		"lit-docx": {
-			"minSkillBytes": 3500,
+			"minSkillBytes": 2051,
 			"maxSkillBytes": 6000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 6000
 		},
 		"lit-fetch": {
-			"minSkillBytes": 19100,
+			"minSkillBytes": 12947,
 			"maxSkillBytes": 29000,
 			"minFiles": 12,
 			"maxFiles": 18,
 			"maxBytes": 116000
 		},
 		"lit-handoff": {
-			"minSkillBytes": 14100,
+			"minSkillBytes": 5025,
 			"maxSkillBytes": 22000,
 			"minFiles": 2,
 			"maxFiles": 3,
@@ -149,21 +149,21 @@
 			"maxBytes": 206000
 		},
 		"lit-humanizer": {
-			"minSkillBytes": 12200,
+			"minSkillBytes": 6675,
 			"maxSkillBytes": 19000,
 			"minFiles": 73,
 			"maxFiles": 110,
 			"maxBytes": 574000
 		},
 		"lit-init": {
-			"minSkillBytes": 20300,
+			"minSkillBytes": 14226,
 			"maxSkillBytes": 31000,
 			"minFiles": 3,
 			"maxFiles": 5,
 			"maxBytes": 39000
 		},
 		"lit-loop": {
-			"minSkillBytes": 20200,
+			"minSkillBytes": 16130,
 			"maxSkillBytes": 31000,
 			"minFiles": 4,
 			"maxFiles": 6,
@@ -177,35 +177,35 @@
 			"maxBytes": 62000
 		},
 		"lit-pptx": {
-			"minSkillBytes": 3400,
+			"minSkillBytes": 2052,
 			"maxSkillBytes": 6000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 6000
 		},
 		"lit-schematic": {
-			"minSkillBytes": 3600,
+			"minSkillBytes": 2106,
 			"maxSkillBytes": 6000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 6000
 		},
 		"lit-scientific-visualization": {
-			"minSkillBytes": 3900,
+			"minSkillBytes": 2144,
 			"maxSkillBytes": 7000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 7000
 		},
 		"lit-team": {
-			"minSkillBytes": 11100,
+			"minSkillBytes": 7545,
 			"maxSkillBytes": 17000,
 			"minFiles": 6,
 			"maxFiles": 9,
 			"maxBytes": 60000
 		},
 		"lit-typographic-motion": {
-			"minSkillBytes": 3900,
+			"minSkillBytes": 2158,
 			"maxSkillBytes": 6000,
 			"minFiles": 2,
 			"maxFiles": 3,
@@ -219,84 +219,84 @@
 			"maxBytes": 9000
 		},
 		"litcodex-contribute-bug-fix": {
-			"minSkillBytes": 19600,
+			"minSkillBytes": 13470,
 			"maxSkillBytes": 30000,
 			"minFiles": 3,
 			"maxFiles": 5,
 			"maxBytes": 35000
 		},
 		"litcodex-doctor": {
-			"minSkillBytes": 18600,
+			"minSkillBytes": 12610,
 			"maxSkillBytes": 29000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 29000
 		},
 		"litcodex-report-bug": {
-			"minSkillBytes": 21500,
+			"minSkillBytes": 15202,
 			"maxSkillBytes": 33000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 34000
 		},
 		"litgoal": {
-			"minSkillBytes": 12700,
+			"minSkillBytes": 8203,
 			"maxSkillBytes": 20000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 20000
 		},
 		"litresearch": {
-			"minSkillBytes": 37700,
+			"minSkillBytes": 29712,
 			"maxSkillBytes": 57000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 68000
 		},
 		"litwork": {
-			"minSkillBytes": 15200,
+			"minSkillBytes": 9903,
 			"maxSkillBytes": 23000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 41000
 		},
 		"lsp": {
-			"minSkillBytes": 11300,
+			"minSkillBytes": 6015,
 			"maxSkillBytes": 18000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 26000
 		},
 		"lsp-setup": {
-			"minSkillBytes": 17200,
+			"minSkillBytes": 11336,
 			"maxSkillBytes": 26000,
 			"minFiles": 25,
 			"maxFiles": 38,
 			"maxBytes": 132000
 		},
 		"readme-studio": {
-			"minSkillBytes": 3500,
+			"minSkillBytes": 2085,
 			"maxSkillBytes": 6000,
 			"minFiles": 1,
 			"maxFiles": 2,
 			"maxBytes": 6000
 		},
 		"refactor": {
-			"minSkillBytes": 17000,
+			"minSkillBytes": 9586,
 			"maxSkillBytes": 26000,
 			"minFiles": 2,
 			"maxFiles": 3,
 			"maxBytes": 34000
 		},
 		"review-work": {
-			"minSkillBytes": 45000,
+			"minSkillBytes": 37449,
 			"maxSkillBytes": 68000,
 			"minFiles": 3,
 			"maxFiles": 5,
 			"maxBytes": 76000
 		},
 		"rules": {
-			"minSkillBytes": 9800,
+			"minSkillBytes": 4689,
 			"maxSkillBytes": 15000,
 			"minFiles": 2,
 			"maxFiles": 3,
@@ -310,28 +310,28 @@
 			"maxBytes": 81000
 		},
 		"structural-search": {
-			"minSkillBytes": 18800,
+			"minSkillBytes": 5576,
 			"maxSkillBytes": 29000,
 			"minFiles": 4,
 			"maxFiles": 6,
 			"maxBytes": 71000
 		},
 		"ultra-brainstorm": {
-			"minSkillBytes": 11100,
+			"minSkillBytes": 8700,
 			"maxSkillBytes": 17000,
 			"minFiles": 5,
 			"maxFiles": 8,
 			"maxBytes": 27000
 		},
 		"visual-qa": {
-			"minSkillBytes": 3400,
+			"minSkillBytes": 1995,
 			"maxSkillBytes": 6000,
 			"minFiles": 1,
 			"maxFiles": 2,
 			"maxBytes": 6000
 		},
 		"wikify": {
-			"minSkillBytes": 8600,
+			"minSkillBytes": 2875,
 			"maxSkillBytes": 13000,
 			"minFiles": 14,
 			"maxFiles": 21,
@@ -377,21 +377,21 @@
 		},
 		"comment-checker": {
 			"skillMd": {
-				"bytes": 9798,
-				"sha256": "8f004b5ba5d1742a0857c94f03f757f5d14f72e36377c82dca87d3376df6a793"
+				"bytes": 5572,
+				"sha256": "a54412ce9edcf9e5c38a39f64544dcffd736fdfce786738e97563f9dc97a9123"
 			},
 			"files": 2,
-			"bytes": 14292,
-			"sha256": "5417dc488a5882e8b6f8e4f5c2730186bffac65ff4c554dd7309abe2cf91a926"
+			"bytes": 10066,
+			"sha256": "08f18825d14ec35fa42d818cf111de80f3f88d976ea4368923bc015ab079bb5c"
 		},
 		"debugging": {
 			"skillMd": {
-				"bytes": 19807,
-				"sha256": "e49aacfcd9cba9206e9640b9704546bccf000c94b447fe374aea637cbea971cf"
+				"bytes": 15376,
+				"sha256": "e003fc5ba5e559d0a7c149b298a4f12ba3bb1e463ac855c0815d84fab86d5200"
 			},
 			"files": 19,
-			"bytes": 171459,
-			"sha256": "26f879b035cf46a861a0577cc1d18bdacf2136c631579dae44a4446bbcb76eea"
+			"bytes": 168532,
+			"sha256": "114d36af6afc5014aba0e86338af22602467760ad1c54f20c47d16fd73a60ecd"
 		},
 		"deep-interview": {
 			"skillMd": {
@@ -413,75 +413,75 @@
 		},
 		"lit-adhd": {
 			"skillMd": {
-				"bytes": 30956,
-				"sha256": "33b5ec432fed87806546219aa6347b8cd1fa8a514704e3ba927c584e63fbbd9d"
+				"bytes": 30951,
+				"sha256": "036225ad583f718440b7242692c96881b38da0db38ec564b6edf72e60dfae5ee"
 			},
 			"files": 5,
-			"bytes": 49057,
-			"sha256": "72ad96d2b4a4ee8f8a3ee6bd34b5bbaf8ba83dcf26af36bb884c502fb65f9300"
+			"bytes": 49052,
+			"sha256": "0bee44854071121ab300f16ecbe487982cd65e0af861305f39bcfdc5bf0789a9"
 		},
 		"lit-brainstorm": {
 			"skillMd": {
-				"bytes": 19378,
-				"sha256": "5f2013ae6e27ca1782487edc8dc57e815a32a007d4f21fd7399ce285f76c2832"
+				"bytes": 19699,
+				"sha256": "2c4e956adf70c284cc907dc44d72e73df7d5487f8f5e2480b6b230fadab865f2"
 			},
 			"files": 2,
-			"bytes": 19626,
-			"sha256": "f84829380eb8cdd90d7a8b6614d5d80b85f0ccabb993446098b1e5031c00b8a0"
+			"bytes": 19947,
+			"sha256": "04505977a5e97287953a3a71a11f232f73ee3b68e44b0f877ec0f7115fbb9bf2"
 		},
 		"lit-burnoff": {
 			"skillMd": {
-				"bytes": 30078,
-				"sha256": "560fea0cb3b032489d83439ceab2a2ac979b187e6f8349a16b8934ba9b9a2f97"
+				"bytes": 26136,
+				"sha256": "59ed8fcef68fa7ca7088f8f4a0d2fcd0e75bfa60b9f8e471078f8b5b6bb3e685"
 			},
 			"files": 2,
-			"bytes": 35206,
-			"sha256": "38d5e8671edc004c83e351aa5908895249d9fea01b32aef3f2f02422ed015700"
+			"bytes": 31264,
+			"sha256": "6db3f6e177f2d5130ca1d10e3868e4c9a1883776b8f73aa99ccbb8b1b9b3f74a"
 		},
 		"lit-burnoff-file": {
 			"skillMd": {
-				"bytes": 11960,
-				"sha256": "95d01d2917c5535ccc9881a3c0f4e649ec664272c4fdc4bcfe66dc4ea53badd7"
+				"bytes": 7537,
+				"sha256": "432973b730b0f2066e04b96ffd2bc73586ed4f05f01c02e4bf9ae3aa446860ab"
 			},
 			"files": 1,
-			"bytes": 11960,
-			"sha256": "65161cb45b740c338856f7690fd796ad6d680d16f936e17dc9e020089c170073"
+			"bytes": 7537,
+			"sha256": "43e832a9529352c318df349fa717203c98758dc245a8dac8fb48b0e7ae57c08c"
 		},
 		"lit-code": {
 			"skillMd": {
-				"bytes": 44806,
-				"sha256": "4f8bea1ace78dbef580c014ac9832518f3d13c5fd1a580194557bf46dfc03b8d"
+				"bytes": 40383,
+				"sha256": "1ddba3938ddf4e6cc060b381ff864d3085cbd1dc3fcc4f17ed429ccfa7e60580"
 			},
 			"files": 74,
-			"bytes": 678178,
-			"sha256": "b3b4d0b1434d6c4f9175c8802e9b9a0a3732f3bc7b94f5d0500e6e322e1833f8"
+			"bytes": 673871,
+			"sha256": "a0fb2a79531be82740fddc97bf55a487a36d1228c13cba8d8f232c70b5f3cfa2"
 		},
 		"lit-commit": {
 			"skillMd": {
-				"bytes": 14223,
-				"sha256": "9abf2071acb3769194383955aaf49bfad9b2abb6d491595608f473115a03880e"
+				"bytes": 9800,
+				"sha256": "eca4ac09c0b2b239337e13d90494f2aa4b48d9b2f3e9735712c4f39e93e6fd36"
 			},
 			"files": 3,
-			"bytes": 20401,
-			"sha256": "37e189f307ff32d42eee69ecfe8e8530dd0fbf56a5fc8e3a2494f1c9545d609c"
+			"bytes": 15978,
+			"sha256": "6bfcf202c8da0e6f4b0746035dc7084bf30d7ca39e1dfb8c82a35f618fd154b6"
 		},
 		"lit-comprehend": {
 			"skillMd": {
-				"bytes": 25238,
-				"sha256": "d16c9a52e22e0378361a0197c4851233aa8d6c47e22383234130204603a03366"
+				"bytes": 25213,
+				"sha256": "82d27187a7a4b12316680babaf5ffd29ad5299903332f76adefb6b5076f43ef8"
 			},
 			"files": 6,
-			"bytes": 63708,
-			"sha256": "e998bd9c779e3efb9ffe67077758de2f7c06dae6f0f7f078c80149709899d852"
+			"bytes": 63683,
+			"sha256": "9c71e6c64fc5d85261468a707d702a61af48e6f066315e231379daa57af609d6"
 		},
 		"lit-crucible": {
 			"skillMd": {
-				"bytes": 17930,
-				"sha256": "cabc4df6e57e7dcce4003f3a0df7b0af391f673acab0d6d5fc68b6fb0f300372"
+				"bytes": 13750,
+				"sha256": "b2e5b1ea3b0dc8bd77e4158b71ed84d1dfae4f85b6961bbdb1967fde6d70b090"
 			},
 			"files": 3,
-			"bytes": 23846,
-			"sha256": "f971498932b56982520045c1710eaf5de056534f9ab3c4b006273da4098fe95b"
+			"bytes": 19666,
+			"sha256": "19265f22b0610133a43f41d5b0cd04aa7f4c9ce2e5f4b374063639d0fa2b101e"
 		},
 		"lit-diagram-drawer": {
 			"skillMd": {
@@ -503,12 +503,12 @@
 		},
 		"lit-fetch": {
 			"skillMd": {
-				"bytes": 19153,
-				"sha256": "b7aa7b761f8e1281b713b0ecd199184491ce4f11c156a7a5e4eb9df6060b255b"
+				"bytes": 14614,
+				"sha256": "ea181d38ce3ddc20787000d6bbcec0034df61bab78f6557649af4eae4c2587f0"
 			},
 			"files": 12,
-			"bytes": 76913,
-			"sha256": "5a0354bd1cd1d57fa1f4f71d6ab33df44fe08cccdf7b7f1c1f61ca181446c14a"
+			"bytes": 72374,
+			"sha256": "71b5e06f1cc3a9ee0d0f40296c014c0971224b632dcbf1ba2ee23f0b6c27d6c8"
 		},
 		"lit-handoff": {
 			"skillMd": {
@@ -521,48 +521,48 @@
 		},
 		"lit-hijack": {
 			"skillMd": {
-				"bytes": 40824,
-				"sha256": "1b463c2a67d8f07a8b70140c3e53c0630af449ad59cef8fc6d51adf4e96ad449"
+				"bytes": 40910,
+				"sha256": "40d8beaf0253f0152abb7046c55b9d89a233e712fb07d71ed3450045ed10c95f"
 			},
 			"files": 8,
-			"bytes": 137291,
-			"sha256": "b67ae90d1b7b17cc8df3bbc3dec0196774537f63e9dea24321cf60e1112efe1b"
+			"bytes": 137528,
+			"sha256": "74c5cc0ba66a5b713581edd2846ef14cef80ccabad52475f218f334ef9ffb9a1"
 		},
 		"lit-humanizer": {
 			"skillMd": {
-				"bytes": 12256,
-				"sha256": "f0d4f43efc9c9600586c16fc958f918e3f14e3ec34cd00cbe187cad1a3fcccc1"
+				"bytes": 12235,
+				"sha256": "4504d73a8048b7b4e6fed790943673e819b7a59e7fabeacc77202efc2aed0aa1"
 			},
 			"files": 73,
-			"bytes": 382885,
-			"sha256": "a562a79cf647396831a9b74a050a124147dbf6c5eb05cc2139fec3f7fadb102c"
+			"bytes": 382864,
+			"sha256": "99c9faa728bd78ea8da047cf7b1a84edad6d01930c8836962600f088eb01eb54"
 		},
 		"lit-init": {
 			"skillMd": {
-				"bytes": 20372,
-				"sha256": "ec78286df0ed3972791bad45b423e4525bc8d1e01982e5be94caf6b2679cf8bd"
+				"bytes": 16102,
+				"sha256": "d358bb98fe20870cc161cf95c2658c086e8077ce4233703f6f0b09398b041d9c"
 			},
 			"files": 3,
-			"bytes": 25987,
-			"sha256": "8c60b693c10fab2dbb7cf41a0e1fa73a476540d91a765553465dae9c9763fee1"
+			"bytes": 21717,
+			"sha256": "36ec4f5780ba1afb205a2f33996dc2c585d4c27800c6502221e99bcc2c93e29b"
 		},
 		"lit-loop": {
 			"skillMd": {
-				"bytes": 22512,
-				"sha256": "1e2d3bc30dd83cd6865ebadc2c55054c07bcf77fec08b6c683385979928f1166"
+				"bytes": 19652,
+				"sha256": "1fec76ed57ec53a0e81f5a8a7f806288da85677d2b92891cc675947f4ccc461a"
 			},
-			"files": 4,
-			"bytes": 37102,
-			"sha256": "f17915563e8ef4d034ddcd47adf2443db7cc7581c43d0ab1cd803d16acee1b2f"
+			"files": 5,
+			"bytes": 37360,
+			"sha256": "25b2c6c3b595bf8f614d09244748059c58239865bdb3e01931398516807b2d50"
 		},
 		"lit-plan": {
 			"skillMd": {
-				"bytes": 30183,
-				"sha256": "4cb3edf6c79721370bf8ef5a25b306e9fe95fde503cca10b4e743ffcc6bcb490"
+				"bytes": 27023,
+				"sha256": "2ba8ad1f8d9268f3755b0e9459fa2320a2651be079681159c1792cb6274f325c"
 			},
 			"files": 5,
-			"bytes": 46705,
-			"sha256": "f81fc4652cb7ec8cafdd33f88eca7e12c3b9d0dce969e33ed78972a7f9aae15f"
+			"bytes": 43614,
+			"sha256": "029e0717789eb2a701129e3d57235bdf7d18aafac2dcb2e0ff6005532bcd218f"
 		},
 		"lit-pptx": {
 			"skillMd": {
@@ -593,12 +593,12 @@
 		},
 		"lit-team": {
 			"skillMd": {
-				"bytes": 13127,
-				"sha256": "9dd192f3a867b3d2603f2ac90bccb6fe9d8061b917a89f1095ff11520af98685"
+				"bytes": 8820,
+				"sha256": "9582e83939718841fbab6d355f7475ca9a43a52cec8a32c46d2b3f94059de422"
 			},
 			"files": 6,
-			"bytes": 43543,
-			"sha256": "573a3ba7beb4dacf920caa5fa1d2833d5602f36e42bcdd7affb75e30e14b00f6"
+			"bytes": 39236,
+			"sha256": "c06d18a83505c505f82a93731a57a395ed6d67e213cfd0b1d61975dd7d562bba"
 		},
 		"lit-typographic-motion": {
 			"skillMd": {
@@ -620,75 +620,75 @@
 		},
 		"litcodex-contribute-bug-fix": {
 			"skillMd": {
-				"bytes": 19640,
-				"sha256": "bc264aa794dd1eba9bd2dc6435e1e33971399fd799b9f7ea540ad6ba8fcadfa2"
+				"bytes": 15215,
+				"sha256": "d0cfbd5ef3902b49f3b2f7cca638409bd7e07f19fcf593a46705f3139202b1cf"
 			},
 			"files": 3,
-			"bytes": 23097,
-			"sha256": "e11b0e5e777531b3b5239206583495b2d50d91278b12ee13ebfa4c5a97693b83"
+			"bytes": 18672,
+			"sha256": "f8bc8dcc9e819b4bf98deca9e200ee79ec34c020bd08e6a4d58f39558c29e8a2"
 		},
 		"litcodex-doctor": {
 			"skillMd": {
-				"bytes": 18685,
-				"sha256": "c6aa2a16f01af132b2dd1d2b1b050591e03e465c124bd06dd5482f9d77d0e4a0"
+				"bytes": 14254,
+				"sha256": "47cfc79d62c99b00d2803d4ec65a895aaff0bbe24bceaabd47e78c3060a804e4"
 			},
 			"files": 2,
-			"bytes": 19287,
-			"sha256": "c3211edf70396540c5e62030eb5026f89feb30d4072e500bc69bee717f97a18c"
+			"bytes": 14856,
+			"sha256": "ccd0d5ce20b69e270f8438b93f0a62b03bd365803560ffcb7a502f71b6f7aa48"
 		},
 		"litcodex-report-bug": {
 			"skillMd": {
-				"bytes": 21565,
-				"sha256": "6b53784d29ba2710cf7272904e9aa1331782c6e1a54ecd0ae023443c69e3171e"
+				"bytes": 17140,
+				"sha256": "5efc7c7f6cf7f13372ebf1fba088199a39246f7b6851ed4991bffb8ea2fedb63"
 			},
 			"files": 2,
-			"bytes": 22131,
-			"sha256": "7d5527f56a7dfbc72771591639d7cc828c6c98fb9ed0194285e2a112949bd734"
+			"bytes": 17706,
+			"sha256": "10b5f7f2b7977b0aa721069671306219fe980f7f05cc3baf5209d7cb48b64431"
 		},
 		"litgoal": {
 			"skillMd": {
-				"bytes": 13680,
-				"sha256": "dddc100af234294e0727d614fea8e84d3a5023260ed831977a88661fe312da9b"
+				"bytes": 9179,
+				"sha256": "b4985a49b36e42afe96b78ad91398cb9a3f3807c49a7f5dbcfccd0b9afee9ec9"
 			},
 			"files": 2,
-			"bytes": 13924,
-			"sha256": "50eefa9fb685124df354d2cd091c50ad6bef73729ae53e8d9094b15ebec32548"
+			"bytes": 9423,
+			"sha256": "1f015b6ba714e0dea17f59f6a0cb8384e02e7baafe5f09e4cb488cc24c9caf70"
 		},
 		"litresearch": {
 			"skillMd": {
-				"bytes": 37722,
-				"sha256": "33148a2b43b1a023537ef94233a4267904d8fec6b5c3126963f3cf7dcadc1f8d"
+				"bytes": 33613,
+				"sha256": "d94457a8da5f3d8f240b6747d8e45921a68840173342d2c5121dc3698e25e04a"
 			},
 			"files": 2,
-			"bytes": 44744,
-			"sha256": "7926fd028bfff4bd5fcbec50edb1a32b2519fa526757100ebbc9e409144c0fca"
+			"bytes": 40635,
+			"sha256": "a4073036944ef521c5c1343754957d8b87c020016263fe0e87ea5e20a121aa2f"
 		},
 		"litwork": {
 			"skillMd": {
-				"bytes": 15425,
-				"sha256": "cdd3002a06b2b201b53170945960abc23139809aeaf7fd53f28966ea658c5ad8"
+				"bytes": 11389,
+				"sha256": "e23fb5ef9c6f8a74b2b790dd7ad220bbb410c61bd588eadda359f4541b30aad1"
 			},
 			"files": 2,
-			"bytes": 27025,
-			"sha256": "a825ba2b419fb00a9282574063038d775a452f28456022297e95d2a71b5a73a7"
+			"bytes": 22989,
+			"sha256": "3c2013b8319a66cf965258478e602c3a91ce667aac879a0f651fea1f4e8a201e"
 		},
 		"lsp": {
 			"skillMd": {
-				"bytes": 11378,
-				"sha256": "81bd10bff89982183355c4c9d8ec1e46e19de3cd54ab7287078d13d52a327abc"
+				"bytes": 6940,
+				"sha256": "b0bf6cc18f7343c5681b3b3e2261203609d6e64612eb7f053376a153ea9a4726"
 			},
 			"files": 2,
-			"bytes": 17294,
-			"sha256": "0423da7444fc7783ed34d2cbdbd1b09db35874a97bf3a9fc3778ac65be8db061"
+			"bytes": 12856,
+			"sha256": "2643f80916b8df5fc0d62fa43d9fa592098adeaf4ffbcbe27390a700388573c8"
 		},
 		"lsp-setup": {
 			"skillMd": {
-				"bytes": 17269,
-				"sha256": "dba062bc1cdaf5d96c8a1c206e7793e142299e8a0723ce953a17df91c9bf5633"
+				"bytes": 12838,
+				"sha256": "c44c2954b5059f8a6258e8a90146b72a84b985d16048e969a98afbcff7966748"
 			},
 			"files": 25,
-			"bytes": 87431,
-			"sha256": "5b858558b4c877806dd1a9e20192a2ca399f49b8d4e3c87e679a8b2100f8f0c6"
+			"bytes": 83000,
+			"sha256": "fe4b69e87ffacb0223e22e51b2226d5065644cb7f791601c0bcef297bcaf78f4"
 		},
 		"readme-studio": {
 			"skillMd": {
@@ -710,30 +710,30 @@
 		},
 		"review-work": {
 			"skillMd": {
-				"bytes": 46727,
-				"sha256": "a4f119b272aaaeb7e138cd0311366294315de9a337bb953f752f95e8d79e7e5d"
+				"bytes": 43196,
+				"sha256": "d0df629356d59b9774ac4ff9fb4c38cd9d3ede8062c318aec9f2669a256e40cc"
 			},
 			"files": 3,
-			"bytes": 51981,
-			"sha256": "fefb9648028091c586f44ca95d0ed63092fbdbc2354b0d48745ef5a8c02d46cf"
+			"bytes": 48450,
+			"sha256": "5865d64ee56a7229b375c67baea8d40e29c49cc147988b389bc4b8722c5bd577"
 		},
 		"rules": {
 			"skillMd": {
-				"bytes": 9898,
-				"sha256": "67e6553d9274c269fbdbbfa6bef8c40e95bc0341f0ee7121fce4368d852ac059"
+				"bytes": 5462,
+				"sha256": "fc0ee3bc669d413dad8e2cd7bfaa7bf95e510acd70729552293ae65e9bacde90"
 			},
 			"files": 2,
-			"bytes": 14909,
-			"sha256": "593de74b0944c154c52c32c36fae759cf4603074dbea38a1759649eb8daeebbe"
+			"bytes": 10473,
+			"sha256": "9bae4c33562982953b36dd742c7eb8165bf1786f14e0c1abc48cafe0ac611e5a"
 		},
 		"start-work": {
 			"skillMd": {
-				"bytes": 57593,
-				"sha256": "06dee32190796a7bc478195c40f770a49c6dc848191c90d8da58e47099e7219f"
+				"bytes": 65807,
+				"sha256": "2a6475f3b0d75b1b4bc59f9be231fa4616ccaa3c38391b3f7ce61307b1934834"
 			},
 			"files": 2,
-			"bytes": 63326,
-			"sha256": "7214b7714eada127cb13512dd88e7a814a284529262fee146f8620148bf1cadb"
+			"bytes": 71754,
+			"sha256": "8bcf6580494f4da3b73a299f3f4e1160cb4f34057b71be7ab1e92ed86b37a6e1"
 		},
 		"structural-search": {
 			"skillMd": {
@@ -764,12 +764,12 @@
 		},
 		"wikify": {
 			"skillMd": {
-				"bytes": 8641,
-				"sha256": "7bd44922a9fcbdce973598ad6b7ed4ccb8ea0a6115814e695fe9c7ea5ef6700e"
+				"bytes": 9274,
+				"sha256": "bb667565c620665e518053a11ab548bfa41aef85ddf58a193afa4321a555d327"
 			},
 			"files": 14,
-			"bytes": 32264,
-			"sha256": "c9d1a8e1f1901a145ad55e7955035db7f5e81d16d7e7c3cba30656b6835b0bea"
+			"bytes": 32897,
+			"sha256": "7976ba07c27a1f59f6815a8eb64b3c8d865dfb6008074a1204349642975545a2"
 		}
 	},
 	"pack": [
@@ -919,6 +919,8 @@
 		"packages/litcodex-ai/src/install/auto-handoff-doctor.test.ts",
 		"packages/litcodex-ai/src/install/auto-handoff-doctor.ts",
 		"packages/litcodex-ai/src/install/auto-update-doctor.ts",
+		"packages/litcodex-ai/src/install/autonomy-setting.test.ts",
+		"packages/litcodex-ai/src/install/autonomy-setting.ts",
 		"packages/litcodex-ai/src/install/bundled-skill-manifests.ts",
 		"packages/litcodex-ai/src/install/bundled-skills.ts",
 		"packages/litcodex-ai/src/install/capability-preflight-error.test.ts",
@@ -977,14 +979,23 @@
 		"packages/litcodex-ai/src/install/marketplace-payload.test.ts",
 		"packages/litcodex-ai/src/install/marketplace-payload.ts",
 		"packages/litcodex-ai/src/install/marketplace.ts",
+		"packages/litcodex-ai/src/install/official-build.ts",
 		"packages/litcodex-ai/src/install/package-root.ts",
+		"packages/litcodex-ai/src/install/park-notice-setting.test.ts",
+		"packages/litcodex-ai/src/install/park-notice-setting.ts",
+		"packages/litcodex-ai/src/install/permission-modes.test.ts",
+		"packages/litcodex-ai/src/install/permission-modes.ts",
 		"packages/litcodex-ai/src/install/plan.ts",
+		"packages/litcodex-ai/src/install/quality-gates-setting.test.ts",
+		"packages/litcodex-ai/src/install/quality-gates-setting.ts",
 		"packages/litcodex-ai/src/install/registration.ts",
 		"packages/litcodex-ai/src/install/render-plan.ts",
 		"packages/litcodex-ai/src/install/round-ends-cli.test.ts",
 		"packages/litcodex-ai/src/install/round-ends.test.ts",
 		"packages/litcodex-ai/src/install/round-ends.ts",
 		"packages/litcodex-ai/src/install/runtime-file-policy.ts",
+		"packages/litcodex-ai/src/install/settings-command.test.ts",
+		"packages/litcodex-ai/src/install/settings-command.ts",
 		"packages/litcodex-ai/src/install/shipped-skill-digests.ts",
 		"packages/litcodex-ai/src/install/skill-backup.test.ts",
 		"packages/litcodex-ai/src/install/skill-backup.ts",
@@ -1005,6 +1016,7 @@
 		"packages/litcodex-ai/src/install/uninstall.test.ts",
 		"packages/litcodex-ai/src/install/uninstall.ts",
 		"packages/litcodex-ai/src/install/vendor-paths.test.ts",
+		"packages/litcodex-ai/src/part3-install.test.ts",
 		"packages/litcodex-ai/src/postinstall.ts",
 		"packages/litcodex-ai/src/pty-helper.ts",
 		"packages/litcodex-ai/src/run.test.ts",
@@ -1020,6 +1032,11 @@
 		"packages/litcodex-ai/src/ui.ts",
 		"packages/litcodex-ai/src/update-check.test.ts",
 		"packages/litcodex-ai/src/update-check.ts",
+		"packages/litcodex-ai/src/update-command.test.ts",
+		"packages/litcodex-ai/src/update-command.ts",
+		"packages/litcodex-ai/src/why.test.ts",
+		"packages/litcodex-ai/src/workflow-check.test.ts",
+		"packages/litcodex-ai/src/workflow-check.ts",
 		"packages/litcodex-ai/test/fixtures/malformed-config.toml",
 		"packages/litcodex-ai/test/fixtures/multiline-string-config.toml",
 		"packages/litcodex-ai/test/fixtures/sample-config.toml",
@@ -1054,6 +1071,8 @@
 		"plugins/litcodex/components/auto-update/src/shown-notices.ts",
 		"plugins/litcodex/components/auto-update/tsconfig.build.json",
 		"plugins/litcodex/components/auto-update/tsconfig.json",
+		"plugins/litcodex/components/comment-checker/dist/added-comments.d.ts",
+		"plugins/litcodex/components/comment-checker/dist/added-comments.js",
 		"plugins/litcodex/components/comment-checker/dist/apply-patch.d.ts",
 		"plugins/litcodex/components/comment-checker/dist/apply-patch.js",
 		"plugins/litcodex/components/comment-checker/dist/cli.d.ts",
@@ -1075,6 +1094,7 @@
 		"plugins/litcodex/components/comment-checker/dist/types.d.ts",
 		"plugins/litcodex/components/comment-checker/dist/types.js",
 		"plugins/litcodex/components/comment-checker/package.json",
+		"plugins/litcodex/components/comment-checker/src/added-comments.ts",
 		"plugins/litcodex/components/comment-checker/src/apply-patch.ts",
 		"plugins/litcodex/components/comment-checker/src/cli.ts",
 		"plugins/litcodex/components/comment-checker/src/codex-hook.ts",
@@ -1085,6 +1105,7 @@
 		"plugins/litcodex/components/comment-checker/src/request-extractor.ts",
 		"plugins/litcodex/components/comment-checker/src/runner.ts",
 		"plugins/litcodex/components/comment-checker/src/types.ts",
+		"plugins/litcodex/components/comment-checker/test/added-comments.test.ts",
 		"plugins/litcodex/components/comment-checker/test/codex-hook-newline.test.ts",
 		"plugins/litcodex/components/comment-checker/test/codex-hook.test.ts",
 		"plugins/litcodex/components/comment-checker/test/core.test.ts",
@@ -1112,11 +1133,17 @@
 		"plugins/litcodex/components/lit-loop/README.md",
 		"plugins/litcodex/components/lit-loop/agents/litcodex-default.toml",
 		"plugins/litcodex/components/lit-loop/agents/litcodex-explorer.toml",
+		"plugins/litcodex/components/lit-loop/agents/litcodex-korean-prose-editor.toml",
+		"plugins/litcodex/components/lit-loop/agents/litcodex-korean-style-analyzer.toml",
 		"plugins/litcodex/components/lit-loop/agents/litcodex-librarian.toml",
 		"plugins/litcodex/components/lit-loop/agents/litcodex-litwork-reviewer.toml",
+		"plugins/litcodex/components/lit-loop/agents/litcodex-meaning-preservation-auditor.toml",
 		"plugins/litcodex/components/lit-loop/agents/litcodex-metis.toml",
 		"plugins/litcodex/components/lit-loop/agents/litcodex-momus.toml",
+		"plugins/litcodex/components/lit-loop/agents/litcodex-native-flow-reviewer.toml",
 		"plugins/litcodex/components/lit-loop/agents/litcodex-plan.toml",
+		"plugins/litcodex/components/lit-loop/agents/litcodex-polish-orchestrator.toml",
+		"plugins/litcodex/components/lit-loop/agents/litcodex-qa-runner.toml",
 		"plugins/litcodex/components/lit-loop/directive.md",
 		"plugins/litcodex/components/lit-loop/directives/browser-drive.md",
 		"plugins/litcodex/components/lit-loop/directives/deep-interview.md",
@@ -1143,6 +1170,8 @@
 		"plugins/litcodex/components/lit-loop/dist/auto-handoff-settings.js",
 		"plugins/litcodex/components/lit-loop/dist/auto-handoff.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/auto-handoff.js",
+		"plugins/litcodex/components/lit-loop/dist/brand-ink.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/brand-ink.js",
 		"plugins/litcodex/components/lit-loop/dist/browser-drive-route.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/browser-drive-route.js",
 		"plugins/litcodex/components/lit-loop/dist/card-html.d.ts",
@@ -1155,6 +1184,8 @@
 		"plugins/litcodex/components/lit-loop/dist/card-server.js",
 		"plugins/litcodex/components/lit-loop/dist/card-status.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/card-status.js",
+		"plugins/litcodex/components/lit-loop/dist/change-toasts.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/change-toasts.js",
 		"plugins/litcodex/components/lit-loop/dist/cli.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/cli.js",
 		"plugins/litcodex/components/lit-loop/dist/codex-goal-instruction.d.ts",
@@ -1167,6 +1198,10 @@
 		"plugins/litcodex/components/lit-loop/dist/control-chars.js",
 		"plugins/litcodex/components/lit-loop/dist/directive.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/directive.js",
+		"plugins/litcodex/components/lit-loop/dist/evidence-view.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/evidence-view.js",
+		"plugins/litcodex/components/lit-loop/dist/finish-notice.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/finish-notice.js",
 		"plugins/litcodex/components/lit-loop/dist/glyph-choice.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/glyph-choice.js",
 		"plugins/litcodex/components/lit-loop/dist/goal-guide.d.ts",
@@ -1199,6 +1234,10 @@
 		"plugins/litcodex/components/lit-loop/dist/hud-sunset.js",
 		"plugins/litcodex/components/lit-loop/dist/hud.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/hud.js",
+		"plugins/litcodex/components/lit-loop/dist/interface-mode.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/interface-mode.js",
+		"plugins/litcodex/components/lit-loop/dist/invite.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/invite.js",
 		"plugins/litcodex/components/lit-loop/dist/lane-events.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/lane-events.js",
 		"plugins/litcodex/components/lit-loop/dist/lane-state.d.ts",
@@ -1217,6 +1256,8 @@
 		"plugins/litcodex/components/lit-loop/dist/loop-doctor.js",
 		"plugins/litcodex/components/lit-loop/dist/loop-errors.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/loop-errors.js",
+		"plugins/litcodex/components/lit-loop/dist/loop-guards.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/loop-guards.js",
 		"plugins/litcodex/components/lit-loop/dist/loop-handlers.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/loop-handlers.js",
 		"plugins/litcodex/components/lit-loop/dist/loop-model.d.ts",
@@ -1231,12 +1272,26 @@
 		"plugins/litcodex/components/lit-loop/dist/modes.js",
 		"plugins/litcodex/components/lit-loop/dist/motion-route.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/motion-route.js",
+		"plugins/litcodex/components/lit-loop/dist/native-worker.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/native-worker.js",
 		"plugins/litcodex/components/lit-loop/dist/plan-check.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/plan-check.js",
+		"plugins/litcodex/components/lit-loop/dist/plan-notice.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/plan-notice.js",
 		"plugins/litcodex/components/lit-loop/dist/plan-persistence.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/plan-persistence.js",
+		"plugins/litcodex/components/lit-loop/dist/plan-scaffold.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/plan-scaffold.js",
 		"plugins/litcodex/components/lit-loop/dist/plan-scope-roots.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/plan-scope-roots.js",
+		"plugins/litcodex/components/lit-loop/dist/plan-start-consent.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/plan-start-consent.js",
+		"plugins/litcodex/components/lit-loop/dist/precompact-note.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/precompact-note.js",
+		"plugins/litcodex/components/lit-loop/dist/prune.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/prune.js",
+		"plugins/litcodex/components/lit-loop/dist/quality-gates.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/quality-gates.js",
 		"plugins/litcodex/components/lit-loop/dist/redaction.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/redaction.js",
 		"plugins/litcodex/components/lit-loop/dist/reentry.d.ts",
@@ -1263,6 +1318,10 @@
 		"plugins/litcodex/components/lit-loop/dist/route-context.js",
 		"plugins/litcodex/components/lit-loop/dist/route-heads.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/route-heads.js",
+		"plugins/litcodex/components/lit-loop/dist/route-ladder.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/route-ladder.js",
+		"plugins/litcodex/components/lit-loop/dist/route-why.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/route-why.js",
 		"plugins/litcodex/components/lit-loop/dist/run-end.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/run-end.js",
 		"plugins/litcodex/components/lit-loop/dist/run-filter.d.ts",
@@ -1275,10 +1334,18 @@
 		"plugins/litcodex/components/lit-loop/dist/scientific-visualization-route.js",
 		"plugins/litcodex/components/lit-loop/dist/screen-card.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/screen-card.js",
+		"plugins/litcodex/components/lit-loop/dist/screen-settings.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/screen-settings.js",
 		"plugins/litcodex/components/lit-loop/dist/screen-status.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/screen-status.js",
+		"plugins/litcodex/components/lit-loop/dist/session-archive.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/session-archive.js",
 		"plugins/litcodex/components/lit-loop/dist/session-liveness.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/session-liveness.js",
+		"plugins/litcodex/components/lit-loop/dist/sessions-list.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/sessions-list.js",
+		"plugins/litcodex/components/lit-loop/dist/skill-cores.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/skill-cores.js",
 		"plugins/litcodex/components/lit-loop/dist/skill-mention-scope.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/skill-mention-scope.js",
 		"plugins/litcodex/components/lit-loop/dist/skill-plan-stop.d.ts",
@@ -1311,6 +1378,10 @@
 		"plugins/litcodex/components/lit-loop/dist/threads.js",
 		"plugins/litcodex/components/lit-loop/dist/trigger.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/trigger.js",
+		"plugins/litcodex/components/lit-loop/dist/turn-usage.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/turn-usage.js",
+		"plugins/litcodex/components/lit-loop/dist/workflow-gate.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/workflow-gate.js",
 		"plugins/litcodex/components/lit-loop/dist/workflow-map.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/workflow-map.js",
 		"plugins/litcodex/components/lit-loop/dist/workflow-stack.d.ts",
@@ -1319,9 +1390,11 @@
 		"plugins/litcodex/components/lit-loop/src/_scaffold.ts",
 		"plugins/litcodex/components/lit-loop/src/adhd-suggest.ts",
 		"plugins/litcodex/components/lit-loop/src/adhd-surfaces.test.ts",
+		"plugins/litcodex/components/lit-loop/src/answer-words.test.ts",
 		"plugins/litcodex/components/lit-loop/src/auto-handoff-settings.ts",
 		"plugins/litcodex/components/lit-loop/src/auto-handoff.test.ts",
 		"plugins/litcodex/components/lit-loop/src/auto-handoff.ts",
+		"plugins/litcodex/components/lit-loop/src/brand-ink.ts",
 		"plugins/litcodex/components/lit-loop/src/browser-drive-route.ts",
 		"plugins/litcodex/components/lit-loop/src/card-html.test.ts",
 		"plugins/litcodex/components/lit-loop/src/card-html.ts",
@@ -1333,6 +1406,9 @@
 		"plugins/litcodex/components/lit-loop/src/card-server.ts",
 		"plugins/litcodex/components/lit-loop/src/card-stack.test.ts",
 		"plugins/litcodex/components/lit-loop/src/card-status.ts",
+		"plugins/litcodex/components/lit-loop/src/change-toasts.test.ts",
+		"plugins/litcodex/components/lit-loop/src/change-toasts.ts",
+		"plugins/litcodex/components/lit-loop/src/check-lists.test.ts",
 		"plugins/litcodex/components/lit-loop/src/cli.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-goal-instruction.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-goal-instruction.ts",
@@ -1341,6 +1417,7 @@
 		"plugins/litcodex/components/lit-loop/src/codex-hook-comprehend.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-guards.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-hijack.test.ts",
+		"plugins/litcodex/components/lit-loop/src/codex-hook-k03.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-recap.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-schematic.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-ultra-brainstorm.test.ts",
@@ -1352,20 +1429,29 @@
 		"plugins/litcodex/components/lit-loop/src/control-chars.test.ts",
 		"plugins/litcodex/components/lit-loop/src/control-chars.ts",
 		"plugins/litcodex/components/lit-loop/src/dark-golden.test.ts",
+		"plugins/litcodex/components/lit-loop/src/deliverable-set-aside.test.ts",
 		"plugins/litcodex/components/lit-loop/src/directive.test.ts",
 		"plugins/litcodex/components/lit-loop/src/directive.ts",
+		"plugins/litcodex/components/lit-loop/src/evidence-view.test.ts",
+		"plugins/litcodex/components/lit-loop/src/evidence-view.ts",
+		"plugins/litcodex/components/lit-loop/src/finish-notice.test.ts",
+		"plugins/litcodex/components/lit-loop/src/finish-notice.ts",
 		"plugins/litcodex/components/lit-loop/src/fixtures/dark-golden.txt",
 		"plugins/litcodex/components/lit-loop/src/fixtures/lit-mark-ignition.json",
 		"plugins/litcodex/components/lit-loop/src/fixtures/lit-mark-provenance.md",
 		"plugins/litcodex/components/lit-loop/src/fixtures/lit-mark-round6-generator.mjs",
 		"plugins/litcodex/components/lit-loop/src/fixtures/lit-mark-round6-sheet.json",
 		"plugins/litcodex/components/lit-loop/src/fixtures/lit-mark-round6.json",
+		"plugins/litcodex/components/lit-loop/src/fixtures/route-ladder/dev.json",
+		"plugins/litcodex/components/lit-loop/src/fixtures/route-ladder/heldout.json",
+		"plugins/litcodex/components/lit-loop/src/fixtures/route-ladder/heldout.sha256",
 		"plugins/litcodex/components/lit-loop/src/glyph-choice.test.ts",
 		"plugins/litcodex/components/lit-loop/src/glyph-choice.ts",
 		"plugins/litcodex/components/lit-loop/src/goal-guide.test.ts",
 		"plugins/litcodex/components/lit-loop/src/goal-guide.ts",
 		"plugins/litcodex/components/lit-loop/src/goal-pipeline.test.ts",
 		"plugins/litcodex/components/lit-loop/src/goal-pipeline.ts",
+		"plugins/litcodex/components/lit-loop/src/goal-readonly.test.ts",
 		"plugins/litcodex/components/lit-loop/src/goal-status.test.ts",
 		"plugins/litcodex/components/lit-loop/src/goal-status.ts",
 		"plugins/litcodex/components/lit-loop/src/ground.test.ts",
@@ -1393,6 +1479,10 @@
 		"plugins/litcodex/components/lit-loop/src/hud-session.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-sunset.ts",
 		"plugins/litcodex/components/lit-loop/src/hud.ts",
+		"plugins/litcodex/components/lit-loop/src/interface-mode.test.ts",
+		"plugins/litcodex/components/lit-loop/src/interface-mode.ts",
+		"plugins/litcodex/components/lit-loop/src/invite.test.ts",
+		"plugins/litcodex/components/lit-loop/src/invite.ts",
 		"plugins/litcodex/components/lit-loop/src/lane-events.ts",
 		"plugins/litcodex/components/lit-loop/src/lane-state.test.ts",
 		"plugins/litcodex/components/lit-loop/src/lane-state.ts",
@@ -1416,6 +1506,8 @@
 		"plugins/litcodex/components/lit-loop/src/loop-doctor.test.ts",
 		"plugins/litcodex/components/lit-loop/src/loop-doctor.ts",
 		"plugins/litcodex/components/lit-loop/src/loop-errors.ts",
+		"plugins/litcodex/components/lit-loop/src/loop-guards.test.ts",
+		"plugins/litcodex/components/lit-loop/src/loop-guards.ts",
 		"plugins/litcodex/components/lit-loop/src/loop-handlers.ts",
 		"plugins/litcodex/components/lit-loop/src/loop-model.test.ts",
 		"plugins/litcodex/components/lit-loop/src/loop-model.ts",
@@ -1426,15 +1518,30 @@
 		"plugins/litcodex/components/lit-loop/src/modes.ts",
 		"plugins/litcodex/components/lit-loop/src/motion-route.test.ts",
 		"plugins/litcodex/components/lit-loop/src/motion-route.ts",
+		"plugins/litcodex/components/lit-loop/src/native-worker.test.ts",
+		"plugins/litcodex/components/lit-loop/src/native-worker.ts",
 		"plugins/litcodex/components/lit-loop/src/no-external-skill-hint.test.ts",
 		"plugins/litcodex/components/lit-loop/src/one-shot-claim.test.ts",
 		"plugins/litcodex/components/lit-loop/src/plain-words.test.ts",
 		"plugins/litcodex/components/lit-loop/src/plan-check.test.ts",
 		"plugins/litcodex/components/lit-loop/src/plan-check.ts",
+		"plugins/litcodex/components/lit-loop/src/plan-notice.test.ts",
+		"plugins/litcodex/components/lit-loop/src/plan-notice.ts",
 		"plugins/litcodex/components/lit-loop/src/plan-persistence.test.ts",
 		"plugins/litcodex/components/lit-loop/src/plan-persistence.ts",
+		"plugins/litcodex/components/lit-loop/src/plan-scaffold.test.ts",
+		"plugins/litcodex/components/lit-loop/src/plan-scaffold.ts",
 		"plugins/litcodex/components/lit-loop/src/plan-scope-roots.test.ts",
 		"plugins/litcodex/components/lit-loop/src/plan-scope-roots.ts",
+		"plugins/litcodex/components/lit-loop/src/plan-start-consent.ts",
+		"plugins/litcodex/components/lit-loop/src/plan-yes-consent.test.ts",
+		"plugins/litcodex/components/lit-loop/src/precompact-note.test.ts",
+		"plugins/litcodex/components/lit-loop/src/precompact-note.ts",
+		"plugins/litcodex/components/lit-loop/src/prompt-routes.test.ts",
+		"plugins/litcodex/components/lit-loop/src/prune.test.ts",
+		"plugins/litcodex/components/lit-loop/src/prune.ts",
+		"plugins/litcodex/components/lit-loop/src/quality-gates.test.ts",
+		"plugins/litcodex/components/lit-loop/src/quality-gates.ts",
 		"plugins/litcodex/components/lit-loop/src/redaction.test.ts",
 		"plugins/litcodex/components/lit-loop/src/redaction.ts",
 		"plugins/litcodex/components/lit-loop/src/reentry.test.ts",
@@ -1460,6 +1567,11 @@
 		"plugins/litcodex/components/lit-loop/src/route-context-budget.test.ts",
 		"plugins/litcodex/components/lit-loop/src/route-context.ts",
 		"plugins/litcodex/components/lit-loop/src/route-heads.ts",
+		"plugins/litcodex/components/lit-loop/src/route-ladder.test.ts",
+		"plugins/litcodex/components/lit-loop/src/route-ladder.ts",
+		"plugins/litcodex/components/lit-loop/src/route-why.test.ts",
+		"plugins/litcodex/components/lit-loop/src/route-why.ts",
+		"plugins/litcodex/components/lit-loop/src/router-r4-regressions.test.ts",
 		"plugins/litcodex/components/lit-loop/src/run-end.test.ts",
 		"plugins/litcodex/components/lit-loop/src/run-end.ts",
 		"plugins/litcodex/components/lit-loop/src/run-filter.test.ts",
@@ -1472,13 +1584,22 @@
 		"plugins/litcodex/components/lit-loop/src/scientific-visualization-route.ts",
 		"plugins/litcodex/components/lit-loop/src/screen-card.test.ts",
 		"plugins/litcodex/components/lit-loop/src/screen-card.ts",
+		"plugins/litcodex/components/lit-loop/src/screen-parity.test.ts",
+		"plugins/litcodex/components/lit-loop/src/screen-settings.test.ts",
+		"plugins/litcodex/components/lit-loop/src/screen-settings.ts",
 		"plugins/litcodex/components/lit-loop/src/screen-status.test.ts",
 		"plugins/litcodex/components/lit-loop/src/screen-status.ts",
+		"plugins/litcodex/components/lit-loop/src/session-archive.test.ts",
+		"plugins/litcodex/components/lit-loop/src/session-archive.ts",
 		"plugins/litcodex/components/lit-loop/src/session-liveness.test.ts",
 		"plugins/litcodex/components/lit-loop/src/session-liveness.ts",
+		"plugins/litcodex/components/lit-loop/src/sessions-list.test.ts",
+		"plugins/litcodex/components/lit-loop/src/sessions-list.ts",
+		"plugins/litcodex/components/lit-loop/src/skill-cores.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-loop-removal.test.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-mention-scope.test.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-mention-scope.ts",
+		"plugins/litcodex/components/lit-loop/src/skill-plan-invoke.test.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-plan-stop.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-plan.test.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-plan.ts",
@@ -1508,7 +1629,11 @@
 		"plugins/litcodex/components/lit-loop/src/trigger.performance.test.ts",
 		"plugins/litcodex/components/lit-loop/src/trigger.test.ts",
 		"plugins/litcodex/components/lit-loop/src/trigger.ts",
+		"plugins/litcodex/components/lit-loop/src/turn-usage.test.ts",
+		"plugins/litcodex/components/lit-loop/src/turn-usage.ts",
 		"plugins/litcodex/components/lit-loop/src/ui-handoff-content.test.ts",
+		"plugins/litcodex/components/lit-loop/src/workflow-gate.test.ts",
+		"plugins/litcodex/components/lit-loop/src/workflow-gate.ts",
 		"plugins/litcodex/components/lit-loop/src/workflow-interleave.test.ts",
 		"plugins/litcodex/components/lit-loop/src/workflow-map.test.ts",
 		"plugins/litcodex/components/lit-loop/src/workflow-map.ts",
@@ -1571,6 +1696,8 @@
 		"plugins/litcodex/components/rules/dist/event-budget.js",
 		"plugins/litcodex/components/rules/dist/hook-output.d.ts",
 		"plugins/litcodex/components/rules/dist/hook-output.js",
+		"plugins/litcodex/components/rules/dist/lit-session.d.ts",
+		"plugins/litcodex/components/rules/dist/lit-session.js",
 		"plugins/litcodex/components/rules/dist/model-metadata.d.ts",
 		"plugins/litcodex/components/rules/dist/model-metadata.js",
 		"plugins/litcodex/components/rules/dist/output-style-injection.d.ts",
@@ -1670,6 +1797,9 @@
 		"plugins/litcodex/components/rules/output-styles/eli5-ko.md",
 		"plugins/litcodex/components/rules/output-styles/eli5.md",
 		"plugins/litcodex/components/rules/package.json",
+		"plugins/litcodex/components/rules/references/build-decision-gate.md",
+		"plugins/litcodex/components/rules/references/lit-humanizer-rule.md",
+		"plugins/litcodex/components/rules/references/reader-contract.md",
 		"plugins/litcodex/components/rules/scripts/test-rules.mjs",
 		"plugins/litcodex/components/rules/src/cli.ts",
 		"plugins/litcodex/components/rules/src/codex-hook-options.ts",
@@ -1681,6 +1811,7 @@
 		"plugins/litcodex/components/rules/src/dynamic-target-fingerprints.ts",
 		"plugins/litcodex/components/rules/src/event-budget.ts",
 		"plugins/litcodex/components/rules/src/hook-output.ts",
+		"plugins/litcodex/components/rules/src/lit-session.ts",
 		"plugins/litcodex/components/rules/src/model-metadata.ts",
 		"plugins/litcodex/components/rules/src/output-style-injection.ts",
 		"plugins/litcodex/components/rules/src/path-utils.ts",
@@ -1738,15 +1869,18 @@
 		"plugins/litcodex/components/rules/test/codex-hook.test.ts",
 		"plugins/litcodex/components/rules/test/config.test.ts",
 		"plugins/litcodex/components/rules/test/deliverable-hedge-guard.test.ts",
+		"plugins/litcodex/components/rules/test/diet-preservation.test.ts",
 		"plugins/litcodex/components/rules/test/dynamic-target-fingerprints.test.ts",
 		"plugins/litcodex/components/rules/test/engine.test.ts",
 		"plugins/litcodex/components/rules/test/event-budget.test.ts",
 		"plugins/litcodex/components/rules/test/finder.test.ts",
 		"plugins/litcodex/components/rules/test/fixtures/deliverable-hedge-fifo-driver.mjs",
+		"plugins/litcodex/components/rules/test/fixtures/diet-preservation.json",
 		"plugins/litcodex/components/rules/test/fixtures/negation-cluster-cases.json",
 		"plugins/litcodex/components/rules/test/formatter.test.ts",
 		"plugins/litcodex/components/rules/test/hook-output.test.ts",
 		"plugins/litcodex/components/rules/test/humanizer-hook-enrollment.test.ts",
+		"plugins/litcodex/components/rules/test/lit-gated-humanizer.test.ts",
 		"plugins/litcodex/components/rules/test/matcher.test.ts",
 		"plugins/litcodex/components/rules/test/model-metadata-windows.test.ts",
 		"plugins/litcodex/components/rules/test/negation-cluster.test.ts",
@@ -1759,20 +1893,27 @@
 		"plugins/litcodex/components/rules/test/shell-awareness.test.ts",
 		"plugins/litcodex/components/rules/test/skill-reader-facing-output-contract.test.ts",
 		"plugins/litcodex/components/rules/test/sources.test.ts",
+		"plugins/litcodex/components/rules/test/thin-shell-always-on.test.ts",
 		"plugins/litcodex/components/rules/test/tool-paths.test.ts",
 		"plugins/litcodex/components/rules/test/windows-git-bash-bundled-rule.test.ts",
 		"plugins/litcodex/components/rules/tsconfig.build.json",
 		"plugins/litcodex/components/rules/tsconfig.json",
 		"plugins/litcodex/components/rules/vitest.config.mjs",
 		"plugins/litcodex/components/start-work-continuation/directive.md",
+		"plugins/litcodex/components/start-work-continuation/dist/autonomy.d.ts",
+		"plugins/litcodex/components/start-work-continuation/dist/autonomy.js",
 		"plugins/litcodex/components/start-work-continuation/dist/autopilot-seal.d.ts",
 		"plugins/litcodex/components/start-work-continuation/dist/autopilot-seal.js",
 		"plugins/litcodex/components/start-work-continuation/dist/autopilot-store.d.ts",
 		"plugins/litcodex/components/start-work-continuation/dist/autopilot-store.js",
 		"plugins/litcodex/components/start-work-continuation/dist/autopilot.d.ts",
 		"plugins/litcodex/components/start-work-continuation/dist/autopilot.js",
+		"plugins/litcodex/components/start-work-continuation/dist/check-back.d.ts",
+		"plugins/litcodex/components/start-work-continuation/dist/check-back.js",
 		"plugins/litcodex/components/start-work-continuation/dist/cli.d.ts",
 		"plugins/litcodex/components/start-work-continuation/dist/cli.js",
+		"plugins/litcodex/components/start-work-continuation/dist/code-shapes.d.ts",
+		"plugins/litcodex/components/start-work-continuation/dist/code-shapes.js",
 		"plugins/litcodex/components/start-work-continuation/dist/codex-hook.d.ts",
 		"plugins/litcodex/components/start-work-continuation/dist/codex-hook.js",
 		"plugins/litcodex/components/start-work-continuation/dist/directive.d.ts",
@@ -1795,17 +1936,34 @@
 		"plugins/litcodex/components/start-work-continuation/dist/pre-tool-hook.js",
 		"plugins/litcodex/components/start-work-continuation/dist/protected-paths.d.ts",
 		"plugins/litcodex/components/start-work-continuation/dist/protected-paths.js",
+		"plugins/litcodex/components/start-work-continuation/dist/run-watch.d.ts",
+		"plugins/litcodex/components/start-work-continuation/dist/run-watch.js",
 		"plugins/litcodex/components/start-work-continuation/dist/shell-tier.d.ts",
 		"plugins/litcodex/components/start-work-continuation/dist/shell-tier.js",
+		"plugins/litcodex/components/start-work-continuation/dist/shell-words.d.ts",
+		"plugins/litcodex/components/start-work-continuation/dist/shell-words.js",
+		"plugins/litcodex/components/start-work-continuation/dist/snapshot.d.ts",
+		"plugins/litcodex/components/start-work-continuation/dist/snapshot.js",
 		"plugins/litcodex/components/start-work-continuation/dist/types.d.ts",
 		"plugins/litcodex/components/start-work-continuation/dist/types.js",
 		"plugins/litcodex/components/start-work-continuation/dist/work-state-reader.d.ts",
 		"plugins/litcodex/components/start-work-continuation/dist/work-state-reader.js",
+		"plugins/litcodex/components/start-work-continuation/dist/zero-touch-paths.d.ts",
+		"plugins/litcodex/components/start-work-continuation/dist/zero-touch-paths.js",
+		"plugins/litcodex/components/start-work-continuation/dist/zero-touch-rules.d.ts",
+		"plugins/litcodex/components/start-work-continuation/dist/zero-touch-rules.js",
+		"plugins/litcodex/components/start-work-continuation/dist/zero-touch-shapes.d.ts",
+		"plugins/litcodex/components/start-work-continuation/dist/zero-touch-shapes.js",
+		"plugins/litcodex/components/start-work-continuation/dist/zero-touch.d.ts",
+		"plugins/litcodex/components/start-work-continuation/dist/zero-touch.js",
 		"plugins/litcodex/components/start-work-continuation/package.json",
+		"plugins/litcodex/components/start-work-continuation/src/autonomy.ts",
 		"plugins/litcodex/components/start-work-continuation/src/autopilot-seal.ts",
 		"plugins/litcodex/components/start-work-continuation/src/autopilot-store.ts",
 		"plugins/litcodex/components/start-work-continuation/src/autopilot.ts",
+		"plugins/litcodex/components/start-work-continuation/src/check-back.ts",
 		"plugins/litcodex/components/start-work-continuation/src/cli.ts",
+		"plugins/litcodex/components/start-work-continuation/src/code-shapes.ts",
 		"plugins/litcodex/components/start-work-continuation/src/codex-hook.ts",
 		"plugins/litcodex/components/start-work-continuation/src/directive.ts",
 		"plugins/litcodex/components/start-work-continuation/src/host-reads.ts",
@@ -1817,14 +1975,28 @@
 		"plugins/litcodex/components/start-work-continuation/src/plan-rows.ts",
 		"plugins/litcodex/components/start-work-continuation/src/pre-tool-hook.ts",
 		"plugins/litcodex/components/start-work-continuation/src/protected-paths.ts",
+		"plugins/litcodex/components/start-work-continuation/src/run-watch.ts",
 		"plugins/litcodex/components/start-work-continuation/src/shell-tier.ts",
+		"plugins/litcodex/components/start-work-continuation/src/shell-words.ts",
+		"plugins/litcodex/components/start-work-continuation/src/snapshot.ts",
 		"plugins/litcodex/components/start-work-continuation/src/types.ts",
 		"plugins/litcodex/components/start-work-continuation/src/work-state-reader.ts",
+		"plugins/litcodex/components/start-work-continuation/src/zero-touch-paths.ts",
+		"plugins/litcodex/components/start-work-continuation/src/zero-touch-rules.ts",
+		"plugins/litcodex/components/start-work-continuation/src/zero-touch-shapes.ts",
+		"plugins/litcodex/components/start-work-continuation/src/zero-touch.ts",
+		"plugins/litcodex/components/start-work-continuation/test/answer-words.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/autopilot-fixture.ts",
 		"plugins/litcodex/components/start-work-continuation/test/autopilot.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/backlog-mentions.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/backlog-reads.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/check-argv.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/check-back.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/cli-input-errors.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/cli.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/code-in-args.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/codex-hook.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/credential-print.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/fixtures/plan-all-done.md",
 		"plugins/litcodex/components/start-work-continuation/test/fixtures/plan-with-nested-checkboxes.md",
 		"plugins/litcodex/components/start-work-continuation/test/fixtures/plan-with-unchecked.md",
@@ -1835,19 +2007,33 @@
 		"plugins/litcodex/components/start-work-continuation/test/gate-d-hardening.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/gate-d-hook.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/gate-d-reader.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/guard-friction.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/guard-reach.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/host-reads.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/lane-finalize.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/lifecycle-store.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/own-plan-scripts.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/park-notice.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/parked-boundaries.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/parked-hygiene.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/parked-row-filing.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/plain-reads.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/plan-progress.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/pre-tool-hook.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/protected-paths.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/repair-ledger.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/scope-roots.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/scratch-grant.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/second-review-lifecycle.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/setup-codex-home.ts",
+		"plugins/litcodex/components/start-work-continuation/test/shape-guard.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/shell-meaning.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/start-no-plan-name.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/typed-boundary-answer.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/typed-cancel.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/watch-takeover.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/work-state-reader.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/zero-touch.test.ts",
 		"plugins/litcodex/components/start-work-continuation/tsconfig.build.json",
 		"plugins/litcodex/components/start-work-continuation/tsconfig.json",
 		"plugins/litcodex/components/start-work-continuation/vitest.config.ts",
@@ -1872,6 +2058,7 @@
 		"plugins/litcodex/components/wikify-knowledge/dist/strict-json.d.ts",
 		"plugins/litcodex/components/wikify-knowledge/dist/strict-json.js",
 		"plugins/litcodex/components/wikify-knowledge/package.json",
+		"plugins/litcodex/components/wikify-knowledge/src/cli.test.ts",
 		"plugins/litcodex/components/wikify-knowledge/src/cli.ts",
 		"plugins/litcodex/components/wikify-knowledge/src/knowledge-swap.test.ts",
 		"plugins/litcodex/components/wikify-knowledge/src/knowledge.test.ts",
@@ -1891,6 +2078,7 @@
 		"plugins/litcodex/orchestration-contract.test.ts",
 		"plugins/litcodex/package.json",
 		"plugins/litcodex/skills-activation-policy.test.ts",
+		"plugins/litcodex/skills-inventory.test.ts",
 		"plugins/litcodex/skills-lock.test.ts",
 		"plugins/litcodex/skills-runtime-contract.test.ts",
 		"plugins/litcodex/skills-validation-fixtures.ts",
@@ -2197,6 +2385,7 @@
 		"plugins/litcodex/skills/lit-loop/SKILL.md",
 		"plugins/litcodex/skills/lit-loop/agents/openai.yaml",
 		"plugins/litcodex/skills/lit-loop/references/full-workflow.md",
+		"plugins/litcodex/skills/lit-loop/references/lit-route.md",
 		"plugins/litcodex/skills/lit-plan/SKILL.md",
 		"plugins/litcodex/skills/lit-plan/agents/openai.yaml",
 		"plugins/litcodex/skills/lit-plan/references/full-workflow.md",

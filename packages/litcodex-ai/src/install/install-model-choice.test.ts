@@ -125,7 +125,9 @@ describe("install --model / --subagent-model matrix", () => {
 
 	it("offers every effort Codex accepts for each model in the lead and helper menus", () => {
 		// `supported_reasoning_levels` per listed model in `codex debug models`, Codex CLI 0.162.1 (GPT-6.2 rows: 0.176.0).
+		// GPT-6.3 Astra: the efforts on its OpenAI model page (low through max, no ultra).
 		const hostEfforts: Record<string, readonly string[]> = {
+			"gpt-6.3-astra": ["low", "medium", "high", "xhigh", "max"],
 			"gpt-6.2-astra": ["low", "medium", "high", "xhigh", "max", "ultra"],
 			"gpt-6.2-sol": ["low", "medium", "high", "xhigh", "max", "ultra"],
 			"gpt-6.1-sol": ["low", "medium", "high", "xhigh", "max", "ultra"],
@@ -176,7 +178,9 @@ describe("install --model / --subagent-model matrix", () => {
 			"max",
 			"ultra",
 		]);
-		expect(modelDefinition("gpt-6.2-astra")?.recommendedRole).toBe("lead");
+		expect(modelDefinition("gpt-6.3-astra")?.recommendedRole).toBe("lead");
+		expect(modelDefinition("gpt-6.3-astra")?.aliases).toEqual(["astra"]);
+		expect(modelDefinition("gpt-6.2-astra")?.recommendedRole).toBe("previous-generation");
 		expect(modelDefinition("gpt-6.2-sol")?.recommendedRole).toBe("coding-lead");
 		expect(modelDefinition("gpt-6-astra")?.recommendedRole).toBe("previous-generation");
 		expect(modelDefinition("gpt-6.1-sol")?.recommendedRole).toBe("previous-generation");
@@ -233,12 +237,14 @@ describe("install --model / --subagent-model matrix", () => {
 		}
 	});
 
-	it("leads the menu with GPT-6.2 Astra and recommends GPT-6.2 Sol as the coding-lead alternative", () => {
-		expect(GPT6_MODELS.astra).toBe("gpt-6.2-astra");
+	it("leads the menu with GPT-6.3 Astra and recommends GPT-6.2 Sol as the coding-lead alternative", () => {
+		expect(GPT6_MODELS.astra).toBe("gpt-6.3-astra");
 		expect(GPT6_MODELS.sol).toBe("gpt-6.2-sol");
-		expect(LEAD_MENU_ROWS[0]).toMatchObject({ model: "gpt-6.2-astra", effort: "xhigh", profile: "astra" });
-		expect(renderLeadModelMenu()).toContain("gpt-6.2-astra · xhigh   — recommended lead");
+		expect(LEAD_MENU_ROWS[0]).toMatchObject({ model: "gpt-6.3-astra", effort: "xhigh", profile: "astra" });
+		expect(renderLeadModelMenu()).toContain("gpt-6.3-astra · xhigh   — recommended lead");
 		expect(renderLeadModelMenu()).toContain("gpt-6.2-sol   · xhigh   — coding-lead alternative");
+		expect(renderHelperModelMenu()).toMatch(/gpt-6\.3-astra\s+· max/);
+		expect(renderHelperModelMenu()).not.toMatch(/gpt-6\.3-astra\s+· ultra/);
 		expect(renderHelperModelMenu()).toMatch(/gpt-6\.2-astra\s+· ultra/);
 		expect(renderHelperModelMenu()).toMatch(/gpt-6\.2-sol\s+· ultra/);
 		const next = parseInstallOptions(["--model", "gpt-6.2-sol", "--effort", "ultra"], CONTEXT);
@@ -246,7 +252,11 @@ describe("install --model / --subagent-model matrix", () => {
 		expect(next.profile).toBe("sol");
 		expect(next.effort).toBe("ultra");
 		expect(parseInstallOptions(["--model", "gpt-6.2-sol"], CONTEXT).effort).toBe("xhigh");
+		expect(parseInstallOptions(["--model", "gpt-6.3-astra"], CONTEXT).effort).toBe("xhigh");
 		expect(parseInstallOptions(["--model", "gpt-6.2-astra"], CONTEXT).effort).toBe("xhigh");
+		expect(() => parseInstallOptions(["--model", "gpt-6.3-astra", "--effort", "ultra"], CONTEXT)).toThrow(
+			"--effort for gpt-6.3-astra requires one of: low, medium, high, xhigh, or max",
+		);
 		const helper = parseInstallOptions(["--subagent-model", "gpt-6.2-sol", "--subagent-effort", "max"], CONTEXT);
 		expect(helper.subagentModel).toBe("gpt-6.2-sol");
 		expect(helper.subagentEffort).toBe("max");
@@ -258,14 +268,15 @@ describe("install --model / --subagent-model matrix", () => {
 		expect(astraHelper.subagentEffort).toBe("ultra");
 	});
 
-	it("keeps GPT-6 Astra, GPT-6.1 Sol and GPT-6 Sol selectable as the previous generation", () => {
+	it("keeps GPT-6.2 Astra, GPT-6 Astra, GPT-6.1 Sol and GPT-6 Sol selectable as the previous generation", () => {
 		const menu = renderLeadModelMenu();
+		expect(menu).toMatch(/gpt-6\.2-astra\s+· xhigh\s+— previous-generation GPT-6\.2 Astra/);
 		expect(menu).toMatch(/gpt-6-astra\s+· xhigh\s+— previous-generation GPT-6 Astra/);
 		expect(menu).toMatch(/gpt-6\.1-sol\s+· xhigh\s+— previous-generation GPT-6\.1 Sol/);
 		expect(menu).toMatch(/gpt-6-sol\s+· xhigh\s+— previous-generation/);
 		expect(menu).not.toMatch(/gpt-6(?:\.1)?-sol\s+· \w+\s+— coding-lead/);
-		expect(menu).not.toMatch(/gpt-6-astra\s+· \w+\s+— recommended lead/);
-		for (const id of ["gpt-6-astra", "gpt-6.1-sol"]) {
+		expect(menu).not.toMatch(/gpt-6(?:\.2)?-astra\s+· \w+\s+— recommended lead/);
+		for (const id of ["gpt-6.2-astra", "gpt-6-astra", "gpt-6.1-sol"]) {
 			const lead = parseInstallOptions(["--model", id, "--effort", "ultra"], CONTEXT);
 			expect(lead.leadModel).toBe(id);
 			expect(lead.effort).toBe("ultra");
@@ -286,19 +297,19 @@ describe("install --model / --subagent-model matrix", () => {
 		).toThrow(/--subagent-effort for gpt-6-luna requires one of: low, medium, high, xhigh, or max/i);
 	});
 
-	it("uses GPT-6.2 Astra/xhigh for a fresh lead while using GPT-6 Luna/max for ordinary helpers", () => {
+	it("uses GPT-6.3 Astra/xhigh for a fresh lead while using GPT-6 Luna/max for ordinary helpers", () => {
 		const opts = parseInstallOptions([], CONTEXT);
 		expect(opts.profile).toBe("astra");
-		expect(opts.leadModel).toBe("gpt-6.2-astra");
+		expect(opts.leadModel).toBe("gpt-6.3-astra");
 		expect(opts.effort).toBe("xhigh");
 		expect(opts.subagentModel).toBe("gpt-6-luna");
 		expect(opts.subagentEffort).toBe("max");
 	});
 
-	it("keeps fresh defaults with no flags (GPT-6.2 Astra/xhigh lead, GPT-6 Luna/max helpers, no --yes)", () => {
+	it("keeps fresh defaults with no flags (GPT-6.3 Astra/xhigh lead, GPT-6 Luna/max helpers, no --yes)", () => {
 		const opts = parseInstallOptions([], CONTEXT);
 		expect(opts.profile).toBe("astra");
-		expect(opts.leadModel).toBe("gpt-6.2-astra");
+		expect(opts.leadModel).toBe("gpt-6.3-astra");
 		expect(opts.effort).toBe("xhigh");
 		expect(opts.subagentModel).toBe("gpt-6-luna");
 		expect(opts.subagentEffort).toBe("max");
@@ -306,7 +317,8 @@ describe("install --model / --subagent-model matrix", () => {
 	});
 
 	it.each([
-		["astra", "gpt-6.2-astra", "astra", "xhigh"],
+		["astra", "gpt-6.3-astra", "astra", "xhigh"],
+		["gpt-6.3-astra", "gpt-6.3-astra", "astra", "xhigh"],
 		["gpt-6.2-astra", "gpt-6.2-astra", "astra", "xhigh"],
 		["gpt-6.2-sol", "gpt-6.2-sol", "sol", "xhigh"],
 		["gpt-6-astra", "gpt-6-astra", "astra", "xhigh"],
@@ -361,14 +373,14 @@ describe("install --model / --subagent-model matrix", () => {
 	it("accepts --yes as a prompt-free install", () => {
 		const opts = parseInstallOptions(["--yes"], CONTEXT);
 		expect(opts.yes).toBe(true);
-		expect(opts.leadModel).toBe("gpt-6.2-astra");
+		expect(opts.leadModel).toBe("gpt-6.3-astra");
 		expect(opts.subagentModel).toBe("gpt-6-luna");
 	});
 
 	it("accepts the documented --no-auto-update install flag without changing defaults", () => {
 		const opts = parseInstallOptions(["--yes", "--no-auto-update"], CONTEXT);
 		expect(opts.yes).toBe(true);
-		expect(opts.leadModel).toBe("gpt-6.2-astra");
+		expect(opts.leadModel).toBe("gpt-6.3-astra");
 		expect(opts.subagentModel).toBe("gpt-6-luna");
 	});
 });

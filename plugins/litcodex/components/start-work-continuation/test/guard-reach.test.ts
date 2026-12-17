@@ -453,12 +453,21 @@ describe("the plugin's own `plan check <plan>` runs during a run; an inline plan
 		const named = denied(bash(p, `node -e "console.log(process.argv.length)" plan.md.bak`));
 		expect(named).not.toContain(checked);
 	});
+
+	it("every park reply says to run code as a project script with node, never through the user", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		const script =
+			"To run code, write a script inside the project and run it with `node <script>`; never ask the user to type a step you can run that way.";
+		expect(denied(bash(p, PUSH))).toContain(script);
+		expect(denied(bash(p, `node -e "console.log(1 + 1)"`))).toContain(script);
+	});
 });
 
 describe("`node -v` and `node --version` run while the parked list is full", () => {
 	function fill(p: Project): void {
 		for (let index = 0; index < 16; index += 1) denied(bash(p, `git push origin b${index}`));
-		expect(denied(bash(p, "git push origin b16"))).toContain("the parked list is full");
+		expect(denied(bash(p, "git push origin b16"))).toContain("already wait for the user's OK");
 	}
 
 	it("runs the version flags with a full list, and keeps refusing the push", () => {
@@ -467,7 +476,7 @@ describe("`node -v` and `node --version` run while the parked list is full", () 
 		fill(p);
 		expect(bash(p, "node -v")).toBe("");
 		expect(bash(p, "node --version")).toBe("");
-		expect(denied(bash(p, "git push origin b17"))).toContain("the parked list is full");
+		expect(denied(bash(p, "git push origin b17"))).toContain("already wait for the user's OK");
 		expect(workOf(readAutopilot(p.root), "w1", "codex:s1").steps).toHaveLength(16);
 	});
 

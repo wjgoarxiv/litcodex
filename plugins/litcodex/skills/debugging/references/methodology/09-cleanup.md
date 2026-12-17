@@ -16,24 +16,20 @@ Most sessions create some combination of these artifacts. The commands below are
 
 ```bash
 # --- Temporary source edits (instrumentation statements, debug prints) ---
-git checkout <file>                              # reverts only that file
-git diff <file>                                  # verify clean
+# Delete only the lines the journal lists; `git checkout <file>` would also discard the user's uncommitted work.
+git diff <file>                                  # verify none of your lines is left
 
 # --- tmux sessions ---
 tmux kill-session -t <session-name>
 tmux ls                                          # confirm gone
 
 # --- Temp fixtures / scratch scripts ---
-rm -f /tmp/debug-*.*
-ls /tmp/debug-*.* 2>/dev/null                    # confirm gone (ls returns non-zero when no match)
+rm -f <temp file in the journal>                 # a /tmp glob also takes other sessions' files
+ls <temp file in the journal> 2>/dev/null        # confirm gone (ls returns non-zero when no match)
 
 # --- Background processes (debugger-attached runtimes) ---
-pkill -f 'node --inspect' || true
-pkill -f 'python -m pdb' || true
-pkill -f 'debugpy' || true
-pkill -f 'dlv' || true
-pkill -f 'gdb' || true
-pkill -f 'lldb' || true
+# Only the PIDs you journalled: a name match also ends debuggers this session did not start.
+kill <PID in the journal>
 
 # --- Debug-relevant ports confirmed free ---
 lsof -iTCP:9229 -sTCP:LISTEN -nP 2>/dev/null     # Node inspector default
@@ -51,10 +47,10 @@ unset DEBUG
 # rm -rf ~/ghidra-projects/debug-scratch
 
 # --- Core dumps from debugging (if any) ---
-rm -f ./core ./core.* ~/core.*
+rm -f <core file in the journal>                 # other dumps are not yours to delete
 
 # --- Playwright trace files ---
-rm -rf playwright-report/ test-results/
+rm -rf <report or trace path in the journal>     # playwright-report/ and test-results/ may hold the user's own runs
 ```
 
 ### The verify command

@@ -8,6 +8,7 @@
 import { buildCodexGoalCheckpoint, buildCodexGoalInstruction } from "./codex-goal-instruction.js";
 import { aggregateCodexObjective, isLitLoopDone } from "./goal-status.js";
 import { LitLoopError } from "./loop-errors.js";
+import { bindInputs, lastSteering, openCriticalUnknowns, readUnknowns, reopenStale, staleInputs, } from "./loop-guards.js";
 import { buildRunInstruction, deriveGoalCandidates, normalizeGoalId, parseStatedGoal, pickNextRunnableGoal, requireAllCriteriaPass, seedDefaultSuccessCriteria, summarizePlan, titleFromObjective, } from "./loop-model.js";
 import { LOOP_CREATE_STDOUT } from "./loop-stdout.js";
 import { redactSecrets } from "./redaction.js";
@@ -128,9 +129,22 @@ export async function handleStatus(ctx) {
     const header = `lit-loop status: ${summary.total} goals (${summary.pending} pending, ${summary.in_progress} in progress, ${summary.complete} complete, ${summary.failed} failed, ${summary.blocked} blocked)`;
     const lines = plan.goals.map((g) => {
         const pass = g.successCriteria.filter((c) => c.status === "pass").length;
-        return `- ${g.id} [${g.status}] ${g.title} (criteria ${pass}/${g.successCriteria.length} pass)`;
+        const stale = g.successCriteria.flatMap((c) => {
+            const files = staleInputs(ctx.repoRoot, c);
+            return files.length === 0 ? [] : [`  ${c.id} stale: ${files.join(", ")} changed since its evidence`];
+        });
+        return [`- ${g.id} [${g.status}] ${g.title} (criteria ${pass}/${g.successCriteria.length} pass)`, ...stale].join("\n");
     });
-    return { exitCode: 0, text: `${[header, ...lines].join("\n")}\n`, json: { ok: true, plan, summary } };
+    const unknowns = readUnknowns(ctx.repoRoot, ctx.scope)
+        .filter((u) => u.status === "open")
+        .map((u) => `- open unknown ${u.id} ${u.kind}${u.critical ? " critical" : ""}: ${u.text}`);
+    const steering = lastSteering(ctx.repoRoot, ctx.scope);
+    const steer = steering === null ? [] : [`last steering: ${steering.decision} (${steering.reason})`];
+    return {
+        exitCode: 0,
+        text: `${[header, ...lines, ...unknowns, ...steer].join("\n")}\n`,
+        json: { ok: true, plan, summary },
+    };
 }
 // ── run ──────────────────────────────────────────────────────────────────────
 export async function handleRun(argv, ctx) {
@@ -210,6 +224,17 @@ export async function handleCheckpoint(argv, ctx) {
         const plan = await readPlan(ctx.repoRoot, ctx.scope);
         const goal = findGoal(plan, goalId);
         if (status === "complete") {
+            // X10: a pass whose bound input changed is reopened first, so the goal cannot complete on old evidence.
+            const reopened = reopenStale(ctx.repoRoot, goal, ctx.now());
+            if (reopened.length > 0) {
+                await writePlan(ctx.repoRoot, plan, ctx.scope);
+                throw new LitLoopError(`Goal ${goalId} has stale evidence, reopened: ${reopened.join("; ")}.`, "LIT_LOOP_EVIDENCE_STALE", { goalId, reopened });
+            }
+            // X09: an open critical unknown blocks completion.
+            const critical = openCriticalUnknowns(ctx.repoRoot, ctx.scope);
+            if (critical.length > 0) {
+                throw new LitLoopError(`Goal ${goalId} cannot complete while a critical unknown is open: ${critical.map((u) => `${u.id} ${u.text}`).join("; ")}.`, "LIT_LOOP_UNKNOWN_OPEN", { goalId, unknowns: critical.map((u) => u.id) });
+            }
             const unresolved = requireAllCriteriaPass(goal);
             if (unresolved.length > 0) {
                 throw new LitLoopError(`Goal ${goalId} has unresolved criteria.`, "LIT_LOOP_CRITERIA_NOT_ALL_PASS", {
@@ -282,6 +307,8 @@ export async function handleRecordEvidence(argv, ctx) {
     const evidence = redactSecrets(requireNonEmpty(requireValue(argv, "--evidence"), "--evidence"));
     const notesRaw = readValue(argv, "--notes");
     const notes = notesRaw === undefined ? undefined : redactSecrets(notesRaw);
+    const inputsRaw = readValue(argv, "--inputs");
+    const inputs = inputsRaw === undefined ? undefined : bindInputs(ctx.repoRoot, inputsRaw);
     return withMutationLock(ctx.repoRoot, ctx.scope, async () => {
         const plan = await readPlan(ctx.repoRoot, ctx.scope);
         const goal = findGoal(plan, goalId);
@@ -299,6 +326,12 @@ export async function handleRecordEvidence(argv, ctx) {
         crit.capturedAt = now;
         if (notes !== undefined) {
             crit.notes = notes;
+        }
+        if (inputs !== undefined) {
+            crit.inputs = inputs;
+        }
+        else {
+            delete crit.inputs;
         }
         goal.updatedAt = now;
         plan.updatedAt = now;

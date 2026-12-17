@@ -1,6 +1,6 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
-
+import { LIT_GATED_BUNDLED_RULES } from "../lit-session.js";
 import {
 	BUNDLED_RULE_SUBDIR,
 	GLOBAL_DISTANCE,
@@ -38,6 +38,8 @@ export interface FinderOptions {
 	pluginRoot?: string;
 	platform?: NodeJS.Platform;
 	cache?: RuleDiscoveryCache;
+	/** Whether `lit` has fired in this session; without it the lit-gated bundled rules are left out. Default: true. */
+	litSession?: boolean;
 }
 
 interface PluginBundledFinderOptions {
@@ -45,6 +47,7 @@ interface PluginBundledFinderOptions {
 	readonly cache?: RuleDiscoveryCache;
 	readonly pluginRoot?: string;
 	readonly platform?: NodeJS.Platform;
+	readonly litSession?: boolean;
 }
 
 const WINDOWS_GIT_BASH_BUNDLED_RULE_PATH = "bundled-rules/windows-git-bash.md";
@@ -66,6 +69,7 @@ export function findRuleCandidates(options: FinderOptions): RuleCandidate[] {
 		...(options.cache === undefined ? {} : { cache: options.cache }),
 		...(options.pluginRoot === undefined ? {} : { pluginRoot: options.pluginRoot }),
 		...(options.platform === undefined ? {} : { platform: options.platform }),
+		...(options.litSession === undefined ? {} : { litSession: options.litSession }),
 	};
 	candidates.push(...findPluginBundledCandidates(pluginBundledOptions));
 
@@ -95,14 +99,19 @@ export function findPluginBundledCandidates(options: PluginBundledFinderOptions 
 			isSingleFile: false,
 			relativePath: toRelativePath(pluginRoot, scannedFile.path),
 		};
-		if (isPluginBundledCandidateEnabled(candidate, platform)) {
+		if (isPluginBundledCandidateEnabled(candidate, platform, options.litSession ?? true)) {
 			candidates.push(candidate);
 		}
 	}
 	return candidates;
 }
 
-function isPluginBundledCandidateEnabled(candidate: RuleCandidate, platform: NodeJS.Platform): boolean {
+function isPluginBundledCandidateEnabled(
+	candidate: RuleCandidate,
+	platform: NodeJS.Platform,
+	litSession: boolean,
+): boolean {
+	if (!litSession && LIT_GATED_BUNDLED_RULES.has(candidate.relativePath)) return false;
 	return candidate.relativePath !== WINDOWS_GIT_BASH_BUNDLED_RULE_PATH || platform === "win32";
 }
 

@@ -117,7 +117,7 @@ describe("Codex GPT-5.6 host capabilities", () => {
 		};
 		const result = probeHostCapabilities("/fake/codex", spawn, { profile: "astra", effort: "low" });
 		const joined = calls.flat().join(" ");
-		expect(joined).toContain('model="gpt-6.2-astra"');
+		expect(joined).toContain('model="gpt-6.3-astra"');
 		expect(joined).toContain('model_reasoning_effort="low"');
 		expect(result.modelContexts).toEqual({ "gpt-5.6": 372_000, "gpt-5.6-terra": 372_000, "gpt-5.6-luna": 372_000 });
 		expect(result.autoCompaction).toMatchObject({ status: "unavailable", reason: "model-metadata-unavailable" });

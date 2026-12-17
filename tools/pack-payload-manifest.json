@@ -384,6 +384,7 @@
         "marketplace/plugins/litcodex/components/start-work-continuation/directive.md",
         "marketplace/plugins/litcodex/components/rules/node_modules/picomatch/index.js",
         "marketplace/plugins/litcodex/skills/lit-loop/SKILL.md",
+        "marketplace/plugins/litcodex/skills/lit-loop/references/lit-route.md",
         "marketplace/plugins/litcodex/skills/lit-handoff/SKILL.md",
         "marketplace/plugins/litcodex/vendor/licenses/022_handoff-MIT.txt",
         "marketplace/plugins/litcodex/vendor/provenance/022_handoff.md",

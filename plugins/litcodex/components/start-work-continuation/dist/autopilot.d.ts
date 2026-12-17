@@ -1,4 +1,4 @@
-import { type AutopilotFile, type ParkedStep, type WorkAutopilot } from "./autopilot-store.js";
+import { type AutopilotFile, type ParkedStep, type ParkedTarget, type WorkAutopilot } from "./autopilot-store.js";
 import { type CanonicalPlan, type WorkStateEntry } from "./lifecycle-store.js";
 import { type PlanFacts } from "./plan-rows.js";
 import { type ShellContext } from "./shell-tier.js";
@@ -23,13 +23,19 @@ export interface RunView {
     readonly facts: PlanFacts;
     readonly project: string;
     readonly roots: readonly string[];
+    /** The plan's consented `Scope roots:` write grants (also in `roots`), outside the project. */
+    readonly scopeRoots?: readonly string[];
 }
 export interface AutopilotOptions {
     readonly env?: NodeJS.ProcessEnv;
     readonly now?: () => number;
     /** The call came from a subagent lane (its hook input names an `agent_id`): it may run, never park. */
     readonly lane?: boolean;
+    /** The Codex turn the call came from, stored with a step it parks. */
+    readonly turn?: string;
 }
+/** An answer to a list drawn longer ago than this runs nothing: the list is shown again as it is now. */
+export declare const LIST_FRESH_MS: number;
 /** This session's active run with its plan read fresh, or null. Never throws. */
 export declare function loadRun(cwd: string, sessionId: string, statuses?: readonly ("active" | "paused")[]): RunView | null;
 /** The shell context the guard and the replay check a command against. */
@@ -40,12 +46,19 @@ export declare function guardShellCall(run: RunView, command: string, cwd: strin
     readonly ping: string | null;
 } | null;
 /**
+ * The files a parked step names, as they are now: every plain word after a step's verb and every output redirect that
+ * is an existing file (a `cd` moves the folder for the steps after it), plus the destination of a `cp` or `mv`, or a
+ * redirect, that does not exist yet. Words the parser cannot resolve (quoting tricks, globs, `~`, `$`) are left out.
+ * An answer that finds one of them changed drops the step: the user would otherwise approve a different step.
+ */
+export declare function parkedTargets(command: string, cwd: string): readonly ParkedTarget[];
+/**
  * The row a parked step served. It is filed under the first open row when it parks, but the model may have been on a
  * later one; a `BLOCKED: step #<id>: <reason>` line under that row names the step, and the named row wins. Without
  * such a line the stored row stands.
  */
 export declare function stepRow(step: Pick<ParkedStep, "id" | "row">, facts: PlanFacts): string | null;
-export type StopDecision = "continue" | "wrap-up" | "done" | "impossible" | "silent";
+export type StopDecision = "continue" | "wrap-up" | "done" | "impossible" | "ended" | "silent";
 export interface StopResult {
     readonly decision: StopDecision;
     /** Exact hook stdout: a block, a user-facing message, or "". */
@@ -65,6 +78,19 @@ export interface StopEvent {
 export declare function driveStop(run: RunView, event: StopEvent, directive: () => string, options?: AutopilotOptions): StopResult;
 /** The native goal's objective: it always ends itself. */
 export declare function nativeGoalObjective(run: Pick<RunView, "work">): string;
+/**
+ * `lit cancel` closed this run: empty its inbox (the parked steps of the work, never another work's) and return how
+ * many steps it held, plus the native-goal objective the run's plan opted into (`goal: native`), or null. A state file
+ * that cannot be written is left as it is; its steps belong to a closed run and never run.
+ */
+export declare function clearForCancel(root: string, work: {
+    readonly workId: string;
+    readonly planName: string;
+    readonly activePlan: string;
+}): {
+    readonly cleared: number;
+    readonly goal: string | null;
+};
 export declare function inboxText(run: RunView, file: AutopilotFile, stuck?: readonly string[]): string;
 export type RunWord = {
     readonly kind: "approve";
@@ -74,6 +100,8 @@ export type RunWord = {
     readonly kind: "approve-x-inexact";
 } | {
     readonly kind: "deny";
+} | {
+    readonly kind: "clear";
 } | {
     readonly kind: "cancel";
 } | {
@@ -86,6 +114,11 @@ export type RunWord = {
 };
 /** The whole typed prompt as a run answer, or null. Only a typed prompt event may carry one. */
 export declare function parseRunWord(prompt: string): RunWord | null;
+/**
+ * A whole prompt that is only a pause or resume word, without `lit`. It steers an active run: a pause word one that is
+ * running, a resume word one that is paused. Anywhere else it is ordinary text.
+ */
+export declare function plainRunWord(prompt: string, run: RunView): RunWord | null;
 export interface ReplayReport {
     readonly ran: readonly {
         readonly step: ParkedStep;
@@ -102,15 +135,34 @@ export interface ReplayReport {
     readonly drew: boolean;
     /** The stored list no longer matched the digest the hook sealed when it showed it; nothing ran. */
     readonly tampered: boolean;
+    /** Runnable steps of the answered tier parked after the list was drawn; when there are any, nothing ran. */
+    readonly newer: readonly ParkedStep[];
+    /** The list was drawn more than `LIST_FRESH_MS` ago (or carries no time): nothing ran and it was drawn again. */
+    readonly old: boolean;
+    /** Listed steps dropped unrun because a file they name changed after they parked, with those files. */
+    readonly dropped: readonly {
+        readonly step: ParkedStep;
+        readonly files: readonly string[];
+    }[];
 }
 /**
- * Replay the snapshot's steps of one tier, in order, each in its stored folder, within the budget. Each step is
- * checked again first (protected paths, its tier, its folder); a held, changed or moved step stays parked. The
- * first failure stops the rest. Afterwards the list is drawn again and becomes the next snapshot.
+ * Replay the snapshot's steps of one tier, in the order they were parked, each in its stored folder, within the
+ * budget. A runnable step of that tier parked after the list was drawn stops the answer: nothing runs and the list is
+ * drawn again. Every listed step is then judged before any runs: one whose named file changed since it parked is
+ * dropped unrun, so a file an earlier step of the same list changes never makes a later one stale. Each step is
+ * checked again first (protected paths, its tier, its folder); a held, changed or moved step stays parked. A list drawn
+ * more than `LIST_FRESH_MS` ago runs nothing and is drawn again. A failure stops only the later steps parked in the same
+ * Codex turn (a sequence such as `git add` then `git commit`), which stay parked; steps of other turns still run.
+ * Afterwards the list is drawn again and becomes the next snapshot.
  */
 export declare function replaySnapshot(run: RunView, tier: "B" | "X", options?: AutopilotOptions): ReplayReport;
 /** `lit deny`: drop every parked step and refuse those exact commands for the rest of the run. */
 export declare function denySteps(run: RunView): readonly ParkedStep[];
+/**
+ * `lit clear`: drop every parked step, held ones too, and refuse none of them, so the same command may be parked again.
+ * The run's path boundaries stay for `lit approve` or `lit deny`.
+ */
+export declare function clearSteps(run: RunView): readonly ParkedStep[];
 /** `lit skip-row [N]`: tick BLOCKED/IMPOSSIBLE rows as skipped and drop the steps parked under them only. */
 export declare function skipRowsOf(run: RunView, only: string | null): {
     readonly ids: readonly string[];
@@ -129,10 +181,24 @@ export declare function recordStartConsent(root: string, sessionId: string, at: 
         branch: string;
         repo: string;
     }[];
+    readonly scopeRoots: readonly PlanFacts["scopeRoots"][number][];
 } | null;
+/** Plan files in `.litcodex/plans/` with at least one unticked row, sorted by name; [] when there is no folder. */
+export declare function openPlanNames(root: string): string[];
 /** One program from the allowlist with plain arguments, or null. No shell ever runs a check. */
 export declare function checkArgv(command: string): string[] | null;
 /** What counts as progress: row ticks and notes, parked steps, parked path boundaries and stuck lanes. */
 export declare function planState(facts: PlanFacts, work: WorkAutopilot, stuck: readonly string[], boundaries?: readonly string[]): string;
+/**
+ * Close one helper lane that lost its stop event: only for the session that owns the active run in `cwd`, and only a
+ * lane recorded for that session (by its file id or its display name). The lane record is removed, as its stop would.
+ */
+export declare function finalizeLane(cwd: string, sessionId: string, lane: string): {
+    readonly ok: true;
+    readonly lane: string;
+} | {
+    readonly ok: false;
+    readonly reason: string;
+};
 /** A code span long enough for any backticks inside, with control characters written as escapes. */
 export declare function codeSpan(command: string): string;

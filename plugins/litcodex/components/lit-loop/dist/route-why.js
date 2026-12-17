@@ -1,0 +1,62 @@
+// src/route-why.ts — `why "<prompt>"`: which route a prompt takes and why.
+//
+// It calls the same pure router the UserPromptSubmit hook uses (`matchLitTrigger`, the mode table and the suggestion
+// rules), so it makes no model call and writes no state. Only the prompt's first 80 characters are shown, with
+// control characters blanked. The suggestion tier is shown before the installed-extension check.
+import { modeForToken } from "./modes.js";
+import { firedSkills, namesRoute } from "./suggest.js";
+import { matchLitTrigger } from "./trigger.js";
+const SHOWN = 80;
+const USAGE = 'Usage: why "<prompt>"\n';
+function shown(prompt) {
+    const flat = prompt.replace(/[\u0000-\u001f\u007f]/gu, " ");
+    return flat.length <= SHOWN ? flat : `${flat.slice(0, SHOWN)}…`;
+}
+function routeOf(match) {
+    const mode = modeForToken(match.token).mode;
+    return match.reviewMode === "plan" ? `${mode} (plan review)` : mode;
+}
+function ruleOf(match) {
+    const raw = match.raw.toLowerCase();
+    if (match.token === "lit" || match.token === "litcodex")
+        return "the word `lit` (bare-lit rule)";
+    if (raw === "lit")
+        return "`lit` followed by a workflow phrase";
+    return `the workflow name \`${match.raw}\``;
+}
+function suggestion(prompt) {
+    if (namesRoute(prompt))
+        return null;
+    const skills = firedSkills(prompt);
+    return skills.length === 0 ? null : `suggestion tier: offers ${skills.join(", ")} or none (the model decides)`;
+}
+/** The route block for `prompt`. Pure: reads nothing but the prompt and writes nothing. */
+export function routeWhy(prompt) {
+    const lines = [`Prompt: ${shown(prompt)}`];
+    const match = matchLitTrigger(prompt);
+    const bare = modeForToken("lit");
+    if (match === null) {
+        const offered = suggestion(prompt);
+        lines.push(offered === null ? "Route: none (a plain Codex turn)" : `Route: ${offered}`, offered === null
+            ? "Rule: no `lit` word, workflow name or suggestion rule matched"
+            : "Rule: the suggestion rules", "Runner-up: none");
+    }
+    else {
+        const rest = `${prompt.slice(0, match.index)}${" ".repeat(match.raw.length)}${prompt.slice(match.index + match.raw.length)}`;
+        const next = matchLitTrigger(rest);
+        const runnerUp = next !== null ? routeOf(next) : (suggestion(rest) ?? "none (a plain Codex turn)");
+        lines.push(`Route: ${routeOf(match)}`, `Rule: ${ruleOf(match)}`, `Runner-up: ${runnerUp}`);
+    }
+    lines.push(`Bare-lit plan: ${bare.mode} (skill ${bare.skillName})`);
+    return `${lines.join("\n")}\n`;
+}
+/** `why "<prompt>"`: prints the block; an empty or missing prompt is a usage error. */
+export function whyCommand(args, io) {
+    const prompt = args.join(" ");
+    if (args.length === 0 || prompt.trim() === "") {
+        io.stderr.write(USAGE);
+        return 64;
+    }
+    io.stdout.write(routeWhy(prompt));
+    return 0;
+}

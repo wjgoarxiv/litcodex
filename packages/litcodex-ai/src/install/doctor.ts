@@ -37,6 +37,7 @@ import { inspectEffectiveConfig } from "./doctor-config.js";
 import { inspectTuiSuggestion } from "./doctor-tui.js";
 import { modelContextsForWrites, probeHostCapabilities } from "./host-capabilities.js";
 import { canonicalMarketplacePath, LITCODEX_MARKETPLACE, managedMarketplaceRoot } from "./marketplace.js";
+import { runningOfficialBuild } from "./official-build.js";
 import { probeSkillCatalogPayload } from "./skill-catalog.js";
 import type { AutoHandoffDoctorReport, AutoUpdateDoctorReport, DoctorReport } from "./types.js";
 
@@ -112,6 +113,8 @@ export function runDoctor(deps: DoctorDeps): DoctorReport {
 	const codexBinaryFound = codexBin !== null;
 	const issues: string[] = [];
 	const warnings: string[] = [];
+	const official = runningOfficialBuild();
+	if (official.warning !== null) warnings.push(official.warning);
 	const unavailableCapabilities = {
 		concurrency: {
 			status: "unavailable" as const,
@@ -148,6 +151,7 @@ export function runDoctor(deps: DoctorDeps): DoctorReport {
 			capabilities: unavailableCapabilities,
 			autoUpdate: readAutoUpdateReport(deps.env),
 			autoHandoff: autoHandoffWithWarnings(deps, null, warnings),
+			officialBuild: official,
 			issues,
 			warnings,
 		};
@@ -280,6 +284,7 @@ export function runDoctor(deps: DoctorDeps): DoctorReport {
 		autoHandoff: autoHandoffWithWarnings(deps, codexHome, warnings),
 		tuiSuggestion: inspectTuiSuggestion(deps.fs, join(codexHome, "config.toml")),
 		statusCard,
+		officialBuild: official,
 		issues,
 		warnings,
 	};

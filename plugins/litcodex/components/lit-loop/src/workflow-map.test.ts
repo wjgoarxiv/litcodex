@@ -13,6 +13,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
+import { emptyWork, parkStep, updateAutopilot, withWork } from "../../start-work-continuation/src/autopilot-store.js";
 import { runStopHook } from "../../start-work-continuation/src/codex-hook.js";
 import { analyzePlanProgress } from "../../start-work-continuation/src/plan-progress.js";
 import { readCardStatus } from "./card-status.js";
@@ -213,6 +214,21 @@ describe("workflow map", () => {
 		expect(workflowMapLine(root, "s9", "lit-humanizer")).toBe(
 			"✓ interview ── ✓ plan ── ● work 3/7 ── ○ review ── ○ done",
 		);
+	});
+
+	it("shows a step the guard parked, read from the store's own written shape (H08)", () => {
+		const root = repo();
+		writePlan(root);
+		writeWork(root, "active");
+		updateAutopilot(root, (file) => {
+			const { work } = parkStep(
+				emptyWork("codex:s1"),
+				{ command: "git push origin main", cwd: root, tier: "X", held: null, outward: true, row: "4" },
+				"2026-12-17T00:00:00.000Z",
+			);
+			return { next: withWork(file, "w1", work), result: null };
+		});
+		expect(readWorkflowSignals(root, "s1").work?.parked).toMatchObject({ parkedCount: 1, state: "parked" });
 	});
 
 	it("draws no map for an outside skill when nothing is saved", () => {
@@ -476,7 +492,7 @@ describe("stop line while start-work keeps the turn going", () => {
 		expect(runStopHook(stopInput(root, "t1", { stop_hook_active: true }))).toContain('"decision":"block"');
 	});
 
-	it("says the turn is done under context pressure or an oversized transcript", () => {
+	it("says the turn is done under context pressure, and continues past a transcript longer than the read window", () => {
 		const root = repo();
 		writePlan(root);
 		writeContinuableWork(root);
@@ -489,10 +505,13 @@ describe("stop line while start-work keeps the turn going", () => {
 		);
 		const large = join(root, "large.jsonl");
 		writeFileSync(large, `${JSON.stringify({ type: "message", text: "x".repeat(2_100_000) })}\n`);
-		expect(runStopHook(stopInput(root, "t1", { transcript_path: large }))).toBe("");
-		expect(workflowStopLine(root, "s1", "t1", { stopHookActive: false, transcriptPath: large })).toMatch(
-			/^✨ turn done/u,
+		expect(workflowStopLine(root, "s1", "t1", { stopHookActive: false, transcriptPath: large })).toMatch(/^⏳/u);
+		const recovered = join(root, "recovered.jsonl");
+		writeFileSync(
+			recovered,
+			`${readFileSync(pressured, "utf8")}${JSON.stringify({ type: "compacted", payload: { replacement_history: [] } })}\n`,
 		);
+		expect(workflowStopLine(root, "s1", "t1", { stopHookActive: false, transcriptPath: recovered })).toMatch(/^⏳/u);
 		const clean = join(root, "clean.jsonl");
 		writeFileSync(clean, `${JSON.stringify({ type: "message", text: "fine" })}\n`);
 		expect(workflowStopLine(root, "s1", "t1", { stopHookActive: false, transcriptPath: clean })).toMatch(/^⏳/u);
@@ -774,10 +793,10 @@ describe("hook surfaces", () => {
 		const finished = repo();
 		writePlan(finished, PLAN.replaceAll("- [ ]", "- [x]"));
 		writeWork(finished, "completed");
-		const [green, amber, sunset] = ["48;2;61;220;132", "48;2;255;175;60", "48;2;255;160;51"];
+		const [green, amber, brandStart] = ["48;2;61;220;132", "48;2;255;175;60", "48;2;125;207;255"];
 		expect(brand(finished, { ended: true })).toContain(green);
-		expect(brand(finished, {})).toContain(sunset);
-		expect(brand(open, { ended: true })).toContain(sunset);
+		expect(brand(finished, {})).toContain(brandStart);
+		expect(brand(open, { ended: true })).toContain(brandStart);
 		expect(brand(open, { ended: true, waiting: true })).toContain(amber);
 	});
 

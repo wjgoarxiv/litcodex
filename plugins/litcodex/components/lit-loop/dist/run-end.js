@@ -37,6 +37,10 @@ export function outcomeFor(line, waitReason) {
         return "waiting";
     return line === null ? "nothing" : "sent";
 }
+/** Whether the turn completed: its outcome is `sent`, whatever words the stop line used. */
+export function completedFor(line, waitReason) {
+    return outcomeFor(line, waitReason) === "sent";
+}
 /** Append one run end. Never throws. */
 export function recordRunEnd(repoRoot, sessionId, entry, now = Date.now()) {
     try {

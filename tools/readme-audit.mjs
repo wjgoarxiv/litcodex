@@ -17,7 +17,7 @@ import { matchToken } from "./scan-legacy-tokens.mjs";
 const DEFAULT_CONTRACT_PATH = fileURLToPath(new URL("./readme-contract.json", import.meta.url));
 
 // Top-level CLI routes (M03/M12 runCli surface). Loop subcommands are validated separately.
-// Mirrors packages/litcodex-ai/src/cli.ts ROUTES keys (install/doctor/uninstall/agent-file/config/loop/hud/screen-status/sunset/statusline/run/hook)
+// Mirrors packages/litcodex-ai/src/cli.ts ROUTES keys (install/doctor/uninstall/agent-file/config/loop/why/hud/screen-status/sunset/statusline/run/hook)
 // plus the position-independent --help/--version. `config` and `hook` are sub-routed below.
 export const TOP_LEVEL_ROUTES = Object.freeze([
 	"install",
@@ -27,12 +27,21 @@ export const TOP_LEVEL_ROUTES = Object.freeze([
 	"agent-file",
 	"config",
 	"loop",
+	"why",
 	"hud",
 	"screen-status",
 	"sunset",
 	"statusline",
 	"run",
 	"hook",
+	"update",
+	"prune",
+	"invite",
+	"sessions",
+	"evidence",
+	"workflow-check",
+	"workflow-stage",
+	"path",
 	"--help",
 	"--version",
 ]);
@@ -46,13 +55,35 @@ export const LOOP_SUBCOMMANDS = Object.freeze([
 	"run",
 	"checkpoint",
 	"record-evidence",
+	"unknown",
+	"steer",
+	"native-worker",
 	"doctor",
 ]);
 
 // Sub-routes for the two-token top-level routes (cli.ts: `config migrate|agentFile on|off|attribution keep|off`,
 // `hook user-prompt-submit|stop|session-start|post-compact`). A `config`/`hook` invocation is only
 // routable with the matching sub-token.
-export const CONFIG_SUBCOMMANDS = Object.freeze(["migrate", "agentFile", "attribution"]);
+export const CONFIG_SUBCOMMANDS = Object.freeze([
+	"migrate",
+	"agentFile",
+	"attribution",
+	"autonomy",
+	"park-notice",
+	"receipt-gate",
+	"verify-nudge",
+	"mark",
+	"club",
+	"look",
+	"motion",
+	"accent",
+	"appearance",
+	"band",
+	"notify",
+	"glyphs",
+	"screen-status",
+	"sunset",
+]);
 export const HOOK_SUBCOMMANDS = Object.freeze(["user-prompt-submit", "stop", "session-start", "post-compact"]);
 
 // Fixed, contract-derived non-gating claims (G16.2): descriptive claims the audit deliberately

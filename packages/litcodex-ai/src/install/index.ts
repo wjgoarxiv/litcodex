@@ -74,6 +74,7 @@ import {
 } from "./install-presentation.js";
 import type { MaterializeMarketplaceResult } from "./marketplace-payload.js";
 import { type MarketplaceSource, resolveBundledMarketplaceSource } from "./package-root.js";
+import { permissionModeLine } from "./permission-modes.js";
 import { buildInstallPlan } from "./plan.js";
 import { renderInstallPlan } from "./render-plan.js";
 import { roundEndsLine, saveTerminalRound } from "./round-ends.js";
@@ -271,6 +272,7 @@ function choiceDryRunLines(opts: InstallOptions, io: RouteIo): readonly string[]
 	return [
 		...(opts.sunsetFooter === true ? [footer[sunsetSurface(env)]] : []),
 		...(opts.round === true ? [iconFontPlanLine({ env, codexHome: opts.codexHome })] : []),
+		...(opts.permissionMode === undefined ? [] : [permissionModeLine(opts.permissionMode)]),
 		...(opts.glyphs === undefined
 			? []
 			: [
@@ -702,6 +704,7 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 			...(sunsetLine === undefined ? {} : { sunsetFooter: sunsetLine }),
 			...(font === undefined ? {} : { iconFont: font.line }),
 			...(glyphs === undefined ? {} : { glyphs }),
+			...(opts.permissionMode === undefined ? {} : { permissions: permissionModeLine(opts.permissionMode) }),
 			nextSteps: result.ok ? NEXT_STEPS : [],
 			...(ends === undefined ? {} : { roundEnds: ends }),
 		};
@@ -743,6 +746,10 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 	if (ends !== undefined && !opts.json) {
 		const lines = [font?.line, glyphs, ends].filter((line) => line !== undefined).join("\n");
 		io.stdout.write(cards === undefined ? `${lines}\n` : cards.notice(`Round ends\n${lines}\n`));
+	}
+	if (result.ok && opts.permissionMode !== undefined && !opts.json) {
+		const line = `${permissionModeLine(opts.permissionMode)}\n`;
+		io.stdout.write(cards === undefined ? line : cards.notice(line));
 	}
 	return result.ok ? 0 : 3;
 }
@@ -836,6 +843,7 @@ export function runUninstallCli(args: readonly string[], io: RouteIo = defaultIo
 	const result = runUninstall({
 		codexBin,
 		codexHome,
+		env,
 		spawn: cards === undefined ? realSpawn : cardSpawn,
 		fs: {
 			existsSync,

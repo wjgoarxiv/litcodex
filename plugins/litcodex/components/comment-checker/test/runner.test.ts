@@ -40,7 +40,7 @@ describe("resolveCommentCheckerBinary", () => {
 });
 
 describe("runCommentChecker", () => {
-	it("#given missing checker binary #when runner starts #then returns missing result", async () => {
+	it("#given missing checker binary and no added comment #when runner starts #then passes with the own extractor", async () => {
 		// given / when
 		const result = await runCommentChecker(
 			{
@@ -60,6 +60,6 @@ describe("runCommentChecker", () => {
 		);
 
 		// then
-		expect(result.status).toBe("missing");
+		expect(result.status).toBe("pass");
 	});
 });

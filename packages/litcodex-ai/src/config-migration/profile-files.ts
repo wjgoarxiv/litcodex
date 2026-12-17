@@ -8,7 +8,7 @@ import {
 	EXPLICIT_GPT56_SOL_MODEL,
 	GPT56_MODELS,
 	type Gpt56ModelContexts,
-	PREVIOUS_ASTRA_MODEL,
+	PREVIOUS_ASTRA_MODELS,
 } from "./gpt56-policy.js";
 
 export interface ProfileFileResult {
@@ -75,9 +75,9 @@ function isExactGeneratedLunaProfile(content: string): boolean {
 	);
 }
 
-/** Releases before GPT-6.2 wrote the same file for the previous Astra id; it is still LitCodex's own. */
+/** Earlier releases wrote the same file for a previous Astra id; it is still LitCodex's own. */
 function isExactGeneratedAstraProfile(content: string): boolean {
-	return [ASTRA_MODEL, PREVIOUS_ASTRA_MODEL].some(
+	return [ASTRA_MODEL, ...PREVIOUS_ASTRA_MODELS].some(
 		(model) => content === `model = "${model}"\nmodel_reasoning_effort = "xhigh"\n`,
 	);
 }

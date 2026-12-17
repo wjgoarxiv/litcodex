@@ -17,7 +17,7 @@ import { runInNewContext } from "node:vm";
 import { afterEach, describe, expect, it } from "vitest";
 import { CARD_HTML } from "./card-html.js";
 import { CARD_MIME, CARD_STATUS_TOOL, CARD_TOOL, cardResourceUri, handleCardMessage } from "./card-mcp.js";
-import { cardStatusText, readCardStatus, resolveThreadCwd } from "./card-status.js";
+import { cardStatusText, readCardStatus, resolveThreadCwd, usageFromRollout } from "./card-status.js";
 import {
 	endLiveStep,
 	recordLiveStepEnd,
@@ -209,12 +209,12 @@ describe("card status", () => {
 		const { home, root, env } = workspace();
 		const day = join(home, "sessions/2026/10/14");
 		mkdirSync(day, { recursive: true });
-		const usage = (input: number, week: number): string =>
+		const usage = (tokens: number, week: number): string =>
 			JSON.stringify({
 				type: "event_msg",
 				payload: {
 					type: "token_count",
-					info: { last_token_usage: { input_tokens: input }, model_context_window: 475_000 },
+					info: { last_token_usage: { total_tokens: tokens }, model_context_window: 475_000 },
 					rate_limits: {
 						primary: { used_percent: week, window_minutes: 10_080 },
 						secondary: null,
@@ -234,9 +234,47 @@ describe("card status", () => {
 		mkdirSync(join(root, ".git"));
 		writeFileSync(join(root, ".git/HEAD"), "ref: refs/heads/feat/card\n");
 		expect(readCardStatus("t1", env, 120_000)).toMatchObject({
-			usage: { ctx: 14, fiveHour: null, week: 4 },
+			usage: { ctx: 12, fiveHour: null, week: 4 },
 			branch: "feat/card",
 		});
+	});
+
+	const tokenCount = (info: unknown, limits: unknown = null): string =>
+		JSON.stringify({ type: "event_msg", payload: { type: "token_count", info, rate_limits: limits } });
+
+	it("counts the context as Codex does: the whole last request, past the tokens every thread starts with", () => {
+		const ctx = (total: number, input: number, window = 258_400): number | null | undefined =>
+			usageFromRollout(
+				tokenCount({
+					last_token_usage: { input_tokens: input, output_tokens: total - input, total_tokens: total },
+					model_context_window: window,
+				}),
+				0,
+			)?.ctx;
+		expect(ctx(12_000, 11_900)).toBe(0);
+		expect(ctx(184_480, 160_000)).toBe(70);
+		expect(ctx(300_000, 290_000)).toBe(100);
+	});
+
+	it("drops a quota window once its reset time has passed and keeps the other one", () => {
+		const reset = 1_790_000_000;
+		const text = tokenCount(null, {
+			primary: { used_percent: 96.4, window_minutes: 300, resets_at: reset },
+			secondary: { used_percent: 41, window_minutes: 10_080, resets_at: reset + 86_400 },
+		});
+		expect(usageFromRollout(text, reset * 1000 - 1)).toMatchObject({ fiveHour: 96, week: 41 });
+		expect(usageFromRollout(text, reset * 1000)).toMatchObject({ fiveHour: null, week: 41 });
+		expect(usageFromRollout(text, (reset + 86_400) * 1000)).toBeNull();
+	});
+
+	it("reads a missing, null, text or NaN figure as unknown, never as 0% or 100%", () => {
+		for (const bad of [undefined, null, "42", Number.NaN]) {
+			const text = tokenCount(
+				{ last_token_usage: { total_tokens: bad }, model_context_window: 258_400 },
+				{ primary: { used_percent: bad, window_minutes: 300, resets_at: null }, secondary: null },
+			);
+			expect(usageFromRollout(text, 0), String(bad)).toBeNull();
+		}
 	});
 
 	it("names an MCP tool by its server and tool, not the joined id", () => {
@@ -283,6 +321,33 @@ describe("card status", () => {
 			}),
 		);
 		expect(readCardStatus("t1", env, 120_000).state).toBe("complete");
+	});
+
+	it("9.186 (c): leaves the run stage once a run ended by itself with rows still open", () => {
+		const { root, env } = workspace();
+		writeFileSync(
+			join(root, ".litcodex/start-work/state.json"),
+			JSON.stringify({
+				active_work_id: null,
+				works: {
+					w1: {
+						work_id: "w1",
+						active_plan: ".litcodex/plans/boost.md",
+						session_ids: ["codex:t1"],
+						status: "cancelled",
+						last_transition: { at: "2026-10-14T00:00:00.000Z" },
+					},
+				},
+			}),
+		);
+		// The Stop that ended the run closed the turn.
+		endLiveStep(root, "t1", 110_000);
+		const ended = readCardStatus("t1", env, 300_000);
+		expect(ended.map?.cells.find((cell) => cell.state === "current")?.key).not.toBe("work");
+		// The next prompt (no `lit`) opens a new turn; the ended run's stage still does not come back.
+		recordTurnStart(root, "t1", 400_000);
+		const next = readCardStatus("t1", env, 401_000);
+		expect(next.map?.cells.find((cell) => cell.state === "current")?.key).not.toBe("work");
 	});
 
 	it("falls back to the rollout session record only when the pointer is missing", () => {

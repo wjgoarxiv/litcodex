@@ -48,7 +48,7 @@ When the handoff is written, its closing line may point to `lit adhd` as the way
 | Input channel | Accept when | Required handling | Evidence to retain |
 | --- | --- | --- | --- |
 | Hook route | Prompt is exactly bare `handoff` | Follow this directive and the installed skill body | Mode marker and destination |
-| Installed skill body | Embedded in `<litcodex-skill-body name="lit-handoff">` | Read the bundled authored workflow in full | Authored root and hashes |
+| Installed skill file | Named in the route message | Read the bundled authored workflow in full | Authored root and hashes |
 | Existing handoff | Selected by the authored destination resolver | Cross-check against live state | Drift found and corrected |
 | Sensitive data | Encountered during inspection | Redact secret values and authorization headers | Safe credential locations only |
 

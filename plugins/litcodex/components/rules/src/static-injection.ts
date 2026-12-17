@@ -145,7 +145,14 @@ function runPostCompactRecovery(input: PostCompactRecoveryInput): string {
 	}
 	const fullBodyRules = missingRules.filter((rule) => isNeverTruncatedRule(ruleDisplayPath(rule)));
 	const listedRules = missingRules.filter((rule) => !isNeverTruncatedRule(ruleDisplayPath(rule)));
-	const formatted = fullBodyRules.length === 0 ? { block: "", rules: [] } : engine.formatStaticResult(fullBodyRules);
+	let formatted = fullBodyRules.length === 0 ? { block: "", rules: [] } : engine.formatStaticResult(fullBodyRules);
+	if (formatted.rules.length < fullBodyRules.length) {
+		// A core rule is sent whole or not at all: give it the room it needs, within the limits the user set.
+		const estimated = effectiveConfig.maxResultChars;
+		effectiveConfig.maxResultChars = Math.min(input.config.maxResultChars, input.config.postCompactMaxResultChars);
+		formatted = engine.formatStaticResult(fullBodyRules);
+		effectiveConfig.maxResultChars = Math.max(estimated, formatted.block.length);
+	}
 	const directiveCandidate = buildPostCompactReadDirective(
 		[...listedRules.map((rule) => rule.path), ...dynamicRulePaths],
 		Math.max(0, effectiveConfig.maxResultChars - (fullBodyRules.length > 0 ? 2 : 0)),

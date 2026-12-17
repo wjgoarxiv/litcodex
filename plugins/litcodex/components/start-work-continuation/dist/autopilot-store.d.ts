@@ -9,6 +9,8 @@ export declare const MAX_B_STEPS = 32;
 export declare const MAX_X_STEPS = 16;
 export declare const MAX_HELD_STEPS = 32;
 export declare const MAX_REFUSED = 64;
+/** A parked step nobody asked for again in this long belongs to work that moved on: it expires on load. */
+export declare const PARKED_STEP_TTL_MS: number;
 export interface ParkedStep {
     readonly id: string;
     readonly command: string;
@@ -19,8 +21,21 @@ export interface ParkedStep {
     /** The next open row when it was parked, or null when every row was ticked. */
     readonly row: string | null;
     readonly parked_at: string;
+    /** When the model last ran the same command again and the guard counted one more ask. */
+    readonly last_seen?: string;
+    /** The Codex turn that parked it; a failed replay holds back only the later steps of the same turn. */
+    readonly turn?: string;
     readonly asked: number;
     readonly last_result?: string;
+    /** The files the step names as they were when it parked; an answer drops the step when one changed since. */
+    readonly targets?: readonly ParkedTarget[];
+}
+/** A file a parked step names: its size and change time then, or `absent` for a destination not there yet. */
+export interface ParkedTarget {
+    readonly path: string;
+    readonly size?: number;
+    readonly mtime_ms?: number;
+    readonly absent?: true;
 }
 export interface SnapshotStep {
     readonly id: string;
@@ -31,6 +46,10 @@ export interface SnapshotStep {
 export interface Snapshot {
     readonly list_id: string;
     readonly steps: readonly SnapshotStep[];
+    /** Every step parked when the list was drawn, so an answer can tell a step parked after it. */
+    readonly parked_ids?: readonly string[];
+    /** When the list was drawn; an answer to a list older than 30 minutes runs nothing and shows it again. */
+    readonly shown_at?: string;
 }
 export interface Budget {
     readonly state: string;
@@ -57,12 +76,62 @@ export interface WorkAutopilot {
         readonly outcome: "timeout";
     } | null;
     readonly overflow: number;
+    /** How many parked steps expired unanswered after `PARKED_STEP_TTL_MS`. */
+    readonly expired?: number;
     /** Rows whose parked step an approved replay ran; the Stop driver tells the model to clear their BLOCKED line. */
     readonly released?: readonly {
         readonly row: string;
         readonly command: string;
     }[];
+    /** Local file steps (`touch`, `mkdir`, `cp`, `mv` inside the grants) the guard let run without asking, newest last. */
+    readonly unasked?: readonly UnaskedStep[];
+    /** The mode the run started in; absent means `ask`. Only `zero-touch` with a good `restore_point` skips the parking. */
+    readonly autonomy?: "zero-touch" | "ask";
+    /** Said once when zero-touch was asked for but the run fell back to `ask`. */
+    readonly autonomy_note?: string;
+    /** The snapshot taken at the start of a zero-touch run, or why none could be taken. */
+    readonly restore_point?: RestorePoint;
+    /** Calls the zero-touch denylist refused, newest last. They are listed in the end report, never parked. */
+    readonly skipped_steps?: readonly SkippedStep[];
+    /** Set when the run closed by itself with rows left. */
+    readonly ended?: {
+        readonly at: string;
+        readonly done: number;
+        readonly total: number;
+    };
 }
+export type RestorePoint = {
+    readonly ok: true;
+    readonly ref: string;
+    readonly commit: string;
+    readonly files: number;
+    readonly bytes: number;
+    readonly taken_at: string;
+    /** The folder that was recorded; `restore` writes back into it. */
+    readonly project?: string;
+} | {
+    readonly ok: false;
+    readonly reason: string;
+};
+export interface SkippedStep {
+    readonly command: string;
+    readonly cwd: string;
+    readonly rule: string;
+    readonly tool: string;
+    readonly row: string | null;
+    readonly at: string;
+    readonly hits: number;
+    readonly last_seen?: string;
+}
+export declare const MAX_SKIPPED_STEPS = 64;
+export interface UnaskedStep {
+    readonly command: string;
+    readonly cwd: string;
+    readonly at: string;
+}
+export declare const MAX_UNASKED = 32;
+/** Log a step that ran without asking; the oldest entries go once the log holds `MAX_UNASKED`. */
+export declare function logUnasked(work: WorkAutopilot, step: UnaskedStep): WorkAutopilot;
 export interface Consent {
     readonly plans: Readonly<Record<string, string>>;
     readonly at: string;

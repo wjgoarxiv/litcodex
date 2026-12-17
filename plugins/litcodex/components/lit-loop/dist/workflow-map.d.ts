@@ -8,16 +8,33 @@ interface ResearchProgress {
     readonly wave: number | null;
     readonly verifying: boolean;
 }
+export interface ParkedWorkSummary {
+    readonly parkedCount: number;
+    readonly runnableCount: number;
+    readonly openUnblocked: number;
+    readonly state: "parked" | "approval" | "waiting" | null;
+    readonly awaiting: string | null;
+}
 export interface WorkflowSignals {
     readonly work: (Progress & {
         readonly status: "active" | "paused" | "completed";
         /** The run showed its inbox for this plan state and waits for an answer. */
         readonly waiting?: boolean;
+        readonly parked?: ParkedWorkSummary | null;
     }) | null;
     readonly goals: Progress | null;
     readonly plan: "drafting" | "published" | null;
     readonly research: ResearchProgress | null;
 }
+/**
+ * Summarize parked steps vs open plan tasks (`H08`).
+ * Never marks waiting while an open unblocked task remains.
+ */
+export declare function summarizeParkedWork(planText: string, parked: readonly {
+    readonly id?: unknown;
+    readonly command?: unknown;
+    readonly held?: unknown;
+}[]): ParkedWorkSummary;
 /** What the Stop event says about the host's own continuation state. */
 export interface StopContext {
     readonly stopHookActive: boolean;
@@ -48,6 +65,22 @@ export declare function progressBar(done: number, total: number): string;
  * with fewer than three words left before the cut is dropped.
  */
 export declare function safeTitle(label: string): string | null;
+/**
+ * True when this session's newest start-work run was cancelled (ended by itself or by `lit cancel`) and no run is active
+ * or paused: the run stage is over, so the card stops showing it on later turns (9.186 c).
+ */
+export declare function workRunEnded(repoRoot: string, sessionId: string | null): boolean;
+/** For `litcodex sessions`: the plan of the active run this session owns, and its own open lit-loop goal. */
+export declare function sessionWork(repoRoot: string, sessionId: string): {
+    run: string | null;
+    goal: string | null;
+};
+/**
+ * True while this session has work that is meant to go on by itself: the project's active start-work run, owned
+ * by this session, with an open row, or an open goal in this session's own lit-loop ledger. A pause, a finished
+ * plan or another session's run is not. Automatic handoff reads it to decide whether the handoff turn ends.
+ */
+export declare function runOrGoalActive(repoRoot: string, sessionId: string): boolean;
 /** One row of the card's checklist: a plan task or a lit-loop goal. */
 export interface ChecklistRow {
     readonly state: "done" | "current" | "pending";

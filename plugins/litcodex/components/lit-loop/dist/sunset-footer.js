@@ -13,14 +13,16 @@ import { closeSync, openSync } from "node:fs";
 import { hostname } from "node:os";
 import { basename, isAbsolute } from "node:path";
 import { WriteStream } from "node:tty";
-import { clock, limitLabel, readBranch, readCardStatus, spokenMap } from "./card-status.js";
+import { clock, limitLabel, readBranch, readCardStatus, resetTime, spokenMap } from "./card-status.js";
 import { clean, clipped, graphemes } from "./control-chars.js";
 import { chosenGlyphs } from "./glyph-choice.js";
 import { displayWidth, fit, tilde } from "./hud.js";
 import { roundGlyphs } from "./hud-glyphs.js";
-import { BLANK, brandPill, SUNSET } from "./hud-paint.js";
+import { BLANK, brandPill } from "./hud-paint.js";
 import { AMBER, DUSK, layoutSunset, SUN_CLEAR, SUN_ROWS, SUN_WIDTH, sunLeft } from "./hud-sunset.js";
+import { readScreenSettings } from "./screen-settings.js";
 import { STATE_COLOURS, stateOf } from "./state-colours.js";
+import { estimateRunOutMs, formatRunOut } from "./turn-usage.js";
 import { workflowMapText } from "./workflow-map.js";
 export const FOOTER_TOOL = "lit_statusline";
 export const FOOTER_URI = "ui://litcodex/sunset-footer";
@@ -41,8 +43,13 @@ const TOOL_MIN = 4;
 const TOOL_OPEN = 24;
 /** The least a first item is cut to. */
 const ITEM_MIN = 12;
-/** A gap wider than any terminal, so every line of the footer starts its own row. */
+/**
+ * A gap wider than any terminal, so every line of the footer starts its own row. Only for Codex before 0.174, which
+ * has no `col`; from 0.176 on this gap also puts 400 blank rows between the lines.
+ */
 const LINE_GAP = 400;
+/** The first Codex 0.x minor that stacks rows in a `col`; an older one refuses the whole footer for it. */
+const COL_SINCE = 174;
 /** Codex drops a plain space at the edge of an element. */
 const NBSP = " ";
 function record(value) {
@@ -76,18 +83,34 @@ export function terminalSize() {
 /** Codex's own words for its approval policies, where they are known. */
 const APPROVALS = new Map([["on-request", "Ask for approval"]]);
 const thousands = (value) => (value >= 1000 ? `${Math.round(value / 100) / 10}k` : String(value));
-/** One usage window, as `5h 78% left`; `short` leaves the last word out. */
-function limitWords(state, which, short) {
+/**
+ * One usage window, as `5h 78% left`; `short` leaves the last word out. The window is found by its length, as Codex
+ * does, because a plan with only a weekly limit has it in the first place. One whose reset has passed is left out.
+ */
+function limitWords(state, which, short, now) {
     const limits = record(state["account"])["rate_limits"];
-    const window = record(record(Array.isArray(limits) ? limits[0] : null)[which]);
-    const used = num(window["used_percent"]);
-    if (used === null)
+    const limit = record(Array.isArray(limits) ? limits[0] : null);
+    const windows = ["primary_limit", "secondary_limit"].map((place) => {
+        const window = record(limit[place]);
+        const label = limitLabel(num(window["window_minutes"]) ?? (place === "primary_limit" ? 300 : 10_080));
+        return { window, label, used: num(window["used_percent"]) };
+    });
+    const known = windows.filter((item) => item.used !== null);
+    const found = which === "weekly-limit"
+        ? (known.find((item) => item.label === "1w") ?? known.find((item) => item === windows[1]))
+        : (known.find((item) => item.label === "5h") ?? known.find((item) => item.label !== "1w"));
+    if (found === undefined || found.used === null)
         return null;
-    const label = limitLabel(num(window["window_minutes"]) ?? (which === "primary_limit" ? 300 : 10_080));
-    return `${label} ${Math.max(0, Math.round(100 - used))}%${short ? "" : " left"}`;
+    const reset = resetTime(found.window);
+    if (reset !== null && reset <= now)
+        return null;
+    const minutes = num(found.window["window_minutes"]);
+    const runOut = minutes === null ? null : formatRunOut(estimateRunOutMs(found.used, minutes, reset, now));
+    const base = `${found.label} ${Math.max(0, Math.round(100 - found.used))}%${short ? "" : " left"}`;
+    return runOut === null ? base : `${base} (${runOut})`;
 }
 /** One item of the user's own status line, or null when the snapshot has nothing for it. */
-function itemWords(id, state, branch, short) {
+function itemWords(id, state, branch, short, now) {
     const thread = record(state["thread"]);
     const model = record(thread["model"]);
     const usage = record(thread["usage"]);
@@ -100,9 +123,10 @@ function itemWords(id, state, branch, short) {
         const amount = num(value);
         return amount === null ? null : `${thousands(amount)} ${unit}`;
     };
-    // A thread that has not sent anything has no figure yet; Codex shows it as an empty window.
-    const used = num(context["used_percentage"]) ?? 0;
-    const left = Math.max(0, Math.round(100 - used));
+    // Where no window is known yet Codex shows an empty one. With a window but no percent its count is still to come,
+    // and Codex shows nothing.
+    const used = num(context["used_percentage"]) ?? (num(context["context_window_size"]) === null ? 0 : null);
+    const left = used === null ? null : Math.max(0, Math.round(100 - used));
     const reasoning = str(model["reasoning_level"]);
     switch (id) {
         case "model":
@@ -132,9 +156,9 @@ function itemWords(id, state, branch, short) {
             return as(policy === null ? null : (APPROVALS.get(policy) ?? policy), "status-mode");
         }
         case "context-remaining":
-            return as(short ? `ctx ${left}% left` : `context ${left}% left`, "status-usage");
+            return as(left === null ? null : short ? `ctx ${left}% left` : `context ${left}% left`, "status-usage");
         case "context-used":
-            return as(`context ${Math.round(used)}% used`, "status-usage");
+            return as(used === null ? null : `context ${Math.round(used)}% used`, "status-usage");
         case "context-window-size":
             return as(count(context["context_window_size"], "window"), "status-usage");
         case "used-tokens":
@@ -150,9 +174,9 @@ function itemWords(id, state, branch, short) {
             return as(usd === null ? null : `$${usd.toFixed(2)}`, "status-usage");
         }
         case "five-hour-limit":
-            return as(limitWords(state, "primary_limit", short), "status-limit");
+            return as(limitWords(state, id, short, now), "status-limit");
         case "weekly-limit":
-            return as(limitWords(state, "secondary_limit", short), "status-limit");
+            return as(limitWords(state, id, short, now), "status-limit");
         case "codex-version":
             return as(str(record(state["app"])["cli_version"]), "status-metadata");
         case "thread-id":
@@ -174,7 +198,7 @@ function itemIds(state) {
     return Array.isArray(chosen) ? chosen.filter((id) => typeof id === "string") : [];
 }
 /** The items in their order, in short words when the full ones do not all fit. */
-function infoWords(state, branch, ids, width, brief = false) {
+function infoWords(state, branch, ids, width, now, brief = false) {
     const write = (short) => {
         const join = short ? "  " : " · ";
         const words = [];
@@ -182,7 +206,7 @@ function infoWords(state, branch, ids, width, brief = false) {
         let size = 0;
         let whole = true;
         for (const id of ids) {
-            let item = itemWords(id, state, branch, short);
+            let item = itemWords(id, state, branch, short, now);
             if (item === null || seen.has(item.text))
                 continue;
             const half = Math.floor(width / 2);
@@ -299,22 +323,27 @@ function stepWords(step, room) {
     return [{ text: `${before}${tool}${after}`, color: "status-metadata" }];
 }
 /** The words of a one-line footer after its pill. A step keeps clear of the context figure that stands without it. */
-function oneLine(state, branch, head, room) {
+function oneLine(state, branch, head, room, now) {
     const base = cutWords([{ text: " ", color: "primary" }, ...head.words], room);
     const left = room - wordsWidth(base);
     const ids = itemIds(state);
-    const idle = infoWords(state, branch, ids, left - 2);
+    const idle = infoWords(state, branch, ids, left - 2, now);
     const context = ids.find((id) => id === "context-remaining" || id === "context-used");
-    const forms = [true, false].map((short) => context === undefined ? undefined : itemWords(context, state, branch, short)?.text);
+    const forms = [true, false].map((short) => context === undefined ? undefined : itemWords(context, state, branch, short, now)?.text);
     const shows = (words) => words.some((word) => forms.includes(word.text));
     const figure = displayWidth(forms[0] ?? "") + 2;
     const kept = context !== undefined && (shows(idle) || (head.moving && figure <= left));
     const step = stepWords(head.step, left - (kept ? figure : 0));
     const after = left - wordsWidth(step) - 2;
-    let items = infoWords(state, branch, ids, after);
+    let items = infoWords(state, branch, ids, after, now);
     if (kept && !shows(items))
-        items = infoWords(state, branch, [context, ...ids.filter((id) => id !== context)], after);
+        items = infoWords(state, branch, [context, ...ids.filter((id) => id !== context)], after, now);
     return [...base, ...step, ...(items.length > 0 ? [{ text: "  ", color: "primary" }, ...items] : [])];
+}
+/** Whether this Codex stacks rows in a `col`. A version nobody can read counts as an old one. */
+function stacks(state) {
+    const version = /^(\d+)\.(\d+)\./u.exec(str(record(state["app"])["cli_version"]) ?? "");
+    return version !== null && (Number(version[1]) > 0 || Number(version[2]) >= COL_SINCE);
 }
 /** The footer as Codex's UI tree. */
 export function footerTree(snapshot, options) {
@@ -325,16 +354,24 @@ export function footerTree(snapshot, options) {
     const said = headline(state, status);
     const { words: head, moving, waiting, look } = said;
     const branch = status?.branch ?? options.branch ?? null;
-    const brand = brandPill(options.caps, look === null ? SUNSET : STATE_COLOURS[look].pill);
+    const brand = look === null ? brandPill(options.caps) : brandPill(options.caps, STATE_COLOURS[look].pill);
     const pill = runsOf(brand, 1).map(runNode);
     const rows = options.size?.rows ?? MIN_SCENE_ROWS;
     if (width < MIN_SCENE_WIDTH || rows < MIN_SCENE_ROWS) {
-        return row([...pill, textLine(wordNodes(oneLine(state, branch, said, width - brand.length - 1)))]);
+        return row([...pill, textLine(wordNodes(oneLine(state, branch, said, width - brand.length - 1, options.now)))]);
     }
     const map = status !== null && status.state !== "ready" ? spokenMap(status) : null;
     const at = open ? 2 * SUN_CLEAR + SUN_WIDTH : 0;
     const limit = open ? width - at : Math.max(20, sunLeft(width) - SUN_CLEAR);
-    const info = infoWords(state, branch, itemIds(state), limit, open);
+    const info = infoWords(state, branch, itemIds(state), limit, options.now, open);
+    if (status?.handoffBadge) {
+        const badge = status.handoffBadge;
+        if (wordsWidth(info) + badge.length + 3 <= limit) {
+            if (info.length > 0)
+                info.push({ text: " · ", color: "status-metadata" });
+            info.push({ text: badge, color: badge.includes("⚠") ? "yellow" : "status-metadata" });
+        }
+    }
     // The map is LIT's; a thread without LIT gets its folder and branch there, unless an item of the user's own line
     // already shows that word.
     const cwd = str(record(record(state["thread"])["workspace"])["cwd"]);
@@ -359,15 +396,16 @@ export function footerTree(snapshot, options) {
     const ends = shown.map((words, index) => at + wordsWidth(words) + (index === 0 ? brand.length : 0));
     const reach = open ? Math.max(OPEN_WIDTH, ...ends) : width;
     const grid = ends.map((end) => Array.from({ length: reach }, (_, x) => (x >= at && x < end ? { text: "x" } : BLANK)));
+    const animated = moving && options.animate !== false;
     const scene = layoutSunset(grid, 0, reach, {
         palette: waiting ? AMBER : DUSK,
-        moving,
+        moving: animated,
         dim: false,
         wheel: null,
         ...(open ? { left: SUN_CLEAR } : {}),
     });
     // A still scene stands at one moment; a moving one keeps small numbers, which the sine waves need.
-    scene.paint(grid, moving ? (options.now / 1000) % 3600 : 0, null);
+    scene.paint(grid, animated ? (options.now / 1000) % 3600 : 0, null);
     const spoken = open ? shown.map((words) => words.map((word) => ({ ...word, text: joined(word.text) }))) : shown;
     // Blanks past the last lit cell would only make Codex end the line in "…", and the sea has hyphens to break a line at.
     const last = grid.map((cells, y) => {
@@ -390,7 +428,9 @@ export function footerTree(snapshot, options) {
             const after = textLine([...wordNodes(words), ...sky(ends[y] ?? 0, last[y])]);
             return row([...before, ...(y === 0 ? pill : []), after]);
         });
-        return { type: "row", props: { gap: LINE_GAP, wrap: "wrap" }, children: drawn };
+        return stacks(state)
+            ? { type: "col", props: { gap: 0 }, children: drawn }
+            : { type: "row", props: { gap: LINE_GAP, wrap: "wrap" }, children: drawn };
     };
     let tree = build(1);
     for (let group = 2; countNodes(tree) > MAX_NODES && group < 12; group++)
@@ -478,5 +518,6 @@ export function readFooter(params, env, now) {
         const resting = status === null || (!status.working && status.step === null);
         idleRead = quiet && read && resting ? { key, at: now, agent, cost: Date.now() - began, status, branch } : null;
     }
-    return footerTree(snapshot, { now, size: terminalSize(), caps: footerCaps(env, now), status, branch });
+    const animate = readScreenSettings(env).motion !== "off";
+    return footerTree(snapshot, { now, size: terminalSize(), caps: footerCaps(env, now), status, branch, animate });
 }

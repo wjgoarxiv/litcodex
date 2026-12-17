@@ -209,6 +209,10 @@ Rules while diverging: label options `A1`, `A2`, …; include one or two deliber
 
 ### Parallel idea lanes (optional)
 
+A host that offers `collaboration.*` instead counts as exposing it: call `collaboration.spawn_agent` with `task_name`,
+`message` (put the role in it) and `fork_turns: "none"`, then `collaboration.wait_agent` and `collaboration.followup_task`;
+there is no close call. Only a host with neither namespace has no subagents.
+
 When `multi_agent_v1` is exposed, run two to four lanes in the background, one per lens group. Every `multi_agent_v1.spawn_agent` message is self-contained and starts with `TASK: <imperative assignment>`, then names `DELIVERABLE` (at least six one-line options from the named lenses), `SCOPE` (ideation only: edit no file, run no state-changing command) and `VERIFY` (each option one line, distinct in kind). Use `fork_context: false` and paste the frame, constraints and criteria into the message. Do not ask lanes to score. Poll with short `multi_agent_v1.wait_agent` cycles; a lane that times out is dropped and the rest continue. The root merges every result and owns the notes file.
 
 Without `multi_agent_v1`, run the lenses yourself in sequence from the root, keep the same option and lens minimums, and record `lanes=unavailable` in the notes. Do not describe lanes that did not run.

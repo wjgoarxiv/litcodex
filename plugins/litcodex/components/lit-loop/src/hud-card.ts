@@ -37,8 +37,16 @@ import {
 	words,
 } from "./hud-paint.js";
 import { AMBER, DUSK, layoutSunset, SUN_ROWS, SUN_WIDTH, sunFits, sunLeft, WHEEL } from "./hud-sunset.js";
+import {
+	type AccentChoice,
+	accentColor,
+	type BandChoice,
+	type MotionChoice,
+	shouldHideCard,
+} from "./screen-settings.js";
 import { STATE_COLOURS } from "./state-colours.js";
 import type { ThreadRow, ThreadState } from "./threads.js";
+import { formatTurnUsage } from "./turn-usage.js";
 import type { MapCell } from "./workflow-map.js";
 
 export interface CardOptions {
@@ -50,6 +58,13 @@ export interface CardOptions {
 	readonly now: number;
 	/** Drawn under Codex in Codex's own window: exactly `rows` high, and it never says to start Codex. */
 	readonly docked?: boolean;
+	readonly motion?: MotionChoice;
+	readonly accent?: AccentChoice;
+	readonly band?: BandChoice;
+	/** Transient change toast shown on the card (`X29`). */
+	readonly toast?: string | null;
+	/** Light ground, only when appearance is light. */
+	readonly light?: boolean;
 }
 
 export interface HudCard {
@@ -80,6 +95,7 @@ const MUTED_INK: Color = 0xb6bec8;
 const WARM: readonly Color[] = [FLAME, ROSE, ACCENT];
 const NEON: readonly Color[] = [PINK, VIOLET, ACCENT];
 const LIT_GREEN: readonly Color[] = STATE_COLOURS.done.pill;
+const CLUB_GOLD: readonly Color[] = [0xffd24a, 0xffa630];
 const UNSAFE = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Cs}\p{Co}]/gu;
 
 type Look = "work" | "quiet" | "turn" | "rewind" | "done" | "lit";
@@ -230,10 +246,12 @@ function track(stages: readonly MapCell[], look: Look, form: TrackForm, caps: bo
 
 const STATE_LOOK: Readonly<Record<ThreadState, readonly [glyph: string, color: Color]>> = {
 	running: ["●", GREEN],
+	quiet: ["!", AMBER_INK],
 	paused: ["|", DIM],
 	blocked: ["!", AMBER_INK],
 	idle: ["-", DIM],
 	done: ["✓", mix(GREEN, DIM, 0.4)],
+	ended: ["·", DIM],
 };
 
 /** Breathing dots for the live lanes, and how many there are. */
@@ -324,6 +342,24 @@ function detail(status: CardStatus, look: Look, caps: boolean, room: number): Ce
 		});
 	}
 	if (status.reviewLanes) parts.push({ cells: reviewMarks(status, room - lead.length), drop: 0 });
+	if (status.autoloop) {
+		const left = status.autoloop.minutesLeft === null ? "" : ` · ${status.autoloop.minutesLeft}m left`;
+		parts.push({
+			cells: [
+				...words("autoloop ", DIM),
+				...words(String(status.autoloop.blocks), WHITE, { bold: true }),
+				...words(`/${status.autoloop.max}${left}`, DIM),
+			],
+			drop: 2,
+		});
+	}
+	if (status.parked?.state === "parked") {
+		parts.push({ cells: words(`${status.parked.parkedCount} parked`, AMBER_INK, { bold: true }), drop: 1 });
+	} else if (status.parked?.state === "approval") {
+		parts.push({ cells: words("paused · approval needed", AMBER_INK, { bold: true }), drop: 0 });
+	} else if (status.parked?.state === "waiting") {
+		parts.push({ cells: words("paused · waiting on you", AMBER_INK, { bold: true }), drop: 0 });
+	}
 	const left = joined(parts, room - lead.length);
 	if (status.map?.next == null) return parts.length === 0 ? [] : [...lead, ...left];
 	const label = [...words(left.length > 0 ? " · next " : "next ", DIM), ...words("▸ ", ACCENT)];
@@ -444,7 +480,16 @@ function threadRows(status: CardStatus, look: Look, inner: number, caps: boolean
 				...(showStage ? [BLANK, ...cut(words(pad(safe(row.stage ?? ""), stageWidth), DIM), stageWidth)] : []),
 				...(barWidth > 0 ? [BLANK, ...meter, ...gap(barWidth - meter.length)] : []),
 				...(saidWidth > 0
-					? [BLANK, ...cut(words(pad(said(row), saidWidth), gauge === null ? DIM : WHITE), saidWidth)]
+					? [
+							BLANK,
+							...cut(
+								words(
+									pad(said(row), saidWidth),
+									row.state === "quiet" ? AMBER_INK : gauge === null ? DIM : WHITE,
+								),
+								saidWidth,
+							),
+						]
 					: []),
 				...(showState ? [BLANK, ...words(row.state, color)] : []),
 				...(row.session === undefined ? [] : words(" · in another session", DIM)),
@@ -529,7 +574,7 @@ function gauge(percent: number, stops: readonly Color[], caps: boolean): Cell[] 
 }
 
 /** The figures of the bottom rule, left to right, each only when it is known. */
-function figures(view: HudView, look: Look, now: number, caps: boolean): Figure[] {
+function figures(view: HudView, look: Look, now: number, caps: boolean, rings: boolean): Figure[] {
 	const { status, session } = view;
 	const parts: Figure[] = [];
 	const usage = status?.usage ?? null;
@@ -550,7 +595,19 @@ function figures(view: HudView, look: Look, now: number, caps: boolean): Figure[
 		[usage?.weekLabel ?? "1w", usage?.week ?? null],
 	] as const) {
 		if (percent !== null)
-			parts.push({ cells: [...words(`${label} `, DIM), ...words(`${percent}%`, level(percent))] });
+			parts.push({
+				cells: [
+					...(rings ? words(`${rateRing(percent)} `, level(percent)) : []),
+					...words(`${label} `, DIM),
+					...words(`${percent}%`, level(percent)),
+				],
+			});
+	}
+	const turnLabel = formatTurnUsage(status?.turnUsage);
+	if (turnLabel !== null) parts.push({ cells: words(turnLabel, DIM), yields: true });
+	if (status?.handoffBadge) {
+		const warn = status.handoffBadge.includes("⚠");
+		parts.push({ cells: words(safe(status.handoffBadge), warn ? AMBER_INK : DIM), yields: true });
 	}
 	if (status?.branch)
 		parts.push({ cells: [...words("git ", DIM), ...cut(words(safe(status.branch), tint), 24)], yields: true });
@@ -567,6 +624,18 @@ function figures(view: HudView, look: Look, now: number, caps: boolean): Figure[
 }
 
 const FOLDER_MIN = 12;
+
+/** A quarter ring of a rate window's share used: ◔ up to 25 %, ◑ to 50 %, ◕ to 75 %, ● past that. */
+export function rateRing(percent: number): string {
+	return "◔◑◕●"[Math.min(3, Math.max(0, Math.ceil(percent / 25) - 1))] ?? "◔";
+}
+
+/** The bottom groups with rate rings, unless the rings would push a figure off the rule; then the plain ones. */
+function withRings(ringed: [Cell[], Cell[]], plain: [Cell[], Cell[]]): [Cell[], Cell[]] {
+	const text = ([left, right]: [Cell[], Cell[]]): string =>
+		`${left.map((cell) => cell.text).join("")}|${right.map((cell) => cell.text).join("")}`;
+	return text(ringed).replace(/[◔◑◕●] /gu, "") === text(plain) ? ringed : plain;
+}
 
 interface Figure {
 	readonly cells: readonly Cell[];
@@ -727,12 +796,18 @@ function keepRows(rows: readonly Row[], room: number): Row[] {
 
 /** The card and its scene, laid out once for this view and window. */
 export function composeCard(view: HudView, options: CardOptions): HudCard {
+	if (shouldHideCard(options.band ?? "always", view.status?.state ?? null)) {
+		return { moving: false, paint: () => [] };
+	}
 	const width = Math.max(20, Math.min(CARD_MAX, Math.floor(options.width)));
 	const inner = width - 4;
 	const { caps, now } = options;
 	const status = view.status;
 	const look = lookOf(view.session === null ? null : status);
-	const moving = look === "work";
+	const motion = options.motion ?? "full";
+	const moving = motion === "full" && look === "work";
+	const accentInk = options.accent !== undefined ? accentColor(options.accent) : ACCENT;
+	const club = status?.club === true;
 	const alert = view.unreadable.length > 0;
 	const reviewing = look !== "done" && look !== "lit" && look !== "turn" ? (status?.reviewLanes ?? null) : null;
 
@@ -771,6 +846,7 @@ export function composeCard(view: HudView, options: CardOptions): HudCard {
 	};
 	if (alert) rows.push(notice("✗", "cannot read ", safe(view.unreadable.join(", ")), RED));
 	if (status?.restart) rows.push(notice("!", safe(status.restart), " · restart Codex to load it", AMBER_INK));
+	if (options.toast) rows.push(notice("·", "", safe(options.toast), accentInk));
 	const skills = status === null || view.session === null ? null : skillsRow(status, look, inner, caps);
 	if (skills !== null) rows.push(skills);
 
@@ -826,6 +902,7 @@ export function composeCard(view: HudView, options: CardOptions): HudCard {
 		if (look === "turn") return along(AMBER.rule, share);
 		if (look === "done") return along(LIT_GREEN, share);
 		if (reviewing !== null) return laneAt(x);
+		if (club) return along(CLUB_GOLD, share);
 		const color = along(NEON, share);
 		return look === "quiet" ? mix(color, FAINT, 0.45) : color;
 	};
@@ -848,8 +925,11 @@ export function composeCard(view: HudView, options: CardOptions): HudCard {
 							caps,
 							WHEEL.map((color) => mix(color, WHITE, 0.3)),
 						)
-					: brandPill(caps);
-	const nameColor = look === "quiet" ? TEXT : look === "turn" ? AMBER_INK : look === "rewind" ? TEXT : ACCENT;
+					: club
+						? brandPill(caps, CLUB_GOLD)
+						: brandPill(caps);
+	const titleInk = options.light === true ? 0x1c2430 : accentInk;
+	const nameColor = look === "quiet" ? TEXT : look === "turn" ? AMBER_INK : look === "rewind" ? TEXT : titleInk;
 	const title = words(idleDock ? "ready" : titleOf(view), nameColor, { bold: true });
 	const fixed = 3 + brand.length + 3 + 1 + 1;
 	const wordRoom = word.length + 4;
@@ -858,7 +938,10 @@ export function composeCard(view: HudView, options: CardOptions): HudCard {
 	const sunX = sunset === null ? 0 : sunset.middle + 2;
 	const gap: [number, number] | null =
 		sunset?.sun === true ? [sunLeft(inner) + 2, sunLeft(inner) + 2 + SUN_WIDTH] : null;
-	const [bottom, heard] = bottomGroups(figures(view, look, now, caps), width, gap);
+	const [bottom, heard] = withRings(
+		bottomGroups(figures(view, look, now, caps, true), width, gap),
+		bottomGroups(figures(view, look, now, caps, false), width, gap),
+	);
 
 	const topRow = (seconds: number, burst: number | null): Cell[] => {
 		const row: Cell[] = ["╭", "─", " "].map((text, x) => edge(text, x, burst));
@@ -893,7 +976,7 @@ export function composeCard(view: HudView, options: CardOptions): HudCard {
 			const near = sunset?.sun === true ? Math.max(0, 1 - Math.abs(at - sunX) / 26) : 0;
 			if (near > 0 && look !== "rewind" && !alert && reviewing === null && look !== "done") {
 				const ring = 0.5 + 0.5 * Math.sin(Math.abs(at - sunX) * 0.55 - seconds * 2.6);
-				const light = near > 0.6 ? 0xffd24a : 0xff8f3c;
+				const light = near > 0.6 ? 0x7dcfff : 0x7aa2f7;
 				const lit = mix(color, light, Math.min(1, near * (0.45 + 0.85 * ring)));
 				color = look === "quiet" ? mix(lit, FAINT, 0.45) : lit;
 			}
@@ -904,13 +987,30 @@ export function composeCard(view: HudView, options: CardOptions): HudCard {
 		return row;
 	};
 
+	// On a light ground the transparent-background text takes dark inks; painted scenery keeps its colours.
+	const LIGHT_INK: ReadonlyMap<Color, Color> = new Map([
+		[TEXT, 0x1c2430],
+		[DIM, 0x59636e],
+		[MUTED_INK, 0x4a5560],
+		[WHITE, 0x1c2430],
+	]);
+	const onLight = (rows: Cell[][]): Cell[][] =>
+		options.light === true
+			? rows.map((row) =>
+					row.map((cell) => {
+						const ink = cell.bg === undefined && cell.fg !== undefined ? LIGHT_INK.get(cell.fg) : undefined;
+						return ink === undefined ? cell : { ...cell, fg: ink };
+					}),
+				)
+			: rows;
+
 	const paint = (seconds: number, burst: number | null = null): Cell[][] => {
 		const grid = body.map((row) => [...row.draw(seconds)]);
 		sunset?.paint(grid, seconds, burst);
 		const middle = grid.map((row) => [edge("│", 0, burst), BLANK, ...row, BLANK, edge("│", width - 1, burst)]);
-		if (options.rows <= 1) return [topRow(seconds, burst)];
-		if (options.rows === 2) return [topRow(seconds, burst), ...middle.slice(0, 1)];
-		return [topRow(seconds, burst), ...middle, bottomRow(seconds, burst)];
+		if (options.rows <= 1) return onLight([topRow(seconds, burst)]);
+		if (options.rows === 2) return onLight([topRow(seconds, burst), ...middle.slice(0, 1)]);
+		return onLight([topRow(seconds, burst), ...middle, bottomRow(seconds, burst)]);
 	};
 	return { moving, paint };
 }

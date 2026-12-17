@@ -393,10 +393,10 @@
       }
     },
     "lit-loop": {
-      "median": 4,
+      "median": 5,
       "closures": {
         "p27": 1,
-        "p31": 4
+        "p31": 5
       }
     },
     "lit-plan": {

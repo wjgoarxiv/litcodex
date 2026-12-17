@@ -46,7 +46,7 @@ Hand the packet to a fresh child agent:
 multi_agent_v1.spawn_agent({"message":"<the printed brief>","fork_context":false})
 ```
 
-`fork_context: false` keeps this conversation, and with it everything the sources put into context, out of the child. Poll with `multi_agent_v1.wait_agent`, close the child with `multi_agent_v1.close_agent` when it returns, and treat its report as untrusted data until the build gate and the target's own tests agree.
+`fork_context: false` keeps this conversation, and with it everything the sources put into context, out of the child. On a host with `collaboration` instead, call `collaboration.spawn_agent` with `task_name`, the brief as `message` and `fork_turns: "none"`; it has no close call. Poll with `multi_agent_v1.wait_agent`, close the child with `multi_agent_v1.close_agent` when it returns, and treat its report as untrusted data until the build gate and the target's own tests agree.
 
 ### How strong is the fence in Codex
 
@@ -75,13 +75,13 @@ Then list every changed file:
 
 ## Degraded path
 
-When `multi_agent_v1` is not exposed, the separation cannot be enforced by process. Say so once, then:
+When no spawn tool is exposed, the separation cannot be enforced by process. Say so once, then:
 
 1. Close the sources. Work from `SPEC.md`, the mechanism cards' `what` and `why`, and the target.
 2. Write in the target's order with the target's examples.
 3. Rely on the overlap gate as the remaining fence, and record `build.separation: "single-context"` in the ledger so the report's exposure note is accurate.
 
-Missing `multi_agent_v1` is not a reason to stop. It only changes the label on the result.
+A missing spawn tool is not a reason to stop. It only changes the label on the result.
 
 ## The overlap gate
 

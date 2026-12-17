@@ -37,7 +37,10 @@ export interface LitLoopGuardDecision {
  * @throws TypeError if `text` is not a string.
  */
 export declare function hasContextPressureMarker(text: string): boolean;
-/** Alias used by the prompt-level guard (guard 1). Identical semantics to hasContextPressureMarker. */
+/**
+ * Guard 1: the prompt is itself a context-pressure notice, because it opens with a marker. A request that only names
+ * the phrase (`lit fix the context_length_exceeded handling`) is an ordinary prompt.
+ */
 export declare function isContextPressurePrompt(prompt: string): boolean;
 /**
  * Generic per-mode idempotency check (RC1). Reads the TAIL (last TRANSCRIPT_SEARCH_BYTES bytes) of
@@ -55,8 +58,8 @@ export declare function transcriptHasLitLoopDirective(transcriptPath: GuardTrans
  * Context-pressure transcript guard (guard 3). Reads a bounded head+tail window of the transcript
  * (A3 addendum §A): the whole file when ≤ 2×GUARD3_WINDOW_BYTES, else the first + last
  * GUARD3_WINDOW_BYTES joined by a "\n" separator (so a marker cannot be manufactured across the
- * cut), then runs hasContextPressureMarker over it. Markers buried in nested JSON are caught by
- * design. FAIL-OPEN: any thrown Error => false. null/undefined path => false.
+ * cut), then runs hostReportedContextPressure over it. Markers buried in a host record's nested JSON are
+ * caught by design; markers in recorded user, model or tool content are not. FAIL-OPEN: any thrown Error => false. null/undefined path => false.
  */
 export declare function transcriptHasContextPressureMarker(transcriptPath: GuardTranscriptInput): boolean;
 /**

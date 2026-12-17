@@ -131,7 +131,9 @@ function scopeReason(file, gaps) {
  * already satisfied, or when the block cap is spent; otherwise block until a checkbox plan newer than
  * the activation exists. Fail-open on any fs error.
  */
-export function evaluatePlanPersistence(repoRoot, sessionId, now = Date.now()) {
+export function evaluatePlanPersistence(repoRoot, sessionId, now = Date.now(), 
+/** The turn ends on a question or a blocker: an unsaved plan is not due yet, and no block is spent. */
+waiting = false) {
     const path = statePath(repoRoot, sessionId);
     if (path === null)
         return PASS;
@@ -172,7 +174,7 @@ export function evaluatePlanPersistence(repoRoot, sessionId, now = Date.now()) {
         writeNext(repoRoot, sessionId, { kind: "start-plan", text: `start work on ${newest.file}`, plan: newest.file }, now);
         return PASS;
     }
-    if (state.blocks >= PLAN_PERSISTENCE_MAX_BLOCKS)
+    if (waiting || state.blocks >= PLAN_PERSISTENCE_MAX_BLOCKS)
         return PASS;
     try {
         writeState(path, { ...state, blocks: state.blocks + 1 });

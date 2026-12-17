@@ -32,8 +32,8 @@ const TURN_DIR = ".litcodex/workflow-map";
 const RESEARCH_DIR = `${LIT_LOOP_DIR}/litresearch`;
 /** An unfinished journal older than this belongs to research the user has moved on from. */
 const RESEARCH_STALE_MS = 24 * 60 * 60 * 1000;
-/** The start-work continuation hook stops reading a transcript past this size and stays quiet. */
-const MAX_TRANSCRIPT_BYTES = 2_000_000;
+/** The start-work continuation hook reads this much of a transcript's tail. */
+const TRANSCRIPT_TAIL_BYTES = 2_000_000;
 const CONTEXT_ERROR_CODES = new Set(["context_length_exceeded", "context_too_large"]);
 const MIN_TITLE_WORDS = 3;
 
@@ -49,17 +49,56 @@ interface ResearchProgress {
 	readonly verifying: boolean;
 }
 
+export interface ParkedWorkSummary {
+	readonly parkedCount: number;
+	readonly runnableCount: number;
+	readonly openUnblocked: number;
+	readonly state: "parked" | "approval" | "waiting" | null;
+	readonly awaiting: string | null;
+}
+
 export interface WorkflowSignals {
 	readonly work:
 		| (Progress & {
 				readonly status: "active" | "paused" | "completed";
 				/** The run showed its inbox for this plan state and waits for an answer. */
 				readonly waiting?: boolean;
+				readonly parked?: ParkedWorkSummary | null;
 		  })
 		| null;
 	readonly goals: Progress | null;
 	readonly plan: "drafting" | "published" | null;
 	readonly research: ResearchProgress | null;
+}
+
+const BLOCKED_ROW_RE = /\b(?:BLOCKED|IMPOSSIBLE)\s*:/iu;
+
+/**
+ * Summarize parked steps vs open plan tasks (`H08`).
+ * Never marks waiting while an open unblocked task remains.
+ */
+export function summarizeParkedWork(
+	planText: string,
+	parked: readonly { readonly id?: unknown; readonly command?: unknown; readonly held?: unknown }[],
+): ParkedWorkSummary {
+	const openRows = planText.split(/\r?\n/u).filter((line) => /^- \[ \]\s+/u.test(line));
+	const openUnblocked = openRows.filter((line) => !BLOCKED_ROW_RE.test(line)).length;
+	const openBlocked = openRows.length - openUnblocked;
+	const runnable = parked.filter((step) => step.held == null);
+	const parkedCount = parked.length;
+	const runnableCount = runnable.length;
+	const firstCmd = runnable[0]?.command;
+	const awaiting = typeof firstCmd === "string" && firstCmd.trim() !== "" ? firstCmd.trim() : null;
+
+	let state: ParkedWorkSummary["state"] = null;
+	if (openUnblocked > 0) {
+		state = parkedCount > 0 ? "parked" : null;
+	} else if (openBlocked > 0) {
+		state = runnableCount > 0 ? "approval" : "waiting";
+	} else if (parkedCount > 0) {
+		state = runnableCount > 0 ? "approval" : "waiting";
+	}
+	return { parkedCount, runnableCount, openUnblocked, state, awaiting };
 }
 
 /** What the Stop event says about the host's own continuation state. */
@@ -210,7 +249,12 @@ export function safeTitle(label: string): string | null {
 function activeWorkPlan(
 	repoRoot: string,
 	sessionId: string | null,
-): { readonly status: "active" | "paused" | "completed"; readonly text: string; readonly waiting: boolean } | null {
+): {
+	readonly status: "active" | "paused" | "completed";
+	readonly text: string;
+	readonly waiting: boolean;
+	readonly parked: ParkedWorkSummary | null;
+} | null {
 	const state = readJson(repoRoot, join(repoRoot, ".litcodex/start-work/state.json"));
 	if (!isRecord(state) || !isRecord(state["works"])) return null;
 	const works = Object.values(state["works"]).filter(isRecord);
@@ -253,7 +297,31 @@ function activeWorkPlan(
 		budget !== null &&
 		budget["inbox"] === true &&
 		budget["plan"] === createHash("sha256").update(text).digest("hex");
-	return { status, text, waiting };
+	// The autopilot store keeps a work's parked steps under `steps` (`parkStep` in start-work-continuation).
+	const parkedItems = isRecord(own) && Array.isArray(own["steps"]) ? own["steps"].filter(isRecord) : [];
+	const summary = status === "completed" ? null : summarizeParkedWork(text, parkedItems);
+	const parked = summary !== null && summary.state !== null ? summary : null;
+	return { status, text, waiting, parked };
+}
+
+/**
+ * True when this session's newest start-work run was cancelled (ended by itself or by `lit cancel`) and no run is active
+ * or paused: the run stage is over, so the card stops showing it on later turns (9.186 c).
+ */
+export function workRunEnded(repoRoot: string, sessionId: string | null): boolean {
+	if (sessionId === null) return false;
+	const state = readJson(repoRoot, join(repoRoot, ".litcodex/start-work/state.json"));
+	if (!isRecord(state) || !isRecord(state["works"])) return false;
+	const works = Object.values(state["works"]).filter(isRecord);
+	if (works.some((entry) => entry["status"] === "active" || entry["status"] === "paused")) return false;
+	const at = (entry: Record<string, unknown>): string => {
+		const last = entry["last_transition"];
+		return isRecord(last) && typeof last["at"] === "string" ? last["at"] : "";
+	};
+	const newest = works
+		.filter((entry) => Array.isArray(entry["session_ids"]) && entry["session_ids"].includes(`codex:${sessionId}`))
+		.sort((a, b) => at(b).localeCompare(at(a)))[0];
+	return newest?.["status"] === "cancelled";
 }
 
 function readWork(repoRoot: string, sessionId: string | null): WorkflowSignals["work"] {
@@ -261,7 +329,12 @@ function readWork(repoRoot: string, sessionId: string | null): WorkflowSignals["
 	if (plan === null) return null;
 	const rows = countPlanRows(plan.text);
 	if (rows.total === 0) return null;
-	return { ...rows, status: plan.status, ...(plan.waiting && rows.done < rows.total ? { waiting: true } : {}) };
+	return {
+		...rows,
+		status: plan.status,
+		...(plan.waiting && rows.done < rows.total ? { waiting: true } : {}),
+		...(plan.parked !== null ? { parked: plan.parked } : {}),
+	};
 }
 
 /** The goal records of one lit-loop goals file; null when it has none. */
@@ -284,6 +357,30 @@ function goalProgress(repoRoot: string, path: string): Progress | null {
 	};
 }
 
+/** For `litcodex sessions`: the plan of the active run this session owns, and its own open lit-loop goal. */
+export function sessionWork(repoRoot: string, sessionId: string): { run: string | null; goal: string | null } {
+	const id = normalizeSessionId(sessionId);
+	if (id === null || !isAbsolute(repoRoot)) return { run: null, goal: null };
+	const state = readJson(repoRoot, join(repoRoot, ".litcodex/start-work/state.json"));
+	const activeId = isRecord(state) ? state["active_work_id"] : null;
+	const work =
+		isRecord(state) && isRecord(state["works"]) && typeof activeId === "string" ? state["works"][activeId] : null;
+	const owns =
+		isRecord(work) &&
+		(work["status"] === "active" || work["status"] === "paused") &&
+		Array.isArray(work["session_ids"]) &&
+		work["session_ids"].includes(`codex:${id}`) &&
+		typeof work["active_plan"] === "string";
+	const goals = goalProgress(repoRoot, join(repoRoot, LIT_LOOP_DIR, id, LIT_LOOP_GOALS));
+	return {
+		run: owns ? basename(work["active_plan"] as string) : null,
+		goal:
+			goals === null || goals.done >= goals.total
+				? null
+				: `${goals.next ?? "open goal"} (${goals.done}/${goals.total})`,
+	};
+}
+
 function readGoals(repoRoot: string, sessionId: string | null): Progress | null {
 	if (sessionId !== null) {
 		const scoped = goalProgress(repoRoot, join(repoRoot, LIT_LOOP_DIR, sessionId, LIT_LOOP_GOALS));
@@ -291,6 +388,35 @@ function readGoals(repoRoot: string, sessionId: string | null): Progress | null 
 	}
 	const shared = goalProgress(repoRoot, join(repoRoot, LIT_LOOP_DIR, LIT_LOOP_GOALS));
 	return shared !== null && shared.done < shared.total ? shared : null;
+}
+
+/**
+ * True while this session has work that is meant to go on by itself: the project's active start-work run, owned
+ * by this session, with an open row, or an open goal in this session's own lit-loop ledger. A pause, a finished
+ * plan or another session's run is not. Automatic handoff reads it to decide whether the handoff turn ends.
+ */
+export function runOrGoalActive(repoRoot: string, sessionId: string): boolean {
+	if (typeof repoRoot !== "string" || !isAbsolute(repoRoot)) return false;
+	const id = normalizeSessionId(sessionId);
+	if (id === null) return false;
+	const state = readJson(repoRoot, join(repoRoot, ".litcodex/start-work/state.json"));
+	const activeId = isRecord(state) ? state["active_work_id"] : null;
+	const work =
+		isRecord(state) && isRecord(state["works"]) && typeof activeId === "string" ? state["works"][activeId] : null;
+	if (
+		isRecord(work) &&
+		work["status"] === "active" &&
+		Array.isArray(work["session_ids"]) &&
+		work["session_ids"].includes(`codex:${id}`) &&
+		typeof work["active_plan"] === "string" &&
+		basename(work["active_plan"]).endsWith(".md")
+	) {
+		const text = readText(repoRoot, join(repoRoot, ".litcodex/plans", basename(work["active_plan"])));
+		const rows = text === null ? null : countPlanRows(text);
+		if (rows !== null && rows.done < rows.total) return true;
+	}
+	const goals = goalProgress(repoRoot, join(repoRoot, LIT_LOOP_DIR, id, LIT_LOOP_GOALS));
+	return goals !== null && goals.done < goals.total;
 }
 
 /** One row of the card's checklist: a plan task or a lit-loop goal. */
@@ -656,16 +782,32 @@ function isContextError(value: unknown): boolean {
 	return isRecord(error) && CONTEXT_ERROR_CODES.has(String(error["code"]));
 }
 
-/** The transcript check the continuation hook makes: a missing path is clear; oversized, unparsable or full context is not. */
+/** A compaction or a later user message: the session went on after the context error. */
+function recoversContext(value: unknown): boolean {
+	if (!isRecord(value)) return false;
+	if (value["type"] === "compacted") return true;
+	return value["type"] === "event_msg" && isRecord(value["payload"]) && value["payload"]["type"] === "user_message";
+}
+
+/** The transcript check the continuation hook makes: a missing path is clear; an unparsable tail or full context is not. */
 function transcriptClear(path: string | null): boolean {
 	if (path === null || path.length === 0) return true;
 	try {
 		const stat = lstatSync(path);
-		if (!stat.isFile() || stat.size > MAX_TRANSCRIPT_BYTES) return false;
-		for (const line of readFileSync(path, "utf8").split(/\r?\n/)) {
-			if (line.length > 0 && isContextError(JSON.parse(line))) return false;
+		if (!stat.isFile()) return false;
+		const buffer = readFileSync(path);
+		const start = Math.max(0, buffer.byteLength - TRANSCRIPT_TAIL_BYTES);
+		const lines = buffer.subarray(start).toString("utf8").split(/\r?\n/);
+		// The tail starts inside a line.
+		if (start > 0) lines.shift();
+		let clear = true;
+		for (const line of lines) {
+			if (line.length === 0) continue;
+			const record: unknown = JSON.parse(line);
+			if (isContextError(record)) clear = false;
+			else if (!clear && recoversContext(record)) clear = true;
 		}
-		return true;
+		return clear;
 	} catch {
 		return false;
 	}

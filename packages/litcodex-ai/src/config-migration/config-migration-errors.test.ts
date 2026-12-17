@@ -96,7 +96,7 @@ describe("#given a state write failure after a config write #when migrating #the
 		const result = await migrateCodexConfig({ env, cwd: newDir(), mode: "install" });
 		expect(result.changed).toContain(join(codexHome, "config.toml"));
 		expect(result.stateWritten).toBe(false);
-		expect(readFileSync(join(codexHome, "config.toml"), "utf8")).toContain('model = "gpt-6.2-astra"');
+		expect(readFileSync(join(codexHome, "config.toml"), "utf8")).toContain('model = "gpt-6.3-astra"');
 	});
 });
 

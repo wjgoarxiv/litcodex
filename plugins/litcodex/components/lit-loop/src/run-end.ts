@@ -50,6 +50,11 @@ export function outcomeFor(line: string | null, waitReason: string | null): RunO
 	return line === null ? "nothing" : "sent";
 }
 
+/** Whether the turn completed: its outcome is `sent`, whatever words the stop line used. */
+export function completedFor(line: string | null, waitReason: string | null): boolean {
+	return outcomeFor(line, waitReason) === "sent";
+}
+
 /** Append one run end. Never throws. */
 export function recordRunEnd(
 	repoRoot: string,

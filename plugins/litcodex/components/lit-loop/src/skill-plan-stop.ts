@@ -19,6 +19,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
+import { SKILL_CORES } from "./skill-cores.js";
 import type { PlannedSkill } from "./skill-plan.js";
 import { litLoopDir, resolveLoopScope } from "./state-paths.js";
 
@@ -29,6 +30,8 @@ interface SkillPlanRecord {
 	readonly version: typeof VERSION;
 	readonly skills: readonly PlannedSkill[];
 	readonly blocked: boolean;
+	/** The first file change of this plan already carried its one reminder. */
+	readonly reminded?: boolean;
 }
 
 function recordPath(cwd: string, sessionId: string): string | null {
@@ -51,7 +54,7 @@ function readRecord(path: string): SkillPlanRecord | null {
 				/^[a-z][a-z0-9-]{0,63}$/u.test((skill as Record<string, unknown>)["id"] as string) &&
 				typeof (skill as Record<string, unknown>)["extension"] === "boolean",
 		);
-		return { version: VERSION, skills, blocked: record["blocked"] === true };
+		return { version: VERSION, skills, blocked: record["blocked"] === true, reminded: record["reminded"] === true };
 	} catch {
 		return null;
 	}
@@ -158,9 +161,35 @@ function loaded(skill: PlannedSkill, calls: readonly string[], codexHome: string
 	return calls.some((call) => (skill.extension ? installed.test(call) : any.test(call)));
 }
 
+/**
+ * True when the plan inlines this skill's core, so one `Skills: <id> use|skip` line can settle it. review-work keeps
+ * its own route and an extension or coreless companion still needs its SKILL.md read or a SKIP line.
+ */
+export function hasCore(skill: PlannedSkill): boolean {
+	return !skill.extension && skill.id !== "review-work" && Object.hasOwn(SKILL_CORES, skill.id);
+}
+
 function skipped(skill: PlannedSkill, words: readonly string[]): boolean {
 	const line = new RegExp(`^\\s*SKIP\\s+(?:litcodex:)?${literal(skill.id)}\\s*:\\s*\\S`, "mu");
-	return words.some((text) => line.test(text));
+	return words.some((text) => line.test(text)) || (hasCore(skill) && decidedIds(words).has(skill.id));
+}
+
+// The decision line: `Skills: debugging use | refactor skip: <reason>`, one entry per planned companion.
+const DECISION_LINE = /^[ \t]*[`*_]{0,3}Skills:[`*_]{0,3}[ \t]*([^\n]+)/gmu;
+const DECISION_ENTRY = /^[`*_]{0,3}(?:[a-z][a-z0-9-]{0,40}:)?([a-z][a-z0-9-]{0,63})[`*_]{0,3}[ \t]+(?:use|skip)\b/u;
+
+/** Every skill id a `Skills: <id> use|skip` line in the assistant's words settles, with or without a plugin prefix. */
+export function decidedIds(words: readonly string[]): Set<string> {
+	const decided = new Set<string>();
+	for (const text of words) {
+		for (const line of text.matchAll(DECISION_LINE)) {
+			for (const entry of (line[1] ?? "").split("|")) {
+				const found = DECISION_ENTRY.exec(entry.trim());
+				if (found?.[1] !== undefined) decided.add(found[1]);
+			}
+		}
+	}
+	return decided;
 }
 
 /**
@@ -209,25 +238,101 @@ export function evaluateSkillPlanStop(input: SkillPlanStopInput): string | null 
 	if (path === null) return null;
 	const record = readRecord(path);
 	if (record === null) return null;
-	if (input.waiting || startWorkActive(input.cwd, input.sessionId)) return null;
-	if (input.stopHookActive || record.blocked) {
+	if (startWorkActive(input.cwd, input.sessionId)) return null;
+	if (!input.waiting && (input.stopHookActive || record.blocked)) {
 		clearRecord(path);
 		return null;
 	}
 	const turn = readTurn(input.transcriptPath);
 	const words = input.lastMessage === null ? turn.words : [...turn.words, input.lastMessage];
+	// A cored skill the first-write reminder named is not asked for again: reading the whole skill after the work is
+	// done only costs a turn.
 	const missing = record.skills.filter(
-		(skill) => !loaded(skill, turn.calls, input.codexHome) && !skipped(skill, words),
+		(skill) =>
+			!(record.reminded === true && hasCore(skill)) &&
+			!loaded(skill, turn.calls, input.codexHome) &&
+			!skipped(skill, words),
 	);
 	if (missing.length === 0) {
 		clearRecord(path);
 		return null;
 	}
 	try {
-		writeRecord(path, { ...record, blocked: true });
+		// The next prompt starts a new turn to read: keep only what this one left open.
+		writeRecord(path, input.waiting ? { ...record, skills: missing } : { ...record, blocked: true });
 	} catch {
 		return null;
 	}
+	if (input.waiting) return null;
 	const names = missing.map((skill) => `\`${skill.id}\``).join(", ");
 	return `LitCodex skill plan: ${names} ${missing.length === 1 ? "was" : "were"} planned for this turn but neither loaded nor skipped. Read each one's SKILL.md now (an extension from its installed copy under \`$CODEX_HOME/skills\` or \`.agents/skills\`, never the litcodex stub) and do its part, or write one line \`SKIP <skill>: <reason>\` for each. This check stops the turn once.`;
+}
+
+// The first-write reminder. The Stop check fires only after the work is done, so a skill it names arrives too late
+// to shape the work. At the first file change of a planned turn whose companions are still undecided (no SKILL.md
+// read, `Skills: <id> use|skip` line or SKIP line), the change runs and the model gets one reminder beside it. It
+// never denies: a refused edit reads as a stall to the user, and the line still lands before the rest of the work.
+const WRITE_TOOLS: ReadonlySet<string> = new Set([
+	"apply_patch",
+	"write",
+	"Write",
+	"edit",
+	"Edit",
+	"multi_edit",
+	"multiedit",
+	"MultiEdit",
+	"mcp__filesystem__write_file",
+	"mcp__filesystem__edit_file",
+]);
+const EDITING_SHELL =
+	/(?:^|[\s;&|(])(?:sed\s+(?:-[a-zA-Z]*\s+)*-[a-zA-Z]*i|perl\s+-[a-z]*i|tee\b|mv\b|cp\b|rm\b|patch\b|apply_patch\b|git\s+(?:apply|checkout\s+--|restore)\b)|>{1,2}\s*[^\s&>]/u;
+
+function shellCommand(toolInput: unknown): string | null {
+	if (!isRecordValue(toolInput)) return null;
+	const command = toolInput["command"] ?? toolInput["cmd"];
+	if (typeof command === "string") return command;
+	if (Array.isArray(command) && command.every((part) => typeof part === "string")) return command.join(" ");
+	return null;
+}
+
+/** True when a tool call may change files: a file tool, or a shell call that edits, moves, removes or redirects into a file. */
+export function writesFiles(toolName: string, toolInput: unknown): boolean {
+	if (WRITE_TOOLS.has(toolName)) return true;
+	if (toolName !== "Bash" && toolName !== "shell" && toolName !== "exec_command") return false;
+	const command = shellCommand(toolInput);
+	if (command === null) return false;
+	// Quoted text is data: `grep "=>"` or `--format="%h -> %s"` writes nothing.
+	const unquoted = command.replace(/'[^']*'|"(?:\\.|[^"\\])*"/gu, "''");
+	return EDITING_SHELL.test(unquoted.replace(/[12]?>\s*\/dev\/null|2>&1/gu, ""));
+}
+
+export interface SkillPlanWriteInput {
+	readonly cwd: string;
+	readonly sessionId: string;
+	readonly transcriptPath: string | null;
+	readonly toolName: string;
+	readonly toolInput: unknown;
+	readonly codexHome: string | null;
+}
+
+/** The one-time reminder for the first file change of a planned turn whose companions are still open, else null. Never denies. */
+export function evaluateSkillPlanWrite(input: SkillPlanWriteInput): string | null {
+	if (!writesFiles(input.toolName, input.toolInput)) return null;
+	const path = recordPath(input.cwd, input.sessionId);
+	if (path === null) return null;
+	const record = readRecord(path);
+	if (record === null || record.reminded === true || record.blocked) return null;
+	const turn = readTurn(input.transcriptPath);
+	// Only a cored skill can be settled by the one line this reminder asks for.
+	const open = record.skills.filter(
+		(skill) => hasCore(skill) && !loaded(skill, turn.calls, input.codexHome) && !skipped(skill, turn.words),
+	);
+	if (open.length === 0) return null;
+	try {
+		writeRecord(path, { ...record, reminded: true });
+	} catch {
+		return null;
+	}
+	const ids = open.map(({ id }) => id);
+	return `LitCodex skill plan: this first file change went through, but ${ids.join(", ")} ${ids.length === 1 ? "is" : "are"} not decided yet. Before the next change, write one line \`Skills: ${ids.map((id) => `${id} use`).join(" | ")}\` (or \`<id> skip: <reason>\`) and follow the skill: its core if the plan block shows one, otherwise its SKILL.md.`;
 }

@@ -14,9 +14,23 @@ function forced(env) {
         return "256";
     return word === "truecolor" || word === "24bit" ? "truecolor" : null;
 }
+function plain(reason) {
+    return { depth: "none", assumeLight: false, reason };
+}
+/** A locale is set and it is not UTF-8, so the card stays plain. Unset locales are left alone. */
+function localeBlocksColour(env) {
+    const named = [env["LC_ALL"], env["LC_CTYPE"], env["LANG"]].filter((value) => (value ?? "").trim() !== "");
+    if (named.length === 0)
+        return false;
+    return named.some((value) => !/utf-?8/iu.test(value ?? ""));
+}
 export function colorChoice(env) {
-    if ((env["NO_COLOR"] ?? "") !== "")
-        return { depth: "none", assumeLight: false, reason: "no colour (NO_COLOR is set; unset it for the card)" };
+    if ("NO_COLOR" in env)
+        return plain("no colour (NO_COLOR is set; unset it for the card)");
+    if ((env["TERM"] ?? "").trim().toLowerCase() === "dumb")
+        return plain("no colour (TERM=dumb)");
+    if (localeBlocksColour(env))
+        return plain("no colour (the locale is not UTF-8)");
     const choice = forced(env);
     if (choice !== null) {
         const words = choice === "256" ? "256 colours" : "24-bit colour";

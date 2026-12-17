@@ -242,6 +242,13 @@ export const EXPECTED_HOOKS: readonly ExpectedHook[] = Object.freeze([
 	}),
 	Object.freeze({
 		component: LIT_LOOP_COMPONENT_DIR,
+		event: "PreCompact",
+		subcommand: "pre-compact",
+		statusMessage: activationStatusMessage(LIT_LOOP_COMPONENT_DIR),
+		matcher: POST_COMPACT_TRIGGER_MATCHER,
+	}),
+	Object.freeze({
+		component: LIT_LOOP_COMPONENT_DIR,
 		event: "PostCompact",
 		subcommand: "post-compact",
 		statusMessage: activationStatusMessage(LIT_LOOP_COMPONENT_DIR),

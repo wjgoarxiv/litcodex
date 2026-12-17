@@ -1,14 +1,18 @@
 import { spawnSync } from "node:child_process";
 import { createHash, randomUUID } from "node:crypto";
-import { lstatSync, readdirSync, readFileSync, realpathSync, renameSync, writeFileSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
-import { checkKey, consentDigest, pinCheck, pinnedCheck, readSeal, refusalSealed, sealRefusals, sealSnapshot, snapshotSealed, writeSeal, } from "./autopilot-seal.js";
-import { autopilotPathFor, emptyWork, MAX_B_STEPS, MAX_HELD_STEPS, MAX_X_STEPS, parkStep, readAutopilot, updateAutopilot, withWork, workOf, } from "./autopilot-store.js";
+import { fileURLToPath } from "node:url";
+import { parkNoticeOn } from "./autonomy.js";
+import { checkKey, consentDigest, pinCheck, pinnedCheck, refusalSealed, sealRefusals, sealSnapshot, snapshotSealed, writeSeal, } from "./autopilot-seal.js";
+import { autopilotPathFor, emptyWork, logUnasked, MAX_B_STEPS, MAX_HELD_STEPS, MAX_X_STEPS, parkStep, readAutopilot, updateAutopilot, withWork, workOf, } from "./autopilot-store.js";
 import { findLifecycleRoot } from "./lifecycle-root.js";
 import { inspectLifecycleState, resolveCanonicalPlan, selectWorkForSession, transitionWork, } from "./lifecycle-store.js";
 import { openRows, readPlanFacts, skipRows } from "./plan-rows.js";
 import { canonical as foldedCanonical } from "./protected-paths.js";
-import { assessCommand, parkedTier, REMOTE_READ_WHY } from "./shell-tier.js";
+import { assessCommand, parkedTier, parse, REMOTE_READ_WHY } from "./shell-tier.js";
+import { completionTail, consentedFor, endReport, zeroTouchActive, zeroTouchShell } from "./zero-touch.js";
 /** hooks.json gives the start-work Stop hook 60 s; the Done-when check gets 50 s of it. */
 export const CHECK_CAP_MS = 50_000;
 /** hooks.json gives the start-work UserPromptSubmit hook 60 s; a replay gets 50 s of it at most. */
@@ -45,6 +49,10 @@ const CHECK_PROGRAMS = new Set([
     "uv",
     "true",
 ]);
+/** The two other check shapes lit-plan's approval question accepts (`goal-pipeline.ts` in lit-loop). */
+const CHECK_SHAPES = [/^npx vitest run(?: [\w./-]+)*$/u, /^(?:bash|sh) scripts\/(?!.*\.\.)[\w./-]+\.sh$/u];
+/** An answer to a list drawn longer ago than this runs nothing: the list is shown again as it is now. */
+export const LIST_FRESH_MS = 30 * 60 * 1000;
 /** This session's active run with its plan read fresh, or null. Never throws. */
 export function loadRun(cwd, sessionId, statuses = ["active"]) {
     try {
@@ -61,33 +69,98 @@ export function loadRun(cwd, sessionId, statuses = ["active"]) {
         const facts = readPlanFacts(plan.text);
         if (facts.rows.length === 0)
             return null;
-        return { root, sessionId, work, plan, facts, project, roots };
+        const view = { root, sessionId, work, plan, facts, project, roots };
+        // A `Scope roots:` write grant counts only while the user's consent still covers the plan's lines as written.
+        const granted = consentedFor(view, readAutopilot(root)) ? scopeWriteRoots(facts, project) : [];
+        return granted.length === 0 ? view : { ...view, roots: [...roots, ...granted], scopeRoots: granted };
     }
     catch {
         return null;
     }
 }
+/**
+ * When the run began: the zero-touch snapshot's time, else the first start-work event of this work in the lifecycle
+ * history. 0 (everything counts as written by the run) when neither can be read, so a script is never trusted by default.
+ */
+function runStartedMs(run, file) {
+    try {
+        const restore = workOf(file, run.work.work_id, `codex:${run.sessionId}`).restore_point;
+        const taken = restore?.ok === true ? Date.parse(restore.taken_at) : Number.NaN;
+        if (Number.isFinite(taken))
+            return taken;
+        const inspected = inspectLifecycleState(run.root);
+        if (!inspected.ok)
+            return 0;
+        const times = Object.values(inspected.state.transition_history ?? {})
+            .filter((event) => event.workId === run.work.work_id)
+            .map((event) => Date.parse(event.at))
+            .filter(Number.isFinite);
+        return times.length === 0 ? 0 : Math.min(...times);
+    }
+    catch {
+        return 0;
+    }
+}
 /** The shell context the guard and the replay check a command against. */
 export function shellContextFor(run, cwd, file, env) {
-    const key = `codex:${run.sessionId}`;
-    const consent = file.consents[key];
     // The consent in the run state counts only when it matches the digest the hook sealed outside the workspace.
-    const consented = consent !== undefined &&
-        consent.plans[run.plan.relativePath] === run.facts.charterDigest &&
-        readSeal(run.root, `consent:${key}`).consent === consentDigest(consent.plans, consent.at);
+    const consented = consentedFor(run, file);
     return {
         cwd,
         project: run.project,
         roots: run.roots,
+        scratch: [...scratchRoots(run.project), ...(run.scopeRoots ?? [])],
         env,
+        sinceMs: runStartedMs(run, file),
         commitAllowed: (repoRoot, branch) => consented &&
             run.facts.charters.some((charter) => charter.branch === branch &&
                 foldedCanonical(resolve(run.project, charter.repo)) === foldedCanonical(repoRoot)),
     };
 }
+/** The plan's `Scope roots:` paths with a write or edit action, resolved from the project; never one holding the project. */
+function scopeWriteRoots(facts, project) {
+    const roots = [];
+    for (const scope of facts.scopeRoots) {
+        if (!scope.write)
+            continue;
+        const path = canonical(resolve(project, scope.path));
+        // A grant that holds the project (`..`, `../..`) would reach its .git and state folder: never granted.
+        if (path === dirname(path) || within(path, canonical(project)))
+            continue;
+        if (!roots.includes(path))
+            roots.push(path);
+    }
+    return roots;
+}
+/**
+ * The host scratch folders (the system temp folder, `/tmp`, `/var/tmp`) a run may write without parking, as zero-touch
+ * does. A temp folder that holds the project is left out, so a project made there does not grant its siblings.
+ */
+function scratchRoots(project) {
+    const inProject = foldedCanonical(project);
+    const roots = [];
+    for (const folder of [tmpdir(), "/tmp", "/var/tmp"]) {
+        let real;
+        try {
+            real = realpathSync(folder);
+        }
+        catch {
+            continue;
+        }
+        const folded = foldedCanonical(real);
+        if (inProject === folded || inProject.startsWith(`${folded}${sep}`))
+            continue;
+        if (!roots.includes(real))
+            roots.push(real);
+    }
+    return roots;
+}
 // ── the guard: park instead of stop ─────────────────────────────────────────
-/** Said in every park reply: a wrapped check chain parks as one step and hides the row's own command. */
-const OWN_COMMAND_LINE = "Run the row's own command; do not wrap it in extra check chains.";
+/**
+ * Said in every park reply: a wrapped check chain parks as one step and hides the row's own command, and a step the
+ * model can run as a project script must not be handed to the user to type.
+ */
+const OWN_COMMAND_LINE = "Run the row's own command; do not wrap it in extra check chains. To run code, write a script inside the project and run it with `node <script>`; never ask the user to type a step you can run that way.";
 /** Said when the parked call was an inline read of the run's plan: the run's start already checked it. */
 const PLAN_CHECKED_LINE = "The plan was checked when the run started; go on with the row.";
 const INLINE_INTERPRETER = /(?:^|[\s;&|])(?:node|nodejs|python3?|py)\b[^\n]*?\s-(?:e|p|c)\b/u;
@@ -105,9 +178,17 @@ export function guardShellCall(run, command, cwd, options = {}) {
     const file = readAutopilot(run.root);
     const context = shellContextFor(run, cwd, file, env);
     // The charter is the owner's consent: a subagent lane never commits under it.
-    const assessment = assessCommand(command, options.lane === true ? { ...context, commitAllowed: () => false } : context);
-    if (assessment.kind === "pass")
+    const laneContext = options.lane === true ? { ...context, commitAllowed: () => false } : context;
+    // A zero-touch run takes the denylist instead of the parking guard: nothing is parked, nothing is logged per call.
+    if (zeroTouchActive(workOf(file, run.work.work_id, `codex:${run.sessionId}`))) {
+        return zeroTouchShell(run, command, cwd, laneContext, env);
+    }
+    const assessment = assessCommand(command, laneContext);
+    if (assessment.kind === "pass") {
+        if (assessment.local === true)
+            logLocalStep(run, command, cwd, options);
         return null;
+    }
     if (assessment.kind === "refused") {
         return {
             reason: `LitCodex start-work refused this call: ${inert(assessment.reason)}. A start-work run never reads or edits secrets, settings or another account's files, and this call is not stored, so there is nothing to approve later. Do not retry it another way; if a row needs it, write \`BLOCKED: <reason>\` under that row and continue with the next row.`,
@@ -146,6 +227,8 @@ export function guardShellCall(run, command, cwd, options = {}) {
             held: assessment.held,
             outward: assessment.outward,
             row: nextRow,
+            ...(options.turn === undefined ? {} : { turn: options.turn }),
+            ...(assessment.held === null ? { targets: parkedTargets(command, canonical(cwd)) } : {}),
         }, at);
         return { next: withWork(current, run.work.work_id, parked.work), result: parked };
     });
@@ -157,14 +240,16 @@ export function guardShellCall(run, command, cwd, options = {}) {
         };
     }
     if (outcome.outcome === "full") {
-        const kind = assessment.held === null
-            ? `${assessment.tier === "B" ? MAX_B_STEPS : MAX_X_STEPS} ${assessment.tier} steps`
-            : `${MAX_HELD_STEPS} held steps`;
-        const frees = assessment.held === null
-            ? "once the user answers the list this step can be tried again"
-            : "held steps never run from the list, so only `lit deny` frees held steps";
+        if (assessment.held !== null) {
+            return {
+                reason: `LitCodex start-work did not run \`${clip(command, 80)}\`: the guard cannot check a command of this shape (${inert(assessment.held)}), and it already noted ${MAX_HELD_STEPS} such commands, so this one was not noted. This is a safety stop, not an error, and the user has nothing to answer for it. Do not retry it as written. Run the same work in a simpler shape (one command per call, no \`;\`, \`$\` or backticks) if one does the job; otherwise add a \`BLOCKED: <reason>\` line under the row that needs it and continue.`,
+                ping: null,
+            };
+        }
+        const count = assessment.tier === "B" ? MAX_B_STEPS : MAX_X_STEPS;
+        const approve = `lit approve${assessment.tier === "X" ? " x" : ""}`;
         return {
-            reason: `LitCodex start-work refused this call and could not park it: the parked list is full (${kind}). It is not stored. Continue with rows that do not need it; write \`BLOCKED: <reason>\` under a row that does; ${frees}.`,
+            reason: `LitCodex start-work did not run \`${clip(command, 80)}\` (${inert(assessment.why)}): ${count} ${assessment.tier === "X" ? "irreversible " : ""}commands already wait for the user's OK, the most one run keeps, so this one was not added. This is a safety stop, not an error. Do not retry it now; carry on with other rows and add a \`BLOCKED: <reason>\` line under a row that needs it. In your next reply tell the user, in plain words: ${count} commands are waiting for their OK; typing \`${approve}\` runs them, \`lit deny\` drops them and refuses them for this run, and \`lit clear\` empties the list without refusing anything; after that this command can be tried again.`,
             // The user hears about a full list once; later refusals are counted in the inbox.
             ping: outcome.work.overflow === 1
                 ? "LIT: the parked list is full; one more step was refused and not stored."
@@ -182,8 +267,95 @@ export function guardShellCall(run, command, cwd, options = {}) {
     const checked = checksThePlan(run, command) ? ` ${PLAN_CHECKED_LINE}` : "";
     return {
         reason: `LitCodex start-work parked this call (${tier}: ${inert(assessment.why)}). It is stored with its exact text and folder and waits for the user's one answer at the end of the run; ${next}${naming} ${OWN_COMMAND_LINE}${checked}`,
-        ping: `LIT parked (${tier}): ${clip(command, 160)}`,
+        ping: parkNoticeOn(env)
+            ? `LIT parked (${tier}): ${clip(command, 160)} · type \`lit approve${assessment.tier === "X" && assessment.held === null ? " x" : ""}\` or \`lit deny\` when the run asks`
+            : null,
     };
+}
+/**
+ * Record a local file step that ran without asking (`touch`, `mkdir`, `cp`, `mv` inside the grants), so the run keeps a
+ * trace of it. A busy or unwritable state file only loses the entry; the call still runs.
+ */
+function logLocalStep(run, command, cwd, options) {
+    try {
+        const at = new Date(options.now?.() ?? Date.now()).toISOString();
+        const entry = { command: clip(command, MAX_PARKED_COMMAND), cwd: canonical(cwd), at };
+        updateAutopilot(run.root, (current) => {
+            const work = workOf(current, run.work.work_id, `codex:${run.sessionId}`);
+            return { next: withWork(current, run.work.work_id, logUnasked(work, entry)), result: undefined };
+        });
+    }
+    catch {
+        // The log is a trace, not a gate.
+    }
+}
+const MAX_TARGETS = 8;
+function fileStamp(path) {
+    try {
+        const stat = lstatSync(path);
+        return stat.isFile() ? { size: stat.size, mtime_ms: stat.mtimeMs } : null;
+    }
+    catch {
+        return null;
+    }
+}
+function missing(path) {
+    try {
+        lstatSync(path);
+        return false;
+    }
+    catch {
+        return true;
+    }
+}
+/**
+ * The files a parked step names, as they are now: every plain word after a step's verb and every output redirect that
+ * is an existing file (a `cd` moves the folder for the steps after it), plus the destination of a `cp` or `mv`, or a
+ * redirect, that does not exist yet. Words the parser cannot resolve (quoting tricks, globs, `~`, `$`) are left out.
+ * An answer that finds one of them changed drops the step: the user would otherwise approve a different step.
+ */
+export function parkedTargets(command, cwd) {
+    const parsed = parse(command);
+    if (parsed.held !== null)
+        return [];
+    const targets = [];
+    let folder = cwd;
+    const add = (word, mayBeNew) => {
+        const path = resolve(folder, word);
+        if (targets.some((target) => target.path === path))
+            return;
+        const stamp = fileStamp(path);
+        if (stamp !== null)
+            targets.push({ path, ...stamp });
+        else if (mayBeNew && missing(path))
+            targets.push({ path, absent: true });
+    };
+    for (const segment of parsed.segments) {
+        const words = segment.words.filter((word) => word.flag === null).map((word) => word.value);
+        const [verb, ...rest] = words;
+        const args = rest.filter((word) => word !== "" && !word.startsWith("-"));
+        if (verb === "cd") {
+            if (args[0] !== undefined)
+                folder = resolve(folder, args[0]);
+            continue;
+        }
+        args.forEach((word, index) => {
+            add(word, (verb === "cp" || verb === "mv") && args.length > 1 && index === args.length - 1);
+        });
+        for (const target of segment.writes)
+            if (target.flag === null && target.value !== "/dev/null")
+                add(target.value, true);
+    }
+    return targets.slice(0, MAX_TARGETS);
+}
+/** The files of `step` that changed, appeared or went away since it parked. */
+function changedTargets(step) {
+    return (step.targets ?? []).filter((target) => {
+        if (target.absent === true)
+            return !missing(target.path);
+        const now = fileStamp(target.path);
+        return now === null || now.size !== target.size || now.mtime_ms !== target.mtime_ms;
+    });
 }
 /**
  * The row a parked step served. It is filed under the first open row when it parks, but the model may have been on a
@@ -215,6 +387,24 @@ export function driveStop(run, event, directive, options = {}) {
     }
     const open = openRows(run.facts);
     const title = inert(run.work.plan_name);
+    const zero = zeroTouchActive(work);
+    let checkNote = null;
+    /** A zero-touch run with nothing more it can do closes by itself and says so once; nothing waits for an answer. */
+    const endRun = () => {
+        const fresh = workOf(readAutopilot(run.root), run.work.work_id, `codex:${run.sessionId}`);
+        const report = endReport(run, fresh, checkNote);
+        if (!closeEnded(run, event))
+            return { decision: "silent", stdout: "" };
+        const done = run.facts.rows.filter((row) => row.done).length;
+        save(run, (current) => ({
+            ...current,
+            snapshot: null,
+            budget: null,
+            check: null,
+            ended: { at: new Date(now).toISOString(), done, total: run.facts.rows.length },
+        }));
+        return { decision: "ended", stdout: message(report) };
+    };
     const spend = (decision, stdout, kind, snapshot) => {
         save(run, (current) => ({
             ...current,
@@ -230,12 +420,16 @@ export function driveStop(run, event, directive, options = {}) {
         }));
         return { decision, stdout };
     };
-    const budgeted = (reason) => {
+    const budgeted = (reason, note) => {
+        if (note !== undefined)
+            checkNote = note;
         if (budget.blocks < 2)
             return spend("continue", block(reason), "block");
         return inbox();
     };
     const inbox = () => {
+        if (zero)
+            return endRun();
         if (budget.inbox)
             return { decision: "silent", stdout: "" };
         const fresh = readAutopilot(run.root);
@@ -247,26 +441,27 @@ export function driveStop(run, event, directive, options = {}) {
     const pinned = pinnedCheck(run.root, checkKey(run.sessionId, run.plan.relativePath), run.facts.check);
     if (open.length === 0) {
         if (lanes.running.length > 0) {
-            return budgeted(`Every row of ${title} is ticked, but its lanes are still running (${lanes.running.join(", ")}). Wait for them with multi_agent_v1.wait_agent and check their work; the run closes once they end and the Done-when check passes.`);
+            return budgeted(`Every row of ${title} is ticked, but its lanes are still running (${lanes.running.join(", ")}). Wait for them with the host's wait_agent tool and check their work; the run closes once they end and the Done-when check passes.`);
         }
         // No seal means the line cannot be proven unchanged, so it is treated as changed and not run.
         if (pinned === undefined ? run.facts.check !== null : pinned !== run.facts.check) {
-            return budgeted(`Every row of ${title} is ticked, but its Done-when line changed after the run started (${pinned === undefined ? "LitCodex could not keep its record of the line, so it cannot prove the line is unchanged" : pinned === null ? "it was absent" : `it was \`${inert(pinned)}\``}), so the changed line was not run and the run cannot close by itself. Put the original line back; a different check needs a new start-work typed by the user.`);
+            return budgeted(`Every row of ${title} is ticked, but its Done-when line changed after the run started (${pinned === undefined ? "LitCodex could not keep its record of the line, so it cannot prove the line is unchanged" : pinned === null ? "it was absent" : `it was \`${inert(pinned)}\``}), so the changed line was not run and the run cannot close by itself. Put the original line back; a different check needs a new start-work typed by the user.`, "The Done-when line changed after the run started, so it was not run.");
         }
         const check = runCheck(run, state, event.turnId, work, env);
         if (check.outcome === "fail") {
-            return budgeted(`Every row of ${title} is ticked, but its Done-when check \`${inert(check.command)}\` ${check.detail}. Make it pass, or untick the row that is not really done, then continue.`);
+            return budgeted(`Every row of ${title} is ticked, but its Done-when check \`${inert(check.command)}\` ${check.detail}. Make it pass, or untick the row that is not really done, then continue.`, `The Done-when check \`${inert(check.command)}\` ${check.detail}.`);
         }
         if (check.outcome === "timeout") {
-            return budgeted(`Every row of ${title} is ticked, but its Done-when check \`${inert(check.command)}\` timed out, so the run is not proven done. Make the check faster or fix what hangs; it runs again on the next turn.`);
+            return budgeted(`Every row of ${title} is ticked, but its Done-when check \`${inert(check.command)}\` timed out, so the run is not proven done. Make the check faster or fix what hangs; it runs again on the next turn.`, `The Done-when check \`${inert(check.command)}\` timed out.`);
         }
-        if (check.outcome === "refused") {
-            return budgeted(`Every row of ${title} is ticked, but its Done-when line \`${inert(check.command)}\` is not an allowlisted check (one program from ${[...CHECK_PROGRAMS].join(", ")} with plain arguments, no shell syntax), so it was not run and the run cannot close by itself. Rewrite it as one plain command.`);
+        // A check LitCodex cannot run is handed to the model once; on the next stop the run closes and says so.
+        if (check.outcome === "refused" && budget.blocks === 0) {
+            return spend("continue", block(`Every row of ${title} is ticked, but LitCodex cannot run its Done-when line \`${inert(check.command)}\` itself (it runs only one program from ${[...CHECK_PROGRAMS].join(", ")} with plain arguments, \`npx vitest run …\` or \`bash scripts/<name>.sh\`, no shell syntax). Run \`${inert(check.command)}\` yourself once and report its result in one line; if it fails, fix the work or untick the row. The run then closes and says the check was not run by LitCodex.`), "block");
         }
         const outward = work.steps.filter((step) => step.outward);
         if (outward.length > 0)
             return inbox();
-        return complete(run, work, check.command, event);
+        return complete(run, work, check.command, event, check.outcome === "refused");
     }
     const released = open.filter((row) => row.blocked !== null && (work.released ?? []).some((entry) => entry.row === row.id));
     if (released.length > 0) {
@@ -283,6 +478,8 @@ export function driveStop(run, event, directive, options = {}) {
         if (work.steps.length === 0 &&
             (run.work.parked_boundaries ?? []).length === 0 &&
             open.every((row) => row.impossible !== null)) {
+            if (zero)
+                return endRun();
             if (budget.inbox)
                 return { decision: "silent", stdout: "" };
             const lines = open.map((row) => `- ${row.id}. ${clip(inert(row.label), 120)}: IMPOSSIBLE: ${inert(row.impossible ?? "")}`);
@@ -302,7 +499,7 @@ export function driveStop(run, event, directive, options = {}) {
     }
     return inbox();
 }
-function complete(run, work, command, event) {
+function complete(run, work, command, event, unrun = false) {
     const inspected = inspectLifecycleState(run.root);
     if (!inspected.ok)
         return { decision: "silent", stdout: "" };
@@ -323,20 +520,52 @@ function complete(run, work, command, event) {
     const aside = work.steps;
     // The set-aside steps stay in the run's store, so a closing line that only counts them still points at their text.
     save(run, (current) => ({ ...current, snapshot: null, budget: null, check: null }));
-    const checkText = command === null ? "the plan has no Done-when check" : `\`${inert(command)}\` passed`;
+    const checkText = command === null
+        ? "the plan has no Done-when check"
+        : unrun
+            ? `its Done-when check \`${inert(command)}\` was not run by LitCodex (it cannot run that line; it was handed to the model once)`
+            : `\`${inert(command)}\` passed`;
     const asideText = aside.length === 0
         ? ""
         : aside.length <= 3
             ? `, and ${aside.length} set-aside step${aside.length === 1 ? "" : "s"} did not run: ${aside.map((step) => codeSpan(step.command)).join(", ")}`
             : `, and ${aside.length} set-aside steps did not run; they are listed in ${inert(autopilotPathFor(run.root))}`;
+    const tail = zeroTouchActive(work) ? completionTail(run, work) : "";
     return {
         decision: "done",
-        stdout: message(`${inert(run.work.plan_name)} is complete: every row is ticked and ${checkText}${asideText}.`),
+        stdout: message(`${inert(run.work.plan_name)} is complete: every row is ticked and ${checkText}${asideText}.${tail}`),
     };
+}
+/** Closes a zero-touch run that ended by itself. The lifecycle store has no `ended` status, so it records the close as `abandoned`. */
+function closeEnded(run, event) {
+    const inspected = inspectLifecycleState(run.root);
+    if (!inspected.ok)
+        return false;
+    try {
+        transitionWork(run.root, {
+            action: "cancel",
+            expectedRevision: inspected.state.revision,
+            sessionId: run.sessionId,
+            transitionId: `autopilot-ended:${digest(`${run.work.work_id}\0${event.turnId}`)}`,
+            workId: run.work.work_id,
+            reasonCode: "user_cancelled",
+            turnId: event.turnId,
+        });
+        return true;
+    }
+    catch {
+        return false;
+    }
 }
 /** Notes appended to the first continuation of a state: what is parked, the charter, the native goal. */
 function autopilotNotes(run, work) {
     const notes = [];
+    if (zeroTouchActive(work)) {
+        notes.push("This run is zero-touch: LitCodex saved a snapshot of the project first, so any other local call runs. It refuses only forbidden actions (push, publish, tag, version bump, reset, a commit outside the run charter), git history changes, secrets and settings, writes into .git, the state folder or outside the project and temp folders, downloads piped into a shell, and sudo. A refused call is not parked and nobody is asked; it is listed in the end report. Do not stop to ask: when a row cannot be done without a refused call, write `BLOCKED: <reason>` under it and carry on. When nothing more can be done the run ends by itself with that report.");
+    }
+    else if (work.autonomy_note !== undefined) {
+        notes.push(`${work.autonomy_note} Tell the user that in one sentence, once.`);
+    }
     if (work.steps.length > 0) {
         notes.push(`Parked so far (do not run or retry them): ${work.steps
             .slice(0, INBOX_SHOWN)
@@ -353,7 +582,42 @@ function autopilotNotes(run, work) {
 }
 /** The native goal's objective: it always ends itself. */
 export function nativeGoalObjective(run) {
-    return `Finish the start-work plan ${run.work.plan_name} until every row is ticked and its Done-when check passes, or the latest reply starts with WAITING-ON-USER:, or after 30 turns`;
+    return nativeGoalObjectiveFor(run.work.plan_name);
+}
+function nativeGoalObjectiveFor(planName) {
+    return `Finish the start-work plan ${planName} until every row is ticked and its Done-when check passes, or the latest reply starts with WAITING-ON-USER:, or after 30 turns`;
+}
+/**
+ * `lit cancel` closed this run: empty its inbox (the parked steps of the work, never another work's) and return how
+ * many steps it held, plus the native-goal objective the run's plan opted into (`goal: native`), or null. A state file
+ * that cannot be written is left as it is; its steps belong to a closed run and never run.
+ */
+export function clearForCancel(root, work) {
+    let cleared = 0;
+    try {
+        cleared = updateAutopilot(root, (file) => {
+            const current = file.works[work.workId];
+            if (current === undefined || current.steps.length === 0)
+                return { next: null, result: 0 };
+            return {
+                next: withWork(file, work.workId, { ...current, steps: [], snapshot: null, overflow: 0 }),
+                result: current.steps.length,
+            };
+        });
+    }
+    catch {
+        // A busy or unwritable state file keeps its steps; the closed run never replays them.
+    }
+    let goal = null;
+    try {
+        const plan = resolveCanonicalPlan(root, work.activePlan, false);
+        if (readPlanFacts(plan.text).nativeGoal)
+            goal = nativeGoalObjectiveFor(work.planName);
+    }
+    catch {
+        // A deleted or unreadable plan names no goal; the user can still clear one by hand.
+    }
+    return { cleared, goal };
 }
 // ── inbox ───────────────────────────────────────────────────────────────────
 export function inboxText(run, file, stuck = []) {
@@ -388,12 +652,12 @@ export function inboxText(run, file, stuck = []) {
             lines.push(`(${boundaries.length - 16} more path boundaries)`);
     }
     for (const lane of stuck.slice(0, 8))
-        lines.push(`Lane ${clip(lane, 80)} has sent nothing for 30+ minutes; close it with multi_agent_v1 or let it time out.`);
+        lines.push(`Lane ${clip(lane, 80)} has sent nothing for 30+ minutes; close it with the host's close_agent or interrupt_agent tool, or, when it is already gone, run \`node ${OWN_CLI} lane-finalize --cwd ${run.root} --session-id ${inert(run.sessionId)} --lane ${clip(lane, 80)}\`.`);
     const split = lines.length;
     const shown = shownSteps(work);
     if (shown.length > 0) {
-        lines.push("Parked steps:");
-        shown.forEach((step, index) => {
+        lines.push("Parked steps, newest first (an answer runs them in the order they were parked):");
+        [...shown].reverse().forEach((step, index) => {
             lines.push(stepLine(step, run.project, index + 1));
         });
     }
@@ -403,8 +667,10 @@ export function inboxText(run, file, stuck = []) {
     const held = heldLine(work.steps);
     if (held !== null)
         lines.push(held);
-    if (work.overflow > 0)
-        lines.push(`(${work.overflow} more could not be parked because the list was full)`);
+    if (work.overflow > 0) {
+        const n = work.overflow;
+        lines.push(`The list of commands waiting for your OK was full, so ${n === 1 ? "one more command" : `${n} more commands`} could not be added and did not run; answer this list, then Codex can try ${n === 1 ? "it" : "them"} again.`);
+    }
     const answers = [];
     const hasB = shown.some((step) => step.tier === "B");
     const hasX = shown.some((step) => step.tier === "X");
@@ -414,6 +680,8 @@ export function inboxText(run, file, stuck = []) {
         answers.push("`lit approve x`, typed exactly, runs the [X] steps above");
     if (work.steps.length > 0 || boundaries.length > 0)
         answers.push("`lit deny` drops every parked step");
+    if (work.steps.length > 0)
+        answers.push("`lit clear` empties the parked list without refusing anything, so a step can be parked again");
     if (open.some((row) => row.blocked !== null || row.impossible !== null))
         answers.push("`lit skip-row` (or `lit skip-row N`) ticks waiting rows as skipped");
     answers.push("`lit pause` stops this autopilot and `lit resume` restarts it");
@@ -457,15 +725,15 @@ function heldLine(steps) {
     return `${held.length} held step${held.length === 1 ? " is" : "s are"} not on this list and never run from it: ${reasons.join("; ")}${extra}.`;
 }
 /**
- * The steps one inbox numbers: the runnable ones, in parked order and at most eight per tier, as long as they fit the
- * step budget (measured on the command and the full folder, so it never depends on how the folder is shown). The list
- * an answer replays is exactly these, so a step that did not fit is never replayed unseen.
+ * The steps one inbox numbers: the newest runnable ones, at most eight per tier, as long as they fit the step budget
+ * (measured on the command and the full folder, so it never depends on how the folder is shown), returned in parked
+ * order. The list an answer replays is exactly these, so a step that did not fit is never replayed unseen.
  */
 function shownSteps(work) {
     const shown = [];
     const perTier = { B: 0, X: 0 };
     let used = 0;
-    for (const step of work.steps) {
+    for (const step of [...work.steps].reverse()) {
         if (step.held !== null || perTier[step.tier] >= INBOX_SHOWN)
             continue;
         const size = codeSpan(step.command).length + clip(step.cwd, 400).length + 24;
@@ -473,7 +741,7 @@ function shownSteps(work) {
             break;
         used += size;
         perTier[step.tier] += 1;
-        shown.push(step);
+        shown.unshift(step);
     }
     return shown;
 }
@@ -481,6 +749,8 @@ function snapshotOf(work) {
     return {
         list_id: randomUUID(),
         steps: shownSteps(work).map((step) => ({ id: step.id, command: step.command, cwd: step.cwd, tier: step.tier })),
+        parked_ids: work.steps.map((step) => step.id),
+        shown_at: new Date().toISOString(),
     };
 }
 /** The whole typed prompt as a run answer, or null. Only a typed prompt event may carry one. */
@@ -493,7 +763,7 @@ export function parseRunWord(prompt) {
     if (/^lit\s+(?:approve|승인)\s+x$/iu.test(trimmed) || /\blit\s+(?:approve|승인)\s+x\b/iu.test(prompt)) {
         return { kind: "approve-x-inexact" };
     }
-    const match = trimmed.match(/^lit[ \t]+(approve|승인|deny|거절|cancel|취소|pause|멈춤|일시정지|resume|재개|skip-row)(?:[ \t]+(F?\d+))?$/u);
+    const match = trimmed.match(/^lit[ \t]+(approve|승인|deny|거절|clear|비우기|cancel|취소|pause|멈춤|일시정지|resume|재개|skip-row)(?:[ \t]+(F?\d+))?$/u);
     if (match === null)
         return null;
     const word = match[1] ?? "";
@@ -506,44 +776,95 @@ export function parseRunWord(prompt) {
         return { kind: "approve" };
     if (word === "deny" || word === "거절")
         return { kind: "deny" };
+    if (word === "clear" || word === "비우기")
+        return { kind: "clear" };
     if (word === "cancel" || word === "취소")
         return { kind: "cancel" };
     if (word === "pause" || word === "멈춤" || word === "일시정지")
         return { kind: "pause" };
     return { kind: "resume" };
 }
+const PLAIN_PAUSE = /^(?:pause|stop|stop here|hold on|wait|잠깐(?:만(?:요)?)?|멈춰(?:줘|요)?|그만(?:해)?|일시정지)[\s.!~]*$/iu;
+const PLAIN_RESUME = /^(?:resume|continue|계속(?:해|해줘)?|재개)[\s.!~]*$/iu;
 /**
- * Replay the snapshot's steps of one tier, in order, each in its stored folder, within the budget. Each step is
- * checked again first (protected paths, its tier, its folder); a held, changed or moved step stays parked. The
- * first failure stops the rest. Afterwards the list is drawn again and becomes the next snapshot.
+ * A whole prompt that is only a pause or resume word, without `lit`. It steers an active run: a pause word one that is
+ * running, a resume word one that is paused. Anywhere else it is ordinary text.
+ */
+export function plainRunWord(prompt, run) {
+    const text = prompt.trim();
+    const paused = workOf(readAutopilot(run.root), run.work.work_id, `codex:${run.sessionId}`).paused;
+    if (!paused && PLAIN_PAUSE.test(text))
+        return { kind: "pause" };
+    return paused && PLAIN_RESUME.test(text) ? { kind: "resume" } : null;
+}
+/**
+ * Replay the snapshot's steps of one tier, in the order they were parked, each in its stored folder, within the
+ * budget. A runnable step of that tier parked after the list was drawn stops the answer: nothing runs and the list is
+ * drawn again. Every listed step is then judged before any runs: one whose named file changed since it parked is
+ * dropped unrun, so a file an earlier step of the same list changes never makes a later one stale. Each step is
+ * checked again first (protected paths, its tier, its folder); a held, changed or moved step stays parked. A list drawn
+ * more than `LIST_FRESH_MS` ago runs nothing and is drawn again. A failure stops only the later steps parked in the same
+ * Codex turn (a sequence such as `git add` then `git commit`), which stay parked; steps of other turns still run.
+ * Afterwards the list is drawn again and becomes the next snapshot.
  */
 export function replaySnapshot(run, tier, options = {}) {
     const env = options.env ?? process.env;
     const file = readAutopilot(run.root);
     const work = workOf(file, run.work.work_id, `codex:${run.sessionId}`);
     const snapshot = work.snapshot;
-    const wanted = snapshot?.steps.filter((item) => item.tier === tier) ?? [];
+    const order = new Map(work.steps.map((step, index) => [step.id, index]));
+    const wanted = (snapshot?.steps.filter((item) => item.tier === tier) ?? []).sort((a, b) => (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER));
+    const empty = { ran: [], skipped: [], newer: [], dropped: [], old: false };
     if (snapshot === null || wanted.length === 0) {
         redraw(run);
-        return { ran: [], skipped: [], listed: 0, drew: true, tampered: false };
+        return { ...empty, listed: 0, drew: true, tampered: false };
     }
     if (!snapshotSealed(run.root, run.work.work_id, snapshot)) {
         // The list in the run state is not the one the hook showed the user: run nothing, show a fresh list instead.
         redraw(run);
-        return { ran: [], skipped: [], listed: wanted.length, drew: true, tampered: true };
+        return { ...empty, listed: wanted.length, drew: true, tampered: true };
     }
+    // A list shown long ago is not what the user has in mind now: it is shown again, not run.
+    const now = options.now?.() ?? Date.now();
+    if (!(now - Date.parse(snapshot.shown_at ?? "") <= LIST_FRESH_MS)) {
+        redraw(run);
+        return { ...empty, old: true, listed: wanted.length, drew: true, tampered: false };
+    }
+    if (snapshot.parked_ids !== undefined) {
+        const known = new Set(snapshot.parked_ids);
+        const newer = work.steps.filter((step) => step.tier === tier && step.held === null && !known.has(step.id));
+        if (newer.length > 0) {
+            redraw(run);
+            return { ...empty, newer, listed: wanted.length, drew: true, tampered: false };
+        }
+    }
+    const stale = new Map();
+    for (const shown of wanted) {
+        const step = work.steps.find((item) => item.id === shown.id);
+        const changed = step === undefined ? [] : changedTargets(step);
+        if (changed.length > 0)
+            stale.set(shown.id, changed.map((target) => target.path));
+    }
+    const dropped = [];
     const budgetMs = Math.min(REPLAY_BUDGET_MS, positive(env["LITCODEX_START_WORK_REPLAY_BUDGET_MS"]) ?? REPLAY_BUDGET_MS);
     const deadline = Date.now() + budgetMs;
     const ran = [];
     const skipped = [];
     const results = new Map();
-    let stopped = false;
+    const failedTurns = new Set();
     for (const shown of wanted) {
         const step = work.steps.find((item) => item.id === shown.id);
         if (step === undefined || step.command !== shown.command || step.cwd !== shown.cwd || step.tier !== shown.tier)
             continue;
-        if (stopped) {
-            skipped.push({ step, reason: "an earlier step in this list failed" });
+        const files = stale.get(step.id);
+        if (files !== undefined) {
+            // Dropped from the list: the step the user approved is not the one that parked.
+            dropped.push({ step, files });
+            results.set(step.id, null);
+            continue;
+        }
+        if (failedTurns.has(step.turn ?? null)) {
+            skipped.push({ step, reason: "an earlier step parked in the same turn failed" });
             continue;
         }
         const recheck = recheckStep(run, step, file, env);
@@ -575,14 +896,14 @@ export function replaySnapshot(run, tier, options = {}) {
         if (timedOut || (child.signal !== null && child.status === null)) {
             ran.push({ step, ok: false, tail, note: "timed out" });
             results.set(step.id, "timed out");
-            stopped = true;
+            failedTurns.add(step.turn ?? null);
             continue;
         }
         const ok = child.status === 0;
         ran.push({ step, ok, tail, note: ok ? "ran" : `exited ${child.status ?? "?"}` });
         results.set(step.id, ok ? null : `exited ${child.status ?? "?"}`);
         if (!ok)
-            stopped = true;
+            failedTurns.add(step.turn ?? null);
     }
     let drawn = null;
     save(run, (current) => {
@@ -605,7 +926,7 @@ export function replaySnapshot(run, tier, options = {}) {
     });
     if (drawn !== null)
         sealSnapshot(run.root, run.work.work_id, drawn);
-    return { ran, skipped, listed: wanted.length, drew: true, tampered: false };
+    return { ran, skipped, listed: wanted.length, drew: true, tampered: false, newer: [], dropped, old: false };
 }
 /** Draw the next list from what is parked now, store it and seal its digest. */
 function redraw(run) {
@@ -667,6 +988,18 @@ export function denySteps(run) {
     sealRefusals(run.root, run.work.work_id, dropped);
     return dropped;
 }
+/**
+ * `lit clear`: drop every parked step, held ones too, and refuse none of them, so the same command may be parked again.
+ * The run's path boundaries stay for `lit approve` or `lit deny`.
+ */
+export function clearSteps(run) {
+    let dropped = [];
+    save(run, (current) => {
+        dropped = current.steps;
+        return { ...current, steps: [], snapshot: null, overflow: 0 };
+    });
+    return dropped;
+}
 /** `lit skip-row [N]`: tick BLOCKED/IMPOSSIBLE rows as skipped and drop the steps parked under them only. */
 export function skipRowsOf(run, only) {
     const { text, ids } = skipRows(run.plan.text, only);
@@ -719,7 +1052,30 @@ export function recordStartConsent(root, sessionId, at, selector = null) {
         next: { ...file, consents: { ...file.consents, [key]: { plans, at } } },
         result: undefined,
     }));
-    return { plan, charters: facts.charters };
+    return { plan, charters: facts.charters, scopeRoots: facts.scopeRoots };
+}
+/** Plan files in `.litcodex/plans/` with at least one unticked row, sorted by name; [] when there is no folder. */
+export function openPlanNames(root) {
+    let names;
+    try {
+        names = readdirSync(join(root, ".litcodex", "plans"))
+            .filter((name) => name.endsWith(".md"))
+            .slice(0, 256);
+    }
+    catch {
+        return [];
+    }
+    return names
+        .filter((name) => {
+        try {
+            const path = join(root, ".litcodex", "plans", name);
+            return lstatSync(path).isFile() && /^- \[ \] /mu.test(readFileSync(path, "utf8"));
+        }
+        catch {
+            return false;
+        }
+    })
+        .sort();
 }
 function selectedPlan(root, sessionId, selector) {
     let names;
@@ -739,7 +1095,9 @@ function selectedPlan(root, sessionId, selector) {
     const run = loadRun(root, sessionId, ["active", "paused"]);
     if (run !== null)
         return run.plan.relativePath;
-    return names.length === 1 ? `.litcodex/plans/${names[0]}` : null;
+    // With no plan named, only the one open plan is the plan; several open plans are never guessed between.
+    const open = openPlanNames(root);
+    return open.length === 1 ? `.litcodex/plans/${open[0]}` : null;
 }
 function runCheck(run, state, turn, work, env) {
     const command = run.facts.check;
@@ -781,9 +1139,21 @@ export function checkArgv(command) {
         return null;
     const argv = command.trim().split(/ +/u);
     const program = argv[0];
-    if (program === undefined || !CHECK_PROGRAMS.has(program))
+    if (program === undefined)
         return null;
-    return argv;
+    if (inlineCode(argv))
+        return null;
+    return CHECK_PROGRAMS.has(program) || CHECK_SHAPES.some((shape) => shape.test(command.trim())) ? argv : null;
+}
+const INTERPRETER_CHECKS = new Set(["node", "python", "python3", "deno", "bun"]);
+/** Inline code (`-c`, `-e`, `--eval`, `deno eval`) or a module other than a test runner (`-m http.server`). */
+function inlineCode(argv) {
+    if (!INTERPRETER_CHECKS.has(argv[0] ?? ""))
+        return false;
+    if (argv[0] === "deno" && argv[1] === "eval")
+        return true;
+    return argv.some((word, index) => /^-(?:c|e|p|-eval|-print)$/u.test(word) ||
+        (word === "-m" && !["pytest", "unittest"].includes(argv[index + 1] ?? "")));
 }
 // ── plan state, lanes ───────────────────────────────────────────────────────
 /** What counts as progress: row ticks and notes, parked steps, parked path boundaries and stuck lanes. */
@@ -834,6 +1204,54 @@ function readLaneStates(root, cwd, sessionId, now) {
         }
     }
     return { running, stuck };
+}
+/** This package's CLI, named in the inbox's close command for a stale lane. */
+const OWN_CLI = join(dirname(fileURLToPath(import.meta.url)), "..", "dist", "cli.js");
+/**
+ * Close one helper lane that lost its stop event: only for the session that owns the active run in `cwd`, and only a
+ * lane recorded for that session (by its file id or its display name). The lane record is removed, as its stop would.
+ */
+export function finalizeLane(cwd, sessionId, lane) {
+    const run = loadRun(cwd, sessionId);
+    if (run === null)
+        return { ok: false, reason: "this session owns no active start-work run here" };
+    const id = laneSessionDir(run.sessionId);
+    if (id === null)
+        return { ok: false, reason: "the run's session has no lane folder" };
+    for (const base of new Set([run.root, run.project])) {
+        const dir = join(base, ".litcodex", "lane-state", id);
+        let names;
+        try {
+            if (!lstatSync(dir).isDirectory())
+                continue;
+            names = readdirSync(dir);
+        }
+        catch {
+            continue;
+        }
+        for (const name of names) {
+            const match = /^lane-(.+)\.json$/u.exec(name);
+            if (match?.[1] === undefined)
+                continue;
+            const file = join(dir, name);
+            let label = match[1];
+            try {
+                if (!lstatSync(file).isFile())
+                    continue;
+                const record = JSON.parse(readFileSync(file, "utf8"));
+                if (typeof record["name"] === "string")
+                    label = record["name"];
+            }
+            catch {
+                // An unreadable record still closes by its file id.
+            }
+            if (lane !== match[1] && lane !== label)
+                continue;
+            unlinkSync(file);
+            return { ok: true, lane: label };
+        }
+    }
+    return { ok: false, reason: `no lane named ${clip(lane, 80)} is recorded for this run` };
 }
 /** The folder name lit-loop gives a session's lane records. */
 function laneSessionDir(sessionId) {

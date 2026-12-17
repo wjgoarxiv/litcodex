@@ -62,6 +62,16 @@ describe("codex rules context-pressure recovery", () => {
 		});
 	}
 
+	it("#given a request that only names the phrase #when UserPromptSubmit runs #then rules are still sent", async () => {
+		const { root, pluginData } = makeTempProject();
+		writeFileSync(path.join(root, "CONTEXT.md"), "Always wear safety goggles when refactoring.");
+		const output = await runUserPromptSubmitHook(
+			{ ...userPromptSubmitInput(root), prompt: "fix the context_length_exceeded handling" },
+			{ pluginDataRoot: pluginData, env: { CODEX_RULES_ENABLED_SOURCES: "CONTEXT.md" } },
+		);
+		expect(output).toContain("safety goggles");
+	});
+
 	for (const [userPromptName, postToolName, writeTranscript] of TRANSCRIPT_CONTEXT_PRESSURE_CASES) {
 		it(userPromptName, async () => {
 			// given
@@ -94,6 +104,33 @@ describe("codex rules context-pressure recovery", () => {
 			expect(output).toBe("");
 		});
 	}
+
+	it("#given the phrase only in read content or before a compaction #when hooks run #then rules are still sent", async () => {
+		const phrase = "context_length_exceeded: Context compacted";
+		const host = { type: "message", payload: { content: phrase } };
+		for (const lines of [
+			[{ type: "response_item", payload: { type: "function_call_output", output: phrase } }],
+			[{ type: "response_item", payload: { type: "message", role: "user", content: [{ text: phrase }] } }],
+			[{ type: "event_msg", payload: { type: "agent_message", message: phrase } }],
+			[host, { type: "compacted", payload: { message: "", replacement_history: [] } }],
+		]) {
+			const { root, pluginData } = makeTempProject();
+			writeFileSync(path.join(root, "CONTEXT.md"), "Always wear safety goggles when refactoring.");
+			const transcriptPath = path.join(root, "transcript.jsonl");
+			writeFileSync(transcriptPath, `${lines.map((line) => JSON.stringify(line)).join("\n")}\n`);
+			const env = { CODEX_RULES_ENABLED_SOURCES: "CONTEXT.md,.litcodex/rules" };
+			const options = { pluginDataRoot: pluginData, env };
+			expect(
+				await runUserPromptSubmitHook(
+					{ ...userPromptSubmitInput(root), transcript_path: transcriptPath, prompt: "continue" },
+					options,
+				),
+			).toContain("safety goggles");
+			expect(
+				await runPostToolUseHook(postToolUseInput(root, transcriptPath, writeAppFile(root)), options),
+			).toContain("Prefer strict TypeScript");
+		}
+	});
 });
 
 function makeTempProject(): { readonly root: string; readonly pluginData: string } {

@@ -63,7 +63,10 @@ const LEGACY_SKILL_WARNING =
 export function materializeManagedMarketplace(opts: MaterializeMarketplaceOptions): MaterializeMarketplaceResult {
 	const codexHome = dirname(dirname(opts.targetRoot));
 	if (managedMarketplaceRoot(codexHome) !== opts.targetRoot || !isSafeManagedMarketplaceRoot(codexHome)) {
-		throw payloadError("Unsafe marketplace path or unrecognized cache ownership.", opts.targetRoot);
+		throw payloadError(
+			"INSTALL_OWNERSHIP_CONFLICT: unsafe marketplace path or unrecognized cache ownership. Move the folder aside or install into a clean Codex home, then retry.",
+			opts.targetRoot,
+		);
 	}
 	reconcileLegacyVendorPaths(opts.sourceRoot, opts.targetRoot);
 	const version = readVersion(opts.sourceRoot);
@@ -191,15 +194,24 @@ function reconcileLegacyVendorPaths(sourceRoot: string, targetRoot: string): voi
 		const legacyStat = lstatIfPresent(legacyPath);
 		if (!legacyStat) continue;
 		if (legacyStat.isSymbolicLink() || !legacyStat.isDirectory()) {
-			throw payloadError("Unsafe legacy vendor path; refusing migration.", legacyPath);
+			throw payloadError(
+				"INSTALL_OWNERSHIP_CONFLICT: unsafe legacy vendor path; refusing migration. Move it aside and retry.",
+				legacyPath,
+			);
 		}
 		if (lstatIfPresent(canonicalPath)) {
-			throw payloadError("Legacy and canonical vendor paths coexist; refusing migration.", canonicalPath);
+			throw payloadError(
+				"INSTALL_OWNERSHIP_CONFLICT: legacy and canonical vendor paths coexist; refusing migration. Move one aside and retry.",
+				canonicalPath,
+			);
 		}
 		const expected = vendorTreeSignature(join(sourceVendorRoot, canonical));
 		const actual = vendorTreeSignature(legacyPath);
 		if (!sameSignature(expected, actual)) {
-			throw payloadError("Legacy vendor path is modified, foreign, or incomplete; refusing migration.", legacyPath);
+			throw payloadError(
+				"INSTALL_OWNERSHIP_CONFLICT: legacy vendor path is modified, foreign, or incomplete; refusing migration. Move it aside and retry.",
+				legacyPath,
+			);
 		}
 		moves.push([legacyPath, canonicalPath]);
 	}

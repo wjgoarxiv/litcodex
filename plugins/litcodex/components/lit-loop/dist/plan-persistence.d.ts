@@ -17,6 +17,8 @@ export declare function rearmLitPlanIfSatisfied(repoRoot: string, sessionId: str
  * already satisfied, or when the block cap is spent; otherwise block until a checkbox plan newer than
  * the activation exists. Fail-open on any fs error.
  */
-export declare function evaluatePlanPersistence(repoRoot: string, sessionId: string, now?: number): PlanPersistenceDecision;
+export declare function evaluatePlanPersistence(repoRoot: string, sessionId: string, now?: number, 
+/** The turn ends on a question or a blocker: an unsaved plan is not due yet, and no block is spent. */
+waiting?: boolean): PlanPersistenceDecision;
 /** Codex Stop hook output for a block decision (single line + newline). */
 export declare function formatStopBlockOutput(reason: string): string;

@@ -1,9 +1,10 @@
 // One state, one colour: the brand pill on the footer, the chat card, the hud and the run panel.
 import { describe, expect, it } from "vitest";
+import { BRAND_STOPS } from "./brand-ink.js";
 import type { CardStatus } from "./card-status.js";
 import { type HudView, hudLines, renderHud } from "./hud.js";
 import { composeCard } from "./hud-card.js";
-import { brandPill, type Color, rowText, SUNSET } from "./hud-paint.js";
+import { brandPill, type Color, rowText } from "./hud-paint.js";
 import { narrowLines, sceneMood } from "./hud-scene.js";
 import { renderRunPanel } from "./run-panel.js";
 import { renderScreenCard } from "./screen-card.js";
@@ -48,8 +49,8 @@ const STATES: Readonly<Record<string, readonly [CardStatus, readonly Color[]]>> 
 	"your turn": [status({ look: "turn" }), STATE_COLOURS.turn.pill],
 	"done, a plan finished": [status({ look: "done", state: "complete" }), STATE_COLOURS.done.pill],
 	"done, nothing left open": [status({ state: "complete" }), STATE_COLOURS.done.pill],
-	working: [status({ working: true, turnEndedAt: null }), SUNSET],
-	idle: [status({}), SUNSET],
+	working: [status({ working: true, turnEndedAt: null }), BRAND_STOPS],
+	idle: [status({}), BRAND_STOPS],
 };
 
 /** The first pill of some painted text: each of its characters with the ground it stands on. */
@@ -112,9 +113,9 @@ describe("one state, one colour", () => {
 		expect(pillOf(narrow[0] ?? ""), "narrow hud").toEqual(pill);
 		const panel = renderRunPanel({ status: card, checklist: null }, { width: 80, color: true, now: NOW });
 		expect(pillOf(panel[0] ?? ""), "four-row panel").toEqual(pill);
-		// The plain hud keeps its mint pill while nothing waits and nothing is done.
+		// The plain hud's own pill runs the same Tokyo Night stops while nothing waits and nothing is done.
 		const plain = pillOf(renderHud(viewOf(card), { width: 80, color: true, truecolor: true, now: NOW }));
-		expect(plain, "plain hud").toEqual(look === null ? plain : pill);
+		expect(plain, "plain hud").toEqual(pill);
 	});
 
 	it("an approval Codex waits on is your turn in the footer too", () => {

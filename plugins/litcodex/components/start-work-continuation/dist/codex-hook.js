@@ -1,13 +1,16 @@
 import { createHash } from "node:crypto";
-import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync } from "node:fs";
+import { closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { basename, isAbsolute } from "node:path";
-import { ANSWER_MAX_CHARS, codeSpan, denySteps, driveStop, inboxText, loadRun, parseRunWord, recordStartConsent, replaySnapshot, setPaused, skipRowsOf, stepRow, } from "./autopilot.js";
+import { ANSWER_MAX_CHARS, clearForCancel, clearSteps, codeSpan, denySteps, driveStop, inboxText, loadRun, openPlanNames, parseRunWord, plainRunWord, recordStartConsent, replaySnapshot, setPaused, skipRowsOf, stepRow, } from "./autopilot.js";
 import { readAutopilot } from "./autopilot-store.js";
+import { checkBackReport, isCheckBackPrompt } from "./check-back.js";
 import { START_WORK_CONTINUATION_DIRECTIVE } from "./directive.js";
 import { findLifecycleRoot } from "./lifecycle-root.js";
-import { advanceStopLease, cancelWorkFromUserPrompt, denyParkedBoundaries, dropVanishedParkedBoundary, inspectLifecycleState, LifecycleStoreError, reconcileLifecycleState, sameFile, selectWorkForSession, takeCancelNotice, transitionWork, } from "./lifecycle-store.js";
+import { advanceStopLease, cancelWorkFromUserPrompt, denyParkedBoundaries, dropVanishedParkedBoundary, inspectLifecycleState, LifecycleStoreError, reconcileLifecycleState, sameFile, selectWorkForSession, statePathFor, takeCancelNotice, takeOverStaleWork, transitionWork, } from "./lifecycle-store.js";
+import { idleText, ownerActiveMs } from "./run-watch.js";
 import { readContinuationState } from "./work-state-reader.js";
-const MAX_TRANSCRIPT_BYTES = 2_000_000;
+/** A longer transcript is read from its tail: long runs are what the autopilot is for. */
+const TRANSCRIPT_TAIL_BYTES = 2_000_000;
 const MAX_INPUT_STRING = 100_000;
 const TRUSTED_CONTEXT_ERROR_CODES = new Set(["context_length_exceeded", "context_too_large"]);
 const O_NOFOLLOW = typeof constants.O_NOFOLLOW === "number" ? constants.O_NOFOLLOW : 0;
@@ -70,6 +73,22 @@ export function runStopHook(input, _legacyFs) {
     }
 }
 /**
+ * The user's `yes`, `yes goal` or `go` to lit-plan's approval question starts the plan's run exactly as a typed
+ * `start-work <slug>` does, but only lit-loop sees that answer. It hands the plan over here, and the same typed-start
+ * consent is recorded (sealed outside the workspace), so the run is user-started. Returns the consented plan, or null.
+ */
+export function recordPlanApproval(cwd, sessionId, selector) {
+    try {
+        const root = findLifecycleRoot(cwd, { wantSession: sessionId });
+        return recordStartConsent(root, sessionId, new Date().toISOString(), selector)?.plan ?? null;
+    }
+    catch (error) {
+        if (!(error instanceof Error))
+            throw error;
+        return null;
+    }
+}
+/**
  * The whole prompt `lit approve` / `lit 승인`, `lit deny` / `lit 거절` or `lit cancel` / `lit 취소`, case-sensitive,
  * at most 512 characters. Anything around it (a quote, a code fence, a leading word) is ordinary text.
  */
@@ -86,25 +105,51 @@ export function parseTypedRunCommand(prompt) {
 function answerContext(text) {
     return JSON.stringify({ hookSpecificOutput: { hookEventName: "UserPromptSubmit", additionalContext: text } });
 }
-const nothingParked = (word) => `The user typed \`lit ${word}\`, but this session's start-work has no parked step, so nothing changed. Tell the user that in one sentence.`;
+const parkedSteps = (count) => (count === 1 ? "1 parked step" : `${count} parked steps`);
+/** What `lit <word>` did when nothing was parked: ran nothing, or cleared 0 steps. */
+const didNothing = (word) => word === "deny" || word === "clear" ? `\`lit ${word}\` cleared 0 parked steps` : `\`lit ${word}\` ran nothing`;
+/** A run of this session is open, but nothing is parked in it. */
+const nothingParked = (word) => `LitCodex start-work: nothing is parked, so ${didNothing(word)}; nothing changed. Show the user this one line as written.`;
+/** No run of this session is open: the word answers nothing, and no run starts from it (only a plan question's yes or go starts one). */
+const noRunOpen = (word) => `LitCodex start-work: no start-work run is open in this session, so ${didNothing(word)}${word === "deny" ? "" : ": nothing is parked"}; nothing changed. Show the user this one line as written and start no work.`;
 const REFUSED = "The user typed a start-work boundary answer, but the lifecycle store refused it, so the run is unchanged. Tell the user in one sentence and offer to show the run's state.";
 export function cancelNoticeText(notice) {
     return `Before this prompt, the user ended start-work ${inert(notice.work_id)} (${inert(notice.plan_name)}) by typing \`lit cancel\` in another Codex session. That run is over: none of its tasks or parked steps are pending any more, so do not pick its plan back up. Handle this prompt as a new request.`;
 }
-/** `lit cancel` ends the project's run, whichever of the project's Codex sessions typed it. */
+/** A cancel takes over a lock whose holder process is gone once it is this old; a live holder still answers busy. */
+const CANCEL_STALE_LOCK_MS = 1_000;
+/**
+ * `lit cancel` ends the project's run, whichever of the project's Codex sessions typed it and from whichever folder
+ * inside it (the root is the nearest folder above the cwd that holds a run). It empties the run's inbox and, when the
+ * plan opted into the Codex goal, hands the user the `/goal clear` line for that goal; Codex lets only the user clear
+ * it. The reply is one line naming what closed, or where the cancel looked.
+ */
 function answerCancel(root, input, options) {
     try {
-        const result = cancelWorkFromUserPrompt(root, { sessionId: input.session_id, turnId: input.turn_id }, options);
+        const result = cancelWorkFromUserPrompt(root, { sessionId: input.session_id, turnId: input.turn_id }, { ...options, staleLockMs: Math.min(options.staleLockMs ?? CANCEL_STALE_LOCK_MS, CANCEL_STALE_LOCK_MS) });
         if (result.outcome === "nothing") {
-            return "The user typed `lit cancel`, but this project has no start-work in progress, so nothing changed. Tell the user that in one sentence.";
+            return `The user typed \`lit cancel\`. Reply with this one line as written and start no work: LitCodex start-work: no start-work in progress here (looked in ${inert(root)} and the folders above it), so \`lit cancel\` closed nothing.`;
         }
         if (result.outcome === "set-aside") {
             return `The user typed \`lit cancel\`. The start-work state file could not be read (${inert(result.code)}), so LitCodex moved it aside to ${inert(basename(result.aside))} and the run is over; the guard no longer applies. Tell the user that in one sentence. Do not run any task of that plan.`;
         }
-        const other = result.outcome === "cancelled" && result.otherSession
+        if (result.outcome === "replay") {
+            return `The user typed \`lit cancel\` again; start-work ${inert(result.workId)} (${inert(result.plan)}) is already abandoned. Tell the user that in one sentence. Do not run any task of that plan.`;
+        }
+        const closed = clearForCancel(root, {
+            workId: result.workId,
+            planName: result.plan,
+            activePlan: result.activePlan,
+        });
+        const count = closed.cleared + result.parkedBoundaries;
+        const line = `LitCodex start-work cancelled ${inert(result.workId)} (${inert(result.plan)}): the run is abandoned, its guard is off and ${parkedSteps(count)} ${count === 1 ? "was" : "were"} cleared, none ran.`;
+        const other = result.otherSession
             ? " That run belonged to another Codex session, which hears about it when its user next types there."
             : "";
-        return `The user typed \`lit cancel\`, and the lifecycle store ended start-work ${inert(result.workId)} (${inert(result.plan)}); its status is now abandoned.${other} Confirm the cancellation to the user in one sentence. Do not run any task of that plan.`;
+        const goal = closed.goal === null
+            ? ""
+            : ` The plan opted into the Codex goal: call \`get_goal\`, and only when its objective is exactly ${JSON.stringify(closed.goal)}, add the line \`LitCodex goal stopped; Codex lets only you clear it: /goal clear\`. Any other goal is the user's own: do not mention or change it.`;
+        return `The user typed \`lit cancel\`. Reply with this one line as written: ${line}${other}${goal} Do not run any task of that plan.`;
     }
     catch (error) {
         if (!(error instanceof Error))
@@ -124,19 +169,24 @@ function answerCancel(root, input, options) {
  */
 function answerParked(root, input, answer, options) {
     try {
+        // With no state file there is no run: nothing is reconciled, so the answer leaves no folder behind.
+        if (!existsSync(statePathFor(root)))
+            return noRunOpen(answer);
         reconcileLifecycleState(root, options);
         const inspected = inspectLifecycleState(root);
         if (!inspected.ok || inspected.state.active_work_id === null)
-            return nothingParked(answer);
+            return noRunOpen(answer);
         const work = selectWorkForSession(inspected.state, input.session_id, ["active"]);
-        const parked = work?.parked_boundaries ?? [];
-        if (work === null || parked.length === 0)
+        if (work === null)
+            return noRunOpen(answer);
+        const parked = work.parked_boundaries ?? [];
+        if (parked.length === 0)
             return nothingParked(answer);
         if (answer === "deny") {
             const result = denyParkedBoundaries(root, { sessionId: input.session_id, turnId: input.turn_id }, options);
             if (result.outcome === "nothing")
                 return nothingParked(answer);
-            return `The user typed \`lit deny\`, so these parked steps of start-work ${inert(result.workId)} are refused for the rest of this run: ${listOf(result.boundaries)}. Continue with the plan without them; when a row cannot be finished without one, write \`BLOCKED: <reason>\` under that row and continue with the next row.`;
+            return `The user typed \`lit deny\`, so \`lit deny\` cleared ${parkedSteps(result.boundaries.length)}: these parked steps of start-work ${inert(result.workId)} are refused for the rest of this run: ${listOf(result.boundaries)}. Continue with the plan without them; when a row cannot be finished without one, write \`BLOCKED: <reason>\` under that row and continue with the next row.`;
         }
         return approveParked(root, input, work, parked, options);
     }
@@ -213,6 +263,7 @@ function approveParked(root, input, work, parked, options) {
 /**
  * The autopilot's typed answers. `lit approve` grants the parked path boundaries and replays the [B] steps of the
  * last list the user was shown; `lit approve x`, typed exactly, replays its [X] steps; `lit deny` refuses both;
+ * `lit clear` drops the parked steps (held ones too) without refusing any;
  * `lit skip-row [N]`, `lit pause` and `lit resume` steer the run. Nothing typed here ever runs a held step.
  */
 function answerRunWord(word, root, input, options) {
@@ -224,6 +275,8 @@ function answerRunWord(word, root, input, options) {
     if (run === null) {
         if (word.kind === "approve" || word.kind === "deny")
             return answerParked(root, input, word.kind, options);
+        if (word.kind === "approve-x")
+            return noRunOpen("approve x");
         return said("This session has no start-work in progress, so nothing changed. Tell the user that in one sentence.");
     }
     if (word.kind === "pause" || word.kind === "resume") {
@@ -240,11 +293,24 @@ function answerRunWord(word, root, input, options) {
         return said(`Rows ${skipped.ids.join(", ")} are ticked as skipped in the plan${skipped.dropped === 0 ? "" : `, and ${skipped.dropped} step(s) parked under them were dropped`}. Continue with the next open row; the run closes by itself once every row is ticked and the check passes.`);
     }
     const parts = [];
+    if (word.kind === "clear") {
+        const dropped = clearSteps(run);
+        const boundaries = (run.work.parked_boundaries ?? []).length;
+        const kept = boundaries === 0
+            ? ""
+            : ` ${boundaries === 1 ? "1 path boundary still waits" : `${boundaries} path boundaries still wait`} for \`lit approve\` or \`lit deny\`.`;
+        if (dropped.length === 0)
+            return `${nothingParked("clear")}${kept}`;
+        return said(`\`lit clear\` cleared ${parkedSteps(dropped.length)}; none ran and none is refused, so a step that is still needed may be parked again.${kept} Continue with the next open row.`);
+    }
     if (word.kind === "deny") {
-        const boundaries = (run.work.parked_boundaries ?? []).length > 0 ? answerParked(root, input, "deny", options) : "";
+        const boundaryCount = (run.work.parked_boundaries ?? []).length;
+        const boundaries = boundaryCount > 0 ? answerParked(root, input, "deny", options) : "";
         const dropped = denySteps(run);
         if (boundaries === "" && dropped.length === 0)
             return nothingParked("deny");
+        if (dropped.length > 0)
+            parts.push(`\`lit deny\` cleared ${parkedSteps(dropped.length + boundaryCount)}; none ran.`);
         if (boundaries !== "")
             parts.push(boundaries);
         if (dropped.length > 0) {
@@ -261,6 +327,36 @@ function answerRunWord(word, root, input, options) {
         parts.push(answerParked(root, input, "approve", options));
     const tier = word.kind === "approve" ? "B" : "X";
     const report = replaySnapshot(run, tier);
+    if (report.old) {
+        const fresh = loadRun(input.cwd, input.session_id);
+        const list = fresh === null ? "" : `\n${inboxText(fresh, readAutopilot(fresh.root))}`;
+        return said([
+            ...parts,
+            `LitCodex start-work ran nothing: the list you saw is more than 30 minutes old. Show the user this list as written; it is the list as it is now, and the next answer runs it, in the order the steps were parked:${list}`,
+        ].join("\n"));
+    }
+    if (report.newer.length > 0) {
+        // The list the user answered is no longer the queue: nothing ran, and the list as it is now is the next one.
+        const n = report.newer.length;
+        const shown = report.newer
+            .slice(0, 3)
+            .map((step) => codeSpan(clip(step.command, 160)))
+            .join(", ");
+        const fresh = loadRun(input.cwd, input.session_id);
+        const list = fresh === null ? "" : `\n${inboxText(fresh, readAutopilot(fresh.root))}`;
+        return said([
+            ...parts,
+            `LitCodex start-work ran nothing: ${n} [${tier}] step${n === 1 ? " was" : "s were"} parked after the list you answered (${shown}${n > 3 ? ` and ${n - 3} more` : ""}). Show the user this list as written; it is the one the next answer runs, in the order the steps were parked:${list}`,
+        ].join("\n"));
+    }
+    if (report.dropped.length > 0) {
+        const n = report.dropped.length;
+        const named = report.dropped
+            .slice(0, 3)
+            .map((item) => `${codeSpan(clip(item.step.command, 160))} (${item.files.map((file) => codeSpan(clip(file, 200))).join(", ")})`)
+            .join("; ");
+        parts.push(`LitCodex dropped ${n} step${n === 1 ? "" : "s"}, not run, because a file ${n === 1 ? "it names" : "they name"} changed after ${n === 1 ? "it was" : "they were"} parked: ${named}${n > 3 ? ` and ${n - 3} more` : ""}.`);
+    }
     if (!report.tampered && report.listed > 0) {
         const ok = report.ran.filter((item) => item.ok).length;
         parts.push(`LitCodex ran ${ok} of ${report.listed} listed [${tier}] steps.`);
@@ -347,7 +443,10 @@ export function runUserPromptSubmitHook(input, options = {}) {
             throw error;
     }
     const withNote = (text) => answerContext(note === null ? text : `${note} ${text}`);
-    const word = parseRunWord(input.prompt);
+    // `lit check-back` is answered here from saved state; blocking the prompt means no model turn runs at all.
+    if (isCheckBackPrompt(input.prompt))
+        return JSON.stringify({ decision: "block", reason: checkBackReport(root, input.session_id) });
+    const word = parseRunWord(input.prompt) ?? steeringWord(input);
     if (word?.kind === "cancel")
         return withNote(answerCancel(root, input, options));
     if (word !== null)
@@ -355,11 +454,21 @@ export function runUserPromptSubmitHook(input, options = {}) {
     const route = parseExplicitStartWorkPrompt(input.prompt);
     let shown = null;
     if (route !== null) {
+        const takeover = takeOverText(root, input, options);
+        if (takeover !== null)
+            return JSON.stringify({ systemMessage: takeover });
+        const unnamed = route.selector === null ? unnamedPlanAnswer(root, input) : null;
+        if (unnamed !== null)
+            return JSON.stringify({ decision: "block", reason: unnamed });
+        unpauseFromStart(input, route.selector);
         try {
             const consent = recordStartConsent(root, input.session_id, new Date().toISOString(), route.selector);
-            if (consent !== null && consent.charters.length > 0) {
+            if (consent !== null && (consent.charters.length > 0 || consent.scopeRoots.length > 0)) {
                 // The user sees what the typed start-work consented to; the model gets no extra context from it.
-                const lines = consent.charters.map((charter) => `Run charter: commit on ${inert(charter.branch)} in ${inert(charter.repo)}`);
+                const lines = [
+                    ...consent.charters.map((charter) => `Run charter: commit on ${inert(charter.branch)} in ${inert(charter.repo)}`),
+                    ...consent.scopeRoots.map((scope) => `Scope roots: ${inert(scope.path)} (${scope.write ? "read, write" : "read"})`),
+                ];
                 shown = `LIT start-work consents, for ${inert(consent.plan)}, to: ${lines.join("; ")} (never push, tag or amend).`;
             }
         }
@@ -375,6 +484,69 @@ export function runUserPromptSubmitHook(input, options = {}) {
         return shown === null ? "" : JSON.stringify({ systemMessage: shown });
     const context = JSON.parse(answerContext(note));
     return JSON.stringify(shown === null ? context : { ...context, systemMessage: shown });
+}
+/**
+ * A typed start-work with no plan name and no run this session owns: null when exactly one plan is open (it is the
+ * plan), else the answer that lists the open plans, or says there is none. The prompt is blocked, so nothing starts.
+ */
+function unnamedPlanAnswer(root, input) {
+    try {
+        if (loadRun(root, input.session_id, ["active", "paused"]) !== null)
+            return null;
+        const open = openPlanNames(root);
+        if (open.length === 1)
+            return null;
+        if (open.length === 0)
+            return "LIT start-work: there is no open plan in .litcodex/plans. Make one with `lit plan <task>`.";
+        const names = open.map((name) => inert(name.replace(/\.md$/u, ""))).join(", ");
+        return `LIT start-work: ${open.length} plans are open (${names}), so none was started. Type \`lit start work <plan>\` with the one to run.`;
+    }
+    catch {
+        return null;
+    }
+}
+/**
+ * A typed start-work in a session that does not own the project's run: the takeover of a run idle for 2 hours, or one
+ * sentence saying why a live run was not taken over. Null when this session owns the run or there is none.
+ */
+function takeOverText(root, input, options) {
+    try {
+        const result = takeOverStaleWork(root, { sessionId: input.session_id, turnId: input.turn_id, ownerActiveMs: (work) => ownerActiveMs(root, work) }, options);
+        if (result.outcome === "live")
+            return `LIT start-work did not take over the run: another Codex session owns it and was active ${idleText(result.idleMs)}, and a run is taken over only after 2 hours idle.`;
+        if (result.outcome === "taken")
+            return `LIT start-work took over ${inert(result.plan)} from a session idle for 2 hours or more; this session now owns the run.`;
+    }
+    catch (error) {
+        if (!(error instanceof Error))
+            throw error;
+    }
+    return null;
+}
+/** A bare pause or resume word for this session's active run; null for every other prompt. Never throws. */
+function steeringWord(input) {
+    if (input.prompt.length > 64)
+        return null;
+    try {
+        const run = loadRun(input.cwd, input.session_id);
+        return run === null ? null : plainRunWord(input.prompt, run);
+    }
+    catch {
+        return null;
+    }
+}
+/** A typed `start-work` that names this session's paused run, or names no plan, restarts it. */
+function unpauseFromStart(input, selector) {
+    try {
+        const run = loadRun(input.cwd, input.session_id);
+        if (run === null || !selectorMatches(selector, run.work))
+            return;
+        if (readAutopilot(run.root).works[run.work.work_id]?.paused === true)
+            setPaused(run, false);
+    }
+    catch {
+        // A busy state file leaves the run paused; `lit resume` still restarts it.
+    }
 }
 /** The exact `start-work … --resume <boundary> --grant <grant>` line grants one parked step. */
 function resumeFromExactRoute(root, input, options) {
@@ -472,19 +644,25 @@ function inspectTranscript(transcriptPath) {
         const stat = fstatSync(fd);
         if (before !== null && !sameFile(stat, before))
             return "invalid";
-        if (!stat.isFile() || stat.size > MAX_TRANSCRIPT_BYTES)
+        if (!stat.isFile())
             return "invalid";
-        const buffer = Buffer.alloc(stat.size);
+        const start = Math.max(0, stat.size - TRANSCRIPT_TAIL_BYTES);
+        const buffer = Buffer.alloc(stat.size - start);
         let offset = 0;
         while (offset < buffer.byteLength) {
-            const read = readSync(fd, buffer, offset, buffer.byteLength - offset, offset);
+            const read = readSync(fd, buffer, offset, buffer.byteLength - offset, start + offset);
             if (read === 0)
                 break;
             offset += read;
         }
-        if (offset !== stat.size)
+        if (offset !== buffer.byteLength)
             return "invalid";
-        for (const line of buffer.toString("utf8").split(/\r?\n/)) {
+        const lines = buffer.toString("utf8").split(/\r?\n/);
+        // The tail starts inside a line.
+        if (start > 0)
+            lines.shift();
+        let pressure = false;
+        for (const line of lines) {
             if (line.length === 0)
                 continue;
             let parsed;
@@ -495,9 +673,11 @@ function inspectTranscript(transcriptPath) {
                 return "invalid";
             }
             if (isTrustedHostContextError(parsed))
-                return "pressure";
+                pressure = true;
+            else if (pressure && recoversContext(parsed))
+                pressure = false;
         }
-        return "clear";
+        return pressure ? "pressure" : "clear";
     }
     catch (error) {
         if (error instanceof Error)
@@ -508,6 +688,14 @@ function inspectTranscript(transcriptPath) {
         if (fd !== undefined)
             closeSync(fd);
     }
+}
+/** A compaction or a later user message: the session went on after the context error. */
+function recoversContext(value) {
+    if (!isRecord(value))
+        return false;
+    if (value["type"] === "compacted")
+        return true;
+    return value["type"] === "event_msg" && isRecord(value["payload"]) && value["payload"]["type"] === "user_message";
 }
 function isTrustedHostContextError(value) {
     if (!isRecord(value))

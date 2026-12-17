@@ -19,7 +19,7 @@ describe("#given a config with no managed keys #when migrating #then managed sca
 		const written = readFileSync(join(codexHome, "config.toml"), "utf8");
 		expect(result.changed).toContain(join(codexHome, "config.toml"));
 		expect(result.backups).toEqual([]); // nothing to back up (file did not exist)
-		expect(written).toContain('model = "gpt-6.2-astra"');
+		expect(written).toContain('model = "gpt-6.3-astra"');
 		expect(written).not.toContain("model_context_window");
 		expect(written).not.toContain("model_auto_compact_token_limit");
 		expect(written).toContain("multi_agent = true");
@@ -37,7 +37,7 @@ describe("#given a config with no managed keys #when migrating #then managed sca
 		const env = isolatedEnv(codexHome);
 		await migrateCodexConfig({ env, cwd: newDir(), mode: "install" });
 		const out = readFileSync(join(codexHome, "config.toml"), "utf8");
-		expect(out).toContain('model = "gpt-6.2-astra"');
+		expect(out).toContain('model = "gpt-6.3-astra"');
 		expect(out).toContain("foo = 1");
 		expect(out).toContain("baz = 2");
 	});
@@ -91,7 +91,7 @@ describe("#given a legacy profile #when explicitly reconfiguring #then it upgrad
 		const result = await migrateCodexConfig({ env, cwd: newDir(), mode: "install", reconfigure: true });
 		expect(result.changed).toContain(join(codexHome, "config.toml"));
 		const out = readFileSync(join(codexHome, "config.toml"), "utf8");
-		expect(out).toContain('model = "gpt-6.2-astra"');
+		expect(out).toContain('model = "gpt-6.3-astra"');
 		expect(out).not.toContain("model_context_window");
 	});
 });
@@ -121,7 +121,7 @@ describe("#given a config with sections + comments #when migrating #then they su
 			expect(out).toContain(line);
 		}
 		// Existing unconfigured reasoning receives the default while unrelated bytes survive.
-		expect(out).toContain('model = "gpt-6.2-astra"');
+		expect(out).toContain('model = "gpt-6.3-astra"');
 		expect(out).toContain("[features.multi_agent_v2]");
 	});
 });
@@ -129,7 +129,7 @@ describe("#given a config with sections + comments #when migrating #then they su
 describe("#given a reasoning profile #when written #then TOML scalar types are valid", () => {
 	it("writes quoted model/effort without explicit context or plan effort", () => {
 		const out = ensureCodexReasoningConfig("", FALLBACK_CATALOG.current);
-		expect(out).toMatch(/^model = "gpt-6.2-astra"$/m);
+		expect(out).toMatch(/^model = "gpt-6.3-astra"$/m);
 		expect(out).not.toContain("model_context_window");
 		expect(out).toMatch(/^model_reasoning_effort = "xhigh"$/m);
 		expect(out).not.toContain("plan_mode_reasoning_effort");

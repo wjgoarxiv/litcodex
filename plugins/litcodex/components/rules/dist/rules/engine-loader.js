@@ -1,3 +1,5 @@
+import { dirname } from "node:path";
+import { RULES_ROOT_PLACEHOLDER } from "./constants.js";
 import { isCandidateWithinProjectCached } from "./engine-paths.js";
 import { hashContent } from "./matcher.js";
 import { parseRule } from "./parser.js";
@@ -53,7 +55,9 @@ function loadedRuleFromContent(candidate, content, diagnostics) {
     return {
         ...candidate,
         frontmatter: content.frontmatter,
-        body: content.body,
+        body: candidate.source === "plugin-bundled"
+            ? content.body.replaceAll(RULES_ROOT_PLACEHOLDER, dirname(dirname(candidate.path)))
+            : content.body,
         contentHash: content.contentHash,
         matchReason: { kind: "no-match" },
     };

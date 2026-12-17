@@ -11,11 +11,13 @@
 
 import { realpathSync } from "node:fs";
 import { type CardStatus, clock, readCardStatus, spokenMap } from "./card-status.js";
+import { createToastTracker } from "./change-toasts.js";
 import { clean, cleanStatus, fit, type HudView, listSessions, tilde, unreadableSince } from "./hud.js";
 import { composeCard, type HudCard } from "./hud-card.js";
 import { roundGlyphs } from "./hud-glyphs.js";
 import { type Cell, changedRuns, in256, rowText } from "./hud-paint.js";
 import { renderScreenCard } from "./screen-card.js";
+import { chosenAccent, readScreenSettings } from "./screen-settings.js";
 import { stateOf } from "./state-colours.js";
 import { type ChecklistRow, readChecklist } from "./workflow-map.js";
 
@@ -162,6 +164,9 @@ export interface RunScene {
 export function createRunScene(env: NodeJS.ProcessEnv, cwd: string, since: number, now: () => number): RunScene {
 	// Looked up once: fonts and the terminal do not change under a running panel.
 	const caps = roundGlyphs(env);
+	const toasts = createToastTracker();
+	let toast: string | null = null;
+	let toastUntil = 0;
 	let card: HudCard | null = null;
 	let drawn: readonly (readonly Cell[])[] = [];
 	let seconds = 0;
@@ -177,7 +182,29 @@ export function createRunScene(env: NodeJS.ProcessEnv, cwd: string, since: numbe
 			advance();
 			const { status, session, unreadable } = readRunPanel(env, cwd, since, now());
 			const view: HudView = { wanted: null, session: session ?? null, status, unreadable: unreadable ?? [] };
-			card = composeCard(view, { width, rows, caps, now: now(), docked: true });
+			const at = now();
+			const settings = readScreenSettings(env);
+			const accent = chosenAccent(env);
+			if (status !== null) {
+				const next = toasts.update(status, at);
+				if (next !== null) {
+					toast = next;
+					toastUntil = at + 4_000;
+				}
+			}
+			if (at > toastUntil) toast = null;
+			card = composeCard(view, {
+				width,
+				rows,
+				caps,
+				now: at,
+				docked: true,
+				motion: settings.motion,
+				band: settings.band,
+				...(accent === undefined ? {} : { accent }),
+				...(settings.appearance === "light" ? { light: true } : {}),
+				...(toast === null ? {} : { toast }),
+			});
 		},
 		rows(depth): string[] {
 			advance();

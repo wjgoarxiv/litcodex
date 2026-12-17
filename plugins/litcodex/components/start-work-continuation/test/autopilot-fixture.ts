@@ -40,7 +40,9 @@ export function project(plan: string | null = PLAN): Project {
 	const home = join(base, "home");
 	const codexHome = join(home, ".codex");
 	const root = join(base, "project");
-	mkdirSync(codexHome, { recursive: true });
+	mkdirSync(join(codexHome, "litcodex"), { recursive: true });
+	// The ask-mode tests pin their mode in this private config home; no product code looks at the test runner.
+	writeFileSync(join(codexHome, "litcodex", "autonomy.json"), `${JSON.stringify({ autonomy: "ask" })}\n`, "utf8");
 	mkdirSync(join(root, ".litcodex", "plans"), { recursive: true });
 	if (plan !== null) writeFileSync(join(root, ".litcodex", "plans", "plan.md"), plan, "utf8");
 	const env = { HOME: home, CODEX_HOME: codexHome };

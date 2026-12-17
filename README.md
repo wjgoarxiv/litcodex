@@ -71,7 +71,7 @@ Install with one line, restart Codex, and approve the LitCodex hooks when Codex 
 ([Install](#install) has the details):
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex install
 ```
 
 ## Pick your path
@@ -91,7 +91,7 @@ npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex install
 You need Node.js 22 or later and Codex CLI. Run from any folder:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex install
 ```
 
 The installer asks which model leads, which model helps, and which output style you like; Enter keeps the recommended
@@ -112,14 +112,14 @@ anything the model reads.
 
 | You want | Run | What changes |
 | --- | --- | --- |
-| The plan first | `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex --dry-run install` | Prints every step and writes nothing |
+| The plan first | `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex --dry-run install` | Prints every step and writes nothing |
 | The defaults, no questions | Add `--yes` after `install` | Keeps the defaults without asking |
-| `litcodex` on your `PATH` | `npm install -g @litfamily/litcodex`, then `litcodex install` | Also readies the video skill's rendering tools |
+| `litcodex` on your `PATH` | `npm install -g @litfamily/litcodex`, then `litcodex install` | Prints the install line and downloads nothing |
 
-A global install fetches a few pinned downloads for those rendering tools; the
-[install guide](./docs/install.md#a-global-command) lists them and shows how to skip them.
+A global install prints that install line and downloads nothing. npm hides this output by default, so the line may not
+appear; `LITCODEX_POSTINSTALL_SKIP=1` turns it off. The [install guide](./docs/install.md#a-global-command) has the details.
 
-> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex <command>`, such as `npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex doctor`.
+> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex <command>`, such as `npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex doctor`.
 
 The [install guide](./docs/install.md) also covers trying LitCodex in a home of its own, Windows, and pictures of
 every screen the installer shows. Coming from the old unscoped package (`litcodex-ai`)? The
@@ -168,13 +168,13 @@ already writes project `AGENTS.md` files; `litcodex agent-file project --dir <pa
 ### What the installer writes
 
 Once you confirm the route, the installer adds the LitCodex marketplace, installs the plugin from it, registers the
-hooks that come bundled with the plugin, puts seven agent roles next to your own, changes the keys it manages in
+hooks that come bundled with the plugin, puts thirteen agent roles next to your own, changes the keys it manages in
 `config.toml`, and ends with a doctor run. The global `AGENTS.md` block is the one thing it asks about separately.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/diagrams/install-map.en.dark.png">
-    <img src="./docs/assets/readme/diagrams/install-map.en.light.png" width="900" alt="The six install steps in order, each pointing to the place it writes: add the marketplace to $CODEX_HOME/marketplaces/litcodex/, install the plugin, litcodex@litcodex, into $CODEX_HOME/plugins/cache/litcodex/, register the bundled hooks.json with 27 hook commands on 8 events, install 7 agent roles as ~/.codex/agents/litcodex-*.toml while keeping existing files, update only the managed keys of ~/.codex/config.toml, and verify with doctor until the receipt says Status Ready for Codex. The ~/.codex/AGENTS.md block is written only after asking. After a restart, the first Codex session asks you to approve the LitCodex hooks, and then lit works. Left alone: ~/.codex/skills/, every other key in config.toml, and the Git setting in your ChatGPT account.">
+    <img src="./docs/assets/readme/diagrams/install-map.en.light.png" width="900" alt="The six install steps in order, each pointing to the place it writes: add the marketplace to $CODEX_HOME/marketplaces/litcodex/, install the plugin, litcodex@litcodex, into $CODEX_HOME/plugins/cache/litcodex/, register the bundled hooks.json with 28 hook commands on 9 events, install 13 agent roles as ~/.codex/agents/litcodex-*.toml while keeping existing files, update only the managed keys of ~/.codex/config.toml, and verify with doctor until the receipt says Status Ready for Codex. The ~/.codex/AGENTS.md block is written only after asking. After a restart, the first Codex session asks you to approve the LitCodex hooks, and then lit works. Left alone: ~/.codex/skills/, every other key in config.toml, and the Git setting in your ChatGPT account.">
   </picture>
 </p>
 
@@ -203,7 +203,7 @@ If either is missing, stop and tell me what to install.
 1. Preview. Run this, which writes nothing, and show me what it would change:
    npx --yes @litfamily/litcodex@latest install --dry-run --yes --round --sunset-footer
 2. Ask me these questions, or whether to keep every default (the default is yes):
-   - Lead model: which model plans and reviews? Default: gpt-6.2-astra · xhigh.
+   - Lead model: which model plans and reviews? Default: gpt-6.3-astra · xhigh.
      Another answer: --model <id> --effort <effort>.
    - Helper model: which model do helper agents use? Default: gpt-6-luna · max.
      Another answer: --subagent-model <id> --subagent-effort <effort>.
@@ -222,6 +222,8 @@ If either is missing, stop and tell me what to install.
    adds none.
    On screen: the LIT sunset in the Codex footer is off by default and needs Codex 0.172 or later;
    --sunset-footer turns it on.
+   Permissions: --permission-mode <mode> only prints the Codex flags for that mode; it writes no Codex
+   permission setting.
    Add the flags I pick to the preview and to every install line below, and keep them there.
 3. Wait for my yes. Use only this package; add no other source, and do not approve hooks, trust or
    sign-in for me.
@@ -291,6 +293,9 @@ and IDE show colour codes in hook text as raw characters.
 LitCodex listens for `lit` as a word of its own. Words that merely contain the letters, such as `split`,
 `literal` or `litmus`, pass through untouched, and so does `lit` inside a code span or a code block.
 Slash commands are left alone as well, with one exception: `/litresearch` starts research.
+A prompt without `lit` starts no workflow, loads no skill steps and calls no helpers. Only the short always-on rules and the safety hooks apply to it.
+To see which route a prompt would take and why, run `litcodex why "lit fix the flaky test"`: it prints the route,
+the rule that chose it and the runner-up, and writes nothing.
 
 Two words are exact-only routes that work only when they are the whole message. Send exact bare `handoff` before you
 leave a session, and LitCodex writes a continuation packet for the next one. Send exact bare
@@ -315,7 +320,8 @@ and in the next one ask Codex to read that packet and the project goals first.
 - **Work that finishes for real.** A goal completes only once every check has passing evidence, and anything Codex
   could not verify is written down where you will see it.
 - **A plan before the edits.** `lit plan` writes numbered steps and success criteria into `.litcodex/plans/` and edits
-  nothing else; `lit start work <plan-name>` then runs the approved plan.
+  nothing else; `lit start work <plan-name>` then runs the approved plan. It saves a restore point first and asks you
+  nothing while it works.
 - **Reviews that can say no.** `lit review` runs five separate reviews of a plan or a finished change, and any one of
   them can hold back approval.
 - **Research with sources.** `lit research` gathers evidence in parallel and writes a cited synthesis that keeps facts,
@@ -362,7 +368,7 @@ That core is complete and works on its own.
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./docs/assets/readme/diagrams/core-extensions.en.dark.png">
-    <img src="./docs/assets/readme/diagrams/core-extensions.en.light.png" width="900" alt="Left, the LitCodex core of 38 skills in six groups: code, plan run and review, research and knowledge, sessions and prose, keeping LitCodex healthy, and running on their own. Below them, nine same-name stubs that say what the skill makes and how to copy it. Right, the extensions in wjgoarxiv-skills in five families: decks with lit-pptx, documents with lit-docx, figures with lit-diagram-drawer, lit-schematic and lit-scientific-visualization, design with frontend-ui-ux and visual-qa, and video-covers with lit-typographic-motion and readme-studio, each in its own folder under variants/litcodex/&lt;id&gt;/. Bottom, installing one extension in four steps: check for a same-name skill in ~/.agents/skills and the project folders, move an old copy aside to ~/.codex/extension-backups/, copy into ~/.codex/skills/&lt;id&gt;, and leave the .litfamily-extension.json receipt. litcodex extensions install &lt;id&gt; --yes runs all four, and list, check, install, update, remove and prune-backups manage the extensions; without --yes each only shows its plan.">
+    <img src="./docs/assets/readme/diagrams/core-extensions.en.light.png" width="900" alt="Left, the LitCodex core of 38 skills in six groups: code, plan run and review, research and knowledge, sessions and prose, keeping LitCodex healthy, and running on their own. Below them, ten same-name stubs that say what the skill makes and how to copy it. Right, the extensions in wjgoarxiv-skills in six families: decks with lit-pptx, documents with lit-docx, sheets with lit-xlsx, figures with lit-diagram-drawer, lit-schematic and lit-scientific-visualization, design with frontend-ui-ux and visual-qa, and video-covers with lit-typographic-motion and readme-studio, each in its own folder under variants/litcodex/&lt;id&gt;/. Bottom, installing one extension in four steps: check for a same-name skill in ~/.agents/skills and the project folders, move an old copy aside to ~/.codex/extension-backups/, copy into ~/.codex/skills/&lt;id&gt;, and leave the .litfamily-extension.json receipt. litcodex extensions install &lt;id&gt; --yes runs all four, and list, check, install, update, remove and prune-backups manage the extensions; without --yes each only shows its plan.">
   </picture>
 </p>
 
@@ -451,64 +457,67 @@ extensions.
 ## What you can see
 
 LitCodex writes no documents for you. What it draws is the work itself: where a run stands, what it is waiting for and
-what it will not do without you. Every picture below, apart from the one Codex screenshot marked as such, is the
+what it will not do without you. Every picture below is the
 product's own output from a throwaway project, captured from the checkout and drawn as a terminal window.
 
 ### The card, while a plan runs
 
 `litcodex hud` keeps the LIT card in a second window. The stage path shows work 2/5 in a pill, the next task is named,
-a Bash step ticks along, two helper lanes run in parallel, and the context and limit gauges sit under the sunset.
+a Bash step ticks along, and the sunset sits under the path.
 
-<p align="center"><img src="./docs/assets/gallery/hud-midrun.webp" width="900" alt="The LIT card from litcodex hud in a terminal window: LIT · lit-loop with WORK and 2 lanes on the right, the stage path interview, plan, work 2/5 in a pill, review and done, the line task 2/5 with the next task Handle escaped quotes inside a quoted field and a running Bash step, two helper lanes named Hypatia and Noether, a striped sunset, and ctx 23%, 5h 31%, 1w 58% and git main along the bottom edge." /></p>
+<p align="center"><img src="./docs/assets/gallery/hud-midrun.webp" width="900" alt="The LIT card from litcodex hud in a terminal window: LIT · lit-loop with WORK on the right, the stage path interview and plan ticked, work 2/5 in a pill, review and done still open, the line task 2/5 with the next task Handle escaped quotes inside a quoted field and a running Bash step, a skills line naming lit-loop, a striped sunset, and ~/project with 1s ago along the bottom edge." /></p>
 
 When a turn ends on a question the same card turns amber and says YOUR TURN; when the plan is finished it turns green
 and says DONE.
 
-<p align="center"><img src="./docs/assets/gallery/hud-turn.webp" width="900" alt="The LIT card in amber: YOUR TURN on the right, the stage path stopped at work, the last Bash step and the turn's length, a sunset, and ctx 41%, 5h 12% and 1w 33% along the bottom edge." /></p>
+<p align="center"><img src="./docs/assets/gallery/hud-turn.webp" width="900" alt="The LIT card in amber: YOUR TURN on the right, the stage path stopped at work 2/5, task 2/5 with the next task Handle escaped quotes inside a quoted field, last Bash and the turn length 0:01, a skills line naming lit-loop, and a sunset over ~/project." /></p>
 
-<p align="center"><img src="./docs/assets/gallery/hud-done.webp" width="900" alt="The LIT card in green: DONE on the right, the stages interview, plan, work and done ticked with review skipped, task 5/5, and stars over the sunset." /></p>
+<p align="center"><img src="./docs/assets/gallery/hud-done.webp" width="900" alt="The LIT card in green: DONE on the right, the stages interview, plan, work and done ticked with review dashed, task 5/5, last Bash, a skills line naming lit-loop, and stars over the sunset." /></p>
 
 ### Inside Codex itself
 
-With `litcodex sunset on`, Codex draws the sunset in its own footer: the LIT pill, the stage path and the sun, beside
+With `litcodex sunset on`, Codex draws the sunset in its own footer: the LIT pill and the sun, beside
 the status items you already chose.
 
-<p align="center"><img src="./docs/assets/gallery/footer-wide.webp" width="900" alt="The Codex footer drawn by LitCodex: the LIT pill, lit-loop working with a Bash step, the stage path with work 2/5, and a pixel sunset on the right, above the status items gpt-6 high, 5h 69%, 1w 42%, ctx 77% and main." /></p>
+<p align="center"><img src="./docs/assets/gallery/footer-wide.webp" width="900" alt="The Codex footer drawn by LitCodex at rest: a pixel sunset on the left, the LIT pill with ready, and the status items local-lab, ctx 100% left, project and the Codex CLI version 0.178.0." /></p>
 
-`lit loop <goal>` opens with the LIT mark, the ignition line and a goal you can accept with one word, then the card
+`lit loop <goal>` opens with the LIT mark, the ignition line and the card
 with the plan's own rows. At every Stop the card says what is left: rows still open, or a question that is yours.
 
-<p align="center"><img src="./docs/assets/gallery/activation.webp" width="665" alt="A UserPromptSubmit reply for the prompt lit loop make the CSV parser keep commas inside quoted fields: the large LIT mark, the line LIT IGNITED · lit-loop, a proposed goal with npm test as its check and a yes or no answer, then the card with the stage path at work 2/5 and the plan's rows." /></p>
+<p align="center"><img src="./docs/assets/gallery/activation.webp" width="665" alt="A UserPromptSubmit reply for the prompt lit loop make the CSV parser keep commas inside quoted fields: the LIT block mark, the line LIT IGNITED · lit-loop, the stage path with interview and plan ticked and work 2/5 current, and the plan rows below." /></p>
 
 <p align="center"><img src="./docs/assets/gallery/stop-continue.webp" width="638" alt="A Stop reply with the small LIT card: lit-loop, 2/5 tasks done, and continuing with: Handle escaped quotes inside a quoted field." /></p>
 
-<p align="center"><img src="./docs/assets/gallery/turn-stop.webp" width="638" alt="A Stop reply with the small LIT card in amber: lit-loop, your turn, answer the question above." /></p>
+<p align="center"><img src="./docs/assets/gallery/turn-stop.webp" width="638" alt="A Stop reply in plain text: LIT · lit-loop · your turn · answer the question above, all 5 tasks done, the stage path at work 5/5, and the plan rows ticked." /></p>
 
-### A long run that waits for you only once
+### A long run that goes on by itself
 
-`lit start work` keeps going on its own. A tag, a publish or a push is parked, not run, and the whole list comes back at the
-end in one inbox with the four answers that settle it. When every row is ticked and the plan's own check passes, the
-run closes itself.
+`lit start work` keeps going on its own. When you start a plan with it, LitCodex first saves a copy of your project, then
+runs every local step and skips only the few it must never take for you: a push, a publish, a tag, a version bump and
+the like. The skipped steps come back at the end in one report, together with the command that puts the project back as
+it was. When every row is ticked and the plan's own check passes, the run closes itself.
+[Let a plan run to the end](#let-a-plan-run-to-the-end) has the details.
 
-<p align="center"><img src="./docs/assets/gallery/guard-ping.webp" width="638" alt="Three PreToolUse replies, one per line: LIT parked (tier X) git tag v0.3.1, LIT parked (tier X) npm publish --access public, and LIT parked (tier X) git push origin main --tags." /></p>
+The three pictures below show the asking run, the one `litcodex config autonomy ask` gives you. It parks those steps
+instead of skipping them, and the whole list comes back at the end in one inbox with the answers that settle it.
 
-<p align="center"><img src="./docs/assets/gallery/inbox.webp" width="900" alt="The end-of-run inbox from the Stop hook: the run needs your answer, two waiting rows, the three parked steps git tag, npm publish and git push in full, and the answers lit approve x, lit deny, lit skip-row and lit pause or lit resume." /></p>
+<p align="center"><img src="./docs/assets/gallery/guard-ping.webp" width="638" alt="Three PreToolUse replies, one per line: LIT parked (tier X) git tag v0.3.1, LIT parked (tier X) npm publish --access public, and LIT parked (tier X) git push origin main --tags, each with type `lit approve x` or `lit deny` when the run asks." /></p>
 
-<p align="center"><img src="./docs/assets/gallery/done.webp" width="900" alt="The Stop reply that closes the run: quoted-commas is complete, every row is ticked and node ok.mjs passed." /></p>
+<p align="center"><img src="./docs/assets/gallery/inbox.webp" width="900" alt="The end-of-run inbox from the Stop hook: the run needs your answer, the three parked steps newest first — git push origin main --tags, npm publish --access public, git tag v0.3.1 — and the answers lit approve x, lit deny, lit clear, and lit pause or lit resume." /></p>
+
+<p align="center"><img src="./docs/assets/gallery/done.webp" width="900" alt="The Stop reply at the end of a work turn: LIT · lit-loop · turn done · all 5 tasks done, the stage path at work 5/5, and the plan rows ticked, including Run the full test suite." /></p>
 
 ### After a break
 
 `lit adhd` answers in about six lines: what to do now, where to do it, and why. It answers in Korean unless you
 ask for English, so the card below comes from `lit adhd --en`.
 
-<p align="center"><img src="./docs/assets/gallery/adhd-verdict-en.webp" width="900" alt="The lit adhd card for the prompt lit adhd --en in a terminal window: First look, no baseline; Do now: in project, answer that session; Type: nothing, do it in project; Why: that session waits for your answer, if not, that session keeps waiting; Read 2/2 sessions." /></p>
+<p align="center"><img src="./docs/assets/gallery/adhd-verdict-en.webp" width="900" alt="The lit adhd card for the prompt lit adhd --en in a terminal window: Since 07:31, 1 finished and 1 waiting on you; Do now: in payments-api, answer: Should the cap be 30s or 60s?; Type: nothing, do it in payments-api; Why: that session waits for your answer, if not, that session keeps waiting; Read 2/2 sessions." /></p>
 
-`lit adhd detail` opens the longer view: the KPI board, then a card for each session, a roadmap and one boxed next
-step. Codex renders that view as Markdown, so the picture below is a Codex screenshot, of an earlier layout of the
-session list, built from fixture sessions. Today's list opens with three bold lines instead: Done so far, Doing now and
-Next.
+`lit adhd detail` opens the longer view: what to do now first, an at-a-glance count, milestones, what was done
+lately, what is still to do and reminders, then a card for each session and one boxed next step.
 
-<p align="center"><img src="./docs/assets/gallery/adhd-brief.webp" width="720" alt="Codex screenshot of an earlier layout of the lit adhd session list: a headline counting six sessions, one waiting and one running, a card for each session with its goal, steps and next step, a roadmap with a progress bar, a table of four ended sessions and a boxed recommended next step." /></p>
+<p align="center"><img src="./docs/assets/gallery/adhd-brief.webp" width="720" alt="The lit adhd detail board in a terminal window: a Do this now line, an at-a-glance count, milestones, done lately and still to do, reminders, the Done so far, Doing now and Next lines, two session cards (one running, one waiting on you), and a boxed recommended next step." /></p>
 
 The stage path is also one line for a host status line command: `litcodex statusline`.
 
@@ -532,20 +541,21 @@ turns the feature off:
 lit-handoff auto on 60
 ```
 
-LitCodex answers right away, and the prompt never reaches the model. The command also writes that percent into the
-project's `.codex/config.toml`, so in a project you have trusted in Codex, Codex compacts by itself right after the
-handoff is saved.
+LitCodex answers right away, and the prompt never reaches the model. Plain `on 60` saves the handoff at 60% and then
+asks you to run `/compact`. Send `lit-handoff auto on 60 compact` instead and the command also writes that percent
+into the project's `.codex/config.toml`, so in a project you have trusted in Codex, Codex compacts by itself right
+after the handoff is saved. (The picture below predates the `compact` word; its reply is what `on 60 compact` says.)
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/auto-handoff/auto-handoff-on-dark.webp" /><img src="./docs/assets/auto-handoff/auto-handoff-on-light.webp" width="764" alt="A Codex terminal window. The prompt &quot;lit-handoff auto on 60&quot; is followed by &quot;Blocked by hook&quot; and the reply &quot;Automatic handoff is ON at 60%. When a conversation reaches 60% of the context window, Codex is asked to save a handoff. Codex compacts the conversation as soon as the turn that saved the handoff ends.&quot;" /></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/auto-handoff/auto-handoff-on-dark.webp" /><img src="./docs/assets/auto-handoff/auto-handoff-on-light.webp" width="764" alt="A Codex terminal window. The prompt &quot;lit-handoff auto on 60&quot; is followed by &quot;Blocked by hook&quot; and the reply &quot;Automatic handoff is ON at 60%. When a conversation reaches 60% of the context window, Codex is asked to save a handoff. After the handoff is saved you will be asked to run /compact yourself.&quot;" /></picture></p>
 
 `lit-handoff auto status` tells you what is set, and `lit-handoff auto off` turns it off and keeps your number for
 next time.
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/auto-handoff/auto-handoff-status-off-dark.webp" /><img src="./docs/assets/auto-handoff/auto-handoff-status-off-light.webp" width="764" alt="A Codex terminal window with two prompts. &quot;lit-handoff auto status&quot; is followed by &quot;Automatic handoff is ON at 60% (set by command). Codex compacts the conversation as soon as the turn that saved the handoff ends.&quot; Then &quot;lit-handoff auto off&quot; is followed by &quot;Automatic handoff is OFF. Your last percent (60%) is kept for next time.&quot;" /></picture></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/auto-handoff/auto-handoff-status-off-dark.webp" /><img src="./docs/assets/auto-handoff/auto-handoff-status-off-light.webp" width="764" alt="A Codex terminal window with two prompts. &quot;lit-handoff auto status&quot; is followed by &quot;Automatic handoff is ON at 60% (set by command). After the handoff is saved you will be asked to run /compact yourself.&quot; Then &quot;lit-handoff auto off&quot; is followed by &quot;Automatic handoff is OFF. Your last percent (60%) is kept for next time.&quot;" /></picture></p>
 
 When a turn ends at or above your percent, the model saves the handoff, starts no other work, and tells you one
 line. If Codex is not going to compact by itself, that line asks you to run `/compact`, and on the default it also
-names `lit-handoff auto on`, the one command that lets Codex do it. After the compaction, the
+names `lit-handoff auto on compact`, the one command that lets Codex do it. After the compaction, the
 next context starts from the handoff that was just saved.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="./docs/assets/auto-handoff/auto-handoff-saved-dark.webp" /><img src="./docs/assets/auto-handoff/auto-handoff-saved-light.webp" width="764" alt="A Codex terminal window. The model&#39;s line &quot;Handoff saved. Run /compact now.&quot; is followed by the prompt &quot;/compact&quot;." /></picture></p>
@@ -577,6 +587,19 @@ the agent works and slows down when nothing is happening.
 > The card needs the app's MCP Apps feature, which OpenAI still lists as under development; LitCodex never turns it
 > on for you. The terminal `codex` cannot draw cards, so there the same request prints the map as text, and
 > `litcodex doctor` shows a `card:` line.
+
+There is no separate app edition: the same plugin the installer registers draws this card in the desktop app (the
+pictures above are that app). App surfaces beyond the desktop card are untested. The app has no editor for the card
+options, so change them from a terminal with `litcodex config` and the next session's card follows.
+
+Plugin only, without the installer: the installer registers a bundled marketplace at
+`$CODEX_HOME/marketplaces/litcodex/` and installs the `litcodex` plugin from it. To install just the plugin,
+register that marketplace folder in Codex and install the plugin from it there; the status line, footer, agent files
+and hooks the installer writes are not part of that route. Publishing a marketplace is your step, not the installer's.
+
+Language servers and MCP tools: code navigation and diagnostics are Codex's own, and the `lsp` and `lsp-setup`
+skills drive checker commands such as `tsc` from the shell. The plugin's MCP server carries the card and footer
+tools only; wikify queries run through its component CLI and public pages through the `lit-fetch` skill script.
 
 <details>
 <summary>Why each LIT prompt opens a fresh card</summary>
@@ -766,17 +789,74 @@ The loop CLI also prints instructions for Codex's native goal tools, and the age
 there; LitCodex itself never calls them. Sign-in, model access, permissions and every run stay in Codex on your
 machine, so judge a piece of work by what it produced and which checks ran. The [usage reference](./docs/usage.md) goes deeper.
 
+The Stop hook also looks at what the turn edited. When a `lit` loop, litwork or Start Work session changed code after
+the last passing check, it adds one warning naming the project's check; `litcodex config receipt-gate enforce` holds the
+turn instead, twice at most per prompt, and `off` turns it off. `litcodex config verify-nudge on` holds any session once
+after a code edit with no check since. A `lit` turn that changed a page, stylesheet or component is held until a browser
+probe (Playwright or agent-browser, for example) ran cleanly after the edit, or the reply carries one
+`Interface limitation: <why>` line; after two holds it ends with a warning. A README edit, or a project with no check,
+is never held.
+
 ## Let a plan run to the end
 
-You can start a plan with `lit start work` and walk away. When the agent reaches a step it should not take on its own,
-such as a `git push`, a publish or a delete outside the project, LitCodex does not stop the run to ask. It parks that
-command with its exact text and folder, tells the agent to carry on with the next row, and shows you one short
-`LIT parked` line. Ordinary work inside the project runs as before under Codex's own sandbox: reading, editing, the
-repo's own test, check, lint and build commands, and scripts that live in the project. A script runs only when the
-file exists in the project and the interpreter gets only flags LitCodex knows; an unknown flag parks. Any other command is parked
-the same way, whether LitCodex does not know it or knows it in a form that writes or runs something (`awk`, `sed`
-with `w` or `e`, `sort -o`, `rg --pre`, `go run`, `npm install`). Secrets, Codex settings, the Codex home, `.git/hooks`,
-`.git/config` and the run's own state stay refused and are never parked.
+Start a plan with `lit start work <plan-name>`, or answer the plan question with `yes` or `go`, and walk away. LitCodex
+can run it in two ways, and one setting picks between them. A run you start yourself does not ask you anything while it
+works. The other way parks the few outward steps and asks you once at the end. Both read the same plan, tick the same
+rows and close the same way.
+
+### The run that does not ask
+
+Before the first step, LitCodex saves a copy of your project in a private Git store inside it
+(`.litcodex/snapshots.git`). Your own Git history, index and hooks stay untouched. The copy leaves out `.git`,
+`node_modules`, `.env*`, `*.pem`, `*.key`, `id_*` files and any file over 5 MB, and a project over 500 MB or 50,000 files
+gets no copy. The last five runs are kept.
+
+Then the run goes on by itself. It runs every local step and refuses only a short list of actions:
+
+- a push, a publish, a tag, a version bump or a reset;
+- a commit outside the run charter, and any other change to Git history such as a merge, a rebase or a cherry-pick;
+- secrets and settings, including a command that prints a saved credential or the whole Git config;
+- a write into `.git`, into the run's own state folder, or outside the project and the temp folders;
+- a download piped into a shell, and any command that asks for administrator rights.
+
+A refused call parks nothing and asks nobody. It goes into the run's skipped steps, and the run carries on with the next
+row. When the run ends, one report tells you which rows are done, which ones carry a `BLOCKED:` reason, which steps were
+skipped (written as commands you can run yourself) and how to put the project back. A run that has no row left it can do
+ends by itself, with no answer word to type.
+
+**The restore point.** The end report prints the full restore command, ready to paste. It writes every saved file back
+as it was when the run started and leaves files made since in place; add `--exact` and it removes those too. The copy
+cannot bring back what the run sent out of your machine, and it holds none of the files listed above. When your project
+has no Git, or the copy cannot be taken, the run says so once and runs as the asking run instead.
+
+**Switching.** One setting decides, and a change applies to the next run:
+
+```bash
+litcodex config autonomy status      # shows the choice
+litcodex config autonomy ask         # the asking run, described below
+litcodex config autonomy zero-touch  # the run that does not ask
+```
+
+With nothing set, a run you start (a typed `lit start work`, or `yes` or `go` to the plan question) does not ask, and a
+run the model starts by itself asks. `lit pause` stops a running plan and `lit resume` starts it again in either mode.
+
+### The run that asks
+
+When the agent reaches a step it should not take on its own, such as a `git push`, a publish or a delete outside the
+project, LitCodex does not stop the run to ask. It parks that command with its exact text and folder, tells the agent to
+carry on with the next row, and shows you one short `LIT parked` line naming the step and the words to type
+(`litcodex config park-notice off` hides that line; the step still parks). Ordinary work inside the project runs as
+before under Codex's own sandbox: reading, editing, the repo's own test, check, lint and build commands, the npm scripts
+its `package.json` declares (`npm test -- --watch=false`, `npm run <script>`, `npm --prefix <folder in the project> …`),
+and scripts that live in the project. An npm script parks when its name reads like a release step, or when its body, its
+`pre`/`post` hooks or a script it calls (three calls deep) publishes, bumps a version, moves a dist-tag, commits, pushes,
+tags or resets, or cannot be followed. A wait loop such as `until grep -q done logs/run.log; do sleep 30; done` runs at
+once when every step in it only reads or sleeps. A script runs only when the file exists in the project and the
+interpreter gets only flags LitCodex knows; an unknown flag parks. Any other command is parked the same way, whether
+LitCodex does not know it or knows it in a form that writes or runs something (`awk` with `system`, `getline` or a
+redirect, `sed` with `w` or `e`, `sort -o`, `rg --pre`, `go run`, `npm install`). Secrets, Codex settings, the Codex
+home, `.git/hooks`, `.git/config` and the run's own state stay refused and are never parked. A command that prints a
+saved credential or the whole Git config is refused as well.
 
 When the agent has done what it can, you get one message instead of a string of questions. It lists the rows that wait
 on you, the rows that cannot be done, and up to eight parked commands, each tagged `[B]` for a plain local file step,
@@ -784,30 +864,46 @@ on you, the rows that cannot be done, and up to eight parked commands, each tagg
 once:
 
 - `lit approve` runs the `[B]` steps you were shown; `lit approve x`, typed exactly, runs the `[X]` steps.
-- `lit deny` drops them all; `lit skip-row` (or `lit skip-row 3`) ticks waiting rows as skipped.
+- `lit deny` drops them all and refuses them for the rest of the run; `lit clear` (`lit 비우기`) drops them all,
+  held ones too, without refusing any, so a step that is still needed can be parked again.
+- `lit skip-row` (or `lit skip-row 3`) ticks waiting rows as skipped.
 - `lit pause` stops the autopilot and `lit resume` starts it again.
+
+An answer runs the steps in the order they were parked. If a step fails, the later steps parked in the same turn wait
+on the list, and the others still run. A list you saw more than 30 minutes ago runs nothing: you get the list as it is
+now, and your next answer runs that one. A parked step nobody asked for again in 12 hours expires.
 
 Two limits are worth knowing. LitCodex reads the text of a command, not what a script does, so a script inside the
 project can do whatever its author wrote, a push included. And the steps you approve, like the Done-when check below,
 run from LitCodex's hooks, outside Codex's sandbox. That is why LitCodex seals the list it showed you: a list changed
 in the run state after you saw it does not run, and neither does a check line changed after the run started.
 
-The message stays short. It opens with the rows that wait on you, then the parked steps under `Parked steps:`, then
-one line with the answers you can type, and a finished run closes in one sentence. Plain reads (`cat`, `ls`, `git
+The message stays short. It opens with the rows that wait on you, then the parked steps, newest first (an answer
+still runs them in the order they were parked), then one line with the answers you can type, and a finished run closes in one sentence. Plain reads (`cat`, `ls`, `git
 status`, `git log`, `ps` in its common listing forms such as `ps aux`) inside the run's folders run at once instead
 of parking; a `ps` form LitCodex does not know parks. Steps the guard cannot check, and
 steps a subagent lane made, never take a runnable step's place; a held step never runs from the list, so only
-`lit deny` frees the held ones. A lane never commits under the run charter, even when the charter lets the run commit.
+`lit deny` or `lit clear` frees the held ones. A full list stops only calls that would need parking: reads, the
+project's own checks and scripts, and wait loops still run. A lane never commits under the run charter, even when the charter lets the run commit.
+
+### In both runs
+
+Writes into the temp folders run, and so do writes into a folder the plan grants on its own line,
+`Scope roots: ../shared (read, write)`, once you started that plan with `lit start work`; an edited line grants nothing
+until you type it again. Another Codex session in the same project may read while a run is going but not change files;
+once the run's session has been idle for two hours, typing `lit start work` there takes the run over. `lit cancel` ends
+a run from any window of the project. The Codex desktop app and the terminal `codex` show the end report and the inbox in
+the thread. `codex exec` does not show hook messages, so there they reach you only through the model's reply.
 
 If nothing needs you, the run closes by itself. Give the plan a `## Done when` section with a line such as
 ``check: `npm test` ``; once every row is ticked and that check passes, LitCodex marks the run complete and says so in
 one line. A plan can also carry `Run charter: commit on feat/x in .` to let the run commit on that branch, and
 `goal: native` to arm Codex's own goal with a condition that always ends.
 
-Prompts without `lit` get a light touch too. A few local detectors notice a request to plot data, draw a diagram or a
-P&ID, a vague brief or an open "what are my options" question, and offer the matching skill for the agent to take or
-leave; any other prompt gets one short line listing common skills. Nothing loads by itself and nothing leaves your
-machine.
+Without the word `lit`, LitCodex starts no run, loads no skill steps and calls no helpers. Its short always-on rules and
+its safety hooks still apply. A few local detectors notice a request to plot data or draw a diagram or a P&ID, and offer
+the matching extension skill, when it is installed, for the agent to take or leave. Core skills are reached through `lit`, so they are never offered this way, and any other prompt
+gets nothing added. Nothing loads by itself and nothing leaves your machine.
 
 ## Commands
 
@@ -830,9 +926,15 @@ machine.
 | `review-work` or `lit review` | **review-work** | A read-only review of a plan or of finished work |
 | `review-plan` or `lit plan review` | **review-work** | The read-only plan review, which also audits the plan's orchestration |
 | `litresearch`, `/litresearch`, or `lit research` | **litresearch** | A research journal that keeps facts, hypotheses, sources and uncertainty apart |
-| `lit start work <plan-name>` | **Start Work** | Runs an approved plan and keeps its evidence |
+| `lit start work <plan-name>` | **Start Work** | Runs an approved plan and keeps its evidence; a run you start asks nothing by default |
 | exact bare `handoff` | **lit-handoff** | Creates or refreshes a continuation packet that leaves secrets out |
 | exact bare `lit-scientific-visualization` | **lit-scientific-visualization** | Loads the publication plotting adapter through the hook |
+
+A few more whole-prompt words need no mode. `lit workflow <task>` or `lit ultracode <task>` proposes the host's
+multi-agent workflow and starts it only after you say yes. `lit prune` reports which lines of the `AGENTS.md` text Codex
+loads every session could go, and changes no file. `lit invite @<github-id>` records who invited you, on this machine
+only. `lit check-back` reports what a running plan did since the last report, from saved state. `lit approve`, `lit deny`,
+`lit clear`, `lit skip-row`, `lit pause`, `lit resume` and `lit cancel` steer a Start Work run.
 
 <details>
 <summary>More on six of these modes</summary>
@@ -852,7 +954,8 @@ machine.
   When you approve the plan, LitCodex turns the check into one Codex `/goal` line and asks
   `Approve plan and start work? (yes / yes goal / edit / no)`, with ``Goal for `yes goal`: /goal <condition>`` under
   it. An exact `yes` starts the work with no goal; an exact `yes goal` starts it and sets the goal in one step. A
-  check that already passes is never offered, and then the question only asks whether to start the work.
+  plain `go` answers the question as `yes` does. These answers work for 2 hours, in the same session. A check that already
+  passes is never offered, and then the question only asks whether to start the work.
 - **`review-work`:** plan review before Start Work, work review after it; it picks the mode from what exists, or you
   force one with `lit review plan` or `lit review work`. `review-plan` (also `lit plan review` and `lit 계획 리뷰`) is
   its own route to the plan review, which also checks the plan's orchestration.
@@ -882,8 +985,21 @@ always sends its full activation, because its prompt carries the grant.
 | `litcodex install` | Registers the LitCodex plugin and hook |
 | `litcodex doctor` | Diagnoses the install, loop state, host capabilities and effective config |
 | `litcodex uninstall` | Removes the plugin and the config LitCodex manages |
-| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups` | Manages the ten LitFamily extensions in `~/.codex/skills/`; writes only with `--yes` |
+| `litcodex update` | Checks the npm registry now and installs the newest LitCodex; a copy that fails its check is rolled back |
+| `litcodex path` | Prints the installed plugin folder; before install it prints the install line and exits 1 |
+| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups`, `prune-versions` | Manages the ten LitFamily extensions in `~/.codex/skills/`; writes only with `--yes`. `prune-versions` has nothing to remove, as Codex keeps one copy of each |
+| `litcodex config` | Lists every setting with its value and its choices; writes nothing |
+| `litcodex config <key> <value>` | Changes one setting; [Settings](#settings) lists the keys. A wrong key or value exits 64 and writes nothing |
+| `litcodex config autonomy zero-touch`, `ask` or `status` | Picks the run that does not ask or the run that asks, for the next Start Work run |
 | `litcodex config migrate` | Previews or applies the managed Codex config keys |
+| `litcodex why "<prompt>"` | Shows which route a prompt takes and the rule that chose it; writes nothing |
+| `litcodex prune` | Reports the `AGENTS.md` text Codex loads every session, with token estimates and the lines that only restate the repository; changes no file. The whole prompt `lit prune` shows the same report |
+| `litcodex invite [@<github-id>]` | Records who invited you, on this machine only; bare `invite` prints the line to share. The whole prompt `lit invite @<id>` does the same |
+| `litcodex sessions` | Lists this project's live LIT sessions, newest first, with the run each owns and its open goal |
+| `litcodex evidence` | Prints the goal's criteria, helper lanes and gates; writes nothing |
+| `litcodex workflow-check` | Reports whether Codex has hooks, plugins, goals and helper agents on |
+| `litcodex workflow-stage <family> <stage>` | Moves the card's workflow map (`main`, `research` or `loop`) |
+| `litcodex install --permission-mode safe`, `balanced` or `yolo` | Prints the Codex flags that start a session in that mode; LitCodex writes no permission setting |
 | `litcodex hud` | Shows the LIT card of the newest session live in a second terminal window |
 | `litcodex screen-status on`, `off` or `status` | Colours the LIT card in the terminal `codex`; `light`, `dark`, `truecolor` and `256` fit it to the window |
 | `litcodex sunset on`, `off` or `status` | Shows the LIT sunset in the footer of the terminal `codex` |
@@ -895,6 +1011,52 @@ always sends its full activation, because its prompt carries the grant.
 | `litcodex loop record-evidence` | Records a pass, fail or blocked result for one criterion |
 | `litcodex loop checkpoint` | Completes a goal, but only when every criterion passes |
 | `litcodex loop doctor` | Diagnoses or recovers the loop state |
+| `litcodex loop steer --decision continue`, `narrow`, `widen`, `pivot` or `stop`, with `--reason "<why>"` | Records a steering decision; free text alone is refused, and `loop status` shows the last one |
+| `litcodex loop unknown add`, `resolve`, `list` | Keeps the open questions of a goal; an open critical one blocks completion |
+| `litcodex loop native-worker` | Prints a separate Codex session for one goal; `--execute` starts it |
+| `litcodex config receipt-gate off`, `shadow` or `enforce` | Warns (shadow, the default) or holds the turn when `lit` code changed after the last passing check |
+| `litcodex config verify-nudge on` or `off` | Holds a turn once after a code edit with no check since (off by default) |
+
+### Settings
+
+Every setting lives behind one command. `litcodex config` on its own lists them with their values and choices and writes
+nothing; `litcodex config <key> <value>` changes one. Hooks read a new value at their next run, and `agentFile` and
+`attribution` act at once. The card settings (`look`, `motion`, `accent`, `appearance`, `band`, `club`) are how you
+change the card in the Codex app, which has no editor of its own for them.
+
+| Key | Choices (first is the default, unless noted) | What it changes |
+| --- | --- | --- |
+| `autonomy` | not set, `zero-touch`, `ask` | How a Start Work run treats outward steps; see [Let a plan run to the end](#let-a-plan-run-to-the-end) |
+| `park-notice` | `on`, `off` | The `LIT parked` line in the thread when the asking run parks a step |
+| `receipt-gate` | `shadow`, `off`, `enforce` | Whether code changed after the last passing check only draws a warning or holds the turn |
+| `verify-nudge` | `off`, `on` | Whether a turn is held once after a code edit with no check since |
+| `agentFile`, `attribution` | `on`, `off`; `keep`, `off` | The LitFamily block in your global `~/.codex/AGENTS.md`, and the request not to add AI attribution to commits |
+| `mark` | `on`, `meta`, `off` | How the extension engines mark the files they make: a visible mark and metadata, metadata only, or none |
+| `club` | `on`, `off` | The club look on the card once `litcodex invite` has recorded an inviter |
+| `look`, `motion` | `on`, `still`, `off`; `full`, `subtle`, `off` | The theme and moving backdrop of the app card, and how much the card moves |
+| `accent`, `appearance` | `sunset`, `amber`, `lime`, `violet`, `rose`; `auto`, `dark`, `light` | The card's accent colour and its light or dark ink |
+| `band` | `always`, `auto`, `off` | Whether the card shows always, only while a task is active, or never |
+| `notify` | `off`, `finish`, `finish+sound` | One thread line when LIT work completes or a turn of three minutes or more ends |
+| `glyphs` | `auto`, `round`, `square` | How pills end, as `install --glyphs` sets it |
+| `screen-status`, `sunset` | as the commands of the same names | The colour card in the terminal `codex` and the footer sunset |
+| `auto-handoff` | shown only; you set it by typing `lit-handoff auto on <percent>`, `on <percent> compact` or `off` in Codex | Whether Codex is asked to save a handoff at a context percent in this project; see the [automatic handoff guide](./docs/auto-handoff.md) |
+
+## Skills and helpers, on their own
+
+Start a prompt with `lit`, and LitCodex picks the skills that fit and puts the key steps of each into the plan Codex
+works from. Codex names them in one line, such as `Skills: debugging use`, and follows them. The skill file stays
+available for the detail. To choose skills yourself, name them: `lit +debug <task>`.
+
+When a work task is big or risky, Codex also calls helpers. LitCodex reads how big and how risky from the words of your
+prompt and puts the task on one rung of a short ladder:
+
+- A whole-repository audit starts with a read-only explorer.
+- Work across several named packages gets one helper per package, each in its own `git worktree` when it writes files.
+- A risky change (migrations, login or security code, releases) gets a fresh reviewer before Codex calls it done. The
+  reviewer works to a limit of about five minutes, the likeliest failures first.
+- For dozens of similar items, Codex first asks you once, with the number of helpers and the cost.
+
+A small fix stays a single pass. A prompt without `lit` gets no skill steps and no helpers.
 
 ## Where your work is kept
 
@@ -906,12 +1068,16 @@ kept as `.bak` so you can recover it. The state stays on your machine, out of Gi
 ## Check the install
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex doctor
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex doctor
 ```
 
 `litcodex doctor` checks registration, hooks, config and host capabilities, and a clean run ends with
 All checks passed. `litcodex loop doctor` checks the loop state of the current project. Both look at the
 setup; to see signed-in model work and child agents actually run, give Codex a small real task.
+
+Doctor also prints an `OFFICIAL_BUILD` line and warns when your copy names another package or repository.
+`litcodex path` prints the installed plugin folder, `litcodex workflow-check` says whether Codex has hooks, plugins,
+goals and helper agents on, and `litcodex sessions` lists the live LIT sessions of the project.
 
 <details>
 <summary>The status line and title doctor can suggest</summary>
@@ -936,11 +1102,14 @@ Inside Codex the check also runs when a session starts, about once a day, but on
 hooks in its hook review, which `codex exec` never shows. A new version takes effect in the next Codex session, and
 `litcodex doctor` shows the update state and what to do about it.
 
+`litcodex update` does it in one step: it checks the registry now, installs the newest version and puts the old copy back
+when the new one fails its check.
+
 To remove LitCodex, run this from any folder. It removes the plugin and the config LitCodex manages, and leaves your
 other settings alone.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex uninstall
+npm exec --yes --package @litfamily/litcodex@1.1.0 -- litcodex uninstall
 ```
 
 ## Troubleshooting
@@ -965,7 +1134,7 @@ npm exec --yes --package @litfamily/litcodex@1.0.62 -- litcodex uninstall
 
 | Page | What it covers |
 | --- | --- |
-| [Install guide](./docs/install.md) | Every install variant, what a global install downloads, Windows, each installer screen, what installing changes |
+| [Install guide](./docs/install.md) | Every install variant, what a global install prints, Windows, each installer screen, what installing changes |
 | [Skills](./docs/skills.md) | Every bundled skill with a picture, and which ones are worth knowing by name |
 | [Automatic handoff](./docs/auto-handoff.md) | Writes the handoff for you at a context percent (80% by default; `lit-handoff auto off` turns it off) |
 | [Usage reference](./docs/usage.md) | Every route, model configuration, platform limits and recovery |

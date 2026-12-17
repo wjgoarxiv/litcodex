@@ -76,8 +76,19 @@ function readLedgerLines(): Array<{ kind: string; fromStatus?: string; attempt?:
 }
 
 describe("LOOP_SUBCOMMANDS / isLoopSubcommand #given/#when/#then", () => {
-	it("lists exactly the 7 subcommands including help, in help-order", () => {
-		expect(LOOP_SUBCOMMANDS).toEqual(["help", "create", "status", "run", "checkpoint", "record-evidence", "doctor"]);
+	it("lists exactly the 10 subcommands including help, in help-order", () => {
+		expect(LOOP_SUBCOMMANDS).toEqual([
+			"help",
+			"create",
+			"status",
+			"run",
+			"checkpoint",
+			"record-evidence",
+			"unknown",
+			"steer",
+			"native-worker",
+			"doctor",
+		]);
 	});
 
 	it("routes only known subcommands", () => {

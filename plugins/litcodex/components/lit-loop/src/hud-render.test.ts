@@ -202,15 +202,48 @@ describe("hud render", () => {
 
 describe("hud LIT pill", () => {
 	const SGR = /\u001b\[[0-9;]*m/gu;
-	const INK = "\u001b[1m\u001b[38;2;11;14;20m";
+	/** The pill's bold start; every letter then names its own ink and ground. */
+	const INK = "\u001b[0m\u001b[1m\u001b[38;2;";
 	const waiting: HudView = { wanted: null, session: null, status: null, unreadable: [] };
+	const luminance = (rgb: readonly number[]): number =>
+		rgb
+			.map((v) => v / 255)
+			.map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+			.reduce((sum, c, index) => sum + c * ([0.2126, 0.7152, 0.0722][index] ?? 0), 0);
+	const contrast = (a: readonly number[], b: readonly number[]): number => {
+		const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+		return (high + 0.05) / (low + 0.05);
+	};
+	const pillCells = (pill: string) =>
+		[...pill.matchAll(/\u001b\[38;2;(\d+);(\d+);(\d+)m\u001b\[48;2;(\d+);(\d+);(\d+)m([^\u001b]+)/gu)].map((m) => ({
+			ink: m.slice(1, 4).map(Number),
+			bg: m.slice(4, 7).map(Number),
+			text: m[7] ?? "",
+		}));
 
-	it("draws the pill on a mint gradient in dark bold ink", () => {
-		const pill = litPill();
-		expect(pill).toContain(INK);
-		expect(pill).toContain("\u001b[48;2;124;245;176m");
-		expect(pill).toContain("\u001b[48;2;167;243;208m");
-		expect(pill.replace(SGR, "")).toBe(" 🔥 LIT ");
+	it("draws the pill on the Tokyo Night stops, each letter tone-on-tone at 4.5:1 or better", () => {
+		for (const version of [null, "9.8.7"]) {
+			const pill = litPill(version);
+			const cells = pillCells(pill);
+			expect(cells[0]?.bg).toEqual([0x7d, 0xcf, 0xff]);
+			expect(cells.at(-1)?.bg).toEqual([0xf7, 0x76, 0x8e]);
+			const letters = cells.filter((cell) => cell.text.trim() !== "" && cell.text !== "🔥");
+			expect(letters.map((cell) => cell.text).join("")).toBe(version === null ? "LIT" : "LITv9.8.7");
+			for (const cell of letters)
+				expect(contrast(cell.ink, cell.bg), `${cell.text} on ${cell.bg}`).toBeGreaterThanOrEqual(4.5);
+			expect(letters[0]?.ink).not.toEqual(letters.at(-1)?.ink);
+			expect(pill.replace(SGR, "")).toBe(version === null ? " 🔥 LIT " : " 🔥 LIT v9.8.7 ");
+		}
+	});
+
+	it("names the running version on the plain HUD's pill when it is known", () => {
+		const card = STATES["ignited"] as CardStatus;
+		const first = (version: string | null) =>
+			renderHud(view(card), { width: 100, color: true, truecolor: true, now: NOW, version })
+				.split("\n")[0]
+				?.replace(SGR, "");
+		expect(first("9.8.7")).toMatch(/^ 🔥 LIT v9\.8\.7 /u);
+		expect(first(null)).toMatch(/^ 🔥 LIT [^v]/u);
 	});
 
 	it("leads the first line only on a truecolor terminal", () => {

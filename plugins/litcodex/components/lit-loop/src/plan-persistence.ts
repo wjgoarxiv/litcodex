@@ -162,6 +162,8 @@ export function evaluatePlanPersistence(
 	repoRoot: string,
 	sessionId: string,
 	now = Date.now(),
+	/** The turn ends on a question or a blocker: an unsaved plan is not due yet, and no block is spent. */
+	waiting = false,
 ): PlanPersistenceDecision {
 	const path = statePath(repoRoot, sessionId);
 	if (path === null) return PASS;
@@ -209,7 +211,7 @@ export function evaluatePlanPersistence(
 		);
 		return PASS;
 	}
-	if (state.blocks >= PLAN_PERSISTENCE_MAX_BLOCKS) return PASS;
+	if (waiting || state.blocks >= PLAN_PERSISTENCE_MAX_BLOCKS) return PASS;
 	try {
 		writeState(path, { ...state, blocks: state.blocks + 1 });
 	} catch {

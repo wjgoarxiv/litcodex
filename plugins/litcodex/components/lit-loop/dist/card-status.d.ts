@@ -1,6 +1,8 @@
 import { type LaneState } from "./card-looks.js";
+import { type AutoloopStatus } from "./loop-guards.js";
 import { type ThreadView } from "./threads.js";
-import { type WorkflowMap, type WorkflowSignals } from "./workflow-map.js";
+import { type TurnUsage } from "./turn-usage.js";
+import { type ParkedWorkSummary, type WorkflowMap, type WorkflowSignals } from "./workflow-map.js";
 export interface CardStatus {
     readonly version: 1;
     /** The normalized thread id, so the card can name its thread when the host does not. */
@@ -41,6 +43,23 @@ export interface CardStatus {
     readonly cardOpenedAt: number | null;
     /** `restart to <v>` while a newer LitCodex is installed than the one this process loaded, else null. */
     readonly restart?: string | null;
+    /** Turn weight and cache hit percent summed over this turn's requests (`H03`). */
+    readonly turnUsage?: TurnUsage | null;
+    /** `handoff@60%` when automatic handoff is on, `handoff ⚠` when invalid, else null (`X31`). */
+    readonly handoffBadge?: string | null;
+    /** Clipped last user prompt for status surfaces (`H01`). */
+    readonly lastPrompt?: string | null;
+    /** True when an inviter is recorded and `club` setting is on (`C05`). */
+    readonly club?: boolean;
+    /** Parked steps vs open plan tasks (`H08`). */
+    readonly parked?: ParkedWorkSummary | null;
+    /** The lit-loop Stop brake: `n/8` holds and minutes left of its 30-minute window (`X08`). */
+    readonly autoloop?: AutoloopStatus | null;
+    /** App-card look and motion, from the saved screen settings. Absent means the drawn card's own defaults. */
+    readonly screen?: {
+        readonly look: "on" | "still" | "off";
+        readonly motion: "full" | "subtle" | "off";
+    };
     readonly now: number;
 }
 /**
@@ -62,21 +81,28 @@ export interface CardStack {
 }
 export interface Usage {
     readonly ctx: number | null;
+    readonly contextWindow?: number | null;
     readonly fiveHour: number | null;
+    readonly fiveHourRunOutMs?: number | null;
     readonly week: number | null;
+    readonly weekRunOutMs?: number | null;
     /** What the longer limit is called (`1w`, `1mo`); `1w` when left out. */
     readonly weekLabel?: string;
+    /** When the first of the quota windows shown resets (epoch ms); its figure is wrong from then on. */
+    readonly until?: number;
 }
 /** A usage window by its length: `5h`, `3d`, `1w`, `1mo`. */
 export declare function limitLabel(minutes: number): string;
 /** The workspace a thread runs in: the hook pointer, else (when `rollout` allows) the rollout header; null when unknown. */
 export declare function resolveThreadCwd(threadId: string | null, env: NodeJS.ProcessEnv, rollout?: boolean): string | null;
-/** Context and quota use from the newest token count in a rollout tail; null when there is none. */
-export declare function usageFromRollout(text: string): Usage | null;
-declare function readUsage(threadId: string, env: NodeJS.ProcessEnv): Usage | null;
+/** When a quota window resets in epoch ms (Codex writes seconds), or null where it does not say. */
+export declare function resetTime(window: Record<string, unknown> | null): number | null;
+/** Context and quota use from the newest token count in a rollout tail, without the windows reset by `now`; null when there is none. */
+export declare function usageFromRollout(text: string, now: number): Usage | null;
+declare function readUsage(threadId: string, env: NodeJS.ProcessEnv, now: number): Usage | null;
 /**
  * The newest usage of a thread for a caller that asks every second: the rollout is looked at once in five
- * seconds, and its tail read again only when its `lstat` identity changed.
+ * seconds, and its tail read again only when its `lstat` identity changed or a quota window in it has reset.
  */
 export declare function createUsageReader(env: NodeJS.ProcessEnv, read?: typeof readUsage): (threadId: string, now: number) => Usage | null;
 /**

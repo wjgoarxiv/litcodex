@@ -26,6 +26,8 @@ export interface InstallOptions {
 	readonly glyphs?: import("@litcodex/lit-loop/dist/glyph-choice.js").GlyphChoice;
 	/** Turn the LIT sunset footer on without asking. */
 	readonly sunsetFooter?: boolean;
+	/** The permission mode the user named; never set for them. LitCodex prints its Codex flags and writes nothing. */
+	readonly permissionMode?: import("./permission-modes.js").PermissionMode;
 	readonly reconfigure: boolean;
 	/** Resolved absolute Codex home (never relative). */
 	readonly codexHome: string;
@@ -130,6 +132,8 @@ export interface DoctorReport {
 	readonly tuiSuggestion?: TuiSuggestion | null;
 	/** The LIT card MCP server: present in the installed plugin or not. Read-only; never touches `[features]`. */
 	readonly statusCard?: { readonly serverInstalled: boolean };
+	/** What this copy calls itself (X40): the OFFICIAL_BUILD line and any warning. */
+	readonly officialBuild?: import("./official-build.js").OfficialBuild;
 }
 
 export type TuiSuggestionKey = "status_line" | "terminal_title";

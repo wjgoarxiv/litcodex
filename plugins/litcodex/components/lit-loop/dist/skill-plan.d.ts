@@ -66,6 +66,11 @@ export declare function skillPlanLine(plan: SkillPlan): string;
  */
 export declare function skillPlanContext(plan: SkillPlan, installed?: ReadonlySet<string>): string;
 /**
+ * The decision line and the inlined cores for the cored companions, or "" when none has a core. A block of its own
+ * beside the plan block, so the plan's PLAN_BYTES cut never drops a companion to make room for a core.
+ */
+export declare function skillCoresBlock(ids: readonly string[]): string;
+/**
  * The plan block for a prompt the hook routed to `primary`, or "" when there is none. Advisory: any
  * failure leaves the single route alone.
  */

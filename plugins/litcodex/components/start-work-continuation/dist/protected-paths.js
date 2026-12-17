@@ -3,6 +3,8 @@ import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } fr
 const SHELL_FILES = new Set([".zshrc", ".zprofile", ".zshenv", ".bashrc", ".bash_profile", ".profile"]);
 const SECRET_FOLDERS = [".ssh", ".aws", ".gnupg", join(".config", "gh"), join(".config", "gcloud"), ".docker", ".kube"];
 const HOME_CREDENTIAL_FILES = new Set([".npmrc", ".netrc", ".git-credentials", ".pypirc"]);
+/** A process's environment (`/proc/self/environ`, `/proc/<pid>/environ`, `/proc/<pid>/task/<tid>/environ`). */
+const PROC_ENVIRON = /^\/proc\/(?:\d+|self|thread-self)(?:\/task\/\d+)?\/environ$/u;
 /**
  * Why a run may not touch `path`, or null when it may. Secrets, shell and credential files and Codex settings are
  * refused for reads and writes; the rest of the Codex home, Git internals and the start-work state are refused for
@@ -40,6 +42,8 @@ export function protectedReason(path, kind, env = process.env) {
         return "an MCP server config";
     if (isSecretName(name))
         return "a secret file";
+    if (PROC_ENVIRON.test(p) || PROC_ENVIRON.test(path))
+        return "a process environment";
     if (kind === "read")
         return null;
     if (codexHome !== null && within(codexHome, p))
@@ -132,6 +136,8 @@ export function codexHomeOf(env) {
 }
 function isSecretName(name) {
     if (/^\.env(?:\.[\w-]+)*$|^\.envrc$/u.test(name) && !/\.(?:example|sample|template)$/u.test(name))
+        return true;
+    if (name === "auth.json" || name === "credentials" || name.startsWith("credentials."))
         return true;
     return /^id_(?:rsa|dsa|ecdsa|ed25519)$/u.test(name) || name.endsWith(".pem");
 }

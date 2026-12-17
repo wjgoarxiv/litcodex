@@ -86,7 +86,7 @@ verdicts: [PASS, FAIL, BLOCKED]
   "buckets": ["done", "doing", "waiting", "todo"],
   "caps": { "done_lately": 5, "still_to_do": 7, "reminders": 5, "milestones": 4, "board_lines": 40 },
   "next_note": ".litcodex/adhd/next-<session>.json",
-  "go_window_minutes": 30,
+  "go_window_minutes": 120,
   "statuses": ["waiting-on-user", "active", "idle", "done", "ended", "unknown"],
   "next_kinds": ["resume-frame", "approve-boundary", "continue-work", "start-plan", "handoff", "other-session", "wait-lanes", "none"],
   "verdicts": ["PASS", "FAIL", "BLOCKED"]
@@ -211,7 +211,7 @@ Other lanes outrank steps 4 to 6: when another session of this repository runs o
 
 ## Continuing with go
 
-After a brief, the user's `go` (also `lit go`, `ㄱㄱ`, `고`, `진행`, as the whole prompt) continues the step the brief offered, in the same session, within 30 minutes. The hook reads the next-step note the collector wrote for this session, deletes it, checks the step against the saved state once more, and then routes the matching ordinary prompt: a paused frame resumes (`lit continue`), active work continues, a single open plan starts through `start-work <plan>`, and a note that names its plan (a brief's, or the one a saved lit-plan leaves) starts that plan while it is still open, even beside a second open plan. Parked steps still need `lit approve` (optional); `go` never grants them. A `continue-work` step continues only the start-work run the brief named, and only while this session still owns it. After 30 minutes, or if the state moved on, nothing starts and the reply says so. Anything else typed after the brief is an ordinary prompt.
+After a brief, the user's `go` (also `lit go`, `ㄱㄱ`, `고`, `진행`, as the whole prompt) continues the step the brief offered, in the same session, within 2 hours. The hook reads the next-step note the collector wrote for this session, deletes it, checks the step against the saved state once more, and then routes the matching ordinary prompt: a paused frame resumes (`lit continue`), active work continues, a single open plan starts through `start-work <plan>`, and a note that names its plan (a brief's, or the one a saved lit-plan leaves) starts that plan while it is still open, even beside a second open plan. Parked steps still need `lit approve` (optional); `go` never grants them. A `continue-work` step continues only the start-work run the brief named, and only while this session still owns it. After 2 hours, or if the state moved on, nothing starts and the reply says so. Anything else typed after the brief is an ordinary prompt.
 
 ## The recap view (formerly lit-recap)
 

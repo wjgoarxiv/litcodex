@@ -130,14 +130,17 @@ describe("lit-loop, an interjected discipline and lit continue", () => {
 		expect(go.context).toContain("resuming the paused lit-loop at GREEN 2/5");
 		expect(go.context).toContain("go: ");
 		expect(stackOf(s).frames).toHaveLength(1);
-		expect((await fire(s, "go")).stdout).toBe("");
+		// The brief bought one go; the next one finds nothing waiting and starts nothing.
+		expect((await fire(s, "go")).context).toContain("nothing was waiting for it");
 	});
 
-	it("go with no brief is an ordinary prompt and the hook stays silent", async () => {
+	it("go with no brief and no plan question starts nothing and says what to type", async () => {
 		const s = session();
 		await loopAtGreen(s);
 		const go = await fire(s, "go");
-		expect(go.stdout).toBe("");
+		expect(go.context).toContain("LitCodex go: no plan is waiting for approval in this session");
+		expect(go.context).toContain("`lit plan <task>`");
+		expect(go.context).not.toContain("LIT IGNITED");
 		expect(go.code).toBe(0);
 	});
 
@@ -146,9 +149,9 @@ describe("lit-loop, an interjected discipline and lit continue", () => {
 		await fire(s, "lit fix the bug");
 		mkdirSync(join(s.cwd, ".litcodex/plans"), { recursive: true });
 		writeFileSync(join(s.cwd, ".litcodex/plans/ship.md"), "## Todos\n- [ ] one\n");
-		writeNext(s.cwd, s.id, chooseNext(s.cwd, s.id), Date.now() - 31 * 60_000);
+		writeNext(s.cwd, s.id, chooseNext(s.cwd, s.id), Date.now() - 121 * 60_000);
 		const go = await fire(s, "go");
-		expect(go.context).toMatch(/older than 30 minutes/u);
+		expect(go.context).toMatch(/older than 2 hours/u);
 		expect(go.context).toContain("lit adhd");
 		expect(go.context).not.toContain("start-work");
 	});

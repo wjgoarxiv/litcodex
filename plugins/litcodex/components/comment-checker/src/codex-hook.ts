@@ -158,7 +158,7 @@ function hookFeedbackLimit(transcriptPath: string | null): number {
 function isContextPressureTranscript(transcriptPath: string | null): boolean {
 	if (transcriptPath === null) return false;
 	try {
-		return hasContextPressureMarker(readFileSync(transcriptPath, "utf8"));
+		return hostReportedContextPressure(readFileSync(transcriptPath, "utf8"));
 	} catch (error) {
 		if (error instanceof Error) return false;
 		throw error;
@@ -168,6 +168,39 @@ function isContextPressureTranscript(transcriptPath: string | null): boolean {
 function hasContextPressureMarker(text: string): boolean {
 	const normalizedText = text.toLowerCase();
 	return CONTEXT_PRESSURE_MARKERS.some((marker) => normalizedText.includes(marker));
+}
+
+// What Codex records from the user, the model and its tools. A phrase in there was only read or written.
+const CONTENT_RECORDS: ReadonlySet<unknown> = new Set(["response_item", "session_meta", "turn_context"]);
+const HOST_EVENTS: ReadonlySet<unknown> = new Set(["error", "warning", "stream_error"]);
+
+/**
+ * True when the host itself reported context pressure since the last compaction. Read from the end, so a pressure
+ * that a compaction already relieved no longer counts.
+ */
+function hostReportedContextPressure(transcript: string): boolean {
+	if (!hasContextPressureMarker(transcript)) return false;
+	for (const line of transcript.split(/\r?\n/).reverse()) {
+		const marked = hasContextPressureMarker(line);
+		if (!marked && !line.includes('"compacted"')) continue;
+		let record: unknown;
+		try {
+			record = JSON.parse(line);
+		} catch {
+			if (marked) return true;
+			continue;
+		}
+		if (!isRecord(record)) {
+			if (marked) return true;
+			continue;
+		}
+		if (record["type"] === "compacted") return false;
+		if (!marked || CONTENT_RECORDS.has(record["type"])) continue;
+		const payload = record["payload"];
+		if (record["type"] === "event_msg" && !(isRecord(payload) && HOST_EVENTS.has(payload["type"]))) continue;
+		return true;
+	}
+	return false;
 }
 
 function limitHookText(text: string, maxChars: number): string {

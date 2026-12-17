@@ -9,7 +9,7 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { runStopHook, runUserPromptSubmitHook } from "../src/codex-hook.js";
@@ -274,19 +274,66 @@ describe("Gate D stop, route, transcript, and diagnostics", () => {
 		expect(output.reason).not.toContain("pendingBoundary");
 	});
 
-	it("fails silent for symlinked, malformed, and oversized transcript inputs", () => {
-		for (const kind of ["symlink", "malformed", "oversized"] as const) {
+	it("fails silent for symlinked and malformed transcript inputs", () => {
+		for (const kind of ["symlink", "malformed"] as const) {
 			const root = initialized(rootWithPlan());
 			const transcript = join(root, "transcript.jsonl");
 			if (kind === "symlink") {
 				const target = join(root, "target.jsonl");
 				writeFileSync(target, `${JSON.stringify({ type: "message", role: "user", content: "safe" })}\n`, "utf8");
 				symlinkSync(target, transcript);
-			} else if (kind === "malformed") writeFileSync(transcript, "{not-json\n", "utf8");
-			else writeFileSync(transcript, "x".repeat(2_000_001), "utf8");
+			} else writeFileSync(transcript, "{not-json\n", "utf8");
 			expect(runStopHook({ ...stopInput(root, `turn-${kind}`), transcript_path: transcript })).toBe("");
 			expect(readLifecycleState(root)?.revision).toBe(1);
 		}
+	});
+
+	it("keeps driving a long run: a transcript past the 2 MB read window is read from its tail", () => {
+		const line = `${JSON.stringify({ type: "response_item", payload: { type: "message", content: "가".repeat(400) } })}\n`;
+		const long = line.repeat(Math.ceil(3_000_000 / Buffer.byteLength(line)));
+		const contextError = `${JSON.stringify({ type: "error", error: { code: "context_length_exceeded" } })}\n`;
+		const stopWith = (text: string): string => {
+			const root = initialized(rootWithPlan());
+			const transcript = join(root, "transcript.jsonl");
+			writeFileSync(transcript, text, "utf8");
+			return runStopHook({ ...stopInput(root, "turn-long"), transcript_path: transcript });
+		};
+		expect(JSON.parse(stopWith(long))).toMatchObject({ decision: "block" });
+		expect(JSON.parse(stopWith("x".repeat(2_000_001)))).toMatchObject({ decision: "block" });
+		expect(stopWith(long + contextError)).toBe("");
+	});
+
+	it("a context error the host recovered from no longer silences later turns", () => {
+		const contextError = { type: "error", error: { code: "context_length_exceeded" } };
+		for (const recovery of [
+			{ type: "compacted", payload: { message: "", replacement_history: [] } },
+			{ type: "event_msg", payload: { type: "user_message", message: "go on" } },
+		]) {
+			const root = initialized(rootWithPlan());
+			const transcript = join(root, "transcript.jsonl");
+			writeFileSync(transcript, `${JSON.stringify(contextError)}\n${JSON.stringify(recovery)}\n`, "utf8");
+			expect(
+				JSON.parse(runStopHook({ ...stopInput(root, "turn-recovered"), transcript_path: transcript })),
+			).toMatchObject({
+				decision: "block",
+			});
+		}
+	});
+
+	it("names the start-work skill file that is installed, not a path inside the LitCodex repo", () => {
+		const root = initialized(rootWithPlan());
+		const reason = (JSON.parse(runStopHook(stopInput(root, "turn-skill"))) as { reason: string }).reason;
+		const path = /Follow `([^`]+SKILL\.md)` in full/u.exec(reason)?.[1] ?? "";
+		expect(isAbsolute(path)).toBe(true);
+		expect(readFileSync(path, "utf8")).toContain("name: start-work");
+	});
+
+	it("treats either Codex subagent namespace as available before it falls back to direct work", () => {
+		const root = initialized(rootWithPlan());
+		const reason = (JSON.parse(runStopHook(stopInput(root, "turn-tools"))) as { reason: string }).reason;
+		expect(reason).toContain("multi_agent_v1.spawn_agent");
+		expect(reason).toContain("collaboration.spawn_agent");
+		expect(reason).toContain("neither");
 	});
 
 	it("rejects authority input whose total budget would create unreadable state", () => {

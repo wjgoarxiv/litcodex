@@ -250,6 +250,32 @@ describe("plugin bundled rules", () => {
 		expect(output).not.toContain("[Truncated. Full:");
 	});
 
+	it("#given a core rule larger than the pressure budget #when recovery runs #then it is sent once, not skipped on every prompt", async () => {
+		const { root, pluginData, bundledRulePath } = makeFixture();
+		const body = `Bundled craftsman baseline.\n${"B".repeat(1_000)}`;
+		writeFileSync(bundledRulePath, ruleMarkdown(body));
+		const options = { pluginDataRoot: pluginData, env: BUNDLED_ONLY_ENV };
+		await runSessionStartHook(sessionStartInput(root), options);
+		const transcript = join(root, "transcript.jsonl");
+		const pressure = {
+			type: "message",
+			payload: { content: "Your input exceeds the context window of this model." },
+		};
+		writeFileSync(
+			transcript,
+			`${JSON.stringify({ type: "compacted", payload: { message: "", replacement_history: [] } })}\n${JSON.stringify(pressure)}\n`,
+		);
+		await runPostCompactHook(
+			{ ...postCompactInput(root), transcript_path: transcript },
+			{ pluginDataRoot: pluginData },
+		);
+		const prompt = { ...userPromptSubmitInput(root), transcript_path: transcript };
+
+		expect(await runUserPromptSubmitHook(prompt, options)).toContain("B".repeat(1_000));
+		expect(readSessionCache(pluginData).postCompactPending?.static).not.toBe(true);
+		expect(await runUserPromptSubmitHook(prompt, options)).toBe("");
+	});
+
 	it("#given a required full-body rule and another rule #when only the directive fits #then recovery stays pending for a later retry", async () => {
 		// given
 		const { root, pluginData, bundledRulePath } = makeFixture();

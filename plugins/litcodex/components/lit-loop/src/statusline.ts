@@ -13,6 +13,8 @@ import { colorChoice } from "./color-depth.js";
 import { cleanStatus, fit, LIGHT_INK, listSessions, readHud } from "./hud.js";
 import { in256 } from "./hud-paint.js";
 import { lightBackground } from "./hud-scene.js";
+import { type BandChoice, readScreenSettings, shouldHideCard } from "./screen-settings.js";
+import { clipLastPrompt, formatContextWindow, formatRunOut } from "./turn-usage.js";
 import { workflowMapText } from "./workflow-map.js";
 
 const MAX_STDIN_BYTES = 64 * 1024;
@@ -102,15 +104,40 @@ export function statuslineText(
 		readonly light?: boolean;
 		/** 256 takes the colours to that palette. */
 		readonly depth?: 256;
+		readonly band?: BandChoice;
 	},
 ): string {
+	if (shouldHideCard(options.band ?? "always", status?.state ?? null)) return "";
 	if (status === null || status.state === "ready") return "";
 	const card = cleanStatus(status);
 	const look = card.look;
 	const suffix = look === "turn" ? " · your turn" : look === "done" || card.state === "complete" ? " · done ✓" : "";
 	const route = `🔥 LIT · ${card.mode ?? "lit"}${suffix}`;
-	const parts = [card.map === null ? null : workflowMapText(card.map)];
+	const parts: (string | null)[] = [card.map === null ? null : workflowMapText(card.map)];
 	if (card.step !== null) parts.push(`· ${card.step.tool} ${clock(card.now - card.step.startedAt)}`);
+	if (card.autoloop) {
+		const left = card.autoloop.minutesLeft === null ? "" : ` · ${card.autoloop.minutesLeft}m left`;
+		parts.push(`autoloop ${card.autoloop.blocks}/${card.autoloop.max}${left}`);
+	}
+	if (card.usage !== null) {
+		if (card.usage.ctx !== null) {
+			const win = formatContextWindow(card.usage.contextWindow);
+			parts.push(win === null ? `ctx ${card.usage.ctx}%` : `ctx ${card.usage.ctx}% (${win})`);
+		}
+		if (card.usage.fiveHour !== null) {
+			const runOut = formatRunOut(card.usage.fiveHourRunOutMs);
+			parts.push(runOut === null ? `5h ${card.usage.fiveHour}%` : `5h ${card.usage.fiveHour}% (${runOut})`);
+		}
+		if (card.usage.week !== null) {
+			const label = card.usage.weekLabel ?? "1w";
+			const runOut = formatRunOut(card.usage.weekRunOutMs);
+			parts.push(runOut === null ? `${label} ${card.usage.week}%` : `${label} ${card.usage.week}% (${runOut})`);
+		}
+	}
+	if (card.handoffBadge) parts.push(card.handoffBadge);
+	if (card.branch) parts.push(`git ${card.branch}`);
+	const prompt = clipLastPrompt(card.lastPrompt, 36);
+	if (prompt !== null) parts.push(prompt);
 	const rest = parts.filter((part): part is string => part !== null && part !== "").join("  ");
 	const line = fit(rest === "" ? route : `${route}  ${rest}`, Math.max(10, options.width));
 	if (!options.color) return line;
@@ -131,10 +158,14 @@ export async function statuslineCommand(_args: readonly string[], io: Statusline
 		const columns = Number.parseInt(io.env["COLUMNS"] ?? "", 10);
 		// A terminal that announces nothing keeps the 24-bit colour this line has always drawn: a host may drop TERM.
 		const choice = colorChoice(io.env);
+		const settings = readScreenSettings(io.env);
 		const line = statuslineText(view.status, {
 			width: Number.isFinite(columns) && columns > 0 ? columns : DEFAULT_WIDTH,
 			color: choice.depth !== "none",
-			light: lightBackground(io.env) || choice.assumeLight,
+			light:
+				settings.appearance === "light" ||
+				(settings.appearance === "auto" && (lightBackground(io.env) || choice.assumeLight)),
+			band: settings.band,
 			...(choice.depth === "256" ? { depth: 256 as const } : {}),
 		});
 		io.stdout.write(`${line}\n`);

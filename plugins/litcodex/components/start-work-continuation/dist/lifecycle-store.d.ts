@@ -14,7 +14,7 @@ export declare const MAX_CANCEL_NOTICES = 16;
 export type WorkStatus = "active" | "paused" | "abandoned" | "completed";
 export type WorkTransitionAction = "pause" | "resume" | "cancel" | "complete";
 export type WorkReasonCode = "authorization_required" | "credential_required" | "host_capability_required" | "explicit_user_resume" | "user_cancelled" | "completed";
-export type WorkLifecycleKind = "start_work_initialized" | "start_work_continuation_issued" | "start_work_paused" | "start_work_resumed" | "start_work_cancelled" | "start_work_completed" | "start_work_boundary_parked" | "start_work_boundary_denied";
+export type WorkLifecycleKind = "start_work_initialized" | "start_work_continuation_issued" | "start_work_paused" | "start_work_resumed" | "start_work_cancelled" | "start_work_completed" | "start_work_boundary_parked" | "start_work_boundary_denied" | "start_work_taken_over";
 export interface AuthorityEnvelope {
     readonly authority_id: string;
     readonly allowed_roots: readonly string[];
@@ -132,6 +132,11 @@ export interface StoreOptions {
     readonly nowMs?: () => number;
     readonly afterStateWrite?: () => void;
     readonly onLedgerRead?: (bytes: number, offset: number) => void;
+    /**
+     * How old a lock whose holder process is gone must be before it is taken over; at most the default 30 s. The
+     * user's typed `lit cancel` uses 1 s, so a crashed hook never keeps the user from ending a run.
+     */
+    readonly staleLockMs?: number;
 }
 export type TransitionOutcome = "authorized" | "parked" | "already_parked";
 export interface TransitionResult {
@@ -156,6 +161,10 @@ export type CancelResult = {
     readonly workId: string;
     readonly plan: string;
     readonly otherSession: boolean;
+    /** The run's plan path, relative to the project. */
+    readonly activePlan: string;
+    /** Path boundaries the run held parked; the cancel cleared them unrun. */
+    readonly parkedBoundaries: number;
 };
 export type DenyResult = {
     readonly outcome: "nothing";
@@ -201,6 +210,28 @@ export declare function selectWorkForSession(state: LifecycleState, sessionId: s
 export declare function resolveCanonicalPlan(cwd: string, activePlan: string, allowHistoricalAbsolute?: boolean): CanonicalPlan;
 export declare function initializeWork(cwd: string, request: InitRequest, options?: StoreOptions): InitResult;
 export declare function transitionWork(cwd: string, request: TransitionRequest, options?: StoreOptions): TransitionResult;
+/** A run whose owner did nothing for this long no longer limits another session, which may take it over. */
+export declare const START_WORK_STALE_MS: number;
+export type TakeOverResult = {
+    readonly outcome: "nothing" | "owner";
+} | {
+    readonly outcome: "live";
+    readonly idleMs: number;
+} | {
+    readonly outcome: "taken";
+    readonly workId: string;
+    readonly plan: string;
+};
+/**
+ * A typed start-work in a session that does not own the project's nonterminal run: when the owner's last activity
+ * (`ownerActiveMs`, from the caller, or the run's last transition) is 2 hours old or more, the run moves to this
+ * session and the ledger records `start_work_taken_over`; a live run is never taken over.
+ */
+export declare function takeOverStaleWork(cwd: string, request: {
+    readonly sessionId: string;
+    readonly turnId: string;
+    readonly ownerActiveMs: (work: WorkStateEntry) => number;
+}, options?: StoreOptions): TakeOverResult;
 /**
  * The typed `lit cancel`: ends the project's nonterminal run whichever Codex session of the project typed it. It
  * checks neither session membership nor an expected revision and never reads the plan, so a deleted or emptied
@@ -233,6 +264,22 @@ export declare function advanceStopLease(cwd: string, request: {
     readonly expectedRevision: number;
 }, options?: StoreOptions): StopLeaseResult;
 export declare function reconcileLifecycleState(cwd: string, options?: StoreOptions): LifecycleState | null;
+export interface LedgerRepair {
+    readonly repaired: boolean;
+    readonly quarantined: number;
+    readonly droppedDuplicates: number;
+    readonly quarantinePath: string;
+}
+/** How a user settles a split ledger; named in every LEDGER_CONFLICT message. */
+export declare const REPAIR_LEDGER_HINT = "run `node <plugin-root>/components/start-work-continuation/dist/cli.js repair-ledger --cwd <project>` to move the losing line aside";
+/**
+ * Settle a ledger that parallel writers split: one transition id with two different payloads (or a line that no longer
+ * reads as an event). The event the state file holds for that id (its retained history or a work's last transition)
+ * wins; without one, the first line wins unless any of them touches authority (a boundary, a grant or an init), which
+ * is refused with nothing changed. Losing lines are appended to `ledger.quarantine.jsonl` beside the ledger, exact
+ * repeats of the winner are dropped, and the ledger is rewritten atomically under the state lock.
+ */
+export declare function repairLedger(cwd: string, options?: StoreOptions): LedgerRepair;
 /**
  * Two stats name one file. On Windows an older Node reports device 0 from `lstat` and the volume serial from `fstat`
  * for the same file, so there the file index alone decides (it is unique within the volume).

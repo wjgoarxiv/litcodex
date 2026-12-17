@@ -12,7 +12,7 @@ import { renderBoard } from "./rewind-board.js";
 import { markRewindLook } from "./rewind-look.js";
 import { nextCursor, parseCursor, renderVerdict } from "./rewind-verdict.js";
 import { resolveLoopScope } from "./state-paths.js";
-import { frameLabel, normalizeStage, recordStackEvent } from "./workflow-stack.js";
+import { frameLabel, normalizeStage, recordStackEvent, WORKFLOW_FAMILIES } from "./workflow-stack.js";
 export const RECAP_MOVED_NOTE = "lit-recap moved into lit-adhd (lit adhd recap).";
 function flagValue(argv, name) {
     const index = argv.indexOf(name);
@@ -108,7 +108,10 @@ export function stageCommand(argv, io) {
         return 2;
     }
     if (family === null || stage === null || normalizeStage(family, stage) === null) {
-        io.stderr.write("[lit-loop] stage: --family main|research|loop and a stage of that family are required\n");
+        const stages = family !== null && Object.hasOwn(WORKFLOW_FAMILIES, family) ? WORKFLOW_FAMILIES[family] : null;
+        io.stderr.write(stages === null || stages === undefined
+            ? "[lit-loop] stage: --family main|research|loop and a stage of that family are required\n"
+            : `[lit-loop] stage: "${stage ?? ""}" is not a ${family} stage; the stages are ${stages.join(", ")}\n`);
         return 2;
     }
     const verdicts = {};

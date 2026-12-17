@@ -2,16 +2,17 @@
 //
 // On by default at DEFAULT_AUTO_HANDOFF_PERCENT of the context window, so a long conversation saves its
 // handoff before it is compacted without anyone setting anything up. The one off switch is the exact prompt
-// `lit-handoff auto off` (or `LITCODEX_AUTO_HANDOFF=0`); `lit-handoff auto on <percent>` (or
+// `lit-handoff auto off` (or `LITCODEX_AUTO_HANDOFF=0`); `lit-handoff auto on <percent> [compact]` (or
 // `LITCODEX_AUTO_HANDOFF=1` plus `LITCODEX_AUTO_HANDOFF_PERCENT`) chooses another percent, and
 // `lit-handoff auto status` reads the state. `on` without a number reuses the last value the user stored,
 // else the default. A percent that is not a whole number from 1 to 99 keeps the feature off and is reported,
 // and so does a settings file that cannot be read: the user's choice is unknown, so nothing is assumed.
 //
-// Command-set values live in `.litcodex/auto-handoff/settings.json` under the project folder. When the
-// feature is turned on by command, the same percent is written to the PROJECT `.codex/config.toml` as
+// Command-set values live in `.litcodex/auto-handoff/settings.json` under the project folder. Plain `on` only
+// saves the handoff and reminds the user to compact. When the feature is turned on with `compact`, the same
+// percent is written to the PROJECT `.codex/config.toml` as
 // `model_post_turn_compact_threshold_percent`, so Codex itself compacts once the turn that saved the
-// handoff is over. The key is written inside a marked block and removed again by `off`; a key the user
+// handoff is over. The key is written inside a marked block and removed again by `off` or plain `on`; a key the user
 // wrote by hand is never touched. Codex reads a project's `.codex/config.toml` only when the project is
 // trusted in `$CODEX_HOME/config.toml`, so every claim that Codex compacts also checks that trust.
 
@@ -379,7 +380,7 @@ export function clearManagedCompactionWhenOff(repoRoot: string, env: NodeJS.Proc
 // ── The `lit-handoff auto ...` prompt route ──────────────────────────────────
 
 export type AutoHandoffRoute =
-	| { readonly action: "on"; readonly argument: string | null }
+	| { readonly action: "on"; readonly argument: string | null; readonly compact?: boolean }
 	| { readonly action: "off" }
 	| { readonly action: "status" }
 	| { readonly action: "usage" };
@@ -390,13 +391,18 @@ export function parseAutoHandoffRoute(prompt: string): AutoHandoffRoute | null {
 	if (match === null) return null;
 	const words = (match[1] ?? "").split(/\s+/u).filter(Boolean);
 	const verb = words[0]?.toLowerCase();
-	if (verb === "on" && words.length <= 2) return { action: "on", argument: words[1] ?? null };
+	if (verb === "on" && words.length <= 3) {
+		const compact = words.at(-1)?.toLowerCase() === "compact" && words.length >= 2;
+		const rest = compact ? words.slice(1, -1) : words.slice(1);
+		if (rest.length <= 1) return { action: "on", argument: rest[0] ?? null, ...(compact ? { compact: true } : {}) };
+	}
 	if (verb === "off" && words.length === 1) return { action: "off" };
 	if (verb === "status" && words.length === 1) return { action: "status" };
 	return { action: "usage" };
 }
 
-const USAGE = "Usage: lit-handoff auto on <percent from 1 to 99> | lit-handoff auto off | lit-handoff auto status";
+const USAGE =
+	"Usage: lit-handoff auto on <percent from 1 to 99> [compact] | lit-handoff auto off | lit-handoff auto status";
 
 /** Sentence describing how the conversation gets compacted once the handoff is saved. */
 function compactionSentence(repoRoot: string, percent: number, env: NodeJS.ProcessEnv): string {
@@ -404,6 +410,13 @@ function compactionSentence(repoRoot: string, percent: number, env: NodeJS.Proce
 		? "Codex compacts the conversation as soon as the turn that saved the handoff ends."
 		: "After the handoff is saved you will be asked to run /compact yourself.";
 }
+
+/**
+ * What happens to a start-work run or lit-loop goal at the handoff, with the host limit as its reason. The doctor
+ * prints a short form of it, kept in the installer because the installer never imports hook code.
+ */
+export const RUN_RESUME_NOTE =
+	"During a start-work run or lit-loop goal the handoff turn goes on with the work; when Codex compacts inside that turn the run reloads the handoff and continues by itself, but after a compaction between turns (/compact) it waits for your next prompt, because Codex hooks cannot send a prompt or ask Codex to compact.";
 
 export function describeAutoHandoff(repoRoot: string, state: AutoHandoffState, env: NodeJS.ProcessEnv): string {
 	const lines: string[] = [];
@@ -417,6 +430,7 @@ export function describeAutoHandoff(repoRoot: string, state: AutoHandoffState, e
 		lines.push(`Automatic handoff is ON at ${state.percent}% (${origin}).`);
 		if (state.source === "default") lines.push('Run "lit-handoff auto off" to turn it off.');
 		lines.push(compactionSentence(repoRoot, state.percent, env));
+		lines.push(RUN_RESUME_NOTE);
 	} else {
 		lines.push("Automatic handoff is OFF.");
 		if (state.percent !== null)
@@ -453,6 +467,11 @@ export function applyAutoHandoffRoute(repoRoot: string, env: NodeJS.ProcessEnv, 
 			return `"${shown(route.argument ?? "")}" is not a whole number from 1 to 99. Nothing changed.`;
 		if (!writeStoredAutoHandoff(repoRoot, { enabled: true, percent })) {
 			return "Automatic handoff could not save its setting (the project folder is not writable), so nothing changed.";
+		}
+		// Only `on <percent> compact` asks Codex to compact by itself; plain `on` saves the handoff and reminds the user.
+		if (route.compact !== true) {
+			removeProjectCompaction(repoRoot);
+			return `Automatic handoff is ON at ${percent}%. When a conversation reaches ${percent}% of the context window, Codex is asked to save a handoff. After the handoff is saved you will be asked to run /compact yourself ("lit-handoff auto on ${percent} compact" lets Codex compact by itself).${envNote}`;
 		}
 		const config = writeProjectCompaction(repoRoot, percent);
 		const untrusted =

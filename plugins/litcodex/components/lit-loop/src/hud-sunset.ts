@@ -12,7 +12,7 @@ export const SUN_ROWS = 3;
 const CLEAR = 3;
 /** Blank cells kept on each side of the sun. */
 export const SUN_CLEAR = 2;
-const SLIT: Color = 0x1a1030;
+const SLIT: Color = 0x1a1b26;
 
 export interface Palette {
 	/** Each sun row's resting colour and the colour the light lifts it to. */
@@ -24,11 +24,11 @@ export interface Palette {
 }
 export const DUSK: Palette = {
 	sun: [
-		[0xffd24a, 0xfff0a0],
-		[0xff8f3c, 0xffc15a],
-		[0xff2d8a, 0xff6b8f],
+		[0x7dcfff, 0xc0eeff],
+		[0x7aa2f7, 0xb4c8ff],
+		[0xbb9af7, 0xf7768e],
 	],
-	sea: [0xffdc73, 0xff9a4a, 0xff4f8b, 0xb457d6, 0x5a46a8],
+	sea: [0xf7768e, 0xbb9af7, 0x7aa2f7, 0x7dcfff, 0x3d59a1],
 	rule: [PINK, VIOLET, ACCENT],
 	stage: [VIOLET, ACCENT],
 };
@@ -167,7 +167,7 @@ export function layoutSunset(
 				if (!free(row, x)) continue;
 				const twinkle = 0.5 + 0.5 * Math.sin(seconds * 1.7 + dx * 2.1);
 				const glyph = twinkle > 0.85 ? "*" : twinkle > 0.45 ? "+" : ".";
-				const color = wheel === null ? (dx % 2 === 0 ? 0xff9ad5 : 0xa99bff) : wheel(x);
+				const color = wheel === null ? (dx % 2 === 0 ? 0x7dcfff : 0xbb9af7) : wheel(x);
 				put(row, x, { text: glyph, fg: mix(FAINT, shade(color), 0.35 + 0.65 * twinkle) });
 			}
 			const dash = seconds % DASH_EVERY;
@@ -177,7 +177,7 @@ export function layoutSunset(
 					if (!free(0, head + index)) return;
 					put(0, head + index, {
 						text: glyph,
-						fg: mix(0xfff4e0, 0xb457d6, index / 3),
+						fg: mix(0xc0caf5, 0x7aa2f7, index / 3),
 						...(index === 0 ? { bold: true } : {}),
 					});
 				});

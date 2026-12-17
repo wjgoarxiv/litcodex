@@ -1,9 +1,16 @@
-import { lstatSync, readFileSync, realpathSync } from "node:fs";
+import { lstatSync, readdirSync, readFileSync, realpathSync } from "node:fs";
 import { userInfo } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ancestorReason, containedReason, isProtectedFileName, protectedReason, resolveLinks, } from "./protected-paths.js";
+import { printsCredential, RULE } from "./zero-touch-rules.js";
+import { shapeHit } from "./zero-touch-shapes.js";
 const READERS = new Set([
+    "pmset",
+    "awk",
+    "gawk",
+    "mawk",
+    "nawk",
     "ps",
     "cat",
     "head",
@@ -323,7 +330,7 @@ export function assessCommand(command, context) {
     if (result.kind === "refused")
         return result;
     if (!result.mustPark)
-        return { kind: "pass" };
+        return result.local ? { kind: "pass", local: true } : { kind: "pass" };
     return { kind: "park", tier: result.tier, held: result.held, outward: result.outward, why: result.why };
 }
 /**
@@ -336,17 +343,175 @@ export function parkedTier(command, context) {
         return result;
     return { kind: "tier", tier: result.tier, held: result.held, outward: result.outward };
 }
+/**
+ * Rules the ask guard's own word tiers already decide, so a shape hit with one of them leaves that decision alone.
+ * `RULE.forbidden` is deliberately absent: the shape reader also judges programs the word tiers do not know at
+ * all (a `./gradlew publish`), and for those the hit is the only verdict there is. A plain forbidden verb the
+ * word tiers park as tier X never reaches the shape reader.
+ */
+const WORD_RULES = new Set([
+    RULE.history,
+    RULE.charter,
+    RULE.sudo,
+    RULE.download,
+    RULE.protected,
+    RULE.outside,
+]);
 function assessSafely(command, context) {
     try {
-        return assess(command, context);
+        if (printsCredential(command))
+            return { kind: "refused", reason: "the command prints a credential" };
+        const base = assess(command, context);
+        if (base.kind === "refused" || (base.mustPark && base.tier === "X"))
+            return base;
+        // A command whose real program, script or setting is hidden is read as the shell reads it. The word tiers above
+        // already decide a plain forbidden verb, `sudo` and a download; the shape rules add the hidden ones as tier X.
+        const shape = shapeHit(command, {
+            cwd: context.cwd,
+            project: context.project,
+            roots: context.roots,
+            env: context.env,
+            sinceMs: context.sinceMs ?? 0,
+        });
+        if (shape === null || WORD_RULES.has(shape.rule))
+            return base;
+        return { kind: "assessed", mustPark: true, tier: "X", held: null, outward: true, why: shape.why, local: false };
     }
     catch {
         const held = "the command could not be read";
-        return { kind: "assessed", mustPark: true, tier: "X", held, outward: true, why: held };
+        return { kind: "assessed", mustPark: true, tier: "X", held, outward: true, why: held, local: false };
     }
 }
+/**
+ * Read a command by what it does. A flat `for NAME in WORDS; do …; done` whose every unrolled step only reads passes
+ * as those steps would, and so does a flat `while|until LIST; do LIST; done` wait loop whose condition and body only
+ * read (or sleep); any other loop is read as typed (and parks, since `for` is not a command the guard knows).
+ */
 function assess(command, context) {
+    for (const loop of [unrolledLoop(command, context), waitLoop(command)]) {
+        if (loop === null)
+            continue;
+        const unrolled = assessFolders(loop, context);
+        if (unrolled.kind === "assessed" && !unrolled.mustPark && readsOnly(parse(loop).segments))
+            return unrolled;
+    }
+    // `caffeinate` with only its own flags keeps the machine awake and runs nothing else.
+    if (/^\s*caffeinate(?:\s+(?:-[dimsu]+|-[tw]\s+\d+))*\s*$/u.test(command))
+        return { kind: "assessed", mustPark: false, tier: "B", held: null, outward: false, why: "", local: false };
+    const inert = inertHeredocs(command);
+    if (inert !== null)
+        return assess(inert, context);
+    const expanded = plainExpansions(command, context);
+    if (expanded !== null) {
+        const read = assessFolders(expanded, context);
+        if (read.kind === "refused" || (!read.mustPark && readsOnly(parse(expanded).segments)))
+            return read;
+    }
+    return assessFolders(command, context);
+}
+/**
+ * A one-line `cat` or `tee` that takes a quoted here-doc (`<<'EOF'`, `<<"EOF"`): the body is never expanded or run, so
+ * it is data (9.186 a). Returns the command with the body read from `/dev/null`, or null for any other shape.
+ */
+function inertHeredocs(command) {
+    const lines = command.split("\n");
+    const opening = /^\s*(?:cat|tee)\b[^<'"`$|;&]*<<-?\s*(['"])([A-Za-z_]\w*)\1([^<'"`$|;&]*)$/u.exec(lines[0] ?? "");
+    if (opening === null || lines.length < 2)
+        return null;
+    const end = lines.findIndex((line, index) => index > 0 && line.replace(/^\t+/u, "") === opening[2]);
+    if (end !== lines.length - 1)
+        return null;
+    return (lines[0] ?? "").replace(/<<-?\s*(['"])[A-Za-z_]\w*\1/u, "< /dev/null");
+}
+/** A variable name that may hold a credential: never expanded, so its use stays parked. */
+const SENSITIVE_NAME = /TOKEN|SECRET|PASS|KEY|AUTH|CRED|COOKIE|SESSION|PRIVATE/iu;
+const PLAIN_VALUE = /^[\w./@:+,=-]*$/u;
+/**
+ * The command with each `$NAME` or `${NAME}` written out from the environment the hook sees, when every one is a set,
+ * plain-valued, non-secret variable the command does not assign itself; null when there is none or one is not. Only a
+ * command that then reads (`echo $HOME`, `cat "$FILE"`) passes on this reading; anything else is read as typed.
+ */
+function plainExpansions(command, context) {
+    const pattern = /\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*))/gu;
+    // Outside `echo`/`printf`, a value that names a path must stay inside the run's folders: the shell may see another
+    // environment than the hook, so a path outside is never trusted on this reading.
+    const printOnly = /^\s*(?:echo|printf)\s/u.test(command) && !/[;&|<>`(]/u.test(command);
+    const inside = (value) => {
+        if (!value.includes("/") && !value.startsWith("~"))
+            return true;
+        const path = resolve(context.cwd, value);
+        return [context.project, ...context.roots].some((root) => path === root || path.startsWith(`${root}${sep}`));
+    };
+    let found = false;
+    let refused = false;
+    const out = command.replace(pattern, (_match, braced, bare) => {
+        const name = braced ?? bare ?? "";
+        const value = context.env[name];
+        const assigned = new RegExp(`(?:^|[\\s;&|(])${name}=`, "u").test(command);
+        if (value === undefined || !PLAIN_VALUE.test(value) || SENSITIVE_NAME.test(name) || assigned)
+            refused = true;
+        else if (!printOnly && !inside(value))
+            refused = true;
+        found = true;
+        return value ?? "";
+    });
+    if (!found || refused || /\$/u.test(out.replace(/\$\?/gu, "")))
+        return null;
+    return out;
+}
+/** At most this many `cd` steps whose folder is unsure (2^n readings); past it the command is held. */
+const MAX_UNSURE_CD = 3;
+/**
+ * A `cd` is followed only through `&&`: when a later step may run whether or not the `cd` worked (after `;`, `||`,
+ * `&`, a newline, or a pipe straight after the `cd`), the command is read once with each such `cd` taken and once
+ * with it failed, and the strictest reading wins.
+ */
+function assessFolders(command, context) {
     const parsed = parse(command);
+    const unsure = unsureCds(parsed.segments);
+    if (unsure.length > MAX_UNSURE_CD) {
+        const held = "too many `cd` steps outside an `&&` chain to follow";
+        return { kind: "assessed", mustPark: true, tier: "X", held, outward: true, why: held, local: false };
+    }
+    let merged = null;
+    for (let mask = 0; mask < 2 ** unsure.length; mask += 1) {
+        const skipped = new Set(unsure.filter((_, bit) => (mask >> bit) & 1));
+        const result = assessVariant(command, parsed, context, skipped);
+        if (result.kind === "refused")
+            return result;
+        merged = merged === null ? result : mergeReadings(merged, result);
+    }
+    return merged ?? assessVariant(command, parsed, context, new Set());
+}
+const TIGHT_JOIN = new Set(["&&", "|", "|&"]);
+/** The `cd` steps a later step may run without (see `assessFolders`). */
+function unsureCds(segments) {
+    const out = [];
+    segments.forEach((segment, index) => {
+        if (index === segments.length - 1 || basename(peel(segment.words).verb?.value ?? "") !== "cd")
+            return;
+        const later = segments.slice(index + 1);
+        const loose = later[0]?.before !== "&&" ||
+            later.some((step) => !TIGHT_JOIN.has(step.before)) ||
+            segments.slice(1, index + 1).some((step) => step.before === "||");
+        if (loose)
+            out.push(index);
+    });
+    return out;
+}
+function mergeReadings(a, b) {
+    const tier = a.tier === "B" && b.tier === "B" ? "B" : "X";
+    return {
+        kind: "assessed",
+        mustPark: a.mustPark || b.mustPark,
+        tier,
+        held: a.held ?? b.held,
+        outward: tier === "X" && (a.outward || b.outward),
+        why: a.mustPark || !b.mustPark ? a.why : b.why,
+        local: a.local || b.local,
+    };
+}
+function assessVariant(command, parsed, context, skipped) {
     const homes = homesOf(context.env);
     let dir = context.cwd;
     let held = parsed.held;
@@ -355,6 +520,7 @@ function assess(command, context) {
     let why = held ?? "";
     let tierB = held === null;
     let remoteRead = false;
+    let local = false;
     const note = (reason, isOutward, isHeld = false, park = true) => {
         if (park)
             mustPark = true;
@@ -368,7 +534,9 @@ function assess(command, context) {
         if (why === "")
             why = reason;
     };
-    for (const segment of parsed.segments) {
+    for (const [at, typed] of parsed.segments.entries()) {
+        // A glob that only feeds a reader is expanded here, and each name it matches is checked like a typed one.
+        const segment = expandReaderGlobs(typed, dir);
         // Refusals first: a protected path, `~user`, or a bare `cd` is refused whatever else the command does.
         for (const word of [...segment.words, ...segment.writes, ...segment.reads]) {
             if (word.tildeUser)
@@ -398,6 +566,9 @@ function assess(command, context) {
                 dir = null;
                 continue;
             }
+            // The reading where this `cd` failed keeps the folder it started in.
+            if (skipped.has(at))
+                continue;
             // `cd` itself changes nothing; the folder it leaves is what the next segments are checked against.
             dir = resolveIn(dir, target[0]?.value ?? "", homes);
             if (!bPathOk(dir, context.project)) {
@@ -454,8 +625,19 @@ function assess(command, context) {
                 writeCheck(write, dir, context, homes, note, false);
             continue;
         }
+        if (name === "docker" && dockerListing(args)) {
+            tierB = false;
+            continue;
+        }
         if (OUTWARD_TOOLS.has(name)) {
             note(`\`${name}\` may reach outside this machine or change it`, true);
+            continue;
+        }
+        if (!verb.value.includes("/") && isNodeSyntaxCheck(name, args)) {
+            // Only parses the file and never runs it: a read of that file, judged like any reader.
+            tierB = false;
+            for (const write of segment.writes)
+                writeCheck(write, dir, context, homes, note, false);
             continue;
         }
         if (RUNNERS.has(name) || verb.value.includes("/")) {
@@ -465,7 +647,7 @@ function assess(command, context) {
                 writeCheck(write, dir, context, homes, note, false);
             continue;
         }
-        const inPlace = name === "sed" && args.some((word) => /^-[a-zA-Z]*i/u.test(word.value) || word.value.startsWith("--in-place"));
+        const inPlace = sedInPlace(name, args);
         const kind = inPlace ? "writer" : READERS.has(name) ? "reader" : WRITERS.has(name) ? "writer" : "unknown";
         const writingForm = kind === "reader" ? readerWritingForm(name, args) : null;
         if (writingForm !== null || ALWAYS_PARKED.has(name) || kind === "unknown") {
@@ -518,6 +700,8 @@ function assess(command, context) {
             tierB = false;
             continue;
         }
+        if (LOCAL_STEPS.has(name))
+            local = true;
         const targets = writeTargets(name, args);
         for (const target of targets)
             writeCheck(target, dir, context, homes, note, !DELETERS.has(name));
@@ -547,7 +731,192 @@ function assess(command, context) {
             note("`git ls-remote` may push, rewrite or reach outside", true);
     }
     const tier = (tierB && held === null && parsed.segments.length > 0) || remoteChain ? "B" : "X";
-    return { kind: "assessed", mustPark, tier, held, outward: tier === "X" ? outward : false, why };
+    return { kind: "assessed", mustPark, tier, held, outward: tier === "X" ? outward : false, why, local };
+}
+/** Steps that make or move files inside the grants: they run without asking, and the guard logs them. */
+const LOCAL_STEPS = new Set(["touch", "mkdir", "cp", "mv"]);
+function sedInPlace(name, args) {
+    return (name === "sed" && args.some((word) => /^-[a-zA-Z]*i/u.test(word.value) || word.value.startsWith("--in-place")));
+}
+/** The most names one glob may expand to; past it the glob stays unread. */
+const GLOB_LIMIT = 256;
+/**
+ * The segment with each glob replaced by the names it matches, when the segment is a plain reader (no prefix, no
+ * writing form, no in-place `sed`) and every other word is plain. Otherwise the segment as typed, globs still flagged.
+ * A match that starts with `-` would read as an option, so it keeps the glob unread too.
+ */
+function expandReaderGlobs(segment, dir) {
+    const all = [...segment.words, ...segment.writes, ...segment.reads];
+    if (dir === null || !segment.words.some((word) => word.glob === true))
+        return segment;
+    if (all.some((word) => word.flag !== null && (word.glob !== true || !segment.words.includes(word))))
+        return segment;
+    const { verb, args, prefixHeld } = peel(segment.words);
+    if (verb === null || prefixHeld !== null || verb.flag !== null)
+        return segment;
+    const name = basename(verb.value);
+    if (!READERS.has(name) || sedInPlace(name, args))
+        return segment;
+    const words = [];
+    for (const word of segment.words) {
+        if (word.glob !== true) {
+            words.push(word);
+            continue;
+        }
+        const matches = expandGlob(dir, word.value);
+        if (matches === null || matches.some((match) => match.startsWith("-")))
+            return segment;
+        // No match: the shell passes the pattern on as it is (or fails the command), so it is read as a plain word.
+        const names = matches.length === 0 ? [word.value] : matches;
+        for (const value of names)
+            words.push({ value, raw: value, flag: null, tildeUser: false });
+    }
+    const expanded = peel(words);
+    if (readerWritingForm(name, expanded.args) !== null)
+        return segment;
+    return { ...segment, words };
+}
+/** The names a glob matches from `dir`, in order; null when it holds more than `GLOB_LIMIT` or cannot be read. */
+function expandGlob(dir, pattern) {
+    const parts = pattern.split("/");
+    let found = [
+        pattern.startsWith("/") ? { path: sep, shown: "/" } : { path: dir, shown: "" },
+    ];
+    const joined = (shown, part) => shown === "" ? part : shown.endsWith("/") ? `${shown}${part}` : `${shown}/${part}`;
+    for (const [index, part] of parts.entries()) {
+        if (part === "") {
+            // A trailing slash keeps folders only.
+            if (index === parts.length - 1 && index > 0)
+                found = found.filter((item) => isFolder(item.path)).map((item) => ({ ...item, shown: `${item.shown}/` }));
+            continue;
+        }
+        if (!/[*?[]/u.test(part)) {
+            found = found.map((item) => ({ path: join(item.path, part), shown: joined(item.shown, part) }));
+            continue;
+        }
+        const match = globPattern(part);
+        if (match === null)
+            return null;
+        const next = [];
+        for (const item of found) {
+            let names;
+            try {
+                names = readdirSync(item.path).sort();
+            }
+            catch {
+                continue;
+            }
+            for (const entry of names) {
+                // As in the shell, a leading dot is matched only by a pattern that starts with one.
+                if ((entry.startsWith(".") && !part.startsWith(".")) || !match.test(entry))
+                    continue;
+                next.push({ path: join(item.path, entry), shown: joined(item.shown, entry) });
+                if (next.length > GLOB_LIMIT)
+                    return null;
+            }
+        }
+        found = next;
+    }
+    return found.filter((item) => present(item.path)).map((item) => item.shown);
+}
+/** One path part of a glob as a regular expression: `*`, `?` and `[…]` (`[!…]` negated); null when it will not compile. */
+function globPattern(part) {
+    let out = "";
+    for (let i = 0; i < part.length; i += 1) {
+        const c = part[i] ?? "";
+        if (c === "*")
+            out += "[^/]*";
+        else if (c === "?")
+            out += "[^/]";
+        else if (c === "[" && part.indexOf("]", i + 2) > 0) {
+            const close = part.indexOf("]", i + 2);
+            let body = part.slice(i + 1, close);
+            const negate = body.startsWith("!") || body.startsWith("^");
+            if (negate)
+                body = body.slice(1);
+            out += `[${negate ? "^" : ""}${body.replace(/[\\\]^[]/gu, "\\$&")}]`;
+            i = close;
+        }
+        else
+            out += c.replace(/[.*+?^${}()|[\]\\/]/gu, "\\$&");
+    }
+    try {
+        return new RegExp(`^${out}$`, "u");
+    }
+    catch {
+        return null;
+    }
+}
+const LOOP = /^\s*for\s+([A-Za-z_][A-Za-z0-9_]*)\s+in\s+([^;\n]*?)\s*[;\n]\s*do\s+([\s\S]+?)\s*[;\n]\s*done\s*$/u;
+const LOOP_ITEM = /^[\w./@%+,:=-]+$/u;
+const LOOP_ITEMS = 32;
+/**
+ * A flat `for NAME in WORDS; do BODY; done` written out once per word, with `$NAME` and `${NAME}` replaced by it, or
+ * null. Only plain words (globs expanded from the run's folder) of path-safe letters unroll, at most 32, and a body
+ * holding another loop or a condition does not.
+ */
+function unrolledLoop(command, context) {
+    const [, name, list, body] = LOOP.exec(command) ?? [];
+    if (name === undefined || list === undefined || body === undefined)
+        return null;
+    if (/\b(?:for|while|until|do|done|if|then|elif|else|fi|case|esac|select|function)\b/u.test(body))
+        return null;
+    const parsed = parse(list);
+    const segment = parsed.segments[0];
+    if (parsed.held !== null || parsed.segments.length !== 1 || segment === undefined)
+        return null;
+    if (segment.writes.length > 0 || segment.reads.length > 0)
+        return null;
+    const items = [];
+    for (const word of segment.words) {
+        if (word.flag !== null && word.glob !== true)
+            return null;
+        const values = word.glob === true ? expandGlob(context.cwd, word.value) : [word.value];
+        if (values === null)
+            return null;
+        items.push(...(values.length === 0 ? [word.value] : values));
+    }
+    if (items.length === 0 || items.length > LOOP_ITEMS)
+        return null;
+    if (!items.every((item) => LOOP_ITEM.test(item) && !item.startsWith("-")))
+        return null;
+    const variable = new RegExp(`\\$(?:\\{${name}\\}|${name}(?![A-Za-z0-9_]))`, "gu");
+    return items.map((item) => body.replace(variable, () => item)).join("\n");
+}
+const WAIT_LOOP = /^\s*(?:while|until)\s+([\s\S]+?)\s*[;\n]\s*do\s+([\s\S]+?)\s*[;\n]\s*done\s*$/u;
+/**
+ * A flat `while|until COND; do BODY; done` written out once as its condition's and body's steps, or null; a lone `&`
+ * (a background step) keeps it unread. The caller lets it pass only when every step only reads, so a nested loop or
+ * condition (its keyword is read as an unknown command), a write, a program, a redirect to a file and every
+ * expansion still park.
+ */
+function waitLoop(command) {
+    const [, condition, body] = WAIT_LOOP.exec(command) ?? [];
+    if (condition === undefined || body === undefined)
+        return null;
+    const steps = `${condition}\n${body}`;
+    if (/&/u.test(steps.replace(/&&|[0-9]?>&[0-9]/gu, "")))
+        return null;
+    return steps;
+}
+/** True for a command that only reads: every step a plain reader or a git read, nothing held, no redirect. */
+export function readsOnlyCommand(command) {
+    const parsed = parse(command);
+    return parsed.held === null && parsed.segments.length > 0 && readsOnly(parsed.segments);
+}
+/** Every step is a plain reader or a git read, with no redirect (but to `/dev/null`) and no in-place edit. */
+function readsOnly(segments) {
+    return segments.every((segment) => {
+        const { verb, args, prefixHeld } = peel(segment.words);
+        if (verb === null || prefixHeld !== null)
+            return false;
+        if (segment.writes.some((word) => word.value !== "/dev/null"))
+            return false;
+        const name = basename(verb.value);
+        if (name === "git")
+            return GIT_READS.has(args[0]?.value ?? "") && gitWritingForm(args) === null;
+        return READERS.has(name) && !sedInPlace(name, args) && readerWritingForm(name, args) === null;
+    });
 }
 function assessGit(args, dir, context, homes, note, notB, remote) {
     const first = args[0];
@@ -732,6 +1101,57 @@ function ghRead(args) {
     // GraphQL always posts, so `gh api graphql` is never a plain read.
     return group === "api" ? operands === 1 && values[1] !== "graphql" : operands <= form.operands;
 }
+/** A docker filter value: `key=value` where both sides are path-safe word characters. */
+const DOCKER_FILTER_RE = /^[\w.-]+=[\w.:/@-]*$/u;
+/** A docker last/num value: a plain integer. */
+const DOCKER_NUM_RE = /^\d+$/u;
+/**
+ * A `docker ps` or `docker images` call with only listing flags and no operand. A `--format` Go template
+ * prints fields and starts nothing. Every other docker verb stays outward.
+ */
+function dockerListing(args) {
+    const verb = args[0]?.value;
+    if (verb !== "ps" && verb !== "images")
+        return false;
+    for (let index = 1; index < args.length; index += 1) {
+        const value = args[index]?.value ?? "";
+        if (value === "-a" ||
+            value === "-q" ||
+            value === "--all" ||
+            value === "--quiet" ||
+            value === "--no-trunc" ||
+            value === "--digests")
+            continue;
+        if (value === "--format") {
+            if (index + 1 >= args.length)
+                return false;
+            index += 1;
+            continue;
+        }
+        if (value === "--filter" || value === "-f") {
+            if (index + 1 >= args.length)
+                return false;
+            if (!DOCKER_FILTER_RE.test(args[index + 1]?.value ?? ""))
+                return false;
+            index += 1;
+            continue;
+        }
+        if (value === "--last" || value === "-n") {
+            if (index + 1 >= args.length)
+                return false;
+            if (!DOCKER_NUM_RE.test(args[index + 1]?.value ?? ""))
+                return false;
+            index += 1;
+            continue;
+        }
+        if (value.startsWith("--format="))
+            continue;
+        if (value.startsWith("--filter=") && DOCKER_FILTER_RE.test(value.slice("--filter=".length)))
+            continue;
+        return false;
+    }
+    return true;
+}
 /** The existing folder a `git -C <folder>` word names, or null for a missing, empty or unresolved word. */
 function movedFolder(word, dir, homes) {
     if (word === undefined || word.flag !== null || word.value === "")
@@ -756,7 +1176,7 @@ function charteredRepoOf(dir, context) {
     const branch = headBranch(repo.gitDir);
     return branch !== null && context.commitAllowed(repo.root, branch) ? repo.root : null;
 }
-function commitAllowedHere(rest, dir, context) {
+export function commitAllowedHere(rest, dir, context) {
     const no = (reason) => ({ ok: false, reason });
     const messageFiles = [];
     for (let index = 0; index < rest.length; index += 1) {
@@ -796,12 +1216,21 @@ function commitAllowedHere(rest, dir, context) {
         : no(`a commit on \`${branch}\` in ${repo.root} is not covered by a consented \`Run charter:\` line`);
 }
 /**
- * Runners. Only the repo's own test and check commands, the known test runners and a script runner on a file inside
- * the run's roots run without parking; anything else a runner does (install, fetch, `go run`, a script outside the
- * project, an unplanned package script) parks as X. A script inside the project can still do anything its author
+ * Runners. Only the repo's own test and check commands, an npm script the project's package.json declares (see
+ * `npmScriptVerdict`), the known test runners and a script runner on a file inside the run's roots run without
+ * parking; anything else a runner does (install, fetch, `go run`, a script outside the project, an undeclared or
+ * releasing package script) parks as X. A script inside the project can still do anything its author
  * wrote: that indirection is the documented residual.
  */
 function assessRunner(name, args, dir, context, homes, note, alone) {
+    if (name === "npm" && args.some(isNpmPrefix)) {
+        const prefixed = npmPrefixed(args, dir, homes);
+        if (typeof prefixed === "string")
+            note(prefixed, true);
+        else
+            assessRunner(name, prefixed.args, prefixed.dir, context, homes, note, alone);
+        return;
+    }
     const first = args.find((word) => !word.value.startsWith("-"))?.value ?? "";
     const inRoots = (value) => {
         if (value.startsWith("-"))
@@ -809,7 +1238,7 @@ function assessRunner(name, args, dir, context, homes, note, alone) {
         const path = resolveIn(dir, value, homes);
         return path !== null && insideAny(path, context.roots);
     };
-    if (isOwnReadOnlyHelper(name, args, dir, homes, context, alone) || isNodeVersion(name, args)) {
+    if (isOwnReadOnlyHelper(name, args, dir, homes, context, alone) || isVersionRead(name, args)) {
         if (dir === null || !insideAny(dir, context.roots))
             note(`\`${name}\` runs outside the run's granted roots`, true);
         return;
@@ -834,13 +1263,157 @@ function assessRunner(name, args, dir, context, homes, note, alone) {
             return false;
         }
     };
-    const runnerNote = assessRunnerForm(name, first, args, inRoots, isEntry, note);
+    const npmNote = name === "npm" ? npmScriptVerdict(args, dir, inRoots) : undefined;
+    const runnerNote = npmNote !== undefined ? npmNote : assessRunnerForm(name, first, args, inRoots, isEntry, note);
     if (runnerNote !== null) {
         note(runnerNote, true);
         return;
     }
     if (dir === null || !insideAny(dir, context.roots))
         note(`\`${name}\` runs outside the run's granted roots`, true);
+}
+const isNpmPrefix = (word) => word.value === "--prefix" || word.value.startsWith("--prefix=");
+/**
+ * `npm --prefix <folder>` (or `--prefix=<folder>`) is the same call made in that folder, so the rest of it is judged
+ * there: the folder must hold a `package.json`, and the roots decide as they do for any folder. Returns the call without
+ * the prefix and its folder, or why it parks.
+ */
+function npmPrefixed(args, dir, homes) {
+    const rest = [];
+    const folders = [];
+    for (let index = 0; index < args.length; index += 1) {
+        const word = args[index];
+        if (word.value === "--prefix") {
+            const value = args[index + 1];
+            folders.push(value === undefined || value.flag !== null ? undefined : value.value);
+            index += 1;
+        }
+        else if (word.value.startsWith("--prefix=")) {
+            folders.push(word.flag === null ? word.value.slice("--prefix=".length) : undefined);
+        }
+        else
+            rest.push(word);
+    }
+    const folder = folders.length === 1 ? folders[0] : undefined;
+    if (folder === undefined || folder === "" || folder.startsWith("-"))
+        return "`npm --prefix` needs exactly one plain folder";
+    const path = dir === null ? null : resolveIn(dir, folder, homes);
+    try {
+        if (path !== null && lstatSync(join(path, "package.json")).isFile())
+            return { args: rest, dir: path };
+    }
+    catch {
+        // No readable package.json: the call parks below.
+    }
+    return `\`npm --prefix ${folder}\` names a folder without its own package.json`;
+}
+/**
+ * `npm test|t [-- ARGS]` and `npm run|run-script NAME [-- ARGS]`, judged against the nearest package.json above the
+ * folder the call runs in: undefined when the call is not this form (the older runner rules judge it), null when it
+ * runs, or why it parks. It runs when the name is one of the repo's own checks, or is declared in a package.json inside
+ * the run's roots, and neither the script, its pre/post hooks nor a script they call releases (`scriptReleases`). Every
+ * argument after `--` that reads as a path must lie inside the roots.
+ */
+function npmScriptVerdict(args, dir, inRoots) {
+    const values = args.map((word) => word.value);
+    const verb = values[0];
+    const named = verb === "test" || verb === "t" ? "test" : verb === "run" || verb === "run-script" ? values[1] : undefined;
+    if (named === undefined || named.startsWith("-") || dir === null || args.some((word) => word.flag !== null))
+        return undefined;
+    const extra = values.slice(verb === "test" || verb === "t" ? 1 : 2);
+    const found = packageScripts(dir);
+    if (found !== null && (found.scripts === null || scriptReleases(found.scripts, named, 0)))
+        return `the package script \`${named}\`, its pre/post hooks or a script it runs may publish, tag or push, or cannot be followed`;
+    if (RELEASE_SCRIPT.test(named))
+        return `the package script \`${named}\` may release, push or delete`;
+    if (extra.length > 0 && extra[0] !== "--")
+        return undefined;
+    for (const value of extra.slice(1)) {
+        const operand = value.startsWith("-") ? value.slice(value.indexOf("=") + 1 || value.length) : value;
+        if (/^[./~]|\//u.test(operand) && !inRoots(operand))
+            return `the argument ${value} names a path outside the run's granted roots`;
+    }
+    if (verb === "t" || OWN_CHECK.test(named))
+        return null;
+    if (found !== null && found.scripts !== null && Object.hasOwn(found.scripts, named) && inRoots(found.folder))
+        return null;
+    return `\`npm run ${named}\` is not a script this project's package.json declares`;
+}
+/** The `scripts` of the nearest package.json at or above `dir` (null when it cannot be read), or null with none. */
+function packageScripts(dir) {
+    for (let folder = dir;; folder = dirname(folder)) {
+        const file = join(folder, "package.json");
+        if (present(file)) {
+            try {
+                const scripts = JSON.parse(readFileSync(file, "utf8")).scripts ?? {};
+                return {
+                    folder,
+                    scripts: typeof scripts === "object" && scripts !== null ? scripts : null,
+                };
+            }
+            catch {
+                return { folder, scripts: null };
+            }
+        }
+        if (dirname(folder) === folder)
+            return null;
+    }
+}
+/** A script step outside the package managers that commits, pushes, tags, resets, cleans, configures or cuts a release. */
+const RELEASE_BODY = /\bgit\b[^\n;&|]*\b(?:commit|push|tag|reset|clean|config)\b|\bgh\b[^\n;&|]*\brelease\b|\bchangeset\b[^\n;&|]*\b(?:publish|version)\b|\b(?:semantic-release|release-it)\b/iu;
+/** Each package-manager step of a script body: the words after `npm`, `pnpm`, `yarn` or `bun` up to `;`, `&` or `|`. */
+const MANAGER_STEP = /(?:^|[\s;&|(])(?:npm|pnpm|yarn|bun)(?=[ \t])([^\n;&|]*)/gu;
+const MANAGER_RELEASE = new Set(["publish", "version", "dist-tag"]);
+/**
+ * A package-manager step that publishes, bumps a version or moves a dist-tag: any whole word of it (quotes stripped)
+ * is `publish`, `version` or `dist-tag`. That covers the subcommand however many flags and values come before it
+ * (`npm --registry <url> publish`, `yarn npm publish`), while `--version`, `-v`, `check:version` and `version:check`
+ * are other words and still run.
+ */
+function managerReleases(body) {
+    for (const [, rest] of body.matchAll(MANAGER_STEP)) {
+        const words = (rest ?? "").split(/\s+/u).map((word) => word.replace(/^["']+|["']+$/gu, ""));
+        if (words.some((word) => MANAGER_RELEASE.has(word)))
+            return true;
+    }
+    return false;
+}
+/** A call that runs a script of another package, or through a variable: the guard cannot follow it. */
+const UNFOLLOWED_CALL = /\b(?:npm|pnpm|yarn|bun)\b[^\n;&|]*\s(?:--prefix|--workspaces?|-w|-ws|-C|--dir|--filter|--cwd)\b|\$\{?npm_execpath\b/iu;
+/** `npm run NAME` (any of the four managers), `npm test|t|start|stop|restart`, and `npm-run-all`/`run-s`/`run-p` lists. */
+const SCRIPT_CALL = /\b(?:npm|pnpm|yarn|bun)[ \t]+(?:run(?:-script)?[ \t]+([^\s;&|]+)|(test|t|start|stop|restart)\b)|\b(?:npm-run-all|run-s|run-p)((?:[ \t]+[^\s;&|]+)*)/gu;
+/** How many script calls deep `scriptReleases` follows; a call past it counts as a release. */
+const SCRIPT_DEPTH = 3;
+/**
+ * Whether running `name` (with its `pre`/`post` hooks) reaches a release step. Every script it calls is followed to its
+ * own body, up to `SCRIPT_DEPTH` calls deep; a body that is not a string, and a call that names an undeclared script,
+ * holds a glob or a quote, or lies deeper, count as one.
+ */
+function scriptReleases(scripts, name, depth) {
+    for (const key of [`pre${name}`, name, `post${name}`]) {
+        if (!Object.hasOwn(scripts, key))
+            continue;
+        const body = scripts[key];
+        if (typeof body !== "string" || RELEASE_BODY.test(body) || managerReleases(body) || UNFOLLOWED_CALL.test(body))
+            return true;
+        for (const [, run, verb, list] of body.matchAll(SCRIPT_CALL)) {
+            const called = run !== undefined
+                ? [run]
+                : verb !== undefined
+                    ? [verb === "t" ? "test" : verb]
+                    : (list ?? "")
+                        .trim()
+                        .split(/[ \t]+/u)
+                        .filter((word) => word !== "" && !word.startsWith("-"));
+            for (const next of called) {
+                if (!/^[\w.:-]+$/u.test(next) || !Object.hasOwn(scripts, next) || depth >= SCRIPT_DEPTH)
+                    return true;
+                if (scriptReleases(scripts, next, depth + 1))
+                    return true;
+            }
+        }
+    }
+    return false;
 }
 /**
  * This package's own CLI: `dist/cli.js` next to the folder this module sits in (the hooks run from the same
@@ -863,6 +1436,17 @@ function isOwnReadOnlyHelper(name, args, dir, homes, context, alone) {
     const route = args[1]?.value;
     if (route === "analyze-plan" && args.length === 2)
         return fold(canonicalOf(script)) === fold(canonicalOf(OWN_CLI));
+    // `publish-plan --cwd <the run's project> --slug <slug>` only creates `.litcodex/plans/<slug>.md` there and never
+    // overwrites one; lit-plan uses it, so it runs inside a run (9.184). Any other folder or flag shape parks.
+    if (route === "publish-plan" && args.length === 6 && fold(canonicalOf(script)) === fold(canonicalOf(OWN_CLI))) {
+        const [, , cwdFlag, folder, slugFlag, slug] = args.map((word) => word.value);
+        if (cwdFlag !== "--cwd" || slugFlag !== "--slug" || dir === null || folder === undefined)
+            return false;
+        if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/u.test(slug ?? ""))
+            return false;
+        const target = resolveIn(dir, folder, homes);
+        return target !== null && fold(canonicalOf(target)) === fold(canonicalOf(context.project));
+    }
     // `stage` writes one record under the project's own `.litcodex/workflow-stack/`; review-work asks for it.
     if (route === "stage")
         return fold(canonicalOf(script)) === fold(canonicalOf(LOOP_CLI));
@@ -927,11 +1511,26 @@ function planCheckRunsUnparked(planPath, context) {
     }
     return true;
 }
-/** `node -v` and `node --version` only print the version. */
-function isNodeVersion(name, args) {
+/** `node -v|--version` and `python -V|--version` only print the version. */
+function isVersionRead(name, args) {
+    const key = interpreterKey(name);
+    const value = args[0]?.value;
+    if (args.length !== 1 || value === undefined)
+        return false;
+    if (key === "node")
+        return value === "-v" || value === "--version";
+    return key === "python" && (value === "-V" || value === "--version");
+}
+/** `node --check <file>` and `node -c <file>`: one plain file operand, which node parses and never runs. */
+function isNodeSyntaxCheck(name, args) {
+    const file = args[1];
     return (interpreterKey(name) === "node" &&
-        args.length === 1 &&
-        (args[0]?.value === "-v" || args[0]?.value === "--version"));
+        args.length === 2 &&
+        (args[0]?.value === "--check" || args[0]?.value === "-c") &&
+        file !== undefined &&
+        file.flag === null &&
+        file.value !== "" &&
+        !file.value.startsWith("-"));
 }
 /** Why a runner call parks, or null when it is one of the forms that run; may note a hold itself. */
 function assessRunnerForm(name, first, args, inRoots, isEntry, note) {
@@ -982,16 +1581,26 @@ function assessRunnerForm(name, first, args, inRoots, isEntry, note) {
     if (SCRIPT_RUNNERS.has(name)) {
         const script = scriptOperand(args);
         if (script === null)
-            return null;
-        return inRoots(script) ? null : `the script ${script} is outside the run's granted roots`;
+            return `\`${name}\` without a script file`;
+        if (shellFlags(args).some((value) => value.startsWith("--") && value !== "--"))
+            return `\`${name}\` with a long option may load code the guard does not follow`;
+        return isEntry(script) ? null : `the script ${script} is not a file inside the run's granted roots`;
     }
     return `\`${name}\` runs code the guard does not follow`;
 }
 /** A nested shell, or inline code for `deno` and `bun`: the hold reason, or null. */
 function runnerHeld(name, args) {
     if ((name === "bash" || name === "sh" || name === "zsh") &&
-        args.some((word) => /^-[a-z]*c[a-z]*$/u.test(word.value))) {
+        args.some((word) => /^-[A-Za-z]*c[A-Za-z]*$/u.test(word.value))) {
         return `a nested shell (\`${name} -c\`) hides the command it runs`;
+    }
+    // With no script, the shell reads its commands from stdin, which hides them as `-c` does.
+    if ((name === "bash" || name === "sh" || name === "zsh") && scriptOperand(args) === null) {
+        return `a shell with no script file (\`${name}\` reading stdin) hides the commands it runs`;
+    }
+    // Any option before the script (`-s`, `-Bs`, `--rcfile`) may change what runs; only a bare script is followed.
+    if ((name === "bash" || name === "sh" || name === "zsh") && shellFlags(args).length > 0) {
+        return `a shell option before the script (\`${name} ${shellFlags(args).join(" ")}\`) may change what it runs`;
     }
     if ((name === "deno" || name === "bun") && args.some((word) => looksLikeInlineCode("ecpr", word.value)))
         return `\`${name}\` with inline code hides what it runs`;
@@ -1236,6 +1845,11 @@ function scriptOperand(args) {
     }
     return null;
 }
+/** The words a shell reads as its own options: everything before its script file. */
+function shellFlags(args) {
+    const end = args.findIndex((word) => !word.value.startsWith("-"));
+    return args.slice(0, end === -1 ? args.length : end).map((word) => word.value);
+}
 /** Readers checked by an allowlist: getopt_long takes clusters (`-uo F`) and any unambiguous prefix (`--out`). */
 const READER_FLAGS = {
     sort: {
@@ -1335,6 +1949,12 @@ function readerWritingForm(name, args) {
     const values = args.map((word) => word.value);
     if (name === "sed")
         return sedReadOnly(values) ? null : "`sed` with a script that writes, reads or runs";
+    if (name === "pmset")
+        return values[0] === "-g" ? null : "`pmset` changing a power setting";
+    if (["awk", "gawk", "mawk", "nawk"].includes(name))
+        return awkReadOnly(values)
+            ? null
+            : `\`${name}\` with a program that writes, runs a command or reads the environment`;
     const allowlist = READER_FLAGS[name];
     if (allowlist !== undefined && !flagsAllowed(values, allowlist))
         return `\`${name}\` with a flag outside its read-only list (it may write a file or run a helper program)`;
@@ -1366,7 +1986,22 @@ function readerWritingForm(name, args) {
         return "`file` with a list of file names (`-f`, `--files-from`) the guard cannot check";
     if (name === "ps" && psShowsEnvironment(values))
         return "`ps` printing other processes' environments";
+    if (name === "date" && dateSetsClock(values))
+        return "`date` setting the clock";
     return null;
+}
+/**
+ * `date -s`/`--set`, or a bare operand (the new time) without BSD `-j`. `-u`, `-R`, `-I…`, `+FORMAT` and the values of
+ * `-r`, `-d`, `-f`, `-v` and `-z` only print.
+ */
+function dateSetsClock(values) {
+    if (values.some((value) => /^-[a-zA-HJ-Z]*s/u.test(value) || /^--s(?:e|et)?(?:=|$)/u.test(value)))
+        return true;
+    const noSet = values.some((value) => /^-[a-zA-Z]*j/u.test(value));
+    return values.some((value, index) => !value.startsWith("-") &&
+        !value.startsWith("+") &&
+        !/^(?:-[a-zA-Z]*[rdfvz]|--(?:date|reference|file))$/u.test(values[index - 1] ?? "") &&
+        !noSet);
 }
 /**
  * True unless a `ps` call fits its known safe grammar. Every word is a cluster, dashed or bare (BSD style), made only
@@ -1528,6 +2163,27 @@ function gitWritingForm(args) {
     return null;
 }
 /** A sed call whose every script only prints, deletes, quits or substitutes (no w/W/e/r/R, no script file). */
+/** `awk` with an inline program that only prints: no `system`, `getline`, pipe, redirect or environment read. */
+function awkReadOnly(values) {
+    let program;
+    for (let index = 0; index < values.length && program === undefined; index += 1) {
+        const value = values[index] ?? "";
+        if (value === "-F")
+            index += 1;
+        else if (value === "-v") {
+            if (!/^[A-Za-z_]\w*=/u.test(values[index + 1] ?? ""))
+                return false;
+            index += 1;
+        }
+        else if (/^-F./u.test(value))
+            continue;
+        else if (value.startsWith("-"))
+            return false;
+        else
+            program = value;
+    }
+    return program !== undefined && !/system|getline|[|>]|ENVIRON|PROCINFO|close|fflush|@/u.test(program);
+}
 function sedReadOnly(values) {
     const scripts = [];
     const operands = [];
@@ -1719,6 +2375,8 @@ function writeCheck(word, dir, context, homes, note, mayBeB) {
     if (word.value === "/dev/null" || word.value === "/dev/stdout" || word.value === "/dev/stderr")
         return;
     const target = resolveIn(dir, word.value, homes);
+    if (target !== null && !insideAny(target, [context.project]) && insideAny(target, context.scratch ?? []))
+        return;
     if (target === null || !insideAny(target, [context.project])) {
         note(`it writes ${word.raw}, outside the project`, true);
         return;
@@ -1989,6 +2647,8 @@ export function headBranch(gitDir) {
 }
 // ── parsing ────────────────────────────────────────────────────────────────
 const SEPARATORS = new Set(["&&", "||", ";", "|", "&", "\n", "|&"]);
+/** What may follow a `$` for the shell to expand it (`$?` is read apart); before anything else `$` is literal. */
+const EXPANDS = /^[A-Za-z0-9_{([@*#!$-]/u;
 /** Split a command into `&&`/`||`/`;`/`|` segments of words, with redirect targets apart. */
 export function parse(command) {
     if (/[\u0000-\u0008\u000b-\u001f\u007f]/u.test(command))
@@ -2000,17 +2660,23 @@ export function parse(command) {
     let flag = null;
     let started = false;
     let tildeUser = false;
+    let onlyGlob = true;
     const end = () => {
-        if (started)
-            tokens.push({ word: { value, raw, flag, tildeUser } });
+        if (started) {
+            const glob = flag !== null && onlyGlob && raw === value;
+            tokens.push({ word: { value, raw, flag, tildeUser, ...(glob ? { glob } : {}) } });
+        }
         value = "";
         raw = "";
         flag = null;
         started = false;
         tildeUser = false;
+        onlyGlob = true;
     };
     const mark = (reason) => {
         flag ??= reason;
+        if (reason !== "a glob")
+            onlyGlob = false;
     };
     for (let i = 0; i < command.length; i += 1) {
         const c = command[i] ?? "";
@@ -2029,7 +2695,8 @@ export function parse(command) {
             let inner = "";
             for (; j < command.length && command[j] !== '"'; j += 1) {
                 const d = command[j] ?? "";
-                if ((d === "$" && command[j + 1] !== "?") || d === "`")
+                // A `$` before a closing quote or a blank (`"^$"`) is a plain dollar sign: nothing expands.
+                if ((d === "$" && EXPANDS.test(command[j + 1] ?? "")) || d === "`")
                     mark("an expansion");
                 if (d === "\\")
                     mark("an escape");
@@ -2090,7 +2757,7 @@ export function parse(command) {
             i += 1;
             continue;
         }
-        if (c === "$" || c === "`")
+        if ((c === "$" && (EXPANDS.test(command[i + 1] ?? "") || /^["']/u.test(command[i + 1] ?? ""))) || c === "`")
             mark("an expansion");
         if (c === "*" || c === "?" || c === "[")
             mark("a glob");

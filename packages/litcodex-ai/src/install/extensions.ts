@@ -577,6 +577,7 @@ const VERB_OPTIONS: Readonly<Record<string, readonly string[]>> = {
 	update: ["--all", "--from", "--yes", "--json", "--allow-shadow"],
 	remove: ["--yes", "--json"],
 	"prune-backups": ["--older-than", "--yes", "--json"],
+	"prune-versions": ["--yes", "--json"],
 };
 const VALUE_OPTIONS = new Set(["--family", "--from", "--older-than"]);
 
@@ -589,6 +590,7 @@ export const EXTENSIONS_HELP_TEXT = [
 	"  litcodex extensions update [<id...>|--all] [--from <clone>] [--yes]   Reinstall what changed upstream",
 	"  litcodex extensions remove <id...> [--yes]            Move an installed copy to extension-backups",
 	"  litcodex extensions prune-backups [--older-than <days>] [--yes]",
+	"  litcodex extensions prune-versions [--yes]            Nothing to prune: each extension keeps one installed copy",
 	"",
 	"Every write is a dry run until you add --yes. Old copies move to ~/.codex/extension-backups/ (or under CODEX_HOME),",
 	"which Codex does not read; only prune-backups --yes deletes, and only there. Without --from, LitCodex keeps its own",
@@ -614,7 +616,8 @@ function parse(args: readonly string[]): Parsed | string {
 	for (let i = 1; i < args.length; i += 1) {
 		const token = args[i] as string;
 		if (!token.startsWith("-")) {
-			if (verb === "list" || verb === "check" || verb === "prune-backups") return `unexpected argument "${token}"`;
+			if (verb === "list" || verb === "check" || verb === "prune-backups" || verb === "prune-versions")
+				return `unexpected argument "${token}"`;
 			if (!EXTENSION_IDS.includes(token))
 				return `unknown extension "${token}"; the ten are ${EXTENSION_IDS.join(", ")}`;
 			ids.push(token);
@@ -960,6 +963,18 @@ function runRemove(parsed: Parsed, ctx: ExtensionsContext, deps: ExtensionsDeps,
 	return 0;
 }
 
+/**
+ * Codex reads one copy of each extension from its skills folder and keeps no older versions beside it, so there is
+ * nothing to prune here; the verb says so instead of being unknown. Older copies are backup sets (prune-backups).
+ */
+function runPruneVersions(_parsed: Parsed, _ctx: ExtensionsContext, _deps: ExtensionsDeps, out: Out): number {
+	out.lines.push(
+		"Nothing to prune: Codex keeps one installed copy of each extension, with no older versions beside it. Nothing was changed.",
+		"Older copies sit in backup sets; `litcodex extensions prune-backups` lists them.",
+	);
+	return 0;
+}
+
 function runPrune(parsed: Parsed, ctx: ExtensionsContext, deps: ExtensionsDeps, out: Out): number {
 	const paths = pathsFor(ctx.env);
 	assertRealDir(paths.backups);
@@ -1031,6 +1046,7 @@ export function runExtensionsCli(args: readonly string[], io: ExtensionsIo, deps
 			update: runUpdate,
 			remove: runRemove,
 			"prune-backups": runPrune,
+			"prune-versions": runPruneVersions,
 		};
 		code = (verbs[parsed.verb] as typeof runInstall)(parsed, ctx, deps, out);
 	} catch (error) {

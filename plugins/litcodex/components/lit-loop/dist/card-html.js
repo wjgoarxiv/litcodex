@@ -150,6 +150,8 @@ kbd{font-size:12px;color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,
 .done-burst i:nth-child(1){top:20%;left:15%;animation-delay:0s}.done-burst i:nth-child(2){top:40%;left:50%;animation-delay:.15s}.done-burst i:nth-child(3){top:60%;left:80%;animation-delay:.3s}.done-burst i:nth-child(4){top:30%;left:70%;animation-delay:.1s}.done-burst i:nth-child(5){top:70%;left:30%;animation-delay:.25s}
 @keyframes ember{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-18px) scale(.5)}}
 @keyframes burstfade{0%{opacity:1}80%{opacity:1}100%{opacity:0}}
+.lc.still,.lc.still *{animation:none!important}.lc.still .brand::after,.lc.still .nowpill::after,.lc.still .comet,.lc.still .sparks,.lc.still .done-burst{display:none}
+.lc.host{background:transparent;border-color:transparent;box-shadow:none;animation:none}.lc.host .brand::after,.lc.host .nowpill::after{display:none}
 @media (prefers-reduced-motion:reduce){.lc,.lc *{animation:none!important}.lc.rewind{animation:none!important;background-position:0 0,0 0,0% 50%}.brand::after,.nowpill::after,.comet,.sparks,.done-burst{display:none}.pbar i{left:31%}.lc.rewind .bar,.lc.rewind .pbar,.lc.rewind .mini,.lc.rewind .st.done,.lc.rewind .brand,.lc.rewind .nowpill{animation:none!important}.lc.turn{animation:none!important}}
 </style></head>
 <body><div id="card" class="lc is-idle" role="status" aria-live="polite"><div class="head"><span class="brand">🔥 LIT</span><span class="j">·</span><span class="name dim">starting…</span></div></div>
@@ -210,7 +212,7 @@ function liveNode(s){
  var n=el("span","live");
  if(s.step){add(n,spinner(false),el("span","tool",s.step.tool),since(s.step.startedAt));return n;}
  if(s.state==="complete"){n.className="live done";add(n,"✓ ",el("span",null,doneWord(s)==="DONE"?"turn done":"all done"));if(s.ignitedAt)add(n,el("span","dim","in "+span(took(s))));return n;}
- if(s.state==="ignited"&&s.working){add(n,spinner(true),el("span","dim","thinking"));if(s.lastTool)add(n,el("span","dim","· last"),el("span","acc","▸"),el("span","last",s.lastTool));return n;}
+ if(s.state==="ignited"&&s.working){var prog=progressOf(s.map);var label=s.mode?s.mode+(prog?" "+prog.done+"/"+prog.total:""):"thinking";add(n,spinner(true),el("span","dim",label));if(s.lastTool)add(n,el("span","dim","· last"),el("span","acc","▸"),el("span","last",s.lastTool));return n;}
  if(s.state==="ignited"){add(n,el("span","dim","◦ waiting for you"));return n;}
  return null;
 }
@@ -388,11 +390,14 @@ function render(){
  if(folded){root.classList.toggle("pane",false);card.className="lc folded";card.textContent="";renderFolded(s);reportSize();return;}
  if(!s)return;
  var p=pane();root.classList.toggle("pane",p);
- card.className="lc"+(s.state==="complete"?" is-done":s.state==="ready"?" is-idle":"")+(s.state!=="ready"?(s.look==="rewind"?" rewind":s.look==="review"?" review":s.look==="turn"?" turn":s.look==="done"?" done":""):"");
+ var screen=s.screen||{};
+ var hostLook=screen.look==="off";
+ var still=hostLook||screen.look==="still"||screen.motion==="off"||screen.motion==="subtle";
+ card.className="lc"+(s.state==="complete"?" is-done":s.state==="ready"?" is-idle":"")+(s.state!=="ready"?(s.look==="rewind"?" rewind":s.look==="review"?" review":s.look==="turn"?" turn":s.look==="done"?" done":""):"")+(hostLook?" host":"")+(still?" still":"");
  card.textContent="";
  if(p)renderPane(s);else renderInline(s);
- if(s.look==="rewind"&&s.state==="ignited")card.appendChild(sparks());
- if(s.look==="done"){var key=(s.thread||"")+"/"+(s.ignitedAt||0)+"/"+(s.turnEndedAt||0);if(burstKey!==key){burstKey=key;card.appendChild(doneBurst());}}
+ if(!still&&s.look==="rewind"&&s.state==="ignited")card.appendChild(sparks());
+ if(!still&&s.look==="done"){var key=(s.thread||"")+"/"+(s.ignitedAt||0)+"/"+(s.turnEndedAt||0);if(burstKey!==key){burstKey=key;card.appendChild(doneBurst());}}
  reportSize();
 }
 function tick(){
@@ -439,6 +444,7 @@ function reportSize(){
  else if(bridge==="mcp")window.parent.postMessage({jsonrpc:"2.0",method:"ui/notifications/size-changed",params:{height:h}},"*");
 }
 function applyTheme(theme){
+ if(status&&status.screen&&status.screen.look==="off"){root.classList.remove("light");if(status)render();return;}
  var dark=theme?theme==="dark":!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: light)").matches);
  root.classList.toggle("light",!dark);if(status)render();
 }

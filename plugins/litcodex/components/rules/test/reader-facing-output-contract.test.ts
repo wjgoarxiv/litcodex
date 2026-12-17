@@ -48,6 +48,7 @@ const hookSkillRoutes = [
 let fixtureRoot = "";
 let pluginDataRoot = "";
 let codexHome = "";
+let sessionStartContext = "";
 let alwaysOnContext = "";
 
 beforeAll(async () => {
@@ -59,7 +60,21 @@ beforeAll(async () => {
 	writeFileSync(join(codexHome, "config.toml"), 'litcodex_output_style = "off"\n');
 
 	const output = await runSessionStartHook(rulesSessionStartInput(), rulesOptions());
-	alwaysOnContext = readAdditionalContext(output).replace(/\s+/g, " ");
+	sessionStartContext = readAdditionalContext(output).replace(/\s+/g, " ");
+	// Row 9b: SessionStart carries a short form and names the full contract by its installed path; the scenarios
+	// read both, as the model does.
+	const named = /read `([^`]+reader-contract\.md)`/u.exec(sessionStartContext)?.[1] ?? "";
+	alwaysOnContext = `${sessionStartContext} ${readFileSync(named, "utf8").replace(/\s+/g, " ")}`;
+});
+
+it("names the full contract by its installed path and keeps the reader default in the short form", () => {
+	expect(sessionStartContext).toContain(`read \`${join(componentRoot, "references", "reader-contract.md")}\``);
+	expect(sessionStartContext).toContain("reader is the default mode");
+	expect(sessionStartContext).toContain("Never suppress a material failure");
+	const shortForm = (sessionStartContext.split("## Reader-facing communication")[1] ?? "").split(
+		"Instructions from:",
+	)[0];
+	expect(Buffer.byteLength(shortForm ?? "")).toBeLessThan(1_000);
 });
 
 afterAll(() => {
@@ -171,7 +186,7 @@ describe("reader-facing communication contract scenarios A-J", () => {
 	});
 
 	it("injects the central contract exactly once and restores it once after compaction", async () => {
-		expect(occurrenceCount(alwaysOnContext, "## Reader-facing communication")).toBe(1);
+		expect(occurrenceCount(sessionStartContext, "## Reader-facing communication")).toBe(1);
 		expect(await runRulesUserPromptSubmitHook(rulesUserPromptInput("turn-dedup"), rulesOptions())).toBe("");
 
 		expect(

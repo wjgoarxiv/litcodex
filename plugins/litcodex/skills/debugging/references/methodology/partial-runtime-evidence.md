@@ -209,14 +209,15 @@ substitute for runtime investigation of a live bug.
 
 ```bash
 # Proxy artifacts
-pkill -f mitmproxy 2>/dev/null
-rm -f ~/.mitmproxy/cache_* 2>/dev/null
+# Only the PIDs you journalled: a name match also ends debuggers this session did not start.
+kill <PID in the journal>
+rm -f <proxy capture in the journal>   # ~/.mitmproxy also serves the user's own sessions
 
 # Debug log files
-rm -f /tmp/trace.log /tmp/*-debug-trace.log
+rm -f <log file in the journal>
 
 # DYLD_INSERT / LD_PRELOAD shim libraries
-rm -f /tmp/*.dylib /tmp/*.so
+rm -f <shim library in the journal>    # never a /tmp glob: other programs load libraries from there
 
 # Verify env vars set in your shell are not persisted
 unset HTTPS_PROXY APP_DEBUG APP_LOG_LEVEL APP_LOG_FILE 2>/dev/null

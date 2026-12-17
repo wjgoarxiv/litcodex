@@ -257,6 +257,7 @@ function hud(state: State, columns: number, caps: boolean, scene: boolean, truec
 		color: true,
 		truecolor,
 		scene,
+		version: "9.8.7",
 		now: () => clock.now,
 	});
 	loop.tick();
@@ -314,7 +315,9 @@ function treeRows(node: UiNode): string[] {
 		const next =
 			part.type === "row"
 				? { ...pen, bg: part.props.background ?? pen.bg }
-				: { ...pen, fg: part.props?.color ?? pen.fg, bold: pen.bold || part.props?.weight === "bold" };
+				: part.type === "col"
+					? pen
+					: { ...pen, fg: part.props?.color ?? pen.fg, bold: pen.bold || part.props?.weight === "bold" };
 		for (const child of part.children) walk(child, next);
 	};
 	if (typeof node === "string" || node.type !== "row" || node.props.wrap !== "wrap") lines.push([]);

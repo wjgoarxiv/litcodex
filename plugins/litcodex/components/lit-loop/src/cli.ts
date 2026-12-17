@@ -20,6 +20,7 @@ import { goalCommand } from "./goal-pipeline.js";
 import {
 	runPostCompactHookCli,
 	runPostToolUseLiveHookCli,
+	runPreCompactHookCli,
 	runPreToolUseCreateGoalGuardCli,
 	runPreToolUseLiveHookCli,
 	runSessionStartHookCli,
@@ -29,7 +30,9 @@ import {
 } from "./hook-cli.js";
 import { loopCommand } from "./loop-cli.js";
 import { planCommand } from "./plan-check.js";
+import { scaffoldCommand } from "./plan-scaffold.js";
 import { rewindCommand, stageCommand } from "./rewind-cli.js";
+import { whyCommand } from "./route-why.js";
 
 const UNKNOWN_COMMAND = "lit-loop: unknown command\n";
 
@@ -51,6 +54,7 @@ export async function main(
 		if (subcommand === "pre-tool-use") return runPreToolUseCreateGoalGuardCli(stdin, stdout, stderr);
 		if (subcommand === "stop") return runStopPlanPersistenceHookCli(stdin, stdout, stderr);
 		if (subcommand === "session-start") return runSessionStartHookCli(stdin, stdout, stderr);
+		if (subcommand === "pre-compact") return runPreCompactHookCli(stdin, stdout, stderr);
 		if (subcommand === "post-compact") return runPostCompactHookCli(stdin, stdout, stderr);
 		if (subcommand === "pre-tool-use-live") return runPreToolUseLiveHookCli(stdin, stdout, stderr);
 		if (subcommand === "post-tool-use-live") return runPostToolUseLiveHookCli(stdin, stdout, stderr);
@@ -72,7 +76,11 @@ export async function main(
 	// `goal propose <plan>` compiles a lit-plan's Done when block into the one goal question (S4).
 	if (command === "goal") return goalCommand(argv.slice(3), { stdout, stderr });
 	// `plan check <plan>` says whether a delegating plan names who runs each row, before `goal propose` asks.
+	// `plan scaffold <slug>` writes the lit-plan draft skeleton; it never overwrites a hand-edited draft.
+	if (command === "plan" && argv[3] === "scaffold") return scaffoldCommand(argv.slice(4), { stdout, stderr });
 	if (command === "plan") return planCommand(argv.slice(3), { stdout, stderr });
+	// `why "<prompt>"` shows the route a prompt takes and the rule that chose it, without writing anything.
+	if (command === "why") return whyCommand(argv.slice(3), { stdout, stderr });
 
 	stderr.write(UNKNOWN_COMMAND);
 	return 1;

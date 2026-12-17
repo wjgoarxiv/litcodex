@@ -17,6 +17,8 @@ export interface HudLoopOptions {
     readonly light?: boolean;
     /** Draw the sunset: a dark truecolor terminal. */
     readonly scene?: boolean;
+    /** The version the pill shows; the loaded plugin's when left out. */
+    readonly version?: string | null;
     readonly now: () => number;
 }
 export interface HudLoop {

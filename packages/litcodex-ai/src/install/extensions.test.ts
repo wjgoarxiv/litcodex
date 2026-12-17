@@ -256,6 +256,22 @@ describe("litcodex extensions", () => {
 		expect(existsSync(join(outside, "SKILL.md"))).toBe(true);
 	});
 
+	it("prune-versions says each extension keeps one installed copy and removes nothing, even with --yes", () => {
+		const w = world();
+		writeSkill(live(w, "lit-docx"), "lit-docx", "v1");
+		writeSkill(join(backups(w), "20260101-000000", "lit-docx"), "lit-docx", "old");
+		const dry = run(w, ["prune-versions"]);
+		expect(dry.code, dry.err).toBe(0);
+		expect(dry.out).toContain("one installed copy");
+		expect(dry.out).toContain("litcodex extensions prune-backups");
+		const yes = run(w, ["prune-versions", "--yes", "--json"]);
+		expect(yes.code).toBe(0);
+		expect(JSON.parse(yes.out)).toMatchObject({ ok: true, actions: [] });
+		expect(existsSync(join(live(w, "lit-docx"), "SKILL.md"))).toBe(true);
+		expect(readdirSync(backups(w))).toEqual(["20260101-000000"]);
+		expect(run(w, ["prune-versions", "lit-docx"]).code).toBe(64);
+	});
+
 	it("stops with the --from hint and installs nothing when the source cannot be fetched", () => {
 		const w = world();
 		const offline = run(w, ["install", "lit-docx", "--yes"], {
@@ -374,7 +390,7 @@ describe("litcodex extensions", () => {
 		expect(run(w, ["prune-backups", "--older-than", "soon"]).code).toBe(64);
 		const help = run(w, ["--help"]);
 		expect(help.code).toBe(0);
-		for (const verb of ["list", "check", "install", "update", "remove", "prune-backups"]) {
+		for (const verb of ["list", "check", "install", "update", "remove", "prune-backups", "prune-versions"]) {
 			expect(help.out).toContain(`litcodex extensions ${verb}`);
 		}
 	});
@@ -393,7 +409,7 @@ describe("litcodex extensions", () => {
 
 	it("the top-level help and doctor name the verbs", () => {
 		expect(dispatch(["--help"]).stdout).toContain(
-			"litcodex extensions list|check|install|update|remove|prune-backups",
+			"litcodex extensions list|check|install|update|remove|prune-backups|prune-versions",
 		);
 		expect(dispatch(["extensions"]).exitCode).toBe(0);
 		const w = world();

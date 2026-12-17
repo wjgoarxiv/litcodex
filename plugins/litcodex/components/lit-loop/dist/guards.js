@@ -95,9 +95,17 @@ export function hasContextPressureMarker(text) {
     const lower = text.toLowerCase();
     return CONTEXT_PRESSURE_MARKERS.some((marker) => lower.includes(marker));
 }
-/** Alias used by the prompt-level guard (guard 1). Identical semantics to hasContextPressureMarker. */
+const NOTICE_LEAD = /^[^\p{L}]*(?:(?:error|warning|heads up)\b[^\p{L}]*)?/u;
+/**
+ * Guard 1: the prompt is itself a context-pressure notice, because it opens with a marker. A request that only names
+ * the phrase (`lit fix the context_length_exceeded handling`) is an ordinary prompt.
+ */
 export function isContextPressurePrompt(prompt) {
-    return hasContextPressureMarker(prompt);
+    if (typeof prompt !== "string") {
+        throw new TypeError(TEXT_NOT_A_STRING);
+    }
+    const opening = prompt.toLowerCase().replace(NOTICE_LEAD, "");
+    return CONTEXT_PRESSURE_MARKERS.some((marker) => opening.startsWith(marker));
 }
 // --- Guard 2: idempotency (already-injected) ---------------------------------------------------
 /**
@@ -147,12 +155,51 @@ export function transcriptHasLitLoopDirective(transcriptPath) {
     return transcriptHasDirectiveMarker(transcriptPath, LIT_LOOP_DIRECTIVE_MARKER);
 }
 // --- Guard 3: context-pressure transcript ------------------------------------------------------
+// What Codex records from the user, the model and its tools. A phrase in there was only read or written.
+const CONTENT_RECORDS = new Set(["response_item", "session_meta", "turn_context"]);
+const HOST_EVENTS = new Set(["error", "warning", "stream_error"]);
+/**
+ * True when the host itself reported context pressure since the last compaction. Read from the end, so a pressure
+ * that a compaction already relieved no longer counts.
+ */
+function hostReportedContextPressure(transcript) {
+    if (!hasContextPressureMarker(transcript))
+        return false;
+    for (const line of transcript.split(/\r?\n/).reverse()) {
+        const marked = hasContextPressureMarker(line);
+        if (!marked && !line.includes('"compacted"'))
+            continue;
+        let record;
+        try {
+            record = JSON.parse(line);
+        }
+        catch {
+            if (marked)
+                return true;
+            continue;
+        }
+        if (!isRecord(record)) {
+            if (marked)
+                return true;
+            continue;
+        }
+        if (record["type"] === "compacted")
+            return false;
+        if (!marked || CONTENT_RECORDS.has(record["type"]))
+            continue;
+        const payload = record["payload"];
+        if (record["type"] === "event_msg" && !(isRecord(payload) && HOST_EVENTS.has(payload["type"])))
+            continue;
+        return true;
+    }
+    return false;
+}
 /**
  * Context-pressure transcript guard (guard 3). Reads a bounded head+tail window of the transcript
  * (A3 addendum §A): the whole file when ≤ 2×GUARD3_WINDOW_BYTES, else the first + last
  * GUARD3_WINDOW_BYTES joined by a "\n" separator (so a marker cannot be manufactured across the
- * cut), then runs hasContextPressureMarker over it. Markers buried in nested JSON are caught by
- * design. FAIL-OPEN: any thrown Error => false. null/undefined path => false.
+ * cut), then runs hostReportedContextPressure over it. Markers buried in a host record's nested JSON are
+ * caught by design; markers in recorded user, model or tool content are not. FAIL-OPEN: any thrown Error => false. null/undefined path => false.
  */
 export function transcriptHasContextPressureMarker(transcriptPath) {
     if (transcriptPath === null || transcriptPath === undefined) {
@@ -170,7 +217,7 @@ export function transcriptHasContextPressureMarker(transcriptPath) {
             const tail = buf.subarray(n - GUARD3_WINDOW_BYTES).toString("utf8");
             text = `${head}\n${tail}`;
         }
-        return hasContextPressureMarker(text);
+        return hostReportedContextPressure(text);
     }
     catch (error) {
         if (error instanceof Error) {

@@ -312,13 +312,25 @@ export function endLiveStep(
 /** The last words ask the person something: a closing question, or a request to approve, confirm or deny. */
 const ASKS = /[?？]\s*$|`?lit approve`?|`?lit deny`?|승인해\s*주|확인해\s*주|괜찮을까요|할까요/iu;
 const BLOCKED_RE = /^BLOCKED:/mu;
+const WAITING_ON_USER_RE = /^WAITING-ON-USER:/mu;
 
 /** Detect why the session waits on the user from the last assistant message, or null. */
 export function detectWaitReason(lastMessage: string | null): string | null {
 	if (lastMessage === null || lastMessage === "") return null;
+	if (WAITING_ON_USER_RE.test(lastMessage)) return "waiting-on-user";
 	if (BLOCKED_RE.test(lastMessage)) return "blocked";
 	if (ASKS.test(lastMessage)) return "question";
 	return null;
+}
+
+/**
+ * The question lines among the last words of a reply, or null: a question may be followed by its option list. A
+ * Markdown heading that ends in a question mark asks nothing.
+ */
+export function closingQuestion(lastMessage: string | null): string | null {
+	const lines = (lastMessage ?? "").split(/\r?\n/u).filter((line) => line.trim() !== "");
+	const asked = lines.slice(-12).filter((line) => /[?？][\s*_`"')\]]*$/u.test(line) && !/^\s*#/u.test(line));
+	return asked.length === 0 ? null : asked.join("\n");
 }
 
 /** `$CODEX_HOME`, else `$HOME/.codex`, read from the given environment only; null when neither is set. */

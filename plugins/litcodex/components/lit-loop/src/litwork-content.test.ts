@@ -45,6 +45,12 @@ const EXPECTED_AGENTS = [
 	"litcodex-plan",
 	"litcodex-momus",
 	"litcodex-litwork-reviewer",
+	"litcodex-qa-runner",
+	"litcodex-korean-style-analyzer",
+	"litcodex-korean-prose-editor",
+	"litcodex-meaning-preservation-auditor",
+	"litcodex-native-flow-reviewer",
+	"litcodex-polish-orchestrator",
 ];
 
 describe("litwork directive (directives/litwork.md)", () => {
@@ -74,7 +80,7 @@ describe("litwork directive (directives/litwork.md)", () => {
 });
 
 describe("litwork agents (agents/litcodex-*.toml plus the native default role)", () => {
-	it("ships the six selectable roles plus the native generic default role", () => {
+	it("ships the twelve selectable roles plus the native generic default role", () => {
 		const names = AGENT_FILES.map((f) => f.replace(/\.toml$/, "")).sort();
 		expect(names).toEqual([...EXPECTED_AGENTS].sort());
 	});

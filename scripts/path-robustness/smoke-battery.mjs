@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { LEGACY_TOKENS, scanText } from "../../tools/scan-legacy-tokens.mjs";
-import { checkContains, checkEqual, checkExit, checkMatches, checkNotContains, isContained } from "./assert.mjs";
+import { checkContains, checkEqual, checkExit, checkMatches, isContained } from "./assert.mjs";
 import { diffNewPaths, snapshotPaths } from "./fs-snapshot.mjs";
 
 const DIRECTIVE_MARKER = "<lit-loop-mode>";
@@ -78,14 +78,17 @@ function probeHookActivate(ctx) {
 		failures.push(checkContains("hook-activate.context.marker", ctxText, DIRECTIVE_MARKER));
 		// A4.5 / G6: prove the directive content (not just the marker) rode along via ../directive.md.
 		failures.push(checkContains("hook-activate.context.firstLine", ctxText, DIRECTIVE_FIRST_LINE));
-		failures.push(checkContains("hook-activate.context.stateDir", ctxText, STATE_FRAGMENT));
+		// The lit-loop head names its route reference by installed path; the state folder is named there, not in the head.
+		failures.push(
+			checkContains("hook-activate.context.routeReference", ctxText, "/skills/lit-loop/references/lit-route.md"),
+		);
 	}
 	return probeResult("hook-activate", run, failures);
 }
 
 /**
- * hook-noop: `split the file` must NOT fire the bounded trigger under hostile paths. The only output is the
- * suggestion tier's catalog line, which is local text and no route.
+ * hook-noop: `split the file` must NOT fire the bounded trigger under hostile paths. No suggestion rule fires on it,
+ * so the hook prints nothing.
  */
 function probeHookNoop(ctx) {
 	const run = runNode(
@@ -97,10 +100,7 @@ function probeHookNoop(ctx) {
 	);
 	return probeResult("hook-noop", run, [
 		checkExit("hook-noop", run.exitCode, 0),
-		checkContains("hook-noop.stdout", run.stdout, "LitCodex skills, none suggested for this prompt"),
-		checkNotContains("hook-noop.stdout", run.stdout, "<lit-loop-mode>"),
-		checkNotContains("hook-noop.stdout", run.stdout, "systemMessage"),
-		checkEqual("hook-noop.lines", run.stdout.trimEnd().split("\n").length, 1),
+		checkEqual("hook-noop.stdout", run.stdout, ""),
 	]);
 }
 

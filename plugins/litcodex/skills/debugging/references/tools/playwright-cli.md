@@ -181,13 +181,13 @@ test.use({ ...devices['iPhone 14'] });
 
 ```bash
 # Remove trace files from debug runs
-rm -rf playwright-report/ test-results/ trace.zip
+rm -rf <report or trace path in the journal>   # playwright-report/ and test-results/ may hold the user's own runs
 
 # Remove debug spec files from /tmp
-rm -f /tmp/debug-*.spec.ts
+rm -f <spec file in the journal>
 
 # Remove screenshot captures
-rm -f /tmp/debug-*.png
+rm -f <screenshot in the journal>
 
 # If you installed browsers just for this session (rare):
 # Don't remove them — they're useful for future sessions. They live in ~/Library/Caches/ms-playwright (macOS) or ~/.cache/ms-playwright (Linux).

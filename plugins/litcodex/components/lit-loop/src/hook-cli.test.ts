@@ -526,17 +526,37 @@ describe("the suggestion tier leaves one record a test can read #given/#when/#th
 	afterEach(() => {
 		for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
 	});
-	const promptOf = async (prompt: string, sessionId: string | null = SESSION_ID, repository = true) => {
+	const OPTIONS_PROMPT = "what are my options for caching this API";
+	const PLOT_PROMPT = "plot this csv of loss values";
+	const PLOT = ["lit-scientific-visualization"];
+	/** `installed` lists the extensions whose SKILL.md sits in this run's own Codex home. */
+	const promptOf = async (
+		prompt: string,
+		sessionId: string | null = SESSION_ID,
+		repository = true,
+		installed: readonly string[] = [],
+	) => {
 		const cwd = realpathSync(mkdtempSync(join(tmpdir(), "litcodex-suggest-record-")));
-		folders.push(cwd);
+		const home = realpathSync(mkdtempSync(join(tmpdir(), "litcodex-suggest-home-")));
+		folders.push(cwd, home);
 		if (repository) mkdirSync(join(cwd, ".git"));
+		for (const id of installed) {
+			mkdirSync(join(home, ".codex", "skills", id), { recursive: true });
+			writeFileSync(join(home, ".codex", "skills", id, "SKILL.md"), `---\nname: ${id}\n---\n`);
+		}
 		const payload = {
 			hook_event_name: "UserPromptSubmit",
 			prompt,
 			cwd,
 			...(sessionId === null ? {} : { session_id: sessionId }),
 		};
-		const result = await run(JSON.stringify(payload));
+		const stdin = new PassThrough();
+		const cap = captureStreams();
+		const code = runUserPromptSubmitHookCli(stdin, cap.out, cap.err, cwd, {
+			env: { HOME: home, CODEX_HOME: join(home, ".codex") },
+		});
+		stdin.end(JSON.stringify(payload));
+		const result = { code: await code, stdout: cap.stdout };
 		const recordPath = join(cwd, ".litcodex", "lit-suggest", `${SESSION_ID}.json`);
 		const record = existsSync(recordPath)
 			? (JSON.parse(readFileSync(recordPath, "utf8")) as Record<string, unknown>)
@@ -544,16 +564,34 @@ describe("the suggestion tier leaves one record a test can read #given/#when/#th
 		return { result, record, stateFolder: existsSync(join(cwd, ".litcodex")) };
 	};
 
-	it("writes the offered skills when a rule fires", async () => {
-		const { result, record } = await promptOf("plot this csv of loss values");
-		expect(result.stdout()).toContain("LitCodex suggestion");
+	it("R05: a rule that fires on a core skill offers nothing, since core skills are reached through `lit`", async () => {
+		const { result, record, stateFolder } = await promptOf(OPTIONS_PROMPT);
+		expect(result.stdout()).toBe("");
+		expect(record).toBeNull();
+		expect(stateFolder).toBe(false);
+	});
+
+	it("QUIET-NO-LIT S1: an extension that is not installed is never offered, so the hook says nothing", async () => {
+		const { result, record, stateFolder } = await promptOf("plot this csv of loss values");
+		expect(result.stdout()).toBe("");
+		expect(record).toBeNull();
+		expect(stateFolder).toBe(false);
+		const tidy = await promptOf("please tidy the wording of this Korean paragraph");
+		expect(tidy.result.stdout()).toBe("");
+	});
+
+	it("QUIET-NO-LIT S1: an installed extension is still offered", async () => {
+		const { result, record } = await promptOf("plot this csv of loss values", SESSION_ID, true, [
+			"lit-scientific-visualization",
+		]);
+		expect(result.stdout()).toContain("`lit-scientific-visualization`, or none");
 		expect(record).toMatchObject({ version: 1, kind: "suggestion", skills: ["lit-scientific-visualization"] });
 		expect(typeof record?.["at"]).toBe("number");
 	});
 
-	it("leaves no state folder behind when only the catalog line was given", async () => {
+	it("R04: a prompt no rule fires on gets nothing added and leaves no state folder", async () => {
 		const { result, record, stateFolder } = await promptOf("please tidy the wording of this Korean paragraph");
-		expect(result.stdout()).toContain("none suggested for this prompt");
+		expect(result.stdout()).toBe("");
 		expect(record).toBeNull();
 		expect(stateFolder, "no .litcodex folder at all").toBe(false);
 	});
@@ -562,14 +600,14 @@ describe("the suggestion tier leaves one record a test can read #given/#when/#th
 		const silent = await promptOf("go");
 		expect(silent.record).toBeNull();
 		expect(silent.stateFolder).toBe(false);
-		const unnamed = await promptOf("plot this csv of loss values", null);
+		const unnamed = await promptOf(PLOT_PROMPT, null, true, PLOT);
 		expect(unnamed.result.stdout()).toContain("LitCodex suggestion");
 		expect(unnamed.record).toBeNull();
 		expect(unnamed.stateFolder, "no folder under any name").toBe(false);
 	});
 
 	it("writes nothing in a folder that is not a repository root, such as a bare home folder", async () => {
-		const bare = await promptOf("plot this csv of loss values", SESSION_ID, false);
+		const bare = await promptOf(PLOT_PROMPT, SESSION_ID, false, PLOT);
 		expect(bare.result.stdout()).toContain("LitCodex suggestion");
 		expect(bare.record).toBeNull();
 		expect(bare.stateFolder).toBe(false);

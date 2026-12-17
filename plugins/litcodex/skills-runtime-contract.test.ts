@@ -88,7 +88,8 @@ describe("plugin-root skill runtime contracts", () => {
 		expect(md, `${COMMENT_CHECKER_SKILL}/SKILL.md should exist`).not.toBe("");
 		expect(md).toContain("optional checker engine");
 		expect(md).toContain("missing engine");
-		expect(md).toContain("emits no hook output");
+		expect(md).toContain("own extractor");
+		expect(md).not.toContain("emits no hook output");
 		expect(md).not.toMatch(/automatic comment-checker feedback/i);
 		expect(md).not.toMatch(/reports a warning after a patch/i);
 	});

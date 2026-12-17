@@ -5,13 +5,14 @@ import { mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { contrastRatio } from "./brand-ink.js";
 import { REVIEW_LANE_IDS } from "./card-looks.js";
 import { type CardStatus, createUsageReader } from "./card-status.js";
 import { clean, displayWidth, fit, type HudView, hudLines } from "./hud.js";
-import { type CardOptions, composeCard } from "./hud-card.js";
+import { type CardOptions, composeCard, rateRing } from "./hud-card.js";
 import { createHudLoop, hudCommand } from "./hud-cli.js";
 import { drawsRoundCaps } from "./hud-glyphs.js";
-import { type Cell, changedRuns, cut, rowText, words } from "./hud-paint.js";
+import { brandPill, type Cell, changedRuns, cut, rowText, words } from "./hud-paint.js";
 import { lightBackground, narrowLines, sceneMood } from "./hud-scene.js";
 import { endLiveStep, recordLiveStepStart, recordTurnStart, writeThreadPointer } from "./live-step.js";
 import type { ThreadRow, ThreadView } from "./threads.js";
@@ -185,7 +186,9 @@ describe("hud card frame", () => {
 		expect(rows[2]).toContain("Bash · 0:12 │");
 		expect(rows[3]).toContain("skills  start-work");
 		expect(rows.at(-2)).toContain(SUN);
-		expect(rows.at(-1)).toMatch(/^╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main · ~\/work\/beta ─+ 5s ago .*─╯$/u);
+		expect(rows.at(-1)).toMatch(
+			/^╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main · ~\/work\/beta ─+ 5s ago .*─╯$/u,
+		);
 	});
 
 	it("keeps both edges in their column at every width for any record text", () => {
@@ -621,10 +624,28 @@ describe("hud card motion", () => {
 describe("hud card pills and gauges", () => {
 	const ground = (line: readonly Cell[]): (number | undefined)[] => line.map((cell) => cell.bg);
 
-	it("grades the brand pill from orange to pink and the current stage from violet to mint", () => {
+	it("grades the brand pill along the Tokyo Night stops and the current stage from violet to mint", () => {
 		const rows = compose(WORKING).paint(0);
-		expect(ground(rows[0] ?? [])).toEqual(expect.arrayContaining([0xffa033, 0xff3388]));
+		expect(ground(rows[0] ?? [])).toEqual(expect.arrayContaining([0x7dcfff, 0xf7768e]));
 		expect(ground(rows[1] ?? [])).toEqual(expect.arrayContaining([0xb48cff, 0x7cf5b0]));
+	});
+
+	it("draws the card's brand letters tone-on-tone at 4.5:1 or better, with no version", () => {
+		for (const caps of [false, true]) {
+			const pill = brandPill(caps);
+			const letters = pill.filter((cell) => cell.bg !== undefined && /[A-Z]/u.test(cell.text));
+			expect(letters.map((cell) => cell.text).join("")).toBe("LIT");
+			for (const cell of letters)
+				expect(contrastRatio(cell.fg ?? 0, cell.bg ?? 0), cell.text).toBeGreaterThanOrEqual(4.5);
+			expect(letters[0]?.fg).not.toBe(letters.at(-1)?.fg);
+		}
+		expect(drawn(WORKING)[0]).toMatch(/🔥 LIT {1,2}· /u);
+	});
+
+	it("leads each rate window on the bottom rule with a quarter ring of its share used", () => {
+		expect([0, 25, 26, 50, 74, 76, 100].map(rateRing).join("")).toBe("◔◔◑◑◕●●");
+		const usage = { ctx: 24, fiveHour: 22, week: 54 };
+		expect(drawn(view(status({ usage }))).at(-1)).toMatch(/◔ 5h 22% · ◕ 1w 54%/u);
 	});
 
 	it("ends pills and gauges in caps only where the terminal draws them, at the same width", () => {
@@ -831,7 +852,8 @@ describe("hud scene loop", () => {
 			String(day.getDate()).padStart(2, "0"),
 		);
 		mkdirSync(folder, { recursive: true });
-		const info = { last_token_usage: { input_tokens: used * 1_000 }, model_context_window: 100_000 };
+		// Codex leaves the first 12,000 tokens out of both sides of its percent.
+		const info = { last_token_usage: { total_tokens: 12_000 + used * 1_000 }, model_context_window: 112_000 };
 		writeFileSync(
 			join(folder, `rollout-x-${ID}.jsonl`),
 			`${JSON.stringify({ type: "session_meta", payload: { id: ID, cwd: "/work/beta" } })}\n${JSON.stringify({ type: "event_msg", payload: { type: "token_count", info } })}\n`,
@@ -871,6 +893,19 @@ describe("hud scene loop", () => {
 		expect(usage(ID, NOW + 7_000)?.ctx).toBe(1);
 		expect(usage(ID, NOW + 12_000)?.ctx).toBe(2);
 		expect(usage("019a0000-aaaa-7000-8000-00000000000b", NOW + 12_000)?.ctx).toBe(3);
+	});
+
+	it("reads an unchanged rollout again once a quota window in it has reset", () => {
+		const { env } = session();
+		rollout(env, 24);
+		const usage = createUsageReader(env, (_id, _env, now) =>
+			now < NOW + 8_000
+				? { ctx: 24, fiveHour: 96, week: null, until: NOW + 8_000 }
+				: { ctx: 24, fiveHour: null, week: null },
+		);
+		expect(usage(ID, NOW)?.fiveHour).toBe(96);
+		expect(usage(ID, NOW + 6_000)?.fiveHour).toBe(96);
+		expect(usage(ID, NOW + 12_000)?.fiveHour).toBeNull();
 	});
 
 	it("writes no file", () => {

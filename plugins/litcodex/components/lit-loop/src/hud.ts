@@ -11,9 +11,10 @@
 
 import { lstatSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { BRAND_STOPS, toneInk } from "./brand-ink.js";
 import { type CardStatus, cardStatusText, readCardStatus, spokenMap } from "./card-status.js";
 import { clean, cleanDeep, graphemes } from "./control-chars.js";
-import { brandPill, rowText } from "./hud-paint.js";
+import { along, brandPill, rowText } from "./hud-paint.js";
 import {
 	codexHomeFrom,
 	homeDirsOrMissing,
@@ -65,6 +66,8 @@ export interface HudRenderOptions {
 	/** The window is light: words in its own ink, and one line in a tint that reads on white. */
 	readonly light?: boolean;
 	readonly now: number;
+	/** The running LitCodex version, shown in the pill as `v<version>`; left out when unknown. */
+	readonly version?: string | null;
 }
 
 /** Parsed files keyed by reader and path, kept while the file's `lstat` identity stays the same. */
@@ -400,34 +403,43 @@ function rainbowLine(line: string): string {
 
 export const BRAND = "🔥 LIT";
 export const PILL_TEXT = ` ${BRAND} `;
-/** Chrome stops 1 and 4 of the LitCodex palette in the LitFamily synthwave spec. */
-export const PILL_STOPS: readonly [readonly [number, number, number], readonly [number, number, number]] = [
-	[0x7c, 0xf5, 0xb0],
-	[0xa7, 0xf3, 0xd0],
-];
-export const PILL_INK = "\u001b[1m\u001b[38;2;11;14;20m";
+/** The brand pill's Tokyo Night stops, cyan to red. */
+export const PILL_STOPS: readonly number[] = BRAND_STOPS;
 
-/** The LIT pill: dark bold ink on a mint gradient background, one colour step per cell. Truecolor only. */
-export function litPill(): string {
-	const pieces = cells(PILL_TEXT);
-	const [start, end] = PILL_STOPS;
-	let out = `${RESET}${PILL_INK}`;
+/** The plain HUD's pill text: `🔥 LIT`, then `v<version>` when the running version is known. */
+export function pillText(version: string | null = null): string {
+	return version === null ? PILL_TEXT : ` ${BRAND} v${clean(version)} `;
+}
+
+/**
+ * The LIT pill: bold tone-on-tone letters (each the hue of its cell, 4.5:1 or better) on the Tokyo Night gradient,
+ * one colour step per cell. Truecolor only.
+ */
+export function litPill(version: string | null = null): string {
+	const pieces = cells(pillText(version));
+	let out = `${RESET}${BOLD}`;
 	pieces.forEach((cell, index) => {
-		const t = pieces.length === 1 ? 0 : index / (pieces.length - 1);
-		const channel = (k: 0 | 1 | 2): number => Math.round(start[k] + (end[k] - start[k]) * t);
-		out += `\u001b[48;2;${channel(0)};${channel(1)};${channel(2)}m${cell.text}`;
+		const fill = along(PILL_STOPS, pieces.length === 1 ? 0 : index / (pieces.length - 1));
+		const rgb = (color: number): string => `${color >> 16};${(color >> 8) & 255};${color & 255}`;
+		out += `\u001b[38;2;${rgb(toneInk(fill, cell.text === "." ? 0.48 : 0.4))}m\u001b[48;2;${rgb(fill)}m${cell.text}`;
 	});
 	return `${out}${RESET}`;
 }
 
 /** The first line with the pill in front, or null when pill plus a cut line cannot fit `width`. */
-function withPill(line: string, style: string, width: number, stops?: readonly number[]): string | null {
-	const pillWidth = displayWidth(PILL_TEXT);
+function withPill(
+	line: string,
+	style: string,
+	width: number,
+	stops?: readonly number[],
+	version: string | null = null,
+): string | null {
+	const shown = stops === undefined ? pillText(version) : PILL_TEXT;
 	const rest = line.startsWith(BRAND) ? line.slice(BRAND.length).trimStart() : line;
-	const room = width - pillWidth;
+	const room = width - displayWidth(shown);
 	if (room < 2) return null;
 	const tail = fit(rest, room);
-	const pill = stops === undefined ? litPill() : `${RESET}${rowText(brandPill(false, stops))}`;
+	const pill = stops === undefined ? litPill(version) : `${RESET}${rowText(brandPill(false, stops))}`;
 	return `${pill}${style}${tail}${RESET}`;
 }
 
@@ -529,7 +541,7 @@ export function renderHud(view: HudView, options: HudRenderOptions): string {
 			const rainbow = options.light === true ? false : line.rainbow;
 			const style = options.light === true ? (line.light ?? "") : line.style;
 			if (index === 0 && options.color && options.truecolor === true) {
-				const pilled = withPill(clean(line.text), style, width, line.pill);
+				const pilled = withPill(clean(line.text), style, width, line.pill, options.version ?? null);
 				if (pilled !== null) return pilled;
 			}
 			const shown = fit(lineText(line, width), width);

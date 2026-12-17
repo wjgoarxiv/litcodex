@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { writeSunsetRecord } from "@litcodex/lit-loop/dist/sunset-settings.js";
 import { describe, expect, it } from "vitest";
+import { migrateCodexConfig } from "../config-migration/index.js";
 import { withSunset } from "../sunset.js";
 import { installedAgentPath } from "./agent-routing.js";
 import { prepareAgentSources } from "./agents-install.js";
@@ -711,6 +712,79 @@ describe("the sunset footer", () => {
 			expect(readFileSync(join(codexHome, "config.toml"), "utf8")).toBe(before);
 		} finally {
 			rmSync(codexHome, { recursive: true, force: true });
+		}
+	});
+});
+
+describe("uninstall after install --reconfigure", () => {
+	const ORIGINAL = [
+		'model = "user-own-model"',
+		'model_reasoning_effort = "low"',
+		'approval_policy = "on-request"',
+		"",
+		"[features]",
+		"web_search = true",
+		"",
+		"[agents]",
+		"max_threads = 4",
+		"",
+		"[tui]",
+		'theme = "dark"',
+		"",
+	].join("\n");
+
+	async function reconfigured(): Promise<{ root: string; codexHome: string; env: NodeJS.ProcessEnv }> {
+		const root = mkdtempSync(join(tmpdir(), "litcodex-uninstall-reconfigure-"));
+		const codexHome = join(root, ".codex");
+		mkdirSync(codexHome, { recursive: true });
+		writeFileSync(join(codexHome, "config.toml"), ORIGINAL);
+		const env = {
+			HOME: root,
+			CODEX_HOME: codexHome,
+			LITCODEX_DATA: join(root, "data"),
+			LITCODEX_MODEL_CATALOG_STATE_PATH: join(root, "data", "state.json"),
+		};
+		await migrateCodexConfig({ env, cwd: codexHome, mode: "install", reconfigure: true });
+		writeFileSync(join(codexHome, "litcodex-default.toml"), MANAGED_DEFAULT);
+		const installed = readFileSync(join(codexHome, "config.toml"), "utf8");
+		expect(installed).not.toContain("user-own-model");
+		expect(installed).toContain("Managed by LitCodex");
+		expect(installed).toContain("max_depth = 1");
+		return { root, codexHome, env };
+	}
+
+	it("gives back the user's model and effort and removes only the keys and blocks LitCodex manages", async () => {
+		const { root, codexHome, env } = await reconfigured();
+		try {
+			runUninstall({ codexBin: "codex", codexHome, spawn: () => ({ status: 0 }), fs: realFs(), env });
+			const after = readFileSync(join(codexHome, "config.toml"), "utf8");
+			expect(after).toContain('model = "user-own-model"');
+			expect(after).toContain('model_reasoning_effort = "low"');
+			expect(after).toContain('approval_policy = "on-request"');
+			expect(after).toContain("web_search = true");
+			expect(after).toContain("max_threads = 4");
+			expect(after).toContain('theme = "dark"');
+			expect(after).not.toMatch(/multi_agent/u);
+			expect(after).not.toContain("Managed by LitCodex");
+			expect(after).not.toContain("max_depth");
+			expect(after).not.toContain("[agents.default]");
+			expect(after).toBe(ORIGINAL);
+		} finally {
+			rmSync(root, { recursive: true, force: true });
+		}
+	});
+
+	it("keeps a value the user changed after the install", async () => {
+		const { root, codexHome, env } = await reconfigured();
+		try {
+			const path = join(codexHome, "config.toml");
+			writeFileSync(path, readFileSync(path, "utf8").replace(/^model = ".*"$/mu, 'model = "picked-later"'));
+			runUninstall({ codexBin: "codex", codexHome, spawn: () => ({ status: 0 }), fs: realFs(), env });
+			const after = readFileSync(path, "utf8");
+			expect(after).toContain('model = "picked-later"');
+			expect(after).toContain('model_reasoning_effort = "low"');
+		} finally {
+			rmSync(root, { recursive: true, force: true });
 		}
 	});
 });

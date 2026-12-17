@@ -31,7 +31,7 @@ short LitCodex stub that says where the skill went and gives the copy command.
 <tr>
 <td><img src="./assets/skills/start-approved-plan.webp" width="240" alt="Runs an approved plan through five gates and finishes only when all five reviews pass." /></td>
 <td>Start Work<br /><sub><code>lit start work &lt;approved-plan&gt;</code></sub></td>
-<td>Runs an approved plan through five gates and finishes only when all five reviews pass. Steps it should not take alone are parked, not asked about; you answer them once at the end (<code>lit approve</code>, <code>lit approve x</code>, <code>lit deny</code>), and the run closes itself when every row is ticked and its <code>## Done when</code> check passes.</td>
+<td>Runs an approved plan through five gates and finishes only when all five reviews pass. A run you start yourself saves a restore point, asks nothing while it works and skips only forbidden steps, such as a push or a publish, which the end report lists with the command that puts the project back. With <code>litcodex config autonomy ask</code> it parks those steps and you answer once at the end (<code>lit approve</code>, <code>lit approve x</code>, <code>lit deny</code>, or <code>lit clear</code> to empty the list without refusing anything). Either way the run closes itself when every row is ticked and its <code>## Done when</code> check passes.</td>
 </tr>
 <tr>
 <td><img src="./assets/skills/review-work.webp" width="240" alt="Plan review before Start Work, work review after it: five separate checks, and any one of them can hold back approval. It picks the mode from what exists." /></td>
@@ -288,9 +288,9 @@ A few skills are worth knowing by name:
   reminders) and adds the per-session list with what each was asked, what waits on you, a gauge such as `[▉▉▉░░] 3/5` only when both numbers are real (otherwise the
   known facts in words, such as `12 steps · 4m · last: apply_patch`), paused work, a roadmap of done, now and later
   with dates, and one next step. On the desktop card the look turns rainbow while it runs; the card and the session
-  start offer `lit adhd` quietly after a break. Say `go` within 30 minutes to run that step. If you started a side discipline in
+  start offer `lit adhd` quietly after a break. Say `go` within 2 hours to run that step. If you started a side discipline in
   the middle of a loop, `lit continue` returns to the loop at the stage and count it left. Nothing is edited, and
-  `lit approve` and `lit deny` (both optional; they settle every step a Start Work run parked) and `lit cancel`
+  `lit approve` and `lit deny` (both optional; they settle every step an asking Start Work run parked) and `lit cancel`
   stay yours to type.
 - **Word and PowerPoint.** Pick `lit-docx` for a Word report or proposal and `lit-pptx` for slides.
   A `lit` request for either one loads the matching skill, and asking for both loads both. Before it

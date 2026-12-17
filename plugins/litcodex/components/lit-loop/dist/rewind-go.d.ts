@@ -14,8 +14,14 @@ export type GoDecision = {
  */
 export declare function takeGo(cwd: string, sessionId: string, now: number): GoDecision | null;
 /**
- * True for the whole prompt `lit approve`, `lit approve x`, `lit deny`, `lit cancel`, `lit skip-row [N]`,
- * `lit pause`, `lit resume` or a Korean form of one. The start-work lifecycle hook owns these words; this hook
+ * `go` with nothing waiting for it (no plan question of this session, no brief): the model shows one line naming what
+ * to type, and starts nothing. The plan named is the newest open plan of the nearest project folder at or above `cwd`;
+ * work this session already has under way is named as `lit continue` instead.
+ */
+export declare function goWithNothingWaiting(cwd: string, sessionId: string): string;
+/**
+ * True for the whole prompt `lit approve`, `lit approve x`, `lit deny`, `lit clear`, `lit cancel`, `lit skip-row [N]`,
+ * `lit pause`, `lit resume`, `lit check-back` or a Korean form of one. The start-work lifecycle hook owns these words; this hook
  * stays silent for them so a bare `lit` never starts a loop on top of an answer or a cancel.
  */
 export declare function isBoundaryAnswer(prompt: string): boolean;

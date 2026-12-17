@@ -18,7 +18,7 @@ export const FRONTEND_UIUX_PAYLOAD_HASHES = {
 
 export const HUMANIZER_PAYLOAD_HASHES = {
 	NOTICE: "f1587efda830c594a727d651da82265c565e178a4665eb7327c0c07f516673f0",
-	"SKILL.md": "f0d4f43efc9c9600586c16fc958f918e3f14e3ec34cd00cbe187cad1a3fcccc1",
+	"SKILL.md": "4504d73a8048b7b4e6fed790943673e819b7a59e7fabeacc77202efc2aed0aa1",
 	"always-on-rule.md": "1c0e1d9724f012f05142c69d06e8a8cc89596556cba2c8ff1438e99c7848a5cf",
 	"assets/always-on-rule.md": "1c0e1d9724f012f05142c69d06e8a8cc89596556cba2c8ff1438e99c7848a5cf",
 	"assets/report-skeleton.md": "c5a45b1b096babe24328ec18362e6909de911299a62ed1e1e4efe11c37293cb1",
@@ -135,10 +135,10 @@ export const SCHEMATIC_PAYLOAD_HASHES = {
 } as const;
 
 export const HIJACK_PAYLOAD_HASHES = {
-	"SKILL.md": "1b463c2a67d8f07a8b70140c3e53c0630af449ad59cef8fc6d51adf4e96ad449",
+	"SKILL.md": "40d8beaf0253f0152abb7046c55b9d89a233e712fb07d71ed3450045ed10c95f",
 	"agents/openai.yaml": "3c612b56e15a5043ad09fa43aecc99f56d78fafc2b36a7d7c9f605a277f03cf4",
 	"references/capture-and-provenance.md": "339f1c3ee26033344e2d5cbcb9121dce05c59e1d86cae0274f2441c104c89652",
-	"references/clean-room-build.md": "8d741d0b9a0e450396173ea724f6320ea0063fd6405c2d651de2be6256eae17c",
+	"references/clean-room-build.md": "b453a52871b7e370aae49c8aa7d7493161f48cfa95946a3c1d82ba6257851db4",
 	"references/distil-and-licence.md": "caf7dffdf2d37acbd65316465b0e757ed374a41046e690e9bf1263acfd694e8d",
 	"references/gap-and-port-design.md": "91c2c0cf8bde50bf8989bd32ed856e1b0a0cd21e789410ec4cfbb056bc4eb3da",
 	"references/parity-and-report.md": "697d41ca35f089d2c8077962ee20f493cd901fcc782479927b723db06717b008",
@@ -218,7 +218,7 @@ export const AUTOCONFERENCE_PAYLOAD_HASHES = {
 export const WIKIFY_PAYLOAD_HASHES = {
 	LICENSE: "34e4320b3853af090b81a43149cbca280384b074ca722e2929334efdd78f5e38",
 	"PROVENANCE.md": "edac677487dfd79c9f7d92458407397438a80d7315fb83e2053a30687509060b",
-	"SKILL.md": "7bd44922a9fcbdce973598ad6b7ed4ccb8ea0a6115814e695fe9c7ea5ef6700e",
+	"SKILL.md": "bb667565c620665e518053a11ab548bfa41aef85ddf58a193afa4321a555d327",
 	"assets/home-template.md": "ff37dcc648e0c1d91a43ef9d619bf58b94bbd4b1a177e5c1979601a889ef044a",
 	"assets/maintenance-report-template.md": "92acaded902c21645f6aa2c2a0e595618da7e9fad52151e61e923e61d0760060",
 	"assets/paper-source-note-template.md": "e69a6a5ba61952f30acb997e1c131ffc013caf6f11dba9df45b78afaec9ba523",

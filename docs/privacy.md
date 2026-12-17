@@ -64,7 +64,7 @@ uses four local files and no network:
   triggered it, and the last percent seen. It holds no prompt text and no handoff content. LitCodex does not read
   or write either file through a symlink.
 - `.codex/config.toml` in the project gets one marked line, `model_post_turn_compact_threshold_percent`, only when
-  you turn the option on with the `lit-handoff auto on` command. `lit-handoff auto off` removes exactly that line.
+  you turn the option on with the `lit-handoff auto on … compact` command; plain `on` removes it again. `lit-handoff auto off` removes exactly that line.
   A value you wrote there yourself is left alone.
 - The hook and `litcodex doctor` read your Codex `config.toml` (from `CODEX_HOME`, else `~/.codex`) and never write
   it. They look only for the trust setting of the current project, to tell you whether Codex will compact by itself.

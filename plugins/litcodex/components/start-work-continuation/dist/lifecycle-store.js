@@ -337,6 +337,67 @@ function applyTransitionLocked(paths, loaded, request, options) {
         ...(request.action === "pause" ? { outcome: "parked" } : {}),
     };
 }
+/** A run whose owner did nothing for this long no longer limits another session, which may take it over. */
+export const START_WORK_STALE_MS = 2 * 60 * 60 * 1000;
+/**
+ * A typed start-work in a session that does not own the project's nonterminal run: when the owner's last activity
+ * (`ownerActiveMs`, from the caller, or the run's last transition) is 2 hours old or more, the run moves to this
+ * session and the ledger records `start_work_taken_over`; a live run is never taken over.
+ */
+export function takeOverStaleWork(cwd, request, options = {}) {
+    if (!isBoundedLifecycleText(request.sessionId) || !isBoundedLifecycleText(request.turnId))
+        throw new LifecycleStoreError("TAKEOVER_INPUT_INVALID", "takeover input is malformed or oversized");
+    const paths = managedPaths(cwd, true);
+    if (!pathExists(paths.state))
+        return { outcome: "nothing" };
+    return withStateLock(paths, options, () => {
+        const loaded = loadState(paths);
+        if (loaded.sourceSchema !== 3)
+            return { outcome: "nothing" };
+        reconcileAllLastTransitions(paths, loaded.state, options);
+        const activeId = loaded.state.active_work_id;
+        const current = activeId === null ? undefined : loaded.state.works[activeId];
+        if (activeId === null || current === undefined || !isNonterminal(current.status))
+            return { outcome: "nothing" };
+        const typer = `codex:${request.sessionId}`;
+        if (current.session_ids.includes(typer))
+            return { outcome: "owner" };
+        const nowMs = options.nowMs?.() ?? Date.now();
+        const idleMs = Math.max(0, nowMs - request.ownerActiveMs(current));
+        if (idleMs < START_WORK_STALE_MS)
+            return { outcome: "live", idleMs };
+        const state = normalizeStateForMutation(paths, loaded, undefined, activeId);
+        const work = state.works[activeId];
+        if (work === undefined)
+            throw new LifecycleStoreError("STATE_INVALID", "active work disappeared");
+        const event = {
+            kind: "start_work_taken_over",
+            at: options.now?.() ?? new Date(nowMs).toISOString(),
+            workId: activeId,
+            transitionId: `prompt-takeover:${digest([activeId, request.sessionId, request.turnId].join("\0")).slice(0, 32)}`,
+            revision: state.revision + 1,
+            fromWorkStatus: work.status,
+            toWorkStatus: work.status,
+            plan: work.active_plan,
+            sessionId: typer,
+            turnId: request.turnId,
+        };
+        const history = appendHistory(state, event);
+        const nextState = {
+            ...state,
+            schema_version: 3,
+            revision: event.revision,
+            works: { ...state.works, [activeId]: { ...work, session_ids: [typer], last_transition: event } },
+            transition_history: history.events,
+            history_floor_revision: history.floorRevision,
+        };
+        validateStateConsistency(nextState);
+        writeStateAtomic(paths, nextState, false);
+        options.afterStateWrite?.();
+        ensureLedgerEvent(paths, event, options);
+        return { outcome: "taken", workId: activeId, plan: work.plan_name };
+    });
+}
 /**
  * The typed `lit cancel`: ends the project's nonterminal run whichever Codex session of the project typed it. It
  * checks neither session membership nor an expected revision and never reads the plan, so a deleted or emptied
@@ -427,6 +488,8 @@ export function cancelWorkFromUserPrompt(cwd, request, options = {}) {
             workId: activeId,
             plan: work.plan_name,
             otherSession: !work.session_ids.includes(typer),
+            activePlan: work.active_plan,
+            parkedBoundaries: (work.parked_boundaries ?? []).length,
         };
     });
 }
@@ -640,6 +703,129 @@ export function reconcileLifecycleState(cwd, options = {}) {
         if (error instanceof LifecycleStoreError && error.code === "STATE_MISSING")
             return null;
         throw error;
+    }
+}
+/** How a user settles a split ledger; named in every LEDGER_CONFLICT message. */
+export const REPAIR_LEDGER_HINT = "run `node <plugin-root>/components/start-work-continuation/dist/cli.js repair-ledger --cwd <project>` to move the losing line aside";
+/**
+ * Settle a ledger that parallel writers split: one transition id with two different payloads (or a line that no longer
+ * reads as an event). The event the state file holds for that id (its retained history or a work's last transition)
+ * wins; without one, the first line wins unless any of them touches authority (a boundary, a grant or an init), which
+ * is refused with nothing changed. Losing lines are appended to `ledger.quarantine.jsonl` beside the ledger, exact
+ * repeats of the winner are dropped, and the ledger is rewritten atomically under the state lock.
+ */
+export function repairLedger(cwd, options = {}) {
+    const paths = managedPaths(cwd, true);
+    const quarantinePath = join(paths.litLoop, "ledger.quarantine.jsonl");
+    return withStateLock(paths, options, () => {
+        const nothing = { repaired: false, quarantined: 0, droppedDuplicates: 0, quarantinePath };
+        if (!pathExists(paths.ledger))
+            return nothing;
+        const state = loadState(paths).state;
+        const lines = readWholeLedger(paths)
+            .split(/\r?\n/u)
+            .filter((line) => line.trim() !== "");
+        const byId = new Map();
+        for (const line of lines) {
+            let parsed;
+            try {
+                parsed = JSON.parse(line);
+            }
+            catch {
+                continue;
+            }
+            if (!isRecord(parsed) || typeof parsed["transitionId"] !== "string")
+                continue;
+            const entries = byId.get(parsed["transitionId"]) ?? [];
+            entries.push({ line, event: parseLifecycleEvent(parsed) });
+            byId.set(parsed["transitionId"], entries);
+        }
+        const lose = new Set();
+        const drop = new Set();
+        for (const [id, entries] of byId) {
+            const distinct = new Set(entries.map(({ event, line }) => (event === undefined ? line : stableEventJson(event))));
+            if (distinct.size <= 1 && entries.length <= 1)
+                continue;
+            const held = state.transition_history?.[id] ??
+                Object.values(state.works)
+                    .map((work) => work.last_transition)
+                    .find((event) => event?.transitionId === id);
+            if (distinct.size > 1 && held === undefined) {
+                const touches = entries.some(({ event, line }) => event === undefined ||
+                    event.boundary !== undefined ||
+                    event.grant !== undefined ||
+                    event.kind === "start_work_initialized" ||
+                    /"(?:boundary|grant)"/u.test(line));
+                if (touches)
+                    throw new LifecycleStoreError("LEDGER_REPAIR_REFUSED", `ledger conflict on transition ${id} touches authority and no state record decides it, so repair-ledger changed nothing; inspect ${paths.ledger} and ${paths.state}`);
+            }
+            const winner = held === undefined
+                ? entries.find(({ event }) => event !== undefined)?.event
+                : entries.find(({ event }) => event !== undefined && eventsEquivalent(event, held))?.event;
+            let kept = false;
+            for (const entry of entries) {
+                const wins = winner !== undefined && entry.event !== undefined && eventsEquivalent(entry.event, winner);
+                if (wins && !kept)
+                    kept = true;
+                else if (wins)
+                    drop.add(entry.line);
+                else
+                    lose.add(entry.line);
+            }
+        }
+        if (lose.size === 0 && drop.size === 0)
+            return nothing;
+        const seen = new Set();
+        const keptLines = lines.filter((line) => {
+            if (lose.has(line))
+                return false;
+            if (drop.has(line)) {
+                if (seen.has(line))
+                    return false;
+                seen.add(line);
+            }
+            return true;
+        });
+        if (lose.size > 0) {
+            const fd = openNoFollow(quarantinePath, constants.O_CREAT | constants.O_WRONLY | constants.O_APPEND, 0o600, "quarantine");
+            try {
+                writeAll(fd, Buffer.from(`${[...lose].join("\n")}\n`, "utf8"));
+                fsyncSync(fd);
+            }
+            finally {
+                closeSync(fd);
+            }
+        }
+        const temp = join(paths.litLoop, `.${randomUUID()}.ledger.tmp`);
+        const fd = openNoFollow(temp, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY, 0o600, "ledger temp");
+        try {
+            writeAll(fd, Buffer.from(keptLines.length === 0 ? "" : `${keptLines.join("\n")}\n`, "utf8"));
+            fsyncSync(fd);
+        }
+        finally {
+            closeSync(fd);
+        }
+        renameSync(temp, paths.ledger);
+        return {
+            repaired: true,
+            quarantined: lose.size,
+            droppedDuplicates: lines.length - keptLines.length - lose.size,
+            quarantinePath,
+        };
+    });
+}
+function readWholeLedger(paths) {
+    assertSafeLeaf(paths.ledger, "ledger");
+    const fd = openNoFollow(paths.ledger, constants.O_RDONLY, undefined, "ledger");
+    try {
+        const size = fstatSync(fd).size;
+        if (size > 4 * START_WORK_LEDGER_TAIL_BYTES)
+            throw new LifecycleStoreError("LEDGER_TOO_LARGE", "ledger is too large to repair in place");
+        const buffer = Buffer.alloc(size);
+        return buffer.subarray(0, readInto(fd, buffer, 0)).toString("utf8");
+    }
+    finally {
+        closeSync(fd);
     }
 }
 function managedPaths(cwd, createMutableDirs) {
@@ -1373,9 +1559,9 @@ function findCanonicalEvent(paths, state, transitionId, options) {
     const retained = state.transition_history?.[transitionId];
     const scanned = scanLedgerForTransition(paths, transitionId, options);
     if (scanned.conflict)
-        throw new LifecycleStoreError("LEDGER_CONFLICT", "transition id has conflicting ledger payloads");
+        throw new LifecycleStoreError("LEDGER_CONFLICT", `transition id has conflicting ledger payloads; ${REPAIR_LEDGER_HINT}`);
     if (retained !== undefined && scanned.event !== undefined && !eventsEquivalent(retained, scanned.event)) {
-        throw new LifecycleStoreError("LEDGER_CONFLICT", "retained transition conflicts with lifecycle ledger");
+        throw new LifecycleStoreError("LEDGER_CONFLICT", `retained transition conflicts with lifecycle ledger; ${REPAIR_LEDGER_HINT}`);
     }
     const canonical = retained ?? scanned.event;
     if (retained === undefined && canonical !== undefined && canonical.revision < (state.history_floor_revision ?? 0)) {
@@ -1386,7 +1572,7 @@ function findCanonicalEvent(paths, state, transitionId, options) {
 function ensureLedgerEvent(paths, event, options) {
     const scanned = scanLedgerForTransition(paths, event.transitionId, options);
     if (scanned.conflict || (scanned.event !== undefined && !eventsEquivalent(scanned.event, event))) {
-        throw new LifecycleStoreError("LEDGER_CONFLICT", "transition id has a conflicting ledger payload");
+        throw new LifecycleStoreError("LEDGER_CONFLICT", `transition id has a conflicting ledger payload; ${REPAIR_LEDGER_HINT}`);
     }
     if (scanned.event !== undefined)
         return;
@@ -1487,7 +1673,8 @@ function writeStateAtomic(paths, state, createOnly) {
     }
 }
 function withStateLock(paths, options, operation) {
-    const owner = acquireLock(paths, options.nowMs ?? Date.now);
+    const staleMs = Math.min(LOCK_STALE_MS, Math.max(0, options.staleLockMs ?? LOCK_STALE_MS));
+    const owner = acquireLock(paths, options.nowMs ?? Date.now, staleMs);
     try {
         return operation();
     }
@@ -1495,7 +1682,7 @@ function withStateLock(paths, options, operation) {
         releaseLock(paths.lock, owner);
     }
 }
-function acquireLock(paths, nowMs) {
+function acquireLock(paths, nowMs, staleMs = LOCK_STALE_MS) {
     for (let attempt = 0; attempt < LOCK_ATTEMPTS; attempt += 1) {
         const body = JSON.stringify({ token: randomUUID(), createdAt: nowMs(), pid: process.pid });
         try {
@@ -1508,7 +1695,7 @@ function acquireLock(paths, nowMs) {
         catch (error) {
             if (!isCode(error, "EEXIST"))
                 throw error;
-            tryRemoveStaleLock(paths.lock, nowMs());
+            tryRemoveStaleLock(paths.lock, nowMs(), staleMs);
         }
     }
     throw new LifecycleStoreError("LOCK_BUSY", `start-work state lock is busy: ${paths.lock} (${describeLockHolder(paths.lock, nowMs())})`);
@@ -1536,7 +1723,7 @@ function describeLockHolder(path, nowMs) {
     }
     return "no owner record";
 }
-function tryRemoveStaleLock(path, nowMs) {
+function tryRemoveStaleLock(path, nowMs, staleMs = LOCK_STALE_MS) {
     const stat = lstatSync(path, { bigint: true });
     if (stat.isSymbolicLink())
         throw new LifecycleStoreError("MANAGED_PATH_SYMLINK", "lock is a symbolic link");
@@ -1564,11 +1751,11 @@ function tryRemoveStaleLock(path, nowMs) {
         let stale;
         if (createdAt === null) {
             const mtimeMs = Number(fdStat.mtimeMs);
-            stale = mtimeMs <= nowMs && nowMs - mtimeMs > LOCK_STALE_MS;
+            stale = mtimeMs <= nowMs && nowMs - mtimeMs > staleMs;
         }
         else {
             const age = nowMs - createdAt;
-            stale = age >= 0 && (age > LOCK_CEILING_MS || (age > LOCK_STALE_MS && holderGone(pid)));
+            stale = age >= 0 && (age > LOCK_CEILING_MS || (age > staleMs && holderGone(pid)));
         }
         if (!stale)
             return;
@@ -2100,7 +2287,8 @@ function isLifecycleKind(value) {
         value === "start_work_cancelled" ||
         value === "start_work_completed" ||
         value === "start_work_boundary_parked" ||
-        value === "start_work_boundary_denied");
+        value === "start_work_boundary_denied" ||
+        value === "start_work_taken_over");
 }
 function isWorkStatus(value) {
     return value === "active" || value === "paused" || value === "abandoned" || value === "completed";

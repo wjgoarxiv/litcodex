@@ -454,7 +454,7 @@ describe("a run followed from a sub folder of its project", () => {
 		expect(parseBlockOutput(out).reason).toContain('"workId":"w1"');
 	});
 
-	it("#given a folder that owns no run #when `lit approve` is typed there #then it keeps today's answer", () => {
+	it("#given a folder that owns no run #when `lit approve` is typed there #then it says no run is open and starts nothing", () => {
 		// given
 		const p = project(null);
 
@@ -462,7 +462,7 @@ describe("a run followed from a sub folder of its project", () => {
 		const out = contextOf(runUserPromptSubmitHook(promptInput(subFolder(p), "lit approve"), p.options));
 
 		// then
-		expect(out).toContain("so the run is unchanged");
+		expect(out).toContain("no start-work run is open in this session, so `lit approve` ran nothing");
 		expect(readLifecycleState(p.root)).toBeNull();
 	});
 });

@@ -300,15 +300,14 @@ const cases = [
 
 /**
  * True when the hook activated nothing: empty stdout, or only the suggestion tier's `additionalContext`
- * (a skill offer the model may decline, or the catalog line). A mode tag, a `skill <id>:` route line,
+ * (an installed extension the model may decline). A mode tag, a `skill <id>:` route line,
  * a SKILL.md path or the ignition banner means a workflow route fired, so it is false.
  */
 function isNoActivation(stdout) {
 	if (stdout.length === 0) return true;
 	const context = tryParse(stdout)?.hookSpecificOutput?.additionalContext;
 	if (typeof context !== "string") return false;
-	const suggestion =
-		/^LitCodex (?:skills, none suggested for this prompt;|suggestion \(nothing loads by itself\):)/u.test(context);
+	const suggestion = /^LitCodex suggestion \(nothing loads by itself\):/u.test(context);
 	const activation = /<[a-z][a-z0-9-]*-mode>|^skill [\w-]+:|SKILL\.md|LIT IGNITED/mu.test(context);
 	return suggestion && !activation;
 }

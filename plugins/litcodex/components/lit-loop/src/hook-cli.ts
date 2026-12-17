@@ -18,6 +18,7 @@ import {
 } from "./auto-handoff-settings.js";
 import { applyPreToolUseCreateGoalGuard, isLitUserPromptSubmitInput, runUserPromptSubmitHook } from "./codex-hook.js";
 import { hookJson } from "./control-chars.js";
+import { buildFinishNotice } from "./finish-notice.js";
 import { plainGuide } from "./goal-guide.js";
 import {
 	closeOwnedGoal,
@@ -26,6 +27,7 @@ import {
 	goalQuestionOpen,
 	liveConsent,
 	normalizeGoalObjective,
+	noteClosingQuestion,
 	ownedGoal,
 	planAnswer,
 	proposeLoopGoal,
@@ -33,9 +35,12 @@ import {
 	sweepGoalState,
 } from "./goal-pipeline.js";
 import { wrapped } from "./hud.js";
+import { auditEditRefusal, recordInterfaceMode } from "./interface-mode.js";
+import { inviteMessage, invitePrompt, recordInvite, SHARE_LINE } from "./invite.js";
 import { laneScope, subagentEvent, toolLaneEvents } from "./lane-events.js";
 import { type LaneEvent, recordLaneEvent } from "./lane-state.js";
 import {
+	closingQuestion,
 	codexHomeFrom,
 	detectWaitReason,
 	endLiveStep,
@@ -44,12 +49,18 @@ import {
 	recordTurnStart,
 	writeThreadPointer,
 } from "./live-step.js";
+import { evaluateAutoloopStop, notePause } from "./loop-guards.js";
+import { newestPlanNotice } from "./plan-notice.js";
 import {
 	evaluatePlanPersistence,
 	formatStopBlockOutput,
 	rearmLitPlanIfSatisfied,
 	recordLitPlanActivation,
 } from "./plan-persistence.js";
+import { recordPlanApproval } from "./plan-start-consent.js";
+import { takePrecompactNote, writePrecompactNote } from "./precompact-note.js";
+import { isPruneRoute, pruneContext } from "./prune.js";
+import { earnedChecksNote, evaluateQualityStop, qualitySettings, recordQualityToolUse } from "./quality-gates.js";
 import {
 	clearActiveRoute,
 	isBareLit,
@@ -58,17 +69,20 @@ import {
 	readResumeWork,
 	recordActiveRoute,
 } from "./reentry.js";
-import { isBoundaryAnswer, isGoPrompt, takeGo } from "./rewind-go.js";
-import { outcomeFor, recordRunEnd } from "./run-end.js";
+import { goWithNothingWaiting, isBoundaryAnswer, isGoPrompt, takeGo } from "./rewind-go.js";
+import { completedFor, outcomeFor, recordRunEnd } from "./run-end.js";
 import { SAFE_WIDTH, workflowCard } from "./screen-card.js";
+import { readScreenSettings } from "./screen-settings.js";
 import { screenLook } from "./screen-status.js";
+import { sweepSessionState } from "./session-archive.js";
 import { recordLiveness } from "./session-liveness.js";
-import { evaluateSkillPlanStop, recordSkillPlan } from "./skill-plan-stop.js";
+import { installedExtensions } from "./skill-plan.js";
+import { evaluateSkillPlanStop, evaluateSkillPlanWrite, recordSkillPlan } from "./skill-plan-stop.js";
 import { applyPromptToStack, frameToResume } from "./stack-hook.js";
 import { recordSuggestion, suggestionDecision } from "./suggest.js";
 import { takeSunsetHint } from "./sunset-settings.js";
-import { maskMarkdownCode } from "./trigger.js";
-import { continuingWork, recordWorkflowTurn, workflowStopLine, workflowTurn } from "./workflow-map.js";
+import { maskMarkdownCode, maskProductMentions } from "./trigger.js";
+import { continuingWork, recordWorkflowTurn, runOrGoalActive, workflowStopLine, workflowTurn } from "./workflow-map.js";
 
 /** Hard cap on stdin to bound memory / ReDoS exposure inside the 5 s Codex hook budget. 8 MB. */
 export const MAX_STDIN_BYTES = 8_000_000;
@@ -176,8 +190,24 @@ export async function runUserPromptSubmitHookCli(
 		stdout.write(hookJson(route));
 		return 0;
 	}
+	// Two whole prompts answered before any run state is touched: `lit invite …` records the inviter and never
+	// reaches the model; `lit prune` gives the model a read-only report to show.
+	if (isLitUserPromptSubmitInput(parsed)) {
+		const invite = invitePrompt(parsed.prompt);
+		if (invite !== null) {
+			const env = auto.env ?? process.env;
+			const reason = invite.id === null ? SHARE_LINE : inviteMessage(recordInvite(invite.id, env));
+			stdout.write(hookJson(`${JSON.stringify({ decision: "block", reason })}\n`));
+			return 0;
+		}
+		if (isPruneRoute(parsed.prompt)) {
+			const context = pruneContext(hookCwd(parsed, repoRoot), auto.env ?? process.env);
+			stdout.write(hookJson(withReloadContext("", context) ?? ""));
+			return 0;
+		}
+	}
 	clearManagedCompactionWhenOff(hookCwd(parsed, repoRoot), auto.env ?? process.env);
-	// The start-work run words (`lit approve`, `lit approve x`, `lit deny`, `lit skip-row`, `lit pause`, `lit resume`,
+	// The start-work run words (`lit approve`, `lit approve x`, `lit deny`, `lit clear`, `lit skip-row`, `lit pause`, `lit resume`,
 	// `lit cancel`) belong to the lifecycle hook, so this one stays out.
 	// `yes` / `edit` / `no` right after lit-plan's goal question answer it (S4); `lit cancel` also hands the user
 	// the `/goal clear` line for a goal LitCodex armed.
@@ -189,6 +219,12 @@ export async function runUserPromptSubmitHookCli(
 		if (live !== null && workflowTurn(live.cwd, live.sessionId) !== null) {
 			recordTurnStart(live.cwd, live.sessionId, auto.now);
 		}
+		// An interface audit prompt makes this turn read-only; any other prompt clears that (X16).
+		if (live !== null) recordInterfaceMode(live.cwd, live.sessionId, parsed.prompt);
+		// A whole-prompt pause word lets this turn end without the lit-loop autoloop sending it back.
+		const promptTurn = (parsed as unknown as Record<string, unknown>)["turn_id"];
+		if (live !== null && typeof promptTurn === "string")
+			notePause(live.cwd, live.sessionId, promptTurn, parsed.prompt);
 		if (isBoundaryAnswer(parsed.prompt)) {
 			const cancel = /cancel|취소/u.test(parsed.prompt) ? goalCancelContext(cwd) : null;
 			if (cancel !== null) {
@@ -206,10 +242,21 @@ export async function runUserPromptSubmitHookCli(
 				stdout.write(hookJson(withReloadContext("", answer.context) ?? ""));
 				return 0;
 			}
-			// R1: `yes` starts the plan through the same start-work route as typing `start-work <slug>`.
+			// R1: `yes` (or `go`) starts the plan through the same start-work route as typing `start-work <slug>`, in the
+			// project folder that held the question when it came from a nested folder.
 			if (answer !== null && answer.start !== null) {
-				parsed = { ...(parsed as unknown as Record<string, unknown>), prompt: answer.start };
+				parsed = {
+					...(parsed as unknown as Record<string, unknown>),
+					prompt: answer.start,
+					...(answer.cwd === undefined ? {} : { cwd: answer.cwd }),
+				};
 				planNote = answer.context;
+				recordPlanApproval(
+					answer.start,
+					hookCwd(parsed, repoRoot),
+					hookSessionScope(parsed, repoRoot)?.sessionId ?? null,
+					auto.env ?? process.env,
+				);
 			}
 		}
 	}
@@ -226,6 +273,12 @@ export async function runUserPromptSubmitHookCli(
 		if (go?.kind === "run") {
 			parsed = { ...(parsed as unknown as Record<string, unknown>), prompt: go.prompt };
 			goNote = go.note;
+		}
+		// Nothing waited for this `go`: no plan question of this session and no brief. It starts nothing.
+		if (go === null && scope !== null) {
+			const hint = withReloadContext("", goWithNothingWaiting(scope.cwd, scope.sessionId)) ?? "";
+			stdout.write(hookJson(withAutoHandoffReload(hint, parsed, repoRoot, auto)));
+			return 0;
 		}
 	}
 	const pointer = hookSessionScope(parsed, repoRoot);
@@ -310,8 +363,8 @@ export async function runUserPromptSubmitHookCli(
 	const output = withAutoHandoffReload(noted, parsed, repoRoot, auto);
 	if (output !== "") stdout.write(hookJson(output));
 	else if (decision.kind === "noop" && isLitUserPromptSubmitInput(parsed)) {
-		// A prompt without `lit` gets the suggestion tier: a skill offer the model may decline, or the catalog line.
-		const suggestion = suggestionDecision(parsed.prompt);
+		// A prompt without `lit` gets the suggestion tier: an installed extension the model may decline, or nothing.
+		const suggestion = suggestionDecision(parsed.prompt, installedExtensions(env, hookCwd(parsed, repoRoot)));
 		if (suggestion !== null) {
 			stdout.write(
 				hookJson(
@@ -319,8 +372,7 @@ export async function runUserPromptSubmitHookCli(
 				),
 			);
 			const scope = hookSessionScope(parsed, repoRoot);
-			if (scope !== null && suggestion.kind === "suggestion")
-				recordSuggestion(scope.cwd, scope.sessionId, suggestion, auto.now);
+			if (scope !== null) recordSuggestion(scope.cwd, scope.sessionId, suggestion, auto.now);
 		}
 	}
 	return 0;
@@ -356,11 +408,19 @@ function withAutoHandoffReload(
 ): string {
 	const scope = hookSessionScope(parsed, repoRoot);
 	if (scope === null) return stdout;
-	const claim = claimReloadContext(scope.cwd, scope.sessionId, options.env ?? process.env, false);
-	if (claim === null) return stdout;
-	const merged = withReloadContext(stdout, claim.text);
+	const claim = claimReloadContext(
+		scope.cwd,
+		scope.sessionId,
+		options.env ?? process.env,
+		false,
+		runOrGoalActive(scope.cwd, scope.sessionId),
+	);
+	// A compaction between turns (`/compact`) has no SessionStart to carry the pre-compaction note, so it comes here once.
+	const note = takePrecompactNote(scope.cwd, scope.sessionId, options.now ?? Date.now());
+	if (claim === null && note === null) return stdout;
+	const merged = withReloadContext(stdout, [claim?.text ?? null, note].filter((part) => part !== null).join("\n\n"));
 	if (merged === null) {
-		claim.release();
+		claim?.release();
 		return stdout;
 	}
 	return merged;
@@ -393,7 +453,7 @@ const LOOP_GOAL_ROUTES: ReadonlySet<string> = new Set(["lit-loop", "litwork"]);
 
 // Short on purpose: the first activation's context is held to a byte budget. The full steps are in the lit-loop skill.
 const LOOP_GOAL_FALLBACK =
-	"Goal: after a failing check, follow lit-loop's `goal propose --loop` step; never call `create_goal` first.";
+	"Goal: after the project's own check fails, follow lit-loop's `goal propose --loop` step; never write a check for it or call `create_goal` first.";
 
 /** The model-context line for a run whose goal question the hook already put in front of the user. */
 const loopGoalContext = (line: string): string =>
@@ -422,7 +482,7 @@ export function stopNote(line: string, waitReason: string | null): string {
  * (`lit continue`), a greeting (`hi lit`) and a question about the word itself (`what does lit-loop do?`) name no objective.
  */
 export function loopObjective(prompt: string): string {
-	const masked = maskMarkdownCode(prompt);
+	const masked = maskProductMentions(maskMarkdownCode(prompt));
 	const match = /(?:^|[^\p{L}\p{N}_])(?:lit-loop|litcodex|litwork|lit)(?![\p{L}\p{N}_-])\s*(.*)$/isu.exec(masked);
 	if (match === null) return "";
 	const before = normalizeGoalObjective(masked.slice(0, match.index));
@@ -434,11 +494,20 @@ export function loopObjective(prompt: string): string {
 	return tail;
 }
 
+/** A request that only reads (explain, review, research, plan, a question) changes nothing a check could prove. */
+const READ_ONLY_REQUEST =
+	/^(?:please\s+|can you\s+|could you\s+)?(?:explain|describe|summari[sz]e|review|research|investigate|analy[sz]e|compare|plan|outline|walk me through|tell me|show me how|what|why|how|who|where|which|when)\b|[?？]$|(?:설명|요약|리뷰|검토|조사|분석|비교|계획)(?:해|해줘|해 줘|해주세요|하라)?[.!]?$|(?:뭐야|뭔지|뭐지)[.!]?$/iu;
+
+/** True when the objective only asks to understand or plan, so it gets no goal question. */
+export function readOnlyRequest(objective: string): boolean {
+	return READ_ONLY_REQUEST.test(objective.trim());
+}
+
 /**
  * A run's first activation asks the goal question itself, shown to the user in the hook's systemMessage, when the
  * prompt names an objective, the project has a test command, and LitCodex owns or asks no goal yet. The check is
  * not run here. Without that, the run route only learns it may propose one after its failing check. A repeated
- * prompt (entry "continue") and every other route get nothing.
+ * prompt (entry "continue"), a read-only request and every other route get nothing.
  */
 function withLoopGoal(
 	decision: { readonly kind: "inject"; readonly stdout: string; readonly mode: string; readonly entry?: "continue" },
@@ -449,12 +518,18 @@ function withLoopGoal(
 	if (!LOOP_GOAL_ROUTES.has(decision.mode) || decision.entry === "continue" || !isLitUserPromptSubmitInput(parsed))
 		return decision.stdout;
 	try {
-		const objective = loopObjective(parsed.prompt);
+		const output = JSON.parse(decision.stdout) as Record<string, unknown>;
+		// The question is recorded only where this output can show it.
+		const visible = isRecord(output) && typeof output["systemMessage"] === "string";
+		const named = loopObjective(parsed.prompt);
+		const objective = readOnlyRequest(named) ? "" : named;
 		const check = objective === "" ? null : detectCheck(cwd);
 		const open = ownedGoal(cwd) !== null || liveConsent(cwd, now) !== null;
 		const sessionId = hookSessionScope(parsed, cwd)?.sessionId ?? null;
 		const offer =
-			check === null || open ? null : proposeLoopGoal({ cwd, check, objective, now, falsifyNow: false, sessionId });
+			check === null || open || !visible
+				? null
+				: proposeLoopGoal({ cwd, check, objective, now, falsifyNow: false, sessionId });
 		const note =
 			offer?.consent !== undefined
 				? loopGoalContext(offer.line)
@@ -462,8 +537,7 @@ function withLoopGoal(
 					? null
 					: LOOP_GOAL_FALLBACK;
 		if (note === null) return decision.stdout;
-		const output = JSON.parse(decision.stdout) as Record<string, unknown>;
-		if (offer?.consent !== undefined && isRecord(output) && typeof output["systemMessage"] === "string") {
+		if (offer?.consent !== undefined) {
 			output["systemMessage"] = `${output["systemMessage"]}\n${inCard(`${offer.line}\n${plainGuide("loop")}`)}`;
 		}
 		const base = `${JSON.stringify(output)}\n`;
@@ -530,7 +604,7 @@ function withWorkflowMap(stdout: string, parsed: unknown, mode: string, env: Nod
  * instead of scrolling away with the first one. In the terminal `codex` the same tool returns the map as text.
  */
 export const CARD_OFFER_CONTEXT =
-	"LIT card: if the `lit_card` tool (litcodex MCP server) is available, call the `lit_card` tool once now, with no arguments, so the user sees the live LIT card for this turn. It replaces the previous turn's card, which folds itself into one line. Do not call it again in this turn; it updates by itself.";
+	"LIT card: if the `lit_card` tool (litcodex MCP server) is available, call the `lit_card` tool once now, with no arguments; it updates by itself, so do not call it again in this turn.";
 
 /** The card request for a continued discipline: the model already read the full one when it was activated. */
 export const CARD_OFFER_CONTINUE_CONTEXT =
@@ -623,15 +697,23 @@ export async function runStopPlanPersistenceHookCli(
 	clearManagedCompactionWhenOff(hookCwd(parsed, repoRoot), auto.env ?? process.env);
 	const scope = hookSessionScope(parsed, repoRoot);
 	if (scope !== null) {
+		// A subagent's Stop carries the parent's session id; the parent's turn is still running.
+		if (isSubagent(parsed)) return 0;
 		// No tool runs once Stop fires: one whose PostToolUse never came (interrupted, or denied by another hook) is over.
 		// The turn itself closes only below, after the guards that can send the model back to work.
 		endLiveStep(scope.cwd, scope.sessionId, auto.now, false);
-		const persistence = evaluatePlanPersistence(scope.cwd, scope.sessionId, auto.now);
+		const record = parsed as Record<string, unknown>;
+		const lastMsg = typeof record["last_assistant_message"] === "string" ? record["last_assistant_message"] : null;
+		// A goal question this session asked waits for its answer, whatever the model said last.
+		const asked = goalQuestionOpen(scope.cwd, scope.sessionId, auto.now ?? Date.now());
+		const question = closingQuestion(lastMsg) ?? (detectWaitReason(lastMsg) === "question" ? lastMsg : null);
+		noteClosingQuestion(scope.cwd, scope.sessionId, lastMsg, question);
+		const waiting = asked || question !== null || detectWaitReason(lastMsg) !== null;
+		const persistence = evaluatePlanPersistence(scope.cwd, scope.sessionId, auto.now, waiting);
 		if (persistence.decision === "block") {
 			stdout.write(hookJson(formatStopBlockOutput(persistence.reason)));
 			return 0;
 		}
-		const record = parsed as Record<string, unknown>;
 		const handoff = evaluateAutoHandoffStop({
 			repoRoot: scope.cwd,
 			sessionId: scope.sessionId,
@@ -639,16 +721,12 @@ export async function runStopPlanPersistenceHookCli(
 			stopHookActive: record["stop_hook_active"] === true,
 			env: auto.env ?? process.env,
 			...(auto.now === undefined ? {} : { now: auto.now }),
+			runActive: runOrGoalActive(scope.cwd, scope.sessionId),
 		});
 		if (handoff.decision === "block") {
 			stdout.write(hookJson(formatStopBlockOutput(handoff.reason)));
 			return 0;
 		}
-		// A subagent's Stop carries the parent's session id; the parent's turn is still running.
-		if (isSubagent(parsed)) return 0;
-		const lastMsg = typeof record["last_assistant_message"] === "string" ? record["last_assistant_message"] : null;
-		// A goal question this session asked waits for its answer, whatever the model said last.
-		const asked = goalQuestionOpen(scope.cwd, scope.sessionId, auto.now ?? Date.now());
 		const turnId = record["turn_id"];
 		const stop = {
 			stopHookActive: record["stop_hook_active"] === true,
@@ -675,6 +753,41 @@ export async function runStopPlanPersistenceHookCli(
 				});
 		if (unplanned !== null) {
 			stdout.write(hookJson(formatStopBlockOutput(unplanned)));
+			return 0;
+		}
+		// The model's own last reply waits on the user (a pending goal question alone does not excuse the work checks).
+		const replyWaits = detectWaitReason(lastMsg) !== null;
+		// A lit-loop goal with open criteria sends the model back to the next one (capped); never while waiting.
+		const autoloop =
+			continuing || replyWaits
+				? null
+				: evaluateAutoloopStop({
+						cwd: scope.cwd,
+						sessionId: scope.sessionId,
+						turnId: typeof turnId === "string" ? turnId : null,
+						mode: workflowTurn(scope.cwd, scope.sessionId)?.mode ?? null,
+						now: auto.now ?? Date.now(),
+					});
+		if (autoloop !== null) {
+			stdout.write(hookJson(formatStopBlockOutput(autoloop)));
+			return 0;
+		}
+		// Receipt gate, verify nudge and interface probe: only a turn that ends without waiting on the user.
+		const quality =
+			continuing || replyWaits
+				? null
+				: evaluateQualityStop({
+						cwd: scope.cwd,
+						sessionId: scope.sessionId,
+						turnId: typeof turnId === "string" ? turnId : null,
+						mode: workflowTurn(scope.cwd, scope.sessionId)?.mode ?? null,
+						turnStartedAt: workflowTurn(scope.cwd, scope.sessionId)?.startedAt ?? null,
+						lastMessage: lastMsg,
+						codexHome: codexHomeFrom(auto.env ?? process.env),
+						now: auto.now ?? Date.now(),
+					});
+		if (quality?.block != null) {
+			stdout.write(hookJson(formatStopBlockOutput(quality.block)));
 			return 0;
 		}
 		endLiveStep(scope.cwd, scope.sessionId, auto.now, !continuing, waitReason);
@@ -705,7 +818,24 @@ export async function runStopPlanPersistenceHookCli(
 			recordRunEnd(scope.cwd, scope.sessionId, { mode: opened.mode, outcome }, auto.now);
 		}
 		// Codex puts its hook label before the first row and indents the rest, so the card reads on from it.
-		if (card !== null) stdout.write(hookJson(`${JSON.stringify({ systemMessage: card })}\n`));
+		const stopReason = quality?.stopReason ?? null;
+		const notes = [...(quality?.notes ?? []), ...(stopReason === null ? [] : [stopReason])];
+		const liveTurn = workflowTurn(scope.cwd, scope.sessionId);
+		if (liveTurn !== null && !continuing) {
+			const finish = buildFinishNotice({
+				setting: readScreenSettings(env).notify,
+				completed: completedFor(line, waitReason),
+				title: liveTurn.mode,
+				durationMs: (auto.now ?? Date.now()) - liveTurn.startedAt,
+			});
+			if (finish !== null) notes.unshift(finish.text);
+		}
+		const message = [...notes, ...(card === null ? [] : [card])].join("\n");
+		if (message !== "") {
+			const output =
+				stopReason === null ? { systemMessage: message } : { continue: false, systemMessage: message, stopReason };
+			stdout.write(hookJson(`${JSON.stringify(output)}\n`));
+		}
 	}
 	return 0;
 }
@@ -743,6 +873,12 @@ export async function runSessionStartHookCli(
 	if (event.exit !== null) return event.exit;
 	clearManagedCompactionWhenOff(hookCwd(event.parsed, repoRoot), auto.env ?? process.env);
 	sweepGoalState(hookCwd(event.parsed, repoRoot), auto.now ?? Date.now());
+	const sweepScope = hookSessionScope(event.parsed, repoRoot);
+	sweepSessionState(
+		sweepScope?.cwd ?? hookCwd(event.parsed, repoRoot),
+		sweepScope?.sessionId ?? null,
+		auto.now ?? Date.now(),
+	);
 	const record = event.parsed as Record<string, unknown> | null;
 	if (
 		typeof record === "object" &&
@@ -751,19 +887,32 @@ export async function runSessionStartHookCli(
 	) {
 		const opened = hookSessionScope(record, repoRoot);
 		const offer = opened === null ? null : adhdSuggestion(opened.cwd, opened.sessionId);
-		if (offer !== null) {
+		// The newest open plan, found from a nested folder too, unless this session already runs a plan (X23).
+		const planNotice = opened === null || isSubagent(record) ? null : newestPlanNotice(opened.cwd, opened.sessionId);
+		const context = [offer, planNotice].filter((part): part is string => part !== null).join("\n\n");
+		if (context !== "") {
 			stdout.write(
 				hookJson(
-					`${JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: offer } })}\n`,
+					`${JSON.stringify({ hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: context } })}\n`,
 				),
 			);
 		}
 		return 0;
 	}
 	if (typeof record !== "object" || record === null || record["source"] !== "compact") return 0;
+	// A helper's hooks carry the root session id; its compaction is not the main session's, so nothing reloads (M05).
+	if (isSubagent(record)) return 0;
 	const scope = hookSessionScope(record, repoRoot);
 	if (scope === null) return 0;
-	const reload = takeReloadContext(scope.cwd, scope.sessionId, auto.env ?? process.env, true);
+	const handoff = takeReloadContext(
+		scope.cwd,
+		scope.sessionId,
+		auto.env ?? process.env,
+		true,
+		runOrGoalActive(scope.cwd, scope.sessionId),
+	);
+	const note = takePrecompactNote(scope.cwd, scope.sessionId, auto.now ?? Date.now());
+	const reload = [handoff, note].filter((part): part is string => part !== null).join("\n\n") || null;
 	if (reload !== null) {
 		stdout.write(
 			hookJson(
@@ -771,6 +920,25 @@ export async function runSessionStartHookCli(
 			),
 		);
 	}
+	return 0;
+}
+
+/**
+ * PreCompact (manual or auto): write this session's pre-compaction note (plan, current row, working tree). A helper's
+ * compaction writes nothing (M05). Writes nothing to stdout and never blocks the compaction.
+ */
+export async function runPreCompactHookCli(
+	stdin: NodeJS.ReadableStream,
+	_stdout: NodeJS.WritableStream,
+	stderr: NodeJS.WritableStream,
+	repoRoot = process.cwd(),
+	auto: AutoHandoffHookOptions = {},
+): Promise<number> {
+	const event = await readHookEvent(stdin, stderr);
+	if (event.exit !== null) return event.exit;
+	if (isSubagent(event.parsed)) return 0;
+	const scope = hookSessionScope(event.parsed, repoRoot);
+	if (scope !== null) writePrecompactNote(scope.cwd, scope.sessionId, auto.now ?? Date.now());
 	return 0;
 }
 
@@ -785,7 +953,8 @@ export async function runPostCompactHookCli(
 	const event = await readHookEvent(stdin, stderr);
 	if (event.exit !== null) return event.exit;
 	clearManagedCompactionWhenOff(hookCwd(event.parsed, repoRoot), auto.env ?? process.env);
-	const scope = hookSessionScope(event.parsed, repoRoot);
+	// A helper's compaction is not recorded as the main session's (M05).
+	const scope = isSubagent(event.parsed) ? null : hookSessionScope(event.parsed, repoRoot);
 	if (scope !== null) {
 		recordCompaction(scope.cwd, scope.sessionId);
 		// The activation text may be gone from the model's context, so the next lit prompt sends it in full.
@@ -850,11 +1019,12 @@ function toolEventScope(
 
 /**
  * Catch-all PreToolUse: in a thread with a LIT activation, remember the running tool for the LIT card
- * and point the thread at its workspace. It prints nothing and exits 0 on every input, so it can never block or change a tool call.
+ * and point the thread at its workspace. It exits 0 on every input and changes no tool call; it denies only a file edit
+ * in an interface-audit turn, and otherwise its only output is the skill plan's one-time first-write reminder.
  */
 export async function runPreToolUseLiveHookCli(
 	stdin: NodeJS.ReadableStream,
-	_stdout: NodeJS.WritableStream,
+	stdout: NodeJS.WritableStream,
 	_stderr: NodeJS.WritableStream,
 	options: LiveStepHookOptions = {},
 ): Promise<number> {
@@ -862,6 +1032,38 @@ export async function runPreToolUseLiveHookCli(
 	if (event.exit !== null) return 0;
 	const scope = toolEventScope(event.parsed);
 	if (scope === null || OWN_CARD_TOOL.test(scope.tool)) return 0;
+	// An interface audit only reads: its turn's file edits are refused (X16).
+	const audit = auditEditRefusal(scope.cwd, scope.sessionId, scope.tool);
+	if (audit !== null) {
+		const deny = {
+			hookSpecificOutput: {
+				hookEventName: "PreToolUse",
+				permissionDecision: "deny",
+				permissionDecisionReason: audit,
+			},
+		};
+		stdout.write(hookJson(`${JSON.stringify(deny)}\n`));
+		return 0;
+	}
+	try {
+		const record = event.parsed as Record<string, unknown>;
+		const reminder = evaluateSkillPlanWrite({
+			cwd: scope.cwd,
+			sessionId: scope.sessionId,
+			transcriptPath: typeof record["transcript_path"] === "string" ? record["transcript_path"] : null,
+			toolName: scope.tool,
+			toolInput: record["tool_input"],
+			codexHome: codexHomeFrom(options.env ?? process.env),
+		});
+		if (reminder !== null)
+			stdout.write(
+				hookJson(
+					`${JSON.stringify({ hookSpecificOutput: { hookEventName: "PreToolUse", additionalContext: reminder } })}\n`,
+				),
+			);
+	} catch {
+		// The reminder only decorates the call; a failure leaves the call and the live step alone.
+	}
 	const now = options.now ?? Date.now();
 	// Only a LIT thread has a card to feed, so other sessions leave no `.litcodex` folder and no pointer.
 	if (workflowTurn(scope.cwd, scope.sessionId) === null) return 0;
@@ -870,10 +1072,13 @@ export async function runPreToolUseLiveHookCli(
 	return 0;
 }
 
-/** Catch-all PostToolUse: clear the live step this call set. Prints nothing; exits 0 on every input. */
+/**
+ * Catch-all PostToolUse: clear the live step this call set. Exits 0 on every input; its only output is, after an edit in
+ * a LIT thread, the note naming the checks that edit earned (X22).
+ */
 export async function runPostToolUseLiveHookCli(
 	stdin: NodeJS.ReadableStream,
-	_stdout: NodeJS.WritableStream,
+	stdout: NodeJS.WritableStream,
 	_stderr: NodeJS.WritableStream,
 	options: LiveStepHookOptions = {},
 ): Promise<number> {
@@ -881,6 +1086,21 @@ export async function runPostToolUseLiveHookCli(
 	if (event.exit !== null) return 0;
 	const scope = toolEventScope(event.parsed);
 	const now = options.now ?? Date.now();
+	// Only a LIT thread, or any thread once the verify nudge is on, keeps the edit-and-check record.
+	const keepsQuality =
+		scope !== null &&
+		(workflowTurn(scope.cwd, scope.sessionId) !== null ||
+			qualitySettings(codexHomeFrom(options.env ?? process.env)).verifyNudge === "on");
+	if (keepsQuality && scope !== null) {
+		recordQualityToolUse(event.parsed, now);
+		const earned = earnedChecksNote(event.parsed, scope.cwd);
+		if (earned !== null)
+			stdout.write(
+				hookJson(
+					`${JSON.stringify({ hookSpecificOutput: { hookEventName: "PostToolUse", additionalContext: earned } })}\n`,
+				),
+			);
+	}
 	if (scope !== null && scope.tool === "update_goal" && isRecord(event.parsed)) {
 		const input = event.parsed["tool_input"];
 		if (isRecord(input) && input["status"] === "complete") closeOwnedGoal(scope.cwd, now);

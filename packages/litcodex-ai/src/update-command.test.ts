@@ -1,0 +1,115 @@
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { dispatch } from "./cli.js";
+import { updateCommand } from "./update-command.js";
+
+const roots: string[] = [];
+afterEach(() => {
+	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+});
+
+/** A stand-in updater that records its arguments and prints the receipt it is given. */
+function helper(receipt: object): { path: string; args: () => string[] } {
+	const root = mkdtempSync(join(tmpdir(), "litcodex-update-"));
+	roots.push(root);
+	const path = join(root, "helper.mjs");
+	const seen = join(root, "seen.json");
+	writeFileSync(
+		path,
+		`import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(seen)}, JSON.stringify(process.argv.slice(2)));\nprocess.stdout.write(${JSON.stringify(`${JSON.stringify(receipt)}\n`)});\n`,
+	);
+	return { path, args: () => JSON.parse(readFileSync(seen, "utf8")) as string[] };
+}
+
+function capture(): { stream: NodeJS.WritableStream; text: () => string } {
+	let text = "";
+	return {
+		stream: {
+			write: (chunk: string) => {
+				text += chunk;
+				return true;
+			},
+		} as unknown as NodeJS.WritableStream,
+		text: () => text,
+	};
+}
+
+describe("C13: `litcodex update` checks the registry now and installs the newest version", () => {
+	it("runs the updater even without a terminal, and reports the new version", () => {
+		const h = helper({ status: "updated", latestVersion: "9.9.9", verifiedVersion: "9.9.9" });
+		const out = capture();
+		const code = updateCommand([], {
+			stdout: out.stream,
+			stderr: capture().stream,
+			env: {},
+			current: "1.0.0",
+			helperPath: h.path,
+		});
+		expect(code).toBe(0);
+		expect(h.args()).toContain("run-management");
+		expect(out.text()).toContain("1.0.0");
+		expect(out.text()).toContain("9.9.9");
+	});
+
+	it("up to date says so and exits 0", () => {
+		const h = helper({ status: "up-to-date" });
+		const out = capture();
+		expect(
+			updateCommand([], {
+				stdout: out.stream,
+				stderr: capture().stream,
+				env: {},
+				current: "1.0.0",
+				helperPath: h.path,
+			}),
+		).toBe(0);
+		expect(out.text()).toContain("newest");
+	});
+
+	it("an unreachable registry is a clear error and nothing changed", () => {
+		const h = helper({ status: "failed", reason: "registry unreachable" });
+		const err = capture();
+		expect(
+			updateCommand([], {
+				stdout: capture().stream,
+				stderr: err.stream,
+				env: {},
+				current: "1.0.0",
+				helperPath: h.path,
+			}),
+		).toBe(3);
+		expect(err.text()).toContain("registry unreachable");
+		expect(err.text()).toContain("Nothing was changed");
+	});
+
+	it("--dry-run runs nothing, and an unknown option exits 64", () => {
+		const h = helper({ status: "updated" });
+		const out = capture();
+		expect(
+			updateCommand(["--dry-run"], {
+				stdout: out.stream,
+				stderr: capture().stream,
+				env: {},
+				current: "1.0.0",
+				helperPath: h.path,
+			}),
+		).toBe(0);
+		expect(() => h.args()).toThrow();
+		expect(
+			updateCommand(["--force"], {
+				stdout: capture().stream,
+				stderr: capture().stream,
+				env: {},
+				current: "1.0.0",
+				helperPath: h.path,
+			}),
+		).toBe(64);
+	});
+
+	it("the route is known and named in --help", () => {
+		expect(dispatch(["update"]).exitCode).toBe(0);
+		expect(dispatch(["--help"]).stdout).toContain("litcodex update");
+	});
+});

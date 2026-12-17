@@ -83,6 +83,65 @@ describe("LitCodex orchestration contract", () => {
 		expect(stale).toEqual([]);
 	});
 
+	it("names the collaboration namespace wherever a skill delegates through multi_agent_v1", () => {
+		const skills = readdirSync(join(PLUGIN_DIR, "skills")).map((name) =>
+			join(PLUGIN_DIR, "skills", name, "SKILL.md"),
+		);
+		const directives = ["lit-plan", "lit-brainstorm", "lit-hijack", "litwork"].map((name) =>
+			join(PLUGIN_DIR, "components/lit-loop/directives", `${name}.md`),
+		);
+		const oneNamespace = [...skills, ...directives].filter((path) => {
+			if (!existsSync(path)) return false;
+			const text = readFileSync(path, "utf8");
+			return text.includes("multi_agent_v1") && !text.includes("`collaboration.spawn_agent`");
+		});
+		expect(oneNamespace).toEqual([]);
+	});
+
+	it("never tells the model to check out or stash a file that may hold the user's own work", () => {
+		const discards = walkMarkdown(join(PLUGIN_DIR, "skills")).filter((path) =>
+			/^\s*git (?:checkout (?:-- )?<file>|stash(?: pop)?)\s*(?:#.*)?$/mu.test(readFileSync(path, "utf8")),
+		);
+		expect(discards).toEqual([]);
+	});
+
+	it("limits the debugging cleanup to processes and files the journal lists", () => {
+		const broad = walkMarkdown(join(PLUGIN_DIR, "skills", "debugging")).flatMap((path) =>
+			(
+				readFileSync(path, "utf8").match(
+					/^\s*(?:pkill|killall)\b.*$|^\s*rm -r?f [^#\n]*(?:\*|test-results).*$/gmu,
+				) ?? []
+			).map((line) => `${path}: ${line}`),
+		);
+		expect(broad).toEqual([]);
+	});
+
+	it("does not say a skill body is pasted, which no route does", () => {
+		const pasted = docs.filter((path) => /<litcodex-skill-body|embedded skill\b/u.test(readFileSync(path, "utf8")));
+		expect(pasted).toEqual([]);
+	});
+
+	it("gives no instruction that the host or the user's project cannot carry out", () => {
+		const read = (path: string): string => readFileSync(join(PLUGIN_DIR, path), "utf8");
+		const review = read("skills/review-work/SKILL.md");
+		expect(review).not.toContain("cannot read files");
+		expect(review).toContain("Every lane can read files");
+		expect(review).toContain("`UNCONDITIONAL APPROVAL` counts as PASS");
+		for (const path of ["skills/lit-plan/SKILL.md", "components/lit-loop/agents/litcodex-plan.toml"]) {
+			expect(read(path)).not.toContain("litcodex-executor");
+		}
+		expect(read("components/lit-loop/directives/start-work.md")).not.toContain("Missing native body");
+		expect(read("components/lit-loop/src/route-heads.ts")).not.toContain("1. `create_goal` with");
+		const ownRepoOnly = new Set(["litcodex-contribute-bug-fix", "litcodex-report-bug"]);
+		const wrongRoot = readdirSync(join(PLUGIN_DIR, "skills")).filter(
+			(name) =>
+				!ownRepoOnly.has(name) &&
+				existsSync(join(PLUGIN_DIR, "skills", name, "SKILL.md")) &&
+				read(`skills/${name}/SKILL.md`).includes("Evidence must be replayable from the LitCodex repo root."),
+		);
+		expect(wrongRoot).toEqual([]);
+	});
+
 	it("does not point continuation docs at stale source paths", () => {
 		const stale: string[] = [];
 		for (const path of docs) {

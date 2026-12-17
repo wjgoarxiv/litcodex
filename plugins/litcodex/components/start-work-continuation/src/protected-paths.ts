@@ -6,6 +6,8 @@ export type AccessKind = "read" | "write";
 const SHELL_FILES = new Set([".zshrc", ".zprofile", ".zshenv", ".bashrc", ".bash_profile", ".profile"]);
 const SECRET_FOLDERS = [".ssh", ".aws", ".gnupg", join(".config", "gh"), join(".config", "gcloud"), ".docker", ".kube"];
 const HOME_CREDENTIAL_FILES = new Set([".npmrc", ".netrc", ".git-credentials", ".pypirc"]);
+/** A process's environment (`/proc/self/environ`, `/proc/<pid>/environ`, `/proc/<pid>/task/<tid>/environ`). */
+const PROC_ENVIRON = /^\/proc\/(?:\d+|self|thread-self)(?:\/task\/\d+)?\/environ$/u;
 
 /**
  * Why a run may not touch `path`, or null when it may. Secrets, shell and credential files and Codex settings are
@@ -38,6 +40,7 @@ export function protectedReason(path: string, kind: AccessKind, env: NodeJS.Proc
 	if (parent === ".codex" && (name === "config.toml" || name === "hooks.json")) return "Codex project settings";
 	if (name === ".mcp.json") return "an MCP server config";
 	if (isSecretName(name)) return "a secret file";
+	if (PROC_ENVIRON.test(p) || PROC_ENVIRON.test(path)) return "a process environment";
 	if (kind === "read") return null;
 	if (codexHome !== null && within(codexHome, p)) return "the Codex home";
 	// Every Git internal (HEAD, refs, index, packed-refs, hooks, config) and the `.git` entry itself; git commands
@@ -124,6 +127,7 @@ export function codexHomeOf(env: NodeJS.ProcessEnv): string | null {
 
 function isSecretName(name: string): boolean {
 	if (/^\.env(?:\.[\w-]+)*$|^\.envrc$/u.test(name) && !/\.(?:example|sample|template)$/u.test(name)) return true;
+	if (name === "auth.json" || name === "credentials" || name.startsWith("credentials.")) return true;
 	return /^id_(?:rsa|dsa|ecdsa|ed25519)$/u.test(name) || name.endsWith(".pem");
 }
 

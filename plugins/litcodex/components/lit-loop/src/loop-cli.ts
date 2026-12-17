@@ -12,6 +12,7 @@
 
 import { hookRegisteredInstalled, renderDoctorJson, renderDoctorText, runLoopDoctor } from "./loop-doctor.js";
 import { exitCodeForLoop, LitLoopError } from "./loop-errors.js";
+import { handleSteer, handleUnknown } from "./loop-guards.js";
 import {
 	type Ctx,
 	type HandlerResult,
@@ -22,6 +23,7 @@ import {
 	handleStatus,
 	hasFlag,
 } from "./loop-handlers.js";
+import { launchCodex, nativeWorker } from "./native-worker.js";
 import { resolveLoopScope } from "./state-store.js";
 
 // Re-export the error model + stdout contract so callers (M03 router, M20, tests) keep importing
@@ -32,8 +34,19 @@ export { LOOP_CREATE_STDOUT } from "./loop-stdout.js";
 
 // ── Public contract ──────────────────────────────────────────────────────────
 
-/** The 7 MVP subcommands, help-order, including `help` (A3 D2). M09 is the single source. */
-export const LOOP_SUBCOMMANDS = ["help", "create", "status", "run", "checkpoint", "record-evidence", "doctor"] as const;
+/** The loop subcommands, help-order, including `help` (A3 D2). M09 is the single source. */
+export const LOOP_SUBCOMMANDS = [
+	"help",
+	"create",
+	"status",
+	"run",
+	"checkpoint",
+	"record-evidence",
+	"unknown",
+	"steer",
+	"native-worker",
+	"doctor",
+] as const;
 export type LoopSubcommand = (typeof LOOP_SUBCOMMANDS)[number];
 
 export function isLoopSubcommand(value: string): value is LoopSubcommand {
@@ -56,7 +69,10 @@ Subcommands:
   status            Print the plan summary (use --json for a machine envelope).
   run               Schedule the next runnable goal and print a handoff.
   checkpoint        Set a goal terminal status (gated on all-criteria-pass for complete).
-  record-evidence   Capture per-criterion evidence.
+  record-evidence   Capture per-criterion evidence (--inputs a,b binds it to those files; a change reopens it).
+  unknown           add|resolve|list the open questions; an open critical one blocks completion.
+  steer             Record a steering decision: --decision continue|narrow|widen|pivot|stop --reason "<why>".
+  native-worker     Print (or with --execute start) a separate Codex session on one goal condition.
   doctor            Diagnose loop state (read-only health report; use --json for an envelope).
 `;
 
@@ -97,6 +113,13 @@ export async function loopCommand(
 
 	const scope = resolveLoopScope({ argv: rest, env: process.env });
 
+	if (head === "native-worker") {
+		const result = nativeWorker(rest, { cwd: repoRoot, launch: launchCodex });
+		stdout.write(result.out);
+		stderr.write(result.err);
+		return result.code;
+	}
+
 	if (head === "doctor") {
 		// A3 C5: delegate to the canonical M11 6-check doctor; ALWAYS exit 0 (diagnostic, not gate).
 		// Use the INSTALL-AWARE hook probe: a real `litcodex loop doctor` runs from an arbitrary cwd
@@ -128,6 +151,10 @@ async function dispatch(sub: LoopSubcommand, argv: readonly string[], ctx: Ctx):
 			return handleCheckpoint(argv, ctx);
 		case "record-evidence":
 			return handleRecordEvidence(argv, ctx);
+		case "steer":
+			return handleSteer(argv, ctx);
+		case "unknown":
+			return handleUnknown(argv, ctx);
 		default:
 			throw new LitLoopError(`unknown subcommand: ${sub}`, "LIT_LOOP_SUBCOMMAND_UNKNOWN", { subcommand: sub });
 	}

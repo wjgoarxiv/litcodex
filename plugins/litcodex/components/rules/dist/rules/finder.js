@@ -1,5 +1,6 @@
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
+import { LIT_GATED_BUNDLED_RULES } from "../lit-session.js";
 import { BUNDLED_RULE_SUBDIR, GLOBAL_DISTANCE, PROJECT_RULE_SUBDIRS, PROJECT_SINGLE_FILES, USER_HOME_RULE_SUBDIRS, USER_HOME_SINGLE_FILES, } from "./constants.js";
 import { scanRuleFilesCached, singleFileInfoCached } from "./finder-cache.js";
 import { getWalkDirectories, toRelativePath } from "./finder-paths.js";
@@ -20,6 +21,7 @@ export function findRuleCandidates(options) {
         ...(options.cache === undefined ? {} : { cache: options.cache }),
         ...(options.pluginRoot === undefined ? {} : { pluginRoot: options.pluginRoot }),
         ...(options.platform === undefined ? {} : { platform: options.platform }),
+        ...(options.litSession === undefined ? {} : { litSession: options.litSession }),
     };
     candidates.push(...findPluginBundledCandidates(pluginBundledOptions));
     if (!skipUserHome) {
@@ -45,13 +47,15 @@ export function findPluginBundledCandidates(options = {}) {
             isSingleFile: false,
             relativePath: toRelativePath(pluginRoot, scannedFile.path),
         };
-        if (isPluginBundledCandidateEnabled(candidate, platform)) {
+        if (isPluginBundledCandidateEnabled(candidate, platform, options.litSession ?? true)) {
             candidates.push(candidate);
         }
     }
     return candidates;
 }
-function isPluginBundledCandidateEnabled(candidate, platform) {
+function isPluginBundledCandidateEnabled(candidate, platform, litSession) {
+    if (!litSession && LIT_GATED_BUNDLED_RULES.has(candidate.relativePath))
+        return false;
     return candidate.relativePath !== WINDOWS_GIT_BASH_BUNDLED_RULE_PATH || platform === "win32";
 }
 function findProjectCandidates(projectRoot, targetFile, disabledSources, cache) {

@@ -112,7 +112,7 @@ describe("formatAdditionalContextOutput #given/#when/#then", () => {
 			systemMessage: string;
 			hookSpecificOutput: { hookEventName: string; additionalContext: string };
 		};
-		expect(parsed.systemMessage).toBe(activationMessage("lit-loop", { NO_COLOR: "1" }));
+		expect(parsed.systemMessage).toBe(activationMessage("lit-loop", process.env));
 		expect(parsed.hookSpecificOutput).toStrictEqual({
 			hookEventName: "UserPromptSubmit",
 			additionalContext: "<lit-loop-mode>\nhi\n</lit-loop-mode>",

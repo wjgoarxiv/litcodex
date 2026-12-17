@@ -36,6 +36,8 @@ export function exitCodeForLoop(err) {
         case "LIT_LOOP_GOAL_NOT_FOUND":
         case "LIT_LOOP_CRITERION_NOT_FOUND":
         case "LIT_LOOP_CRITERIA_NOT_ALL_PASS":
+        case "LIT_LOOP_EVIDENCE_STALE":
+        case "LIT_LOOP_UNKNOWN_OPEN":
         case "LIT_LOOP_PLAN_EXISTS_COMPLETE":
         case "LIT_LOOP_PLAN_EXISTS_DIFFERENT_BRIEF":
             return 3; // not found / unresolved
