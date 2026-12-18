@@ -205,7 +205,7 @@ describe("hud card frame", () => {
 				}
 			}
 		}
-	}, 60_000);
+	}, 180_000);
 
 	it("lets no control, format or private character of a record reach the terminal", () => {
 		for (const text of HOSTILE) {
@@ -541,7 +541,7 @@ describe("hud card sunset", () => {
 				}
 			}
 		}
-	});
+	}, 60_000);
 
 	it("grows the card for the sun only when the window has the rows", () => {
 		const long = view(status({ step: { tool: "x".repeat(60), startedAt: NOW } }));

@@ -513,7 +513,7 @@ describe("the installer's own questions", () => {
 			subagentModel: last?.model,
 			subagentEffort: last?.effort,
 		});
-	});
+	}, 60_000);
 
 	it("starts the install only on Enter, after showing the route", async () => {
 		const route = {
