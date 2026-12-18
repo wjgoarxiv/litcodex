@@ -1,6 +1,6 @@
 {
 	"name": "@litcodex/plugin",
-	"version": "1.1.2",
+	"version": "1.1.3",
 	"description": "Aggregate Codex plugin root for LitCodex components.",
 	"type": "module",
 	"private": true,

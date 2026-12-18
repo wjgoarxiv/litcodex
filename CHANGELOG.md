@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.3] - 2026-12-18
+
+- **Windows test runs pass the pathspec check.** One Start Work test no longer tries to create a file whose name holds
+  `:`, which Windows refuses. Slow HUD and installer tests also get more time on busy CI runners. No user-facing change.
+
 ## [1.1.2] - 2026-12-18
 
 - **Your own scripts no longer block a run.** Start Work no longer treats a tracked script as "written by this run" when

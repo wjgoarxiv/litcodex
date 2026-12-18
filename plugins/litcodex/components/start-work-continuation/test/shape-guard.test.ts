@@ -1002,9 +1002,12 @@ describe("hotfix: a file git stored before the run is not a script this run wrot
 
 		it(`${mode}: a pathspec-magic name and an assume-unchanged edit are still run-written`, async () => {
 			const p = await runAfterCommit(mode, (q) => committed(q, ["tool.mjs", "hidden.mjs"]));
-			mkdirSync(join(p.real, "sub"), { recursive: true });
-			writeFileSync(join(p.real, "sub", ":(top)tool.mjs"), `${SPAWN_MJS}// new text\n`);
-			expect(isDenied(bash(p, "node 'sub/:(top)tool.mjs'")), "pathspec magic name").toBe(true);
+			// Windows refuses ':' in a file name, so the pathspec-magic name cannot exist there.
+			if (process.platform !== "win32") {
+				mkdirSync(join(p.real, "sub"), { recursive: true });
+				writeFileSync(join(p.real, "sub", ":(top)tool.mjs"), `${SPAWN_MJS}// new text\n`);
+				expect(isDenied(bash(p, "node 'sub/:(top)tool.mjs'")), "pathspec magic name").toBe(true);
+			}
 			writeFileSync(join(p.real, "hidden.mjs"), `${SPAWN_MJS}// hidden edit\n`);
 			gitIn(p, ["update-index", "--assume-unchanged", "hidden.mjs"]);
 			expect(isDenied(bash(p, "node hidden.mjs")), "assume-unchanged edit").toBe(true);
