@@ -283,7 +283,7 @@ A few skills are worth knowing by name:
 - **Where was I.** After a break, `lit adhd` (or `lit rewind`) answers "so what do I do now?" in about six lines:
   what changed since your last look, the one action and its exact input, why and what happens if you skip it, at
   most two other things that wait on you, and what it could not read. Only proven finishes count, and a push or
-  publish is only ever a question for you. `lit adhd recap` is the recap that used to be `lit recap`. `lit adhd detail`
+  publish is only ever a question for you. `lit adhd recap` is the recap that used to be `lit recap`: a journey map drawn from your plans, HANDOFF note and Start Work run records (a session id gets that session's cards instead). `lit adhd detail`
   shows the KPI board (done and remaining work in four buckets with ten-cell bars, milestones and up to five
   reminders) and adds the per-session list with what each was asked, what waits on you, a gauge such as `[▉▉▉░░] 3/5` only when both numbers are real (otherwise the
   known facts in words, such as `12 steps · 4m · last: apply_patch`), paused work, a roadmap of done, now and later

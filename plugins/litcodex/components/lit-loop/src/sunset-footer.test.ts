@@ -7,6 +7,7 @@ import { handleCardMessage } from "./card-mcp.js";
 import type { CardStatus } from "./card-status.js";
 import { displayWidth } from "./hud.js";
 import { endLiveStep, recordTurnStart, writeThreadPointer } from "./live-step.js";
+import { loadedPluginVersion } from "./restart-chip.js";
 import {
 	countNodes,
 	FOOTER_STATE_KEY,
@@ -646,5 +647,79 @@ describe("the one hint about it", () => {
 		writeFileSync(join(home, "litcodex/sunset.json"), "{bad");
 		expect(readSunsetRecord(home)).toBeNull();
 		expect(readFileSync(join(home, "litcodex/sunset.json"), "utf8")).toBe("{bad");
+	});
+});
+
+describe("the version on the footer's pill", () => {
+	const VERSION = "9.8.7";
+	const withVersion = (
+		size: { columns: number; rows: number } | null,
+		version: string | null = VERSION,
+		now = 1_000,
+	) => footerTree(snapshot(), { now, size, caps: false, status: status(), version });
+	const first = (node: UiNode): string => lines(node)[0] ?? "";
+	/** The pill and the headline after it; the sky beyond them moves with the pill. */
+	const WORDS = " 🔥 LIT  lit-loop working".length;
+
+	it("stands after LIT in the pill where the line has room, whatever the terminal says about its size", () => {
+		for (const size of [{ columns: 110, rows: 40 }, { columns: 80, rows: 40 }, null])
+			expect(first(withVersion(size)).replaceAll("\u00a0", " "), String(size?.columns)).toContain(
+				` 🔥 LIT v${VERSION}  lit${size === null ? "\u2011" : "-"}loop working`,
+			);
+	});
+
+	it("is the manifest's version when Codex reads the footer, and never an unknown one", () => {
+		const loaded = loadedPluginVersion();
+		expect(loaded).not.toBeNull();
+		const params = { _meta: { [FOOTER_STATE_KEY]: snapshot() } };
+		const env = { HOME: dir(), CODEX_HOME: dir() };
+		expect(text(readFooter(params, env, 4_000)).replaceAll("\u00a0", " ")).toContain(`LIT v${loaded}`);
+		for (const none of [null, "", "unknown"])
+			expect(text(withVersion({ columns: 110, rows: 40 }, none))).not.toMatch(/LIT\s+v|vunknown/u);
+	});
+
+	it("is the first thing to go: a narrow or low terminal draws the pill alone and loses no word", () => {
+		for (const size of [
+			{ columns: 14, rows: 40 },
+			{ columns: 24, rows: 40 },
+			{ columns: 30, rows: 40 },
+		]) {
+			const tree = withVersion(size);
+			expect(text(tree), String(size.columns)).not.toContain(`v${VERSION}`);
+			expect(text(tree)).toBe(text(withVersion(size, null)));
+		}
+	});
+
+	it("is dropped where it would cut a word that the footer says without it", () => {
+		for (let columns = 14; columns <= 200; columns += 1) {
+			const tree = withVersion({ columns, rows: 40 });
+			const bare = withVersion({ columns, rows: 40 }, null);
+			if (text(tree).includes(`v${VERSION}`))
+				expect(first(tree).replace(`\u00a0v${VERSION}`, "").slice(0, WORDS), String(columns)).toBe(
+					first(bare).slice(0, WORDS),
+				);
+			else expect(text(tree), String(columns)).toBe(text(bare));
+		}
+	});
+
+	it("keeps the tree under the 240-node budget or is left out", () => {
+		const state = snapshot("working", ["model", "git-branch", "project-name", "thread-title", "context-remaining"]);
+		const long = { ...state, thread: { ...state.thread, name: "한글 ".repeat(40) } };
+		const card = status({
+			step: { tool: "Bash", startedAt: 4_000 },
+			map: tasks(118, 240),
+			branch: "기능/한글-#12@a+b",
+		});
+		let shown = 0;
+		for (const size of [null, ...[30, 52, 64, 80, 110, 200].map((columns) => ({ columns, rows: 40 }))])
+			for (let now = 0; now < 30_000; now += 1_100) {
+				const tree = footerTree(long, { now, size, caps: false, status: card, version: VERSION });
+				if (text(tree).includes(`v${VERSION}`)) {
+					shown++;
+					expect(countNodes(tree)).toBeLessThanOrEqual(240);
+				}
+				expect(countNodes(tree)).toBeLessThanOrEqual(256);
+			}
+		expect(shown).toBeGreaterThan(0);
 	});
 });

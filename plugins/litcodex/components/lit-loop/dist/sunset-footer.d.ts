@@ -42,8 +42,13 @@ export interface FooterOptions {
     readonly branch?: string | null;
     /** Whether sunset animation is allowed (`motion !== "off"`). */
     readonly animate?: boolean;
+    /** The running plugin version, shown as `v<version>` in the pill where the line has room and the nodes allow. */
+    readonly version?: string | null;
 }
-/** The footer as Codex's UI tree. */
+/**
+ * The footer as Codex's UI tree. The version leaves the pill first: when the words of the pill's line would be cut
+ * more with it than without, and when the tree would pass the node budget.
+ */
 export declare function footerTree(snapshot: unknown, options: FooterOptions): UiNode;
 /**
  * Whether the footer's pill ends in round caps. Codex drops the pill's fill where the terminal has no colours for it,

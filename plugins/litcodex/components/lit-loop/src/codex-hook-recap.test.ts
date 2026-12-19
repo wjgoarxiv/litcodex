@@ -23,7 +23,7 @@ describe("recap words open the lit-adhd recap view", () => {
 		(prompt) => {
 			const ctx = parseInject(runUserPromptSubmitHook(ups(prompt)));
 			expect(ctx).toContain(
-				"lit-adhd view: recap. Run the collector with exactly these flags: `--recap --moved --lang ko`.",
+				"lit-adhd view: recap. Run the collector with exactly these flags: `--recap --moved --lang ko --format md`.",
 			);
 			expect(ctx).not.toContain("<lit-recap-mode>");
 		},
@@ -33,6 +33,14 @@ describe("recap words open the lit-adhd recap view", () => {
 		const ctx = parseInject(runUserPromptSubmitHook(ups("lit adhd recap 019a3f")));
 		expect(ctx).toContain("`--recap 019a3f --lang ko`");
 		expect(ctx).not.toContain("--moved");
+		expect(ctx).not.toContain("--format");
+	});
+
+	it("lit adhd recap with no session asks for the journey map as markdown, in the prompt's language", () => {
+		expect(parseInject(runUserPromptSubmitHook(ups("lit adhd recap")))).toContain("`--recap --lang ko --format md`");
+		expect(parseInject(runUserPromptSubmitHook(ups("lit adhd recap --en")))).toContain(
+			"`--recap --lang en --format md`",
+		);
 	});
 
 	it("the bare brief gets the card and detail gets the board", () => {

@@ -57,17 +57,17 @@ describe("update ends with the extension pack offer", () => {
 
 	it("offers nothing when already current or when the update failed", async () => {
 		const calls: string[] = [];
-		expect(run({ status: "up-to-date" }, calls)).toBe(0);
-		expect(run({ status: "failed", reason: "registry unreachable" }, calls)).toBe(3);
+		expect(await run({ status: "up-to-date" }, calls)).toBe(0);
+		expect(await run({ status: "failed", reason: "registry unreachable" }, calls)).toBe(3);
 		expect(calls).toEqual([]);
 	});
 });
 
 describe("C13: `litcodex update` checks the registry now and installs the newest version", () => {
-	it("runs the updater even without a terminal, and reports the new version", () => {
+	it("runs the updater even without a terminal, and reports the new version", async () => {
 		const h = helper({ status: "updated", latestVersion: "9.9.9", verifiedVersion: "9.9.9" });
 		const out = capture();
-		const code = updateCommand([], {
+		const code = await updateCommand([], {
 			stdout: out.stream,
 			stderr: capture().stream,
 			env: {},
@@ -80,11 +80,11 @@ describe("C13: `litcodex update` checks the registry now and installs the newest
 		expect(out.text()).toContain("9.9.9");
 	});
 
-	it("up to date says so and exits 0", () => {
+	it("up to date says so and exits 0", async () => {
 		const h = helper({ status: "up-to-date" });
 		const out = capture();
 		expect(
-			updateCommand([], {
+			await updateCommand([], {
 				stdout: out.stream,
 				stderr: capture().stream,
 				env: {},
@@ -95,11 +95,73 @@ describe("C13: `litcodex update` checks the registry now and installs the newest
 		expect(out.text()).toContain("newest");
 	});
 
-	it("an unreachable registry is a clear error and nothing changed", () => {
+	it("up to date but the managed payload is older: reinstalls the payload instead of claiming nothing to do", async () => {
+		const h = helper({ status: "up-to-date" });
+		const out = capture();
+		let reinstalls = 0;
+		const code = await updateCommand([], {
+			stdout: out.stream,
+			stderr: capture().stream,
+			env: {},
+			current: "1.1.3",
+			helperPath: h.path,
+			payloadVersion: () => "1.1.0",
+			reinstall: async () => {
+				reinstalls += 1;
+				return 0;
+			},
+		});
+		expect(code).toBe(0);
+		expect(reinstalls).toBe(1);
+		expect(out.text()).toContain("1.1.0");
+		expect(out.text()).not.toContain("is the newest version");
+	});
+
+	it("a failed payload reinstall exits non-zero and says what is stale", async () => {
+		const h = helper({ status: "up-to-date" });
+		const err = capture();
+		const code = await updateCommand([], {
+			stdout: capture().stream,
+			stderr: err.stream,
+			env: {},
+			current: "1.1.3",
+			helperPath: h.path,
+			payloadVersion: () => "1.1.0",
+			reinstall: async () => 1,
+		});
+		expect(code).toBe(1);
+		expect(err.text()).toContain("1.1.0");
+		expect(err.text()).toContain("litcodex install");
+	});
+
+	it("up to date with a matching or absent payload does not reinstall", async () => {
+		for (const payload of ["1.1.3", null]) {
+			const h = helper({ status: "up-to-date" });
+			let reinstalls = 0;
+			const out = capture();
+			const code = await updateCommand([], {
+				stdout: out.stream,
+				stderr: capture().stream,
+				env: {},
+				current: "1.1.3",
+				helperPath: h.path,
+				payloadVersion: () => payload,
+				reinstall: async () => {
+					reinstalls += 1;
+					return 0;
+				},
+			});
+			expect(code).toBe(0);
+			expect(reinstalls).toBe(0);
+			expect(out.text()).toContain("newest");
+		}
+	});
+
+	it("an unreachable registry is a clear error and nothing changed", async () => {
 		const h = helper({ status: "failed", reason: "registry unreachable" });
 		const err = capture();
 		expect(
-			updateCommand([], {
+			await updateCommand([], {
 				stdout: capture().stream,
 				stderr: err.stream,
 				env: {},
@@ -111,11 +173,11 @@ describe("C13: `litcodex update` checks the registry now and installs the newest
 		expect(err.text()).toContain("Nothing was changed");
 	});
 
-	it("--dry-run runs nothing, and an unknown option exits 64", () => {
+	it("--dry-run runs nothing, and an unknown option exits 64", async () => {
 		const h = helper({ status: "updated" });
 		const out = capture();
 		expect(
-			updateCommand(["--dry-run"], {
+			await updateCommand(["--dry-run"], {
 				stdout: out.stream,
 				stderr: capture().stream,
 				env: {},
@@ -125,7 +187,7 @@ describe("C13: `litcodex update` checks the registry now and installs the newest
 		).toBe(0);
 		expect(() => h.args()).toThrow();
 		expect(
-			updateCommand(["--force"], {
+			await updateCommand(["--force"], {
 				stdout: capture().stream,
 				stderr: capture().stream,
 				env: {},

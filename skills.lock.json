@@ -413,12 +413,12 @@
 		},
 		"lit-adhd": {
 			"skillMd": {
-				"bytes": 30951,
-				"sha256": "036225ad583f718440b7242692c96881b38da0db38ec564b6edf72e60dfae5ee"
+				"bytes": 32214,
+				"sha256": "b5f96e6d4f0cab4108a536cd43d5712d28062418d17a3756aa4c0946c0235b9b"
 			},
 			"files": 5,
-			"bytes": 49052,
-			"sha256": "0bee44854071121ab300f16ecbe487982cd65e0af861305f39bcfdc5bf0789a9"
+			"bytes": 50315,
+			"sha256": "5bc6d932919e175fc92be6305bb559ff4cba0beef196b4c70435d0d7aa0d1ff7"
 		},
 		"lit-brainstorm": {
 			"skillMd": {
@@ -1306,6 +1306,12 @@
 		"plugins/litcodex/components/lit-loop/dist/rewind-cli.js",
 		"plugins/litcodex/components/lit-loop/dist/rewind-go.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/rewind-go.js",
+		"plugins/litcodex/components/lit-loop/dist/rewind-journey-read.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/rewind-journey-read.js",
+		"plugins/litcodex/components/lit-loop/dist/rewind-journey-render.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/rewind-journey-render.js",
+		"plugins/litcodex/components/lit-loop/dist/rewind-journey.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/rewind-journey.js",
 		"plugins/litcodex/components/lit-loop/dist/rewind-look.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/rewind-look.js",
 		"plugins/litcodex/components/lit-loop/dist/rewind-redact.d.ts",
@@ -1557,6 +1563,10 @@
 		"plugins/litcodex/components/lit-loop/src/rewind-cli.ts",
 		"plugins/litcodex/components/lit-loop/src/rewind-go.test.ts",
 		"plugins/litcodex/components/lit-loop/src/rewind-go.ts",
+		"plugins/litcodex/components/lit-loop/src/rewind-journey-read.ts",
+		"plugins/litcodex/components/lit-loop/src/rewind-journey-render.ts",
+		"plugins/litcodex/components/lit-loop/src/rewind-journey.test.ts",
+		"plugins/litcodex/components/lit-loop/src/rewind-journey.ts",
 		"plugins/litcodex/components/lit-loop/src/rewind-lanes.test.ts",
 		"plugins/litcodex/components/lit-loop/src/rewind-look.test.ts",
 		"plugins/litcodex/components/lit-loop/src/rewind-look.ts",

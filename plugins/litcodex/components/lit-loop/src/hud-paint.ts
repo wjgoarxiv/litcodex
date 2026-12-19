@@ -4,7 +4,7 @@
 // changed are written again. Colours move in eight steps, so neighbours share one escape.
 
 import { BRAND_STOPS, nearest256, toneInk } from "./brand-ink.js";
-import { cells, PILL_TEXT, RESET } from "./hud.js";
+import { cells, pillText, RESET } from "./hud.js";
 
 export type Color = number;
 /** One terminal cell; a wide character's further cells have an empty `text`. */
@@ -67,9 +67,10 @@ export function push(row: Cell[], text: string, width: number, style: Omit<Cell,
 /**
  * The brand pill; round caps replace its two padding cells, so it is as wide either way. On the Tokyo Night brand
  * stops each letter takes its cell's own hue (tone-on-tone, 4.5:1 or better); a state's own stops keep the dark ink.
+ * With a `version` the pill reads `🔥 LIT v<version>`, which is wider by the version and its space.
  */
-export function brandPill(caps: boolean, stops: readonly Color[] = BRAND_STOPS): Cell[] {
-	const pieces = cells(PILL_TEXT);
+export function brandPill(caps: boolean, stops: readonly Color[] = BRAND_STOPS, version: string | null = null): Cell[] {
+	const pieces = cells(pillText(version));
 	const row: Cell[] = [];
 	pieces.forEach((piece, index) => {
 		const fill = along(stops, index / (pieces.length - 1));

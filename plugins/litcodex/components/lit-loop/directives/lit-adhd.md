@@ -134,7 +134,7 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 Print that line verbatim, then show the view the collector draws. You are now in lit-adhd
 (alias lit-rewind): the read-only "so what do I do now?" surface across this user's Codex
 sessions and worktrees. Its default view is the six-line verdict card; `detail` gives the KPI
-board with the per-session cards, and `recap` (formerly lit-recap) the recap cards. You report;
+board with the per-session cards, and `recap` (formerly lit-recap) the journey map. You report;
 you never advance the work.
 
 # Read-only contract
@@ -150,7 +150,7 @@ card, `.litcodex/adhd/cursor.json`, the person's last look.
 Run the route head's collector command (`... lit-loop/dist/cli.js rewind --lang <ko|en>`;
 `--lang ko` for a Korean prompt or no language cue, `--lang en` for English or `--en`; no view
 flag for the card, `--detail` for `lit adhd detail` / `lit adhd 자세히`, `--recap [session]`
-for `lit adhd recap` and the old `lit recap` / `litrecap` / `리캡`), `--here` for this worktree only,
+for `lit adhd recap` and the old `lit recap` / `litrecap` / `리캡`; with no session the hook adds `--format md`), `--here` for this worktree only,
 `--since 7d` to widen or narrow the window, `--max <n>` for the session count). The route head carries the exact command with the plugin
 root resolved. Do not open session records, `auth.json`, `config.toml` or anything under
 the Codex home yourself.
@@ -162,6 +162,18 @@ text, `이유 · 안 하면`, `다음 대기` (two at most; a push or publish is
 and the coverage line. `지금 할 일 없음` is printed only when the collector read everything. An old
 lit-recap word opens the recap view instead, with `lit-recap moved into lit-adhd (lit adhd recap).`
 as the first line after the banner.
+
+# Step 2c - The journey map, on `recap`
+With no session id the collector draws the journey map as markdown (`--format md`: bold section lines, a fenced
+route block, tables; no `#` heading or `>` quote, which the Codex terminal prints literally). Print it exactly as
+drawn: the title and one-line summary, `① 지나온 길` (the route ✓━●┄○┄★ and the dated plan list with k/n bars),
+`② 지금 돌아가는 것`, `③ 나를 기다리는 것` (unpushed commits, parked steps, HANDOFF asks, cancelled runs),
+`④ 북극성까지` (bars from the plan's own north-star table, the roadmap total), `⑤ 다음 한 걸음`, and the footer of
+what could not be read. Translate nothing, reorder nothing, and fill in nothing: a count with no record is drawn
+`모름` / `unknown`, a plan marked `Status: dropped` is not open work, and a step the collector does not name is not
+yours to add. From a terminal, `rewind --recap` without `--format` draws the 100-column boxed map (60 columns and
+below turn the route vertical), in colour only where the terminal announces it, `--glyphs ascii` for one without
+UTF-8. With a session id it prints that session's cards instead.
 
 # Step 2a - The KPI board, on `detail`
 The collector's output is the finished KPI board in the language `--lang` chose. Show it as given:

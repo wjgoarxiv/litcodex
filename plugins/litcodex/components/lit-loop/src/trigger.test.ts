@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { runUserPromptSubmitHook } from "./codex-hook.js";
+import { EXTENSION_SKILLS, naturalCompanions } from "./skill-plan.js";
 import { suggestionContext } from "./suggest.js";
 import {
 	isLitTriggerPrompt,
@@ -430,6 +431,54 @@ describe("B2: relayed agent and host text is inert", () => {
 	it("a bare tag named in prose and an unclosed block stay visible", () => {
 		expect(matchLitTrigger("Explain the <subagent_notification> wrapper, then lit plan the fix")).not.toBeNull();
 		expect(matchLitTrigger('<teammate-message teammate_id="x"> lit adhd')).not.toBeNull();
+	});
+});
+
+// A message that reports test prompts, one `lit <word> -> result` line each, is not a request to start that workflow.
+describe("lit words in listed or result lines do not route the message", () => {
+	const REPORT =
+		"# Results of the card check \n\nlit plan a weekend trip -> [Image #6]\nlit brainstorm names for a cafe -> [Image #7]\nlit goal: finish my reading list -> [Image #8]\n\n---\n\nJudge whether the card is working now.";
+
+	it.each([
+		REPORT,
+		"Results:\n- lit plan a weekend trip: PASS\n- lit brainstorm names for a cafe: FAIL\nWhy did the second one fail?",
+		"Results:\n1. lit plan a weekend trip\n2) lit review this paragraph\nBoth looked fine.",
+		"Results:\n* lit-plan a weekend trip\n+ litgoal finish my list\nBoth looked fine.",
+		"> lit brainstorm names for a cafe\nIs this reply any good?",
+	])("does not route %j", (prompt) => {
+		expect(matchLitTrigger(prompt)).toBeNull();
+		expect(suggestionContext(prompt)).toBe("");
+		expect(runUserPromptSubmitHook({ hook_event_name: "UserPromptSubmit", prompt }).kind).not.toBe("inject");
+	});
+
+	it("still routes lit at the start of the request, mid-sentence, or on a later plain line", () => {
+		expect(matchLitTrigger("lit plan a weekend trip -> [Image #6]")?.token).toBe("lit-plan");
+		expect(matchLitTrigger("lit plan the move\n- pack the books\n- book the van")?.token).toBe("lit-plan");
+		expect(matchLitTrigger("please lit plan x")?.token).toBe("lit-plan");
+		expect(matchLitTrigger("Context: the app shipped.\n\nlit brainstorm names for a cafe")?.token).toBe(
+			"lit-brainstorm",
+		);
+	});
+});
+
+// Ordinary words that merely start with `lit` are not route words: a list line that opens with one stays visible.
+describe("list lines that start with an ordinary lit- word are kept", () => {
+	it("keeps the research companion for `lit help me` plus a literature line", () => {
+		expect(naturalCompanions("lit help me\n- literature review on diffusion models")).toContain("litresearch");
+		expect(naturalCompanions("lit help me\n- little survey of prior art")).toContain("litresearch");
+	});
+
+	it("keeps a suggestion on a list line that opens with an ordinary word", () => {
+		const tasks = "Tasks:\n- literature search on X\n- literally draw a flowchart of the build pipeline";
+		expect(suggestionContext(tasks, EXTENSION_SKILLS)).toContain("lit-diagram-drawer");
+		expect(suggestionContext("Tasks:\n- little plot of this csv of runs", EXTENSION_SKILLS)).toContain(
+			"lit-scientific-visualization",
+		);
+	});
+
+	it("still blanks real route words in list lines", () => {
+		expect(naturalCompanions("lit help me\n- litresearch on diffusion models")).not.toContain("litresearch");
+		expect(naturalCompanions("lit help me\n- lit-plan a literature review")).not.toContain("litresearch");
 	});
 });
 

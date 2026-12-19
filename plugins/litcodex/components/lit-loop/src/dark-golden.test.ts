@@ -13,6 +13,9 @@
 //   low window shows two lines and lost the items.
 // - footer, no terminal size: a line ends at its last lit cell, because blank cells behind it made Codex end the line
 //   in "…". Only blanks went.
+// - footer pill: `v<version>` stands after LIT wherever the pill's line says the same words with it, because the one
+//   always-visible surface did not say which release was running. A narrow footer and a tree over the node budget keep
+//   the bare pill. Only the pill's cells and the sky that moved with them changed.
 // - ctx gauge: the cell being filled brightens toward lit at every percent, because the bar moved only every 20 %. Only
 //   that cell's colour changed; the glyphs keep their steps.
 import { readFileSync, writeFileSync } from "node:fs";
@@ -341,7 +344,7 @@ function footer(state: State, size: TerminalSize | null, caps: boolean): string[
 	};
 	expect(FOOTER_STATE_KEY).toBe("com.openai/codex-statusline-state");
 	const said = state === "waiting" ? null : STATES[state];
-	return treeRows(footerTree(snapshot, { now: 12_300, size, caps, status: said }));
+	return treeRows(footerTree(snapshot, { now: 12_300, size, caps, status: said, version: "9.8.7" }));
 }
 
 const WIDTHS = [54, 80, 110] as const;

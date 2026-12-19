@@ -2172,3 +2172,51 @@ describe("B6 the parked list holds only steps an answer can run", () => {
 		expect(reason).not.toContain("once the user answers the list");
 	});
 });
+
+// A reply that starts with WAITING-ON-USER: is the answer the continuation asks for when a row is BLOCKED or a step
+// is parked, so the turn-end does not name the next row again.
+describe("a WAITING-ON-USER: reply while something waits on the user", () => {
+	const BLOCKED_ROWS =
+		"## Todos\n- [x] 1. First\n- [ ] 2. Second\n  BLOCKED: the guard holds the test run.\n- [ ] 3. Third\n";
+	const waiting = "WAITING-ON-USER: row 2 waits on the test run.";
+	const reply = (p: Project, turn: string, message: string): string => runStopHook(stop(p, turn, false, message));
+
+	it("ends the continuation and shows the inbox once", () => {
+		const p = project(BLOCKED_ROWS);
+		startRun(p);
+		const out = reply(p, "t1", waiting);
+		expect(out).not.toContain('"decision":"block"');
+		expect((JSON.parse(out) as { systemMessage: string }).systemMessage).toContain("needs your answer");
+		expect(reply(p, "t2", waiting)).toBe("");
+	});
+
+	it("ends the continuation when a step is parked, whether or not a row is marked", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		denied(bash(p, "git push origin main"));
+		const out = reply(p, "t1", waiting);
+		expect(out).not.toContain('"decision":"block"');
+		expect((JSON.parse(out) as { systemMessage: string }).systemMessage).toContain("needs your answer");
+	});
+
+	it("keeps any other reply on the next row", () => {
+		const p = project(BLOCKED_ROWS);
+		startRun(p);
+		expect(JSON.parse(reply(p, "t1", "Row 2 is blocked."))).toMatchObject({ decision: "block" });
+	});
+
+	it("keeps the next row when nothing is blocked or parked", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		expect(JSON.parse(reply(p, "t1", "WAITING-ON-USER: done for now."))).toMatchObject({ decision: "block" });
+	});
+
+	it("reads the reply from the Stop input, so the driver ends it too", () => {
+		const p = project(BLOCKED_ROWS);
+		startRun(p);
+		const run = loadRun(p.root, "s1");
+		if (run === null) throw new Error("no run");
+		const event = { sessionId: "s1", turnId: "t1", cwd: p.root, reentry: false };
+		expect(driveStop(run, { ...event, reply: waiting }, () => "d").decision).toBe("wrap-up");
+	});
+});

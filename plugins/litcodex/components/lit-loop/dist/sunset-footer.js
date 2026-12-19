@@ -20,6 +20,7 @@ import { displayWidth, fit, tilde } from "./hud.js";
 import { roundGlyphs } from "./hud-glyphs.js";
 import { BLANK, brandPill } from "./hud-paint.js";
 import { AMBER, DUSK, layoutSunset, SUN_CLEAR, SUN_ROWS, SUN_WIDTH, sunLeft } from "./hud-sunset.js";
+import { loadedPluginVersion } from "./restart-chip.js";
 import { readScreenSettings } from "./screen-settings.js";
 import { STATE_COLOURS, stateOf } from "./state-colours.js";
 import { estimateRunOutMs, formatRunOut } from "./turn-usage.js";
@@ -345,8 +346,26 @@ function stacks(state) {
     const version = /^(\d+)\.(\d+)\./u.exec(str(record(state["app"])["cli_version"]) ?? "");
     return version !== null && (Number(version[1]) > 0 || Number(version[2]) >= COL_SINCE);
 }
-/** The footer as Codex's UI tree. */
+/** A version the pill may show: one that is known. */
+function shownVersion(version) {
+    const text = version?.trim() ?? "";
+    return text === "" || text === "unknown" ? null : text;
+}
+const wordsText = (words) => words.map((word) => word.text).join("");
+/**
+ * The footer as Codex's UI tree. The version leaves the pill first: when the words of the pill's line would be cut
+ * more with it than without, and when the tree would pass the node budget.
+ */
 export function footerTree(snapshot, options) {
+    const version = shownVersion(options.version);
+    const bare = drawFooter(snapshot, options, null);
+    if (version === null)
+        return bare.tree;
+    const named = drawFooter(snapshot, options, version);
+    return named.lead === bare.lead && countNodes(named.tree) <= MAX_NODES ? named.tree : bare.tree;
+}
+/** The footer's tree with the pill's version, and the words of the line the pill stands on. */
+function drawFooter(snapshot, options, version) {
     const state = record(snapshot);
     const { status } = options;
     const open = options.size === null;
@@ -354,11 +373,12 @@ export function footerTree(snapshot, options) {
     const said = headline(state, status);
     const { words: head, moving, waiting, look } = said;
     const branch = status?.branch ?? options.branch ?? null;
-    const brand = look === null ? brandPill(options.caps) : brandPill(options.caps, STATE_COLOURS[look].pill);
+    const brand = brandPill(options.caps, look === null ? undefined : STATE_COLOURS[look].pill, version);
     const pill = runsOf(brand, 1).map(runNode);
     const rows = options.size?.rows ?? MIN_SCENE_ROWS;
     if (width < MIN_SCENE_WIDTH || rows < MIN_SCENE_ROWS) {
-        return row([...pill, textLine(wordNodes(oneLine(state, branch, said, width - brand.length - 1, options.now)))]);
+        const words = oneLine(state, branch, said, width - brand.length - 1, options.now);
+        return { tree: row([...pill, textLine(wordNodes(words))]), lead: wordsText(words) };
     }
     const map = status !== null && status.state !== "ready" ? spokenMap(status) : null;
     const at = open ? 2 * SUN_CLEAR + SUN_WIDTH : 0;
@@ -385,10 +405,8 @@ export function footerTree(snapshot, options) {
     const step = limit - brand.length - wordsWidth(first);
     // Codex draws fewer lines in a low window, so the items stand above the folder where its height is not known.
     const below = open && map === null ? [info, cutWords(second, limit)] : [cutWords(second, limit), info];
-    const lines = [
-        [...first, ...stepWords(said.step, open ? Math.min(step, stepOpen(said.step)) : step)],
-        ...below,
-    ];
+    const top = [...first, ...stepWords(said.step, open ? Math.min(step, stepOpen(said.step)) : step)];
+    const lines = [top, ...below];
     // Codex breaks a line at a hyphen before it cuts it, so a line that may be cut has none to break at.
     const shown = open
         ? lines.map((words) => words.map((word) => ({ ...word, text: word.text.replaceAll("-", "\u2011") })))
@@ -435,7 +453,7 @@ export function footerTree(snapshot, options) {
     let tree = build(1);
     for (let group = 2; countNodes(tree) > MAX_NODES && group < 12; group++)
         tree = build(group);
-    return tree;
+    return { tree, lead: wordsText(top) };
 }
 /** The path from the stage at work on, so a line that may be cut keeps the stage's name. */
 function fromCurrent(map) {
@@ -519,5 +537,14 @@ export function readFooter(params, env, now) {
         idleRead = quiet && read && resting ? { key, at: now, agent, cost: Date.now() - began, status, branch } : null;
     }
     const animate = readScreenSettings(env).motion !== "off";
-    return footerTree(snapshot, { now, size: terminalSize(), caps: footerCaps(env, now), status, branch, animate });
+    const version = loadedPluginVersion();
+    return footerTree(snapshot, {
+        now,
+        size: terminalSize(),
+        caps: footerCaps(env, now),
+        status,
+        branch,
+        animate,
+        version,
+    });
 }

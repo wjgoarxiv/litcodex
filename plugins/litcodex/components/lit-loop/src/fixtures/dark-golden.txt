@@ -159,92 +159,92 @@
 02 local-lab high  ctx 76% left  5h 78%  beta   -.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆.     .~~--
    14xstatus-model 2xstatus-metadata 12xstatus-usage 2xstatus-metadata 6xstatus-limit 2xstatus-metadata 4xstatus-path 3x 1x#7D648D 1x#6A5879 1x#C396EA 1x#BB9AF7 1x#C396EA 1x#CA91DD 1x#D28DD0 1x#D988C3 1x#D28DD0 1x#CA91DD 1x#C396EA 1x#BB9AF7 1x#C396EA 1x#CA91DD 2x#D988C3 1x#D28DD0 2x#C396EA 1x#BB9AF7 6x#6A5879 1x#6E699A 1x#9C8FE0 1x#9590E0 1x#8683C9 1x#7377B1
 == footer turn 80
-00  🔥 LIT  start-work your turn         +          ▁▃▅▆▇████▇▆▅▃▁      *      
-   1x#0B0E14/#FFAF3C! 2x#0B0E14/#FFB446! 1x#0B0E14/#FFBF59! 1x#0B0E14/#FFC463! 1x#0B0E14/#FFC96D! 1x#0B0E14/#FFD480! 1x#0B0E14/#FFD98A! 1xprimary 11xprimary! 9xyellow 9x 11x#8775B1 20x#FFD372 7x#73BCE7
+00  🔥 LIT v9.8.7  start-work your turn             ▁▃▅▆▇████▇▆▅▃▁      *      
+   1x#0B0E14/#FFAF3C! 3x#0B0E14/#FFB446! 2x#0B0E14/#FFBA50! 1x#0B0E14/#FFBF59! 2x#0B0E14/#FFC463! 1x#0B0E14/#FFC96D! 2x#0B0E14/#FFCF77! 2x#0B0E14/#FFD480! 1x#0B0E14/#FFD98A! 1xprimary 11xprimary! 9xyellow 13x 20x#FFD372 7x#73BCE7
 01 ● work 2/5 ── ○ review ── ○ done          *     ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅        *   
    32xstatus-progress 10x 6x#BB9AF7 24x#FFBA50 4x#AA8EE0
 02 local-lab high  ctx 76% left  5h 78%  beta   -.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .
    14xstatus-model 2xstatus-metadata 12xstatus-usage 2xstatus-metadata 6xstatus-limit 2xstatus-metadata 4xstatus-path 3x 1x#987847 1x#7E6844 18x#E8962D 1x#B18949 1x#E5AA4E 1x#CB9544 2x#98733D 1x#AF7F3A 4x#7B603A 1x#785D37
 == footer done 80
-00  🔥 LIT  start-work done ✓   .        +          ▁▃▅▆▇████▇▆▅▃▁      *      
-   1x#0B0E14/#3DDC84! 2x#0B0E14/#55E595! 1x#0B0E14/#64ECA0! 1x#0B0E14/#7CF5B0! 1x#0B0E14/#93F9BF! 1x#0B0E14/#A2FBCA! 1x#0B0E14/#B8FFD9! 1xprimary 11xprimary! 6xgreen 3x 9x#6096B6 11x#8775B1 20x#8ED7FF 7x#73BCE7
+00  🔥 LIT v9.8.7  start-work done ✓     +          ▁▃▅▆▇████▇▆▅▃▁      *      
+   1x#0B0E14/#3DDC84! 2x#0B0E14/#45DF8A! 1x#0B0E14/#4DE28F! 1x#0B0E14/#5DE99A! 1x#0B0E14/#64ECA0! 1x#0B0E14/#6CEFA5! 1x#0B0E14/#74F2AB! 1x#0B0E14/#84F6B5! 1x#0B0E14/#8BF8BA! 1x#0B0E14/#93F9BF! 1x#0B0E14/#9AFAC5! 1x#0B0E14/#A9FDCF! 1x#0B0E14/#B1FED4! 1x#0B0E14/#B8FFD9! 1xprimary 11xprimary! 6xgreen 5x 11x#8775B1 20x#8ED7FF 7x#73BCE7
 01 ● work 2/5 ── ○ review ── ○ done          *     ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅        *   
    32xstatus-progress 10x 6x#BB9AF7 24x#89ACF9 4x#AA8EE0
 02 local-lab high  ctx 76% left  5h 78%  beta   -.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .
    14xstatus-model 2xstatus-metadata 12xstatus-usage 2xstatus-metadata 6xstatus-limit 2xstatus-metadata 4xstatus-path 3x 1x#7D648D 1x#6A5879 18x#CA91DD 1x#906FA1 1x#B786C9 1x#9E7EBF 2x#76689A 1x#8275B1 4x#5E5C83 1x#585D83
 == footer ready 80
-00  🔥 LIT  ready   .           .        +          ▁▃▅▆▇████▇▆▅▃▁      *      
-   1x#034972/#7DCFFF! 2x#022F5E/#7CB9FB! 1x#042F8B/#7AA2F7! 1x#050BC7/#9B9EF7! 1x#2E037C/#BB9AF7! 1x#6D0350/#D988C3! 1x#720318/#F7768E! 1xprimary 5xstatus-metadata 3x 21x#6096B6 11x#8775B1 20x#8ED7FF 7x#73BCE7
+00  🔥 LIT v9.8.7  ready        .        +          ▁▃▅▆▇████▇▆▅▃▁      *      
+   1x#034972/#7DCFFF! 2x#034172/#7CC4FD! 1x#022F5E/#7CB9FB! 1x#032F72/#7BADF9! 1x#032F7C/#7AA8F8! 1x#042C9A/#82A1F7! 1x#051CB8/#929FF7! 1x#1205C7/#A39DF7! 1x#3605C2/#B39BF7! 1x#54049A/#C396EA! 1x#620381/#CA91DD! 1x#6D0350/#D988C3! 1x#72032E/#E87FA8! 1x#720318/#F7768E! 1xprimary 5xstatus-metadata 8x 9x#6096B6 11x#8775B1 20x#8ED7FF 7x#73BCE7
 01 main   .               .          .       *     ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅        *   
    4xstatus-path 3x 16x#4D6F86 11x#6096B6 8x#645C83 6x#BB9AF7 24x#89ACF9 4x#AA8EE0
 02 local-lab high  ctx 76% left  5h 78%  beta   -.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .
    14xstatus-model 2xstatus-metadata 12xstatus-usage 2xstatus-metadata 6xstatus-limit 2xstatus-metadata 4xstatus-path 3x 1x#7D648D 1x#6A5879 18x#CA91DD 1x#906FA1 1x#B786C9 1x#9E7EBF 2x#76689A 1x#8275B1 4x#5E5C83 1x#585D83
 == footer working 110
-00  🔥 LIT  start-work working · Bash 0:12         *        *          ▁▃▅▆▇████▇▆▅▃▁      .      +     +    
-   1x#034972/#7DCFFF! 2x#022F5E/#7CB9FB! 1x#042F8B/#7AA2F7! 1x#050BC7/#9B9EF7! 1x#2E037C/#BB9AF7! 1x#6D0350/#D988C3! 1x#720318/#F7768E! 1xprimary 11xprimary! 7xaccent 12xstatus-metadata 9x 9x#7DCFFF 11x#BB9AF7 1x#B8EAFF 1x#AFE6FF 3x#A7E2FF 1x#B8EAFF 2x#C0EEFF 1x#B8EAFF 1x#AFE6FF 2x#A7E2FF 1x#AFE6FF 7x#B8EAFF 7x#4D6F86 11x#9881C9
+00  🔥 LIT v9.8.7  start-work working · Bash 0:12           *          ▁▃▅▆▇████▇▆▅▃▁      .      +     +    
+   1x#034972/#7DCFFF! 2x#034172/#7CC4FD! 1x#022F5E/#7CB9FB! 1x#032F72/#7BADF9! 1x#032F7C/#7AA8F8! 1x#042C9A/#82A1F7! 1x#051CB8/#929FF7! 1x#1205C7/#A39DF7! 1x#3605C2/#B39BF7! 1x#54049A/#C396EA! 1x#620381/#CA91DD! 1x#6D0350/#D988C3! 1x#72032E/#E87FA8! 1x#720318/#F7768E! 1xprimary 11xprimary! 7xaccent 12xstatus-metadata 11x 11x#BB9AF7 1x#B8EAFF 1x#AFE6FF 3x#A7E2FF 1x#B8EAFF 2x#C0EEFF 1x#B8EAFF 1x#AFE6FF 2x#A7E2FF 1x#AFE6FF 7x#B8EAFF 7x#4D6F86 11x#9881C9
 01 ✓ interview ── ✓ plan ── ● work 2/5 ── ○ review ── ○ done    .     ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅        .      +       
    57xstatus-progress 4x 6x#645C83 2x#A6BFFD 1x#ADC3FE 3x#B4C8FF 1x#ADC3FE 3x#A6BFFD 1x#ADC3FE 3x#B4C8FF 1x#ADC3FE 9x#A6BFFD 7x#645C83 8x#6AA9CF
 02 local-lab high · context 76% left · 5h 78% left · beta   ~~~-  .-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆.     .~~--~-  .--... 
    14xstatus-model 3xstatus-metadata 16xstatus-usage 3xstatus-metadata 11xstatus-limit 3xstatus-metadata 4xstatus-path 3x 1x#9590E0 2x#AB9CF7 3x#72699A 1x#675A7E 1x#7D648D 1x#6A5879 1x#C396EA 1x#BB9AF7 1x#C396EA 1x#CA91DD 1x#D28DD0 1x#D988C3 1x#D28DD0 1x#CA91DD 1x#C396EA 1x#BB9AF7 1x#C396EA 1x#CA91DD 2x#D988C3 1x#D28DD0 2x#C396EA 1x#BB9AF7 6x#6A5879 1x#6E699A 1x#9C8FE0 1x#9590E0 1x#8683C9 1x#7377B1 1x#7A85C9 3x#6D78B1 1x#4F5E83 2x#6887C9 1x#556F9B 3x#4C6384
 == footer turn 110
-00  🔥 LIT  start-work your turn       .           .        +          ▁▃▅▆▇████▇▆▅▃▁      *      .     .    
-   1x#0B0E14/#FFAF3C! 2x#0B0E14/#FFB446! 1x#0B0E14/#FFBF59! 1x#0B0E14/#FFC463! 1x#0B0E14/#FFC96D! 1x#0B0E14/#FFD480! 1x#0B0E14/#FFD98A! 1xprimary 11xprimary! 9xyellow 7x 21x#6096B6 11x#8775B1 20x#FFD372 7x#73BCE7 11x#645C83
+00  🔥 LIT v9.8.7  start-work your turn            .        +          ▁▃▅▆▇████▇▆▅▃▁      *      .     .    
+   1x#0B0E14/#FFAF3C! 3x#0B0E14/#FFB446! 2x#0B0E14/#FFBA50! 1x#0B0E14/#FFBF59! 2x#0B0E14/#FFC463! 1x#0B0E14/#FFC96D! 2x#0B0E14/#FFCF77! 2x#0B0E14/#FFD480! 1x#0B0E14/#FFD98A! 1xprimary 11xprimary! 9xyellow 12x 9x#6096B6 11x#8775B1 20x#FFD372 7x#73BCE7 11x#645C83
 01 ✓ interview ── ✓ plan ── ● work 2/5 ── ○ review ── ○ done    *     ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅        *      .       
    57xstatus-progress 4x 6x#BB9AF7 24x#FFBA50 7x#AA8EE0 8x#4D6F86
 02 local-lab high · context 76% left · 5h 78% left · beta   ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .--~~~-  .  
    14xstatus-model 3xstatus-metadata 16xstatus-usage 3xstatus-metadata 11xstatus-limit 3xstatus-metadata 4xstatus-path 3x 1x#926C37 2x#AC7C38 1x#C88D39 2x#FFAF3C! 1x#FFB446 1x#987847 1x#7E6844 18x#E8962D 1x#B18949 1x#E5AA4E 1x#CB9544 2x#98733D 1x#AF7F3A 4x#7B603A 1x#785D37 2x#8E6733 1x#BA7C2C 1x#E89326! 1x#E48F22 3x#88602E 3x#6C5232
 == footer done 110
-00  🔥 LIT  start-work done ✓    .     .           .        +          ▁▃▅▆▇████▇▆▅▃▁      *      .     .    
-   1x#0B0E14/#3DDC84! 2x#0B0E14/#55E595! 1x#0B0E14/#64ECA0! 1x#0B0E14/#7CF5B0! 1x#0B0E14/#93F9BF! 1x#0B0E14/#A2FBCA! 1x#0B0E14/#B8FFD9! 1xprimary 11xprimary! 6xgreen 4x 27x#6096B6 11x#8775B1 20x#8ED7FF 7x#73BCE7 11x#645C83
+00  🔥 LIT v9.8.7  start-work done ✓   .           .        +          ▁▃▅▆▇████▇▆▅▃▁      *      .     .    
+   1x#0B0E14/#3DDC84! 2x#0B0E14/#45DF8A! 1x#0B0E14/#4DE28F! 1x#0B0E14/#5DE99A! 1x#0B0E14/#64ECA0! 1x#0B0E14/#6CEFA5! 1x#0B0E14/#74F2AB! 1x#0B0E14/#84F6B5! 1x#0B0E14/#8BF8BA! 1x#0B0E14/#93F9BF! 1x#0B0E14/#9AFAC5! 1x#0B0E14/#A9FDCF! 1x#0B0E14/#B1FED4! 1x#0B0E14/#B8FFD9! 1xprimary 11xprimary! 6xgreen 3x 21x#6096B6 11x#8775B1 20x#8ED7FF 7x#73BCE7 11x#645C83
 01 ✓ interview ── ✓ plan ── ● work 2/5 ── ○ review ── ○ done    *     ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅        *      .       
    57xstatus-progress 4x 6x#BB9AF7 24x#89ACF9 7x#AA8EE0 8x#4D6F86
 02 local-lab high · context 76% left · 5h 78% left · beta   ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .--~~~-  .  
    14xstatus-model 3xstatus-metadata 16xstatus-usage 3xstatus-metadata 11xstatus-limit 3xstatus-metadata 4xstatus-path 3x 1x#6A6A9A 2x#7D76B1 1x#9282C9 2x#BB9AF7! 1x#C396EA 1x#7D648D 1x#6A5879 18x#CA91DD 1x#906FA1 1x#B786C9 1x#9E7EBF 2x#76689A 1x#8275B1 4x#5E5C83 1x#585D83 2x#616B9A 1x#7486C9 1x#8AA0F7! 1x#82A1F7 3x#556C9A 3x#4C6384
 == footer ready 110
-00  🔥 LIT  ready                .     .           .        +          ▁▃▅▆▇████▇▆▅▃▁      *      .     .    
-   1x#034972/#7DCFFF! 2x#022F5E/#7CB9FB! 1x#042F8B/#7AA2F7! 1x#050BC7/#9B9EF7! 1x#2E037C/#BB9AF7! 1x#6D0350/#D988C3! 1x#720318/#F7768E! 1xprimary 5xstatus-metadata 16x 27x#6096B6 11x#8775B1 20x#8ED7FF 7x#73BCE7 11x#645C83
+00  🔥 LIT v9.8.7  ready         .     .           .        +          ▁▃▅▆▇████▇▆▅▃▁      *      .     .    
+   1x#034972/#7DCFFF! 2x#034172/#7CC4FD! 1x#022F5E/#7CB9FB! 1x#032F72/#7BADF9! 1x#032F7C/#7AA8F8! 1x#042C9A/#82A1F7! 1x#051CB8/#929FF7! 1x#1205C7/#A39DF7! 1x#3605C2/#B39BF7! 1x#54049A/#C396EA! 1x#620381/#CA91DD! 1x#6D0350/#D988C3! 1x#72032E/#E87FA8! 1x#720318/#F7768E! 1xprimary 5xstatus-metadata 9x 27x#6096B6 11x#8775B1 20x#8ED7FF 7x#73BCE7 11x#645C83
 01 main                      .               .          .       *     ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅        *      .       
    4xstatus-path 22x 16x#4D6F86 11x#6096B6 8x#645C83 6x#BB9AF7 24x#89ACF9 7x#AA8EE0 8x#4D6F86
 02 local-lab high · context 76% left · 5h 78% left · beta   ---~~~~-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~----.   .--~~~-  .  
    14xstatus-model 3xstatus-metadata 16xstatus-usage 3xstatus-metadata 11xstatus-limit 3xstatus-metadata 4xstatus-path 3x 1x#6A6A9A 2x#7D76B1 1x#9282C9 2x#BB9AF7! 1x#C396EA 1x#7D648D 1x#6A5879 18x#CA91DD 1x#906FA1 1x#B786C9 1x#9E7EBF 2x#76689A 1x#8275B1 4x#5E5C83 1x#585D83 2x#616B9A 1x#7486C9 1x#8AA0F7! 1x#82A1F7 3x#556C9A 3x#4C6384
 == footer working no tty
-00     ▁▃▅▆▇████▇▆▅▃▁     🔥 LIT  start‑work working · Bash 0:12
-   4x 1x#B8EAFF 1x#AFE6FF 3x#A7E2FF 1x#B8EAFF 2x#C0EEFF 1x#B8EAFF 1x#AFE6FF 2x#A7E2FF 1x#AFE6FF 5x#B8EAFF 1x#034972/#7DCFFF! 2x#022F5E/#7CB9FB! 1x#042F8B/#7AA2F7! 1x#050BC7/#9B9EF7! 1x#2E037C/#BB9AF7! 1x#6D0350/#D988C3! 1x#720318/#F7768E! 1xprimary 11xprimary! 7xaccent 12xstatus-metadata
+00     ▁▃▅▆▇████▇▆▅▃▁     🔥 LIT v9.8.7  start‑work working · Bash 0:12
+   4x 1x#B8EAFF 1x#AFE6FF 3x#A7E2FF 1x#B8EAFF 2x#C0EEFF 1x#B8EAFF 1x#AFE6FF 2x#A7E2FF 1x#AFE6FF 5x#B8EAFF 1x#034972/#7DCFFF! 2x#034172/#7CC4FD! 1x#022F5E/#7CB9FB! 1x#032F72/#7BADF9! 1x#032F7C/#7AA8F8! 1x#042C9A/#82A1F7! 1x#051CB8/#929FF7! 1x#1205C7/#A39DF7! 1x#3605C2/#B39BF7! 1x#54049A/#C396EA! 1x#620381/#CA91DD! 1x#6D0350/#D988C3! 1x#72032E/#E87FA8! 1x#720318/#F7768E! 1xprimary 11xprimary! 7xaccent 12xstatus-metadata
 01    ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅   ● work 2/5 ── ○ review ── ○ done
    3x 2x#A6BFFD 1x#ADC3FE 3x#B4C8FF 1x#ADC3FE 3x#A6BFFD 1x#ADC3FE 3x#B4C8FF 1x#ADC3FE 4x#A6BFFD 32xstatus-progress
 02 -.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆  local‑lab high  ctx 76% left  5h 78%  beta     .
    1x#7D648D 1x#6A5879 1x#C396EA 1x#BB9AF7 1x#C396EA 1x#CA91DD 1x#D28DD0 1x#D988C3 1x#D28DD0 1x#CA91DD 1x#C396EA 1x#BB9AF7 1x#C396EA 1x#CA91DD 2x#D988C3 1x#D28DD0 2x#C396EA 1x#BB9AF7 2x 14xstatus-model 2xstatus-metadata 12xstatus-usage 2xstatus-metadata 6xstatus-limit 2xstatus-metadata 4xstatus-path 5x 1x#354363
 == footer turn no tty
-00     ▁▃▅▆▇████▇▆▅▃▁     🔥 LIT  start‑work your turn
-   4x 18x#FFD372 1x#0B0E14/#FFAF3C! 2x#0B0E14/#FFB446! 1x#0B0E14/#FFBF59! 1x#0B0E14/#FFC463! 1x#0B0E14/#FFC96D! 1x#0B0E14/#FFD480! 1x#0B0E14/#FFD98A! 1xprimary 11xprimary! 9xyellow
+00     ▁▃▅▆▇████▇▆▅▃▁     🔥 LIT v9.8.7  start‑work your turn
+   4x 18x#FFD372 1x#0B0E14/#FFAF3C! 3x#0B0E14/#FFB446! 2x#0B0E14/#FFBA50! 1x#0B0E14/#FFBF59! 2x#0B0E14/#FFC463! 1x#0B0E14/#FFC96D! 2x#0B0E14/#FFCF77! 2x#0B0E14/#FFD480! 1x#0B0E14/#FFD98A! 1xprimary 11xprimary! 9xyellow
 01    ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅   ● work 2/5 ── ○ review ── ○ done
    3x 19x#FFBA50 32xstatus-progress
 02 -.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆  local‑lab high  ctx 76% left  5h 78%  beta
    1x#987847 1x#7E6844 18x#E8962D 2x 14xstatus-model 2xstatus-metadata 12xstatus-usage 2xstatus-metadata 6xstatus-limit 2xstatus-metadata 4xstatus-path
 == footer done no tty
-00     ▁▃▅▆▇████▇▆▅▃▁     🔥 LIT  start‑work done ✓
-   4x 18x#8ED7FF 1x#0B0E14/#3DDC84! 2x#0B0E14/#55E595! 1x#0B0E14/#64ECA0! 1x#0B0E14/#7CF5B0! 1x#0B0E14/#93F9BF! 1x#0B0E14/#A2FBCA! 1x#0B0E14/#B8FFD9! 1xprimary 11xprimary! 6xgreen
+00     ▁▃▅▆▇████▇▆▅▃▁     🔥 LIT v9.8.7  start‑work done ✓
+   4x 18x#8ED7FF 1x#0B0E14/#3DDC84! 2x#0B0E14/#45DF8A! 1x#0B0E14/#4DE28F! 1x#0B0E14/#5DE99A! 1x#0B0E14/#64ECA0! 1x#0B0E14/#6CEFA5! 1x#0B0E14/#74F2AB! 1x#0B0E14/#84F6B5! 1x#0B0E14/#8BF8BA! 1x#0B0E14/#93F9BF! 1x#0B0E14/#9AFAC5! 1x#0B0E14/#A9FDCF! 1x#0B0E14/#B1FED4! 1x#0B0E14/#B8FFD9! 1xprimary 11xprimary! 6xgreen
 01    ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅   ● work 2/5 ── ○ review ── ○ done
    3x 19x#89ACF9 32xstatus-progress
 02 -.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆  local‑lab high  ctx 76% left  5h 78%  beta
    1x#7D648D 1x#6A5879 18x#CA91DD 2x 14xstatus-model 2xstatus-metadata 12xstatus-usage 2xstatus-metadata 6xstatus-limit 2xstatus-metadata 4xstatus-path
 == footer ready no tty
-00     ▁▃▅▆▇████▇▆▅▃▁     🔥 LIT  ready
-   4x 18x#8ED7FF 1x#034972/#7DCFFF! 2x#022F5E/#7CB9FB! 1x#042F8B/#7AA2F7! 1x#050BC7/#9B9EF7! 1x#2E037C/#BB9AF7! 1x#6D0350/#D988C3! 1x#720318/#F7768E! 1xprimary 5xstatus-metadata
+00     ▁▃▅▆▇████▇▆▅▃▁     🔥 LIT v9.8.7  ready
+   4x 18x#8ED7FF 1x#034972/#7DCFFF! 2x#034172/#7CC4FD! 1x#022F5E/#7CB9FB! 1x#032F72/#7BADF9! 1x#032F7C/#7AA8F8! 1x#042C9A/#82A1F7! 1x#051CB8/#929FF7! 1x#1205C7/#A39DF7! 1x#3605C2/#B39BF7! 1x#54049A/#C396EA! 1x#620381/#CA91DD! 1x#6D0350/#D988C3! 1x#72032E/#E87FA8! 1x#720318/#F7768E! 1xprimary 5xstatus-metadata
 01    ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅   local‑lab high  ctx 76% left  5h 78%  beta
    3x 19x#89ACF9 14xstatus-model 2xstatus-metadata 12xstatus-usage 2xstatus-metadata 6xstatus-limit 2xstatus-metadata 4xstatus-path
 02 -.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆  main
    1x#7D648D 1x#6A5879 18x#CA91DD 2x 4xstatus-path
 == footer waiting no tty
-00     ▁▃▅▆▇████▇▆▅▃▁     🔥 LIT  ready
-   4x 18x#8ED7FF 1x#034972/#7DCFFF! 2x#022F5E/#7CB9FB! 1x#042F8B/#7AA2F7! 1x#050BC7/#9B9EF7! 1x#2E037C/#BB9AF7! 1x#6D0350/#D988C3! 1x#720318/#F7768E! 1xprimary 5xstatus-metadata
+00     ▁▃▅▆▇████▇▆▅▃▁     🔥 LIT v9.8.7  ready
+   4x 18x#8ED7FF 1x#034972/#7DCFFF! 2x#034172/#7CC4FD! 1x#022F5E/#7CB9FB! 1x#032F72/#7BADF9! 1x#032F7C/#7AA8F8! 1x#042C9A/#82A1F7! 1x#051CB8/#929FF7! 1x#1205C7/#A39DF7! 1x#3605C2/#B39BF7! 1x#54049A/#C396EA! 1x#620381/#CA91DD! 1x#6D0350/#D988C3! 1x#72032E/#E87FA8! 1x#720318/#F7768E! 1xprimary 5xstatus-metadata
 01    ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅   local‑lab high  ctx 76% left  5h 78%  beta
    3x 19x#89ACF9 14xstatus-model 2xstatus-metadata 12xstatus-usage 2xstatus-metadata 6xstatus-limit 2xstatus-metadata 4xstatus-path
 02 -.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆-~
    1x#7D648D 1x#6A5879 18x#CA91DD 1x#906FA1 1x#B786C9
 == footer working 110 round
-00 🔥 LIT start-work working · Bash 0:12         *        *          ▁▃▅▆▇████▇▆▅▃▁      .      +     +    
-   1x#7DCFFF 2x#022F5E/#7CB9FB! 1x#042F8B/#7AA2F7! 1x#050BC7/#9B9EF7! 1x#2E037C/#BB9AF7! 1x#6D0350/#D988C3! 1x#F7768E 1xprimary 11xprimary! 7xaccent 12xstatus-metadata 9x 9x#7DCFFF 11x#BB9AF7 1x#B8EAFF 1x#AFE6FF 3x#A7E2FF 1x#B8EAFF 2x#C0EEFF 1x#B8EAFF 1x#AFE6FF 2x#A7E2FF 1x#AFE6FF 7x#B8EAFF 7x#4D6F86 11x#9881C9
+00 🔥 LIT v9.8.7 start-work working · Bash 0:12           *          ▁▃▅▆▇████▇▆▅▃▁      .      +     +    
+   1x#7DCFFF 2x#034172/#7CC4FD! 1x#022F5E/#7CB9FB! 1x#032F72/#7BADF9! 1x#032F7C/#7AA8F8! 1x#042C9A/#82A1F7! 1x#051CB8/#929FF7! 1x#1205C7/#A39DF7! 1x#3605C2/#B39BF7! 1x#54049A/#C396EA! 1x#620381/#CA91DD! 1x#6D0350/#D988C3! 1x#72032E/#E87FA8! 1x#F7768E 1xprimary 11xprimary! 7xaccent 12xstatus-metadata 11x 11x#BB9AF7 1x#B8EAFF 1x#AFE6FF 3x#A7E2FF 1x#B8EAFF 2x#C0EEFF 1x#B8EAFF 1x#AFE6FF 2x#A7E2FF 1x#AFE6FF 7x#B8EAFF 7x#4D6F86 11x#9881C9
 01 ✓ interview ── ✓ plan ── ● work 2/5 ── ○ review ── ○ done    .     ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅        .      +       
    57xstatus-progress 4x 6x#645C83 2x#A6BFFD 1x#ADC3FE 3x#B4C8FF 1x#ADC3FE 3x#A6BFFD 1x#ADC3FE 3x#B4C8FF 1x#ADC3FE 9x#A6BFFD 7x#645C83 8x#6AA9CF
 02 local-lab high · context 76% left · 5h 78% left · beta   ~~~-  .-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆.     .~~--~-  .--... 

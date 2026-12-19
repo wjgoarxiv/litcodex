@@ -70,7 +70,7 @@ Codex가 목표를 정하고, 실패하는 테스트를 쓰고, 버그를 고치
 (자세한 내용은 [설치](#설치)에 있습니다).
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install
 ```
 
 ## 경로 고르기
@@ -90,7 +90,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex install
 Node.js 22 이상과 Codex CLI가 필요합니다. 아무 폴더에서나 실행하세요.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install
 ```
 
 설치기는 어떤 모델이 작업을 이끌지, 어떤 모델이 거들지, 답변을 어떤 스타일로 받을지 묻습니다. Enter만 누르면 권장
@@ -110,7 +110,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex install
 
 | 원하는 것 | 실행 | 바뀌는 것 |
 | --- | --- | --- |
-| 계획부터 보기 | `npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex --dry-run install` | 모든 단계를 출력하고 아무것도 쓰지 않음 |
+| 계획부터 보기 | `npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex --dry-run install` | 모든 단계를 출력하고 아무것도 쓰지 않음 |
 | 묻지 않고 기본값으로 | `install` 뒤에 `--yes` 추가 | 묻는 단계 없이 기본값으로 설치 |
 | `PATH`에서 `litcodex` 부르기 | `npm install -g @litfamily/litcodex` 다음 `litcodex install` | 설치 명령 한 줄을 출력하고 아무것도 내려받지 않음 |
 
@@ -118,7 +118,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex install
 보이지 않을 수 있고, `LITCODEX_POSTINSTALL_SKIP=1`로 끌 수 있습니다. 자세한 내용은
 [설치 안내](./docs/install-Ko-KR.md#전역-명령으로-쓰기)에 있습니다.
 
-> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex <command>` 형식을 사용하세요. 예: `npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex doctor`.
+> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex <command>` 형식을 사용하세요. 예: `npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex doctor`.
 
 [설치 안내](./docs/install-Ko-KR.md)에는 기존 설정과 떼어 놓고 써 보는 법, Windows, 설치기가 보여 주는 화면
 사진도 모두 있습니다. 범위 없는 예전 패키지(`litcodex-ai`)로 설치했다면 [기존 설치 이전 안내](./docs/npm-migration.md)가
@@ -931,7 +931,7 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
 - **`lit-adhd`:** "그래서 지금 뭘 하지?"에 여섯 줄 안팎으로 답합니다. 지난번에 본 뒤 바뀐 것(증거가 있는 완료만 셉니다),
   할 일 하나와 정확한 입력, 이유와 안 하면 생기는 일, 나를 기다리는 다른 일 최대 두 개, 어디까지 읽었는지가 나옵니다.
   push나 배포는 언제나 `네 확인 필요:` 질문으로만 나옵니다. `lit adhd 자세히`는 전체 KPI 보드를, `lit adhd recap`은
-  예전 `lit recap` 리캡을 보여 줍니다(예전 말도 그대로 통합니다). `lit continue`는 멈춘 루프를 그 단계 그대로 되살립니다.
+  예전 `lit recap` 리캡을 여정 지도로 보여 줍니다(예전 말도 그대로 통합니다). `lit continue`는 멈춘 루프를 그 단계 그대로 되살립니다.
 - **`litgoal`:** 목표와 기준을 lit-loop와 Start Work가 향해 가는 루프 상태에 연결합니다.
 - **`lit-plan`:** 계획마다 마지막에 `## Done when` 확인 명령이 붙고, 줄마다 누가 하는지 적습니다. 다른 에이전트에게
   줄을 넘기는 계획에는 의존 행렬과 `## Orchestration` 절이 있어야 하며, 없으면 `plan check`가 실패합니다. 계획을
@@ -1052,7 +1052,7 @@ Codex는 `Skills: debugging use`처럼 한 줄로 밝히고 그 단계를 따릅
 ## 설치 확인
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex doctor
+npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex doctor
 ```
 
 `litcodex doctor`는 등록·훅·설정·호스트 기능을 확인하고, 문제가 없으면 All checks passed로 끝납니다.
@@ -1092,7 +1092,7 @@ LitCodex를 지우려면 아무 폴더에서나 아래 명령을 실행하세요
 설정은 그대로 둡니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex uninstall
+npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex uninstall
 ```
 
 ## 문제 해결

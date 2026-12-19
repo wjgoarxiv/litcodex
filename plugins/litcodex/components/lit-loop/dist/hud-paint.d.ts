@@ -28,8 +28,9 @@ export declare function push(row: Cell[], text: string, width: number, style: Om
 /**
  * The brand pill; round caps replace its two padding cells, so it is as wide either way. On the Tokyo Night brand
  * stops each letter takes its cell's own hue (tone-on-tone, 4.5:1 or better); a state's own stops keep the dark ink.
+ * With a `version` the pill reads `🔥 LIT v<version>`, which is wider by the version and its space.
  */
-export declare function brandPill(caps: boolean, stops?: readonly Color[]): Cell[];
+export declare function brandPill(caps: boolean, stops?: readonly Color[], version?: string | null): Cell[];
 /** Cells `from` up to `to` as a pill graded along `stops`, in dark ink; nothing moves. */
 export declare function gradePill(row: Cell[], from: number, to: number, stops: readonly Color[], caps: boolean, ink?: Color, bold?: boolean): void;
 /** A bar over `size` cells, `filled` of them lit along `stops`; round ends where the terminal draws them. */

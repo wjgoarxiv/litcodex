@@ -6,7 +6,7 @@ import { runForegroundAutoUpdate } from "./auto-update.js";
 export const UPDATE_HELP =
 	"litcodex update [--dry-run]\n  Check the npm registry now and install the newest LitCodex, rolling back if the new copy fails its check.\n";
 
-export function updateCommand(
+export async function updateCommand(
 	args: readonly string[],
 	io: {
 		stdout: NodeJS.WritableStream;
@@ -16,8 +16,12 @@ export function updateCommand(
 		helperPath?: string;
 		/** Runs after a successful update, in an interactive terminal: the one y/N offer of the extension pack. */
 		afterUpdated?: () => Promise<void>;
+		/** Version of the managed plugin payload Codex loads, or null when none is installed. */
+		payloadVersion?: () => string | null;
+		/** Reinstalls the payload from this copy (the `install` path, which keeps the user's settings). */
+		reinstall?: () => Promise<number>;
 	},
-): number | Promise<number> {
+): Promise<number> {
 	if (args.includes("--help") || args.includes("-h")) {
 		io.stdout.write(UPDATE_HELP);
 		return 0;
@@ -56,9 +60,24 @@ export function updateCommand(
 		io.stdout.write(
 			`LitCodex ${io.current} → ${receipt.latestVersion ?? "latest"}; the new version starts in the next Codex session.\n`,
 		);
-		return io.afterUpdated === undefined ? 0 : io.afterUpdated().then(() => 0);
+		await io.afterUpdated?.();
+		return 0;
 	}
 	if (receipt.status === "up-to-date") {
+		// The command can be the newest release while the payload Codex loads is older (npm i -g does not touch it).
+		const payload = io.payloadVersion?.() ?? null;
+		if (payload !== null && payload !== io.current && io.reinstall !== undefined) {
+			io.stdout.write(
+				`LitCodex ${io.current} is the newest release, but the installed plugin payload is ${payload}. Reinstalling the payload.\n`,
+			);
+			const code = await io.reinstall();
+			if (code !== 0) {
+				io.stderr.write(
+					`litcodex update: the plugin payload is still ${payload}; reinstalling it failed (exit ${code}). Run litcodex install, then litcodex doctor.\n`,
+				);
+			}
+			return code;
+		}
 		io.stdout.write(`LitCodex ${io.current} is the newest version.\n`);
 		return 0;
 	}

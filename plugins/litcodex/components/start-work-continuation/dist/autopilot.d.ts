@@ -69,6 +69,8 @@ export interface StopEvent {
     readonly turnId: string;
     readonly cwd: string;
     readonly reentry: boolean;
+    /** The assistant's last reply of the turn, when the host sends it. */
+    readonly reply?: string;
 }
 /**
  * Decide what one turn-end does for this session's run. Runs on the re-entry turn-end too (Codex 0.172 honours a

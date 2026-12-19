@@ -24,6 +24,7 @@ import {
 	type RewindBoard,
 	STALE_MS,
 } from "./rewind-board.js";
+import { droppedStatusOf, type NorthStar, parseNorthStar, summaryKoOf } from "./rewind-journey-read.js";
 import { makeRedactor } from "./rewind-redact.js";
 import {
 	type ByteBudget,
@@ -35,7 +36,7 @@ import {
 } from "./rewind-rollout.js";
 import { readLiveness, readSessionsLiveness } from "./session-liveness.js";
 import { normalizeSessionId } from "./state-paths.js";
-import { countPlanRows, planProgress, planRows, readWorkflowSignals } from "./workflow-map.js";
+import { countPlanRows, planProgress, planRows, planRowsDetailed, readWorkflowSignals } from "./workflow-map.js";
 import {
 	frameLabel,
 	frameNote,
@@ -55,6 +56,14 @@ export const DEFAULT_SINCE_MS = 7 * 24 * 60 * 60 * 1000;
 export const DEFAULT_MAX = 12;
 const MAX_WORKTREES = 12;
 const MAX_STATE_BYTES = 1_000_000;
+/** Where this product publishes plans. */
+const PLANS_DIR = ".litcodex/plans";
+
+/** A folder of plans; a `loose` one holds plans of any project, whose rows count wherever they stand. */
+export interface PlanDir {
+	readonly dir: string;
+	readonly loose: boolean;
+}
 const MAX_HANDOFF_BYTES = 16 * 1024;
 const GIT_TIMEOUT_MS = 3000;
 
@@ -228,7 +237,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 	return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function insideDir(path: string, dir: string): boolean {
+export function insideDir(path: string, dir: string): boolean {
 	const rel = relative(dir, path);
 	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
 }
@@ -250,7 +259,7 @@ function statusOf(facts: RolloutFacts, mtimeMs: number, now: number): SessionSta
 	return "ended";
 }
 
-function snippet(redact: (text: string) => string, text: string | null, width: number): string | null {
+export function snippet(redact: (text: string) => string, text: string | null, width: number): string | null {
 	if (text === null) return null;
 	const flat = clean(redact(text)).replace(/\s+/gu, " ").trim();
 	return flat === "" ? null : fit(flat, width);
@@ -258,7 +267,7 @@ function snippet(redact: (text: string) => string, text: string | null, width: n
 
 // ── Worktrees ────────────────────────────────────────────────────────────────
 
-interface Tree {
+export interface Tree {
 	readonly path: string;
 	readonly branch: string | null;
 }
@@ -268,7 +277,7 @@ export function shortIdOf(id: string): string {
 	return /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/iu.test(id) ? id.slice(-8) : id.slice(0, 8);
 }
 
-function worktreesOf(folders: readonly string[], git: GitRunner): { trees: Tree[]; gitState: SourceState } {
+export function worktreesOf(folders: readonly string[], git: GitRunner): { trees: Tree[]; gitState: SourceState } {
 	const trees = new Map<string, Tree>();
 	let gitState: SourceState = "ok";
 	const listed = new Set<string>();
@@ -331,16 +340,24 @@ export interface OpenPlan {
 
 /** A plan scaffold nobody filled in: a row that is still a `<placeholder>`, or every row the same. */
 function isTemplate(rows: readonly { readonly label: string }[]): boolean {
+	// A `<version>` inside inline code is the plan's own text, not a placeholder.
 	return (
-		rows.some((row) => /<[^<>]{1,40}>/u.test(row.label)) ||
+		rows.some((row) => /<[^<>]{1,40}>/u.test(row.label.replace(/`[^`]*`/gu, ""))) ||
 		(rows.length > 1 && new Set(rows.map((row) => row.label.trim())).size === 1)
 	);
 }
 
 /** A plan with its rows and title, for the board; the JSON's `openPlans` keeps only the `OpenPlan` fields. */
-interface ScannedPlan extends OpenPlan {
+export interface ScannedPlan extends OpenPlan {
 	readonly rows: readonly { readonly done: boolean; readonly label: string }[];
 	readonly title: string;
+	/** The plan's `Summary-ko:` line, which the Korean journey map shows in place of its title. */
+	readonly summaryKo: string | null;
+	/** True when rows are open and every one of them carries an `IMPOSSIBLE:` note; `impossible` is the first reason. */
+	readonly impossibleOnly: boolean;
+	readonly impossible: string | null;
+	/** The plan's north-star table, when it has one. */
+	readonly northStar: NorthStar | null;
 }
 
 /** A plan's first `#` heading, else its file name without the date prefix and extension, in words. */
@@ -358,42 +375,63 @@ export function planTitle(text: string, file: string): string {
 	return words === "" ? file : words;
 }
 
-interface PlanScan {
+export interface PlanScan {
 	readonly open: ScannedPlan[];
+	/** Plans whose `Status:` line says dropped, abandoned, superseded or cancelled: history, not open work. */
+	readonly dropped: (ScannedPlan & { readonly status: string })[];
 	/** Every row ticked; `changedMs` says whether it finished inside the window. */
 	readonly finished: ScannedPlan[];
 	/** Files over the read cap, left unread. */
 	readonly skipped: OpenPlan[];
 }
 
-function plansOf(path: string): PlanScan {
-	const scan: PlanScan = { open: [], finished: [], skipped: [] };
-	if (!plainDirsOrMissing(path, ".litcodex/plans")) return scan;
-	for (const file of listDir(join(path, ".litcodex/plans"), ".md", 40)) {
-		try {
-			const full = join(path, ".litcodex/plans", file);
-			const stat = lstatSync(full);
-			if (!stat.isFile()) continue;
-			if (stat.size > MAX_STATE_BYTES) {
-				scan.skipped.push({ name: file, done: 0, total: 0, gauge: null, changedMs: stat.mtimeMs });
-				continue;
+export function plansOf(
+	path: string,
+	dirs: readonly PlanDir[] = [{ dir: PLANS_DIR, loose: false }],
+	limit = 40,
+): PlanScan {
+	const scan: PlanScan = { open: [], dropped: [], finished: [], skipped: [] };
+	const seen = new Set<string>();
+	for (const { dir, loose } of dirs) {
+		if (!plainDirsOrMissing(path, dir)) continue;
+		for (const file of listDir(join(path, dir), ".md", limit)) {
+			// The same file name in two folders is one plan: the first folder named holds it.
+			if (seen.has(file)) continue;
+			try {
+				const full = join(path, dir, file);
+				const stat = lstatSync(full);
+				if (!stat.isFile()) continue;
+				seen.add(file);
+				if (stat.size > MAX_STATE_BYTES) {
+					scan.skipped.push({ name: file, done: 0, total: 0, gauge: null, changedMs: stat.mtimeMs });
+					continue;
+				}
+				const text = readFileSync(full, "utf8");
+				const detailed = planRowsDetailed(text, loose);
+				const rows = countPlanRows(text, loose);
+				const listed = detailed.map(({ done, label }) => ({ done, label }));
+				if (rows.total === 0 || isTemplate(listed)) continue;
+				const open = detailed.filter((row) => !row.done);
+				const impossibleOnly = open.length > 0 && open.every((row) => row.impossible !== null);
+				const plan: ScannedPlan = {
+					name: file,
+					done: rows.done,
+					total: rows.total,
+					gauge: stackGauge({ n: rows.done, total: rows.total }),
+					changedMs: stat.mtimeMs,
+					rows: listed,
+					title: planTitle(text, file),
+					summaryKo: summaryKoOf(text),
+					impossibleOnly,
+					impossible: impossibleOnly ? (open[0]?.impossible ?? null) : null,
+					northStar: parseNorthStar(text),
+				};
+				const status = droppedStatusOf(text);
+				if (status !== null && rows.done < rows.total) scan.dropped.push({ ...plan, status });
+				else (rows.done < rows.total ? scan.open : scan.finished).push(plan);
+			} catch {
+				// An unreadable plan is left out.
 			}
-			const text = readFileSync(full, "utf8");
-			const rows = countPlanRows(text);
-			const listed = planRows(text);
-			if (rows.total === 0 || isTemplate(listed)) continue;
-			const plan: ScannedPlan = {
-				name: file,
-				done: rows.done,
-				total: rows.total,
-				gauge: stackGauge({ n: rows.done, total: rows.total }),
-				changedMs: stat.mtimeMs,
-				rows: listed,
-				title: planTitle(text, file),
-			};
-			(rows.done < rows.total ? scan.open : scan.finished).push(plan);
-		} catch {
-			// An unreadable plan is left out.
 		}
 	}
 	return scan;
@@ -433,8 +471,8 @@ function pausedFramesOf(path: string): { session: string; frame: StackFrame }[] 
 	return out;
 }
 
-/** The first 16 KiB of this folder's newest HANDOFF note (by change time, then name), or null. */
-function handoffText(path: string): string | null {
+/** The first `max` bytes (16 KiB by default) of this folder's newest HANDOFF note (by change time, then name), or null. */
+export function handoffText(path: string, max: number = MAX_HANDOFF_BYTES): string | null {
 	const notes: { full: string; mtimeMs: number }[] = [];
 	for (const name of listDir(path, ".md", 200).filter((file) => /^HANDOFF/iu.test(file))) {
 		try {
@@ -448,7 +486,7 @@ function handoffText(path: string): string | null {
 	const newest = notes.sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
 	if (newest === undefined) return null;
 	try {
-		return readFileSync(newest.full, "utf8").slice(0, MAX_HANDOFF_BYTES);
+		return readFileSync(newest.full, "utf8").slice(0, max);
 	} catch {
 		return null;
 	}
@@ -582,7 +620,7 @@ function milestonesOf(
  * Steps the start-work run here parked: the active work's `parked_boundaries`, or 1 for a run an older version left
  * paused at one boundary (read as one parked step). The run keeps going either way.
  */
-function parkedCount(cwd: string): number {
+export function parkedCount(cwd: string): number {
 	if (!plainDirsOrMissing(cwd, ".litcodex/start-work")) return 0;
 	const state = readSmallJson(join(cwd, ".litcodex/start-work/state.json"), MAX_STATE_BYTES);
 	if (!isRecord(state) || !isRecord(state["works"])) return 0;
@@ -941,7 +979,7 @@ function activeWorkOf(cwd: string): { readonly file: string; readonly paused: bo
 }
 
 /** A count git prints on its own line, or null when git could not say. */
-function gitCount(git: GitRunner, cwd: string, args: readonly string[], lines: boolean): number | null {
+export function gitCount(git: GitRunner, cwd: string, args: readonly string[], lines: boolean): number | null {
 	const out = git(cwd, args);
 	if (out === null) return null;
 	if (lines) return out.split("\n").filter((line) => line.trim() !== "").length;
@@ -1185,7 +1223,7 @@ function placeOf(session: RewindSession): string {
 }
 
 /** The last sentence of a session's final words that ends in a question mark, clipped. */
-function lastQuestion(text: string | null): string | null {
+export function lastQuestion(text: string | null): string | null {
 	const found = [...(text ?? "").matchAll(/[^.!?。？\n]{4,}[?？]/gu)].at(-1)?.[0];
 	return found === undefined ? null : fit(found.replace(/\s+/gu, " ").trim(), 90);
 }

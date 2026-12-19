@@ -48,7 +48,13 @@ export function runStopHook(input, _legacyFs) {
             }
             return renderDirective({ ...continuation, revision }, stopInput.session_id);
         };
-        return driveStop(run, { sessionId: input.session_id, turnId: input.turn_id, cwd: input.cwd, reentry: input.stop_hook_active }, directive).stdout;
+        return driveStop(run, {
+            sessionId: input.session_id,
+            turnId: input.turn_id,
+            cwd: input.cwd,
+            reentry: input.stop_hook_active,
+            ...(input.last_assistant_message === undefined ? {} : { reply: input.last_assistant_message }),
+        }, directive).stdout;
     }
     if (input.stop_hook_active)
         return "";

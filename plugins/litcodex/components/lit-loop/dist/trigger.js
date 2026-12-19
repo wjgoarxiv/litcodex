@@ -304,13 +304,33 @@ export const maskProductMentions = (input) => {
     return (prose ? input.replace(QUOTED_LIT, blankSpan) : input).replace(MODIFIER_LIT, blankSpan);
 };
 /**
+ * A line that reports a `lit` prompt instead of typing one: a list item that starts with a lit word, or a line that
+ * starts with one and carries a result arrow (`lit plan a trip -> [Image]`, as in a pasted list of test results).
+ */
+const LIT_ROUTE_WORD = String.raw `lit(?:work|goal|research|-[a-z][a-z-]*)?(?![\p{L}\p{N}_])`;
+const REPORTED_LIT_LINE = new RegExp(String.raw `^[ \t]*(?:(?:[-*+]|\d{1,3}[.)])[ \t]+${LIT_ROUTE_WORD}|${LIT_ROUTE_WORD}[ \t].*?(?:->|→|=>|⇒))`, "iu");
+/** Reported lines blanked at the same length. The first line with words is the user's own request and stays. */
+function maskReportedLitLines(input) {
+    let seenFirst = false;
+    return input.replace(/^.*$/gmu, (line) => {
+        if (line.trim() === "")
+            return line;
+        if (!seenFirst) {
+            seenFirst = true;
+            return line;
+        }
+        return REPORTED_LIT_LINE.test(line) ? blankSpan(line) : line;
+    });
+}
+/**
  * The prompt with every part the user did not write blanked at the same length, so a route word or a skill hatch in it
  * starts nothing: Markdown code, closed host or relay blocks (`<subagent_notification>…</subagent_notification>`,
- * `<teammate-message id="…">…</teammate-message>`) and quoted lines (`> …`, how a pasted lane report or a teammate's
- * message is set off). A bare tag named in prose and an unclosed block stay visible.
+ * `<teammate-message id="…">…</teammate-message>`), quoted lines (`> …`, how a pasted lane report or a teammate's
+ * message is set off) and reported lines (a later list item or result line that starts with a lit word). A bare tag
+ * named in prose and an unclosed block stay visible.
  */
 export function maskRelayedText(input) {
-    return maskMarkdownCode(input)
+    return maskReportedLitLines(maskMarkdownCode(input))
         .replace(/<([a-z][a-z0-9_-]*)(?:\s[^<>]*)?>[\s\S]*?<\/\1\s*>/giu, blankSpan)
         .replace(/^[ \t]{0,3}>.*$/gmu, blankSpan);
 }

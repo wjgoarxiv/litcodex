@@ -341,7 +341,7 @@ function readAutoUpdateReport(env: NodeJS.ProcessEnv): AutoUpdateDoctorReport {
 	return { enabled, status: null, receiptPath, detail: "no receipt yet" };
 }
 
-function managedPluginVersion(fs: DoctorDeps["fs"], root: string): string | null {
+export function managedPluginVersion(fs: DoctorDeps["fs"], root: string): string | null {
 	try {
 		const version = (
 			JSON.parse(fs.readFileSync(join(root, "plugins", "litcodex", ".codex-plugin", "plugin.json"), "utf8")) as {

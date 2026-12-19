@@ -20,6 +20,7 @@ import { runAgentFileProjectCli, runConfigAgentFileCli, runConfigAttributionCli 
 import { AGENT_GUIDE, RUN } from "./install/agent-guide.js";
 import { runConfigAutonomyCli } from "./install/autonomy-setting.js";
 import { resolveCodexHome } from "./install/codex.js";
+import { managedPluginVersion } from "./install/doctor.js";
 import { realFs, realSpawn, renderDryRunPlan, runDoctorCli, runInstallCli, runUninstallCli } from "./install/index.js";
 import { VALUE_FLAGS } from "./install/install-options.js";
 import { managedMarketplaceRoot } from "./install/marketplace.js";
@@ -422,6 +423,8 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 					confirm: async ({ question }) => /^y(es)?$/iu.test((await prompt.ask(question)).trim()),
 				});
 			},
+			payloadVersion: () => managedPluginVersion(realFs, managedMarketplaceRoot(resolveCodexHome(process.env))),
+			reinstall: () => runInstallCli(["--yes", "--no-auto-update"]),
 		});
 	}
 

@@ -462,7 +462,12 @@ export interface StopEvent {
 	readonly turnId: string;
 	readonly cwd: string;
 	readonly reentry: boolean;
+	/** The assistant's last reply of the turn, when the host sends it. */
+	readonly reply?: string;
 }
+
+const WAITING_REPLY = /^\s*WAITING-ON-USER:/u;
+const parkedBoundaries = (run: RunView): number => (run.work.parked_boundaries ?? []).length;
 
 /**
  * Decide what one turn-end does for this session's run. Runs on the re-entry turn-end too (Codex 0.172 honours a
@@ -619,6 +624,10 @@ export function driveStop(
 		}
 		return inbox();
 	}
+	// A reply that starts with WAITING-ON-USER: is the answer the continuation asks for, so while a row is BLOCKED or a
+	// step is parked it is not asked again; rows nobody marked show in the wrap-up or the end report.
+	const waitsOnUser = open.some((row) => row.blocked !== null) || work.steps.length > 0 || parkedBoundaries(run) > 0;
+	if (waitsOnUser && event.reply !== undefined && WAITING_REPLY.test(event.reply)) return inbox();
 	if (budget.blocks === 0) {
 		const extra = autopilotNotes(run, work);
 		return spend("continue", block(`${directive()}${extra === "" ? "" : `\n\n${extra}`}`), "block");

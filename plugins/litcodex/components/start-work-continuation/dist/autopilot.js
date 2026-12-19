@@ -367,6 +367,8 @@ export function stepRow(step, facts) {
         row.blockedNotes.some((note) => [...note.matchAll(NAMED_STEP)].some((match) => match[1]?.toLowerCase() === step.id)));
     return named?.id ?? step.row;
 }
+const WAITING_REPLY = /^\s*WAITING-ON-USER:/u;
+const parkedBoundaries = (run) => (run.work.parked_boundaries ?? []).length;
 /**
  * Decide what one turn-end does for this session's run. Runs on the re-entry turn-end too (Codex 0.172 honours a
  * block while `stop_hook_active` is true), so a row ticked during a continuation can close the run right there.
@@ -489,6 +491,11 @@ export function driveStop(run, event, directive, options = {}) {
         }
         return inbox();
     }
+    // A reply that starts with WAITING-ON-USER: is the answer the continuation asks for, so while a row is BLOCKED or a
+    // step is parked it is not asked again; rows nobody marked show in the wrap-up or the end report.
+    const waitsOnUser = open.some((row) => row.blocked !== null) || work.steps.length > 0 || parkedBoundaries(run) > 0;
+    if (waitsOnUser && event.reply !== undefined && WAITING_REPLY.test(event.reply))
+        return inbox();
     if (budget.blocks === 0) {
         const extra = autopilotNotes(run, work);
         return spend("continue", block(`${directive()}${extra === "" ? "" : `\n\n${extra}`}`), "block");

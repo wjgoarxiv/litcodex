@@ -70,8 +70,9 @@ export declare const maskProductMentions: (input: string) => string;
 /**
  * The prompt with every part the user did not write blanked at the same length, so a route word or a skill hatch in it
  * starts nothing: Markdown code, closed host or relay blocks (`<subagent_notification>…</subagent_notification>`,
- * `<teammate-message id="…">…</teammate-message>`) and quoted lines (`> …`, how a pasted lane report or a teammate's
- * message is set off). A bare tag named in prose and an unclosed block stay visible.
+ * `<teammate-message id="…">…</teammate-message>`), quoted lines (`> …`, how a pasted lane report or a teammate's
+ * message is set off) and reported lines (a later list item or result line that starts with a lit word). A bare tag
+ * named in prose and an unclosed block stay visible.
  */
 export declare function maskRelayedText(input: string): string;
 export declare function maskMarkdownCode(input: string): string;

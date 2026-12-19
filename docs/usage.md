@@ -102,18 +102,18 @@ This removes old skill directories even at the same package version and preserve
 The recommended path is one command:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install
 ```
 
 This registers the marketplace and plugin, wires `UserPromptSubmit`, installs the litwork agents, and makes a
 non-destructive update to `~/.codex/config.toml`. Preview the plan first:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex --dry-run install
 ```
 
-> Without a global install, run later commands as `npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex <command>`, for example
-> `npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex doctor`.
+> Without a global install, run later commands as `npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex <command>`, for example
+> `npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex doctor`.
 
 For a persistent `litcodex` command, install globally and then install the plugin:
 
@@ -126,7 +126,7 @@ The global install's postinstall step prints only that second line and sets noth
 postinstall output by default, so the line may not appear; with `--foreground-scripts` it does.
 `LITCODEX_POSTINSTALL_SKIP=1` (or `LITCODEX_AUTO_INSTALL=0`) prints nothing.
 
-For an unattended install, use `litcodex install --yes` (or `npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex install --yes`).
+For an unattended install, use `litcodex install --yes` (or `npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install --yes`).
 Model, style, and confirmation prompts are skipped with `--yes`, `CI` (even empty), non-TTY input/output,
 `--no-tui`, `--json`, or `--dry-run`. An explicit `--style <id>` still applies on installation.
 `NO_COLOR` (even empty) keeps interactive choices available with plain prompts and no ANSI escapes.
@@ -142,11 +142,11 @@ fails with `LITCODEX_INSTALL_CODEX_VERSION_UNSUPPORTED · codex-version-unrecogn
 certainly running a pre-0.3.66 copy from the npx cache; run the pinned recovery command:
 
 ```powershell
-npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install
 ```
 
 > `npx` caches packages, so a bare `npm exec --package @litfamily/litcodex -- litcodex` can keep executing an older cached version.
-> Pinning the version (`@1.1.4` or `@latest`) forces npx past the stale cache entry.
+> Pinning the version (`@1.1.5` or `@latest`) forces npx past the stale cache entry.
 
 Lit-loop's descriptor-bound filesystem guarantees are POSIX-only. Node does not expose the Windows
 directory-descriptor and `openat`/`dir_fd` contract these checks require, and Python's `dir_fd` APIs
@@ -204,7 +204,7 @@ blocked native goal needs the documented recovery step below; a handoff does not
 | `lit hijack` or `lit-hijack` | **lit-hijack** | Port a technique someone else published (post, article, repo, PDF) into your own skill: provenance and licence first, a spec without the source wording, a separate build, a before and after proof |
 | `lit adhd` or `lit rewind` | **lit-adhd** | Read-only verdict card across recent Codex sessions, about six lines: what changed since your last look (proven finishes only), the one action with its fingerprint and exact input, why and what happens if not, at most two waiting items (a push or publish only as `네 확인 필요` / `Your call`), and a coverage line; `지금 할 일 없음` only when every record was read. `lit adhd detail` is the KPI board, in six sections: do this now (one plain action, one reason and what to type), at a glance (done, in progress, waiting on you and left, with an overall bar), milestones (one row per plan with its bar), done lately, still to do, and up to five reminders shaped `thing → what to do`. `lit adhd detail` adds the per-session list: what each session asked, which are running, idle, done or waiting on you, the gauges and paused work. A finished session is offered for review, and with nothing else to do the step comes from the `## Next` list of this worktree's HANDOFF note. `lit continue` resumes a paused loop at its stage |
 | `litgoal` or `lit goal` | **litgoal** | Set and keep the finish line: bind an objective and criteria into the loop state that lit-loop and Start Work run toward |
-| `lit adhd recap [session]` (also `lit recap`) | **lit-adhd** | The recap view: per-session recap cards; the old lit-recap words open it with a one-line moved note |
+| `lit adhd recap [session]` (also `lit recap`) | **lit-adhd** | The recap view: the journey map (finished plans on one route, what runs, what waits on you, the distance to the north star, one next step), or one session's cards with an id; the old lit-recap words open it with a one-line moved note |
 | `lit ultra-brainstorm <topic>` | **ultra-brainstorm** | Ask how many cheap idea agents to run (100 suggested, with a cost line), fan them out with one lens each, reduce, judge and return a top ten saved under `.litcodex/brainstorm/` |
 | `lit team <goal>` | **lit-team** | This session orchestrates sub-agents, a fan-out, herdr panes or worktrees, wakes stalled members, merges, re-verifies and sends one report; no member commits |
 | `lit-comprehend` or `comprehend` | **lit-comprehend** | Build a self-contained explainer outside the worktree |

@@ -76,12 +76,14 @@ export function adhdViewLine(prompt, raw) {
     const lang = /(?:^|\s)--en(?:glish)?\b|\bin english\b|영어로/iu.test(text) ? "en" : "ko";
     const session = /\brecap\s+([0-9a-f]{4,36})\b/iu.exec(text)?.[1]?.toLowerCase();
     const recap = session === undefined ? "--recap" : `--recap ${session}`;
-    const view = (name, flags) => `lit-adhd view: ${name}. Run the collector with exactly these flags: \`${flags} --lang ${lang}\`.`;
+    // With no session the recap is the journey map, asked as markdown the Codex terminal draws; a session's own cards stay as they were.
+    const tail = session === undefined ? " --format md" : "";
+    const view = (name, flags, more = "") => `lit-adhd view: ${name}. Run the collector with exactly these flags: \`${flags} --lang ${lang}${more}\`.`;
     // The old lit-recap words get the moved note as the first line the collector prints.
     if (/recap|리캡/iu.test(raw))
-        return view("recap", `${recap} --moved`);
+        return view("recap", `${recap} --moved`, tail);
     if (/(?:^|\s)(?:lit[\s-]+)?(?:adhd|rewind)\s+(?:recap|리캡)(?![\p{L}\p{N}_-])/iu.test(text))
-        return view("recap", recap);
+        return view("recap", recap, tail);
     if (/자세히|\bdetail(?:ed|s)?\b|--detail/iu.test(text))
         return view("detail", "--detail");
     return view("card", "--card");

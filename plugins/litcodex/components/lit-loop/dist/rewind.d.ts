@@ -1,5 +1,6 @@
 import { type HerdrRunner } from "./herdr-agents.js";
 import { type RewindBoard } from "./rewind-board.js";
+import { type NorthStar } from "./rewind-journey-read.js";
 export declare const ADHD_DIR = ".litcodex/adhd";
 /** A session written to in the last quarter hour is still running. */
 export declare const ACTIVE_MS: number;
@@ -7,6 +8,11 @@ export declare const ACTIVE_MS: number;
 export declare const GO_WINDOW_MS: number;
 export declare const DEFAULT_SINCE_MS: number;
 export declare const DEFAULT_MAX = 12;
+/** A folder of plans; a `loose` one holds plans of any project, whose rows count wherever they stand. */
+export interface PlanDir {
+    readonly dir: string;
+    readonly loose: boolean;
+}
 export type SessionStatus = "waiting-on-user" | "active" | "idle" | "done" | "ended" | "unknown";
 /**
  * `handoff` is shown, never run: a `go` over it starts nothing. `other-session` is a start-work run another
@@ -158,8 +164,18 @@ export interface RewindOptions {
 }
 /** `7d`, `36h`, `90m` as milliseconds; null for anything else. */
 export declare function parseSince(text: string): number | null;
+export declare function insideDir(path: string, dir: string): boolean;
+export declare function snippet(redact: (text: string) => string, text: string | null, width: number): string | null;
+export interface Tree {
+    readonly path: string;
+    readonly branch: string | null;
+}
 /** UUIDv7 ids open with a timestamp, so sessions started minutes apart share the first 8 characters; use the random tail then. */
 export declare function shortIdOf(id: string): string;
+export declare function worktreesOf(folders: readonly string[], git: GitRunner): {
+    trees: Tree[];
+    gitState: SourceState;
+};
 export interface OpenPlan {
     readonly name: string;
     readonly done: number;
@@ -168,12 +184,47 @@ export interface OpenPlan {
     /** When the plan file last changed; null when that cannot be read. */
     readonly changedMs: number | null;
 }
+/** A plan with its rows and title, for the board; the JSON's `openPlans` keeps only the `OpenPlan` fields. */
+export interface ScannedPlan extends OpenPlan {
+    readonly rows: readonly {
+        readonly done: boolean;
+        readonly label: string;
+    }[];
+    readonly title: string;
+    /** The plan's `Summary-ko:` line, which the Korean journey map shows in place of its title. */
+    readonly summaryKo: string | null;
+    /** True when rows are open and every one of them carries an `IMPOSSIBLE:` note; `impossible` is the first reason. */
+    readonly impossibleOnly: boolean;
+    readonly impossible: string | null;
+    /** The plan's north-star table, when it has one. */
+    readonly northStar: NorthStar | null;
+}
 /** A plan's first `#` heading, else its file name without the date prefix and extension, in words. */
 export declare function planTitle(text: string, file: string): string;
+export interface PlanScan {
+    readonly open: ScannedPlan[];
+    /** Plans whose `Status:` line says dropped, abandoned, superseded or cancelled: history, not open work. */
+    readonly dropped: (ScannedPlan & {
+        readonly status: string;
+    })[];
+    /** Every row ticked; `changedMs` says whether it finished inside the window. */
+    readonly finished: ScannedPlan[];
+    /** Files over the read cap, left unread. */
+    readonly skipped: OpenPlan[];
+}
+export declare function plansOf(path: string, dirs?: readonly PlanDir[], limit?: number): PlanScan;
 /** The most recently changed open plan's file name, or null when no plan is open. */
 export declare function newestOpenPlan(cwd: string): string | null;
 /** The open plan `name` (a file under `.litcodex/plans`), or null when it is finished, a scaffold or missing. */
 export declare function openPlanNamed(cwd: string, name: string): OpenPlan | null;
+/** The first `max` bytes (16 KiB by default) of this folder's newest HANDOFF note (by change time, then name), or null. */
+export declare function handoffText(path: string, max?: number): string | null;
+/** A paused start-work record waiting on a boundary answer, read from the workspace state file. */
+/**
+ * Steps the start-work run here parked: the active work's `parked_boundaries`, or 1 for a run an older version left
+ * paused at one boundary (read as one parked step). The run keeps going either way.
+ */
+export declare function parkedCount(cwd: string): number;
 /**
  * The one step worth taking next, in priority order: the paused frame of this session's stack, then work already
  * under way (with its parked steps counted, never waited on), then the single open plan.
@@ -182,6 +233,10 @@ export declare function chooseNext(cwd: string, sessionId: string | null): NextS
 /** Save the briefed step for `go`, or remove a stale one when there is nothing to run. Never throws. */
 export declare function writeNext(cwd: string, sessionId: string, next: NextStep, now: number): void;
 export declare function collectRewind(options: RewindOptions): RewindResult;
+/** A count git prints on its own line, or null when git could not say. */
+export declare function gitCount(git: GitRunner, cwd: string, args: readonly string[], lines: boolean): number | null;
+/** The last sentence of a session's final words that ends in a question mark, clipped. */
+export declare function lastQuestion(text: string | null): string | null;
 /**
  * The step to recommend when nothing can run on `go`, so the brief never ends on "nothing". In order: a session
  * that waits on the user, a paused workflow, the open plan item of a worktree where a session is live, any

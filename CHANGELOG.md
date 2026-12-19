@@ -4,6 +4,29 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.5] - 2026-12-19
+
+- **`lit adhd recap` draws a journey map.** One screen answers where the work stands: a header with a one-line summary;
+  the route ✓━●┄○┄★ over the dated plan list with k/n bars; what runs now; what waits on you (unpushed commits of the
+  worktrees your HANDOFF note names, parked steps, HANDOFF asks, cancelled runs); the distance to the north star (bars from
+  the plan's own table, the roadmap total); one next step; and a footer of what could not be read. Every number comes from a
+  recorded fact, and a count with no record stays unknown. A plan marked `Status: dropped` is not open work, and a plan's
+  `Summary-ko:` line names it in the Korean view. It reads plans from `.litcodex/plans` and from a top-level `plans/` folder, dates each by its file's change time and finds the north star in either. It draws in 100 columns and turns the route vertical at 60, in colour only
+  on a terminal that announces it (never with `NO_COLOR`), and in ASCII with `--glyphs ascii` or a locale that is not UTF-8.
+  In chat it prints as markdown (`--format md`). `lit adhd recap <session>` still shows that session's cards, and the other
+  views are unchanged.
+- **`litcodex update` also fixes an older plugin payload.** When this command was already the newest release but the
+  managed plugin payload Codex loads was older (for example after `npm i -g`), `update` said "newest version" and left
+  the payload alone. It now reinstalls the payload through the `install` path, which keeps your settings, and exits
+  non-zero if that fails.
+- **The footer pill shows the version.** The brand pill in the Codex footer reads `v<version>` where the line has room and
+  the node budget allows, and drops it first when it would cut the words beside it.
+- **A `WAITING-ON-USER:` reply ends the continuation.** While a plan row is `BLOCKED:` or a step is parked, a reply that
+  starts with `WAITING-ON-USER:` is taken as the answer the run asks for, so Start Work no longer asks the same thing again.
+- **Quoted and listed `lit` lines do not route.** A later list item or result line that starts with a lit word (a pasted
+  list of test results, `lit plan a trip -> [Image]`) no longer starts a workflow, and list items such as "literature" stay
+  visible.
+
 ## [1.1.4] - 2026-12-19
 
 - **Extensions install from one y/N answer.** When a skill has moved to the extension pack, or a plan or the global
