@@ -351,17 +351,11 @@ export function installedExtensions(env: NodeJS.ProcessEnv = process.env, cwd: s
 	return found;
 }
 
-const installLine = (id: string): string => `litcodex extensions install ${id} --yes`;
-
-/** `Skill plan: 1 lit-loop (primary) → 2 frontend-ui-ux → 3 …`, naming each missing extension's install line once. */
+/** `Skill plan: 1 lit-loop (primary) → 2 frontend-ui-ux (not installed) → 3 …`; the install offer is its own line. */
 export function skillPlanLine(plan: SkillPlan): string {
-	const named = new Set<string>();
 	const label = (entry: PlanEntry, index: number): string => {
 		const lead = index === 0 ? " (primary)" : "";
-		if (entry.installed) return `${entry.id}${lead}`;
-		if (named.has(entry.id)) return `${entry.id}${lead} (not installed)`;
-		named.add(entry.id);
-		return `${entry.id}${lead} (not installed: ${installLine(entry.id)})`;
+		return entry.installed ? `${entry.id}${lead}` : `${entry.id}${lead} (not installed)`;
 	};
 	return `Skill plan: ${plan.entries.map((entry, index) => `${index + 1} ${label(entry, index)}`).join(" → ")}`;
 }
@@ -403,6 +397,12 @@ export function skillPlanContext(plan: SkillPlan, installed: ReadonlySet<string>
 
 function renderPlan(plan: SkillPlan, installed: ReadonlySet<string>, unknownCut: number, why: string): string {
 	const lines = [skillPlanLine(plan)];
+	const missing = [...new Set(plan.entries.filter((entry) => !entry.installed).map((entry) => entry.id))];
+	if (missing.length > 0) {
+		lines.push(
+			`Not installed: ${missing.join(", ")}. Ask the user once for all of them, one y/N in their language; on an explicit yes run \`litcodex extensions install ${missing.join(" ")} --yes\` yourself, then read \`$CODEX_HOME/skills/<id>/SKILL.md\`; on a no or an unclear answer install nothing and do not ask again this session. Each skill's stub has the details.`,
+		);
+	}
 	if (plan.forced) {
 		lines.push("The user named this plan with `lit +…`: keep it exactly, add nothing and drop nothing.");
 		if (plan.unknown.length > 0 || unknownCut > 0) {
@@ -416,7 +416,7 @@ function renderPlan(plan: SkillPlan, installed: ReadonlySet<string>, unknownCut:
 	}
 	for (const { id, why } of plan.dropped) lines.push(`Left out: ${id} (${why}).`);
 	lines.push(
-		"Put the final plan, same form, on the line after the banner. Read a companion's SKILL.md (skills folder above, or `$CODEX_HOME/skills/<id>`) only when its part starts. A skill not installed is skipped after its install line, given once.",
+		"Put the final plan, same form, on the line after the banner. Read a companion's SKILL.md (skills folder above, or `$CODEX_HOME/skills/<id>`) only when its part starts. A skill not installed is skipped unless the user says yes to installing it.",
 		"Every installed companion is read (an extension from its installed copy, never the litcodex stub) or answered with one line `SKIP <skill>: <reason>` (a `Skills:` line settles one whose core is below); at turn end LitCodex stops once when one was neither.",
 	);
 	const catalog = plan.forced ? [] : catalogLines(plan, installed);

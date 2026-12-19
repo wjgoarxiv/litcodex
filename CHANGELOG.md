@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.4] - 2026-12-19
+
+- **Extensions install from one y/N answer.** When a skill has moved to the extension pack, or a plan or the global
+  block needs it, the agent asks once and installs on a yes. In a terminal, `litcodex extensions install`, `update` and
+  `remove` ask `Install now? [y/N]` and carry on with a `y`. At the end of `litcodex install` and `litcodex update`, the
+  installer offers the pack once and remembers a No, so it does not ask again.
+
 ## [1.1.3] - 2026-12-18
 
 - **Windows test runs pass the pathspec check.** One Start Work test no longer tries to create a file whose name holds

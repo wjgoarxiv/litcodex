@@ -92,7 +92,7 @@ describe("skill plan (S1)", () => {
 		expect(plan?.dropped).toEqual([]);
 	});
 
-	it("names a missing extension once with its install line, an installed one plainly", () => {
+	it("marks a missing extension as not installed and asks once, with the command, for all of them", () => {
 		const plan = buildSkillPlan({
 			primary: "lit-loop",
 			companions: ["lit-scientific-visualization", "lit-diagram-drawer"],
@@ -102,11 +102,16 @@ describe("skill plan (S1)", () => {
 		expect(plan).not.toBeNull();
 		const line = skillPlanLine(plan as NonNullable<typeof plan>);
 		expect(line).toBe(
-			"Skill plan: 1 lit-loop (primary) → 2 lit-scientific-visualization (not installed: litcodex extensions install lit-scientific-visualization --yes) → 3 lit-diagram-drawer",
+			"Skill plan: 1 lit-loop (primary) → 2 lit-scientific-visualization (not installed) → 3 lit-diagram-drawer",
 		);
 		const context = skillPlanContext(plan as NonNullable<typeof plan>, new Set(["lit-diagram-drawer"]));
 		expect(context).toContain("Catalog (installed here):");
 		expect(context).not.toMatch(/Catalog[^\n]*lit-pptx/u);
+		expect(context).toContain(
+			"Not installed: lit-scientific-visualization. Ask the user once for all of them, one y/N in their language; on an explicit yes run `litcodex extensions install lit-scientific-visualization --yes` yourself",
+		);
+		expect(context).toContain("on a no or an unclear answer install nothing and do not ask again this session");
+		expect(context).not.toContain("skipped after its install line");
 	});
 
 	it("reads installed extensions from CODEX_HOME/skills only when the skill file is there", () => {
@@ -156,7 +161,7 @@ describe("skill plan (S1)", () => {
 		const context = contextOf("lit build a landing page with a chart of the experiment results");
 		expect(context).toContain("<litcodex-skill-plan>");
 		expect(context).toContain(
-			"Skill plan: 1 lit-loop (primary) → 2 frontend-ui-ux (not installed: litcodex extensions install frontend-ui-ux --yes) → 3 lit-scientific-visualization (not installed: litcodex extensions install lit-scientific-visualization --yes)",
+			"Skill plan: 1 lit-loop (primary) → 2 frontend-ui-ux (not installed) → 3 lit-scientific-visualization (not installed)",
 		);
 		expect(Buffer.byteLength(context, "utf8")).toBeLessThan(9_832);
 		const forced = contextOf("lit +crucible +plan move the queue to the new broker");

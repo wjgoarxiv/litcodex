@@ -10,6 +10,13 @@ export const EXTENSIONS_REPO_URL = "https://github.com/wjgoarxiv/wjgoarxiv-skill
 export const CLONE_PLACEHOLDER = "<path to your wjgoarxiv-skills clone>";
 const NOTICE_SCHEMA_VERSION = 1;
 
+/** The six families, in the order of EXTENSION_FAMILIES (a test keeps the two in step). */
+export const EXTENSION_FAMILY_LIST = "decks, documents, sheets, figures, design, video-covers";
+const ADD_LATER = "`litcodex extensions install --all`";
+
+/** The one line printed when nobody can be asked, and the intro of the notice the first Codex session shows. */
+export const EXTENSIONS_ONE_LINE = `LitFamily extensions: ten file-making skills (${EXTENSION_FAMILY_LIST}) are optional add-ons from ${EXTENSIONS_REPO_URL}; add them with ${ADD_LATER} (it asks first), or ask Codex for one and it asks once.`;
+
 /**
  * The four shell lines that install one extension's Codex edition, the same in every stub, README and this notice.
  * Each line works alone in bash and zsh: a read-only check of every folder Codex 0.167 reads skills from (its own
@@ -36,24 +43,19 @@ export interface ExtensionsNoticeInput {
 	readonly leftovers: readonly string[];
 	/** One line pointing at `litcodex extensions check` when the extension folders need a look. */
 	readonly checkLine?: string;
+	/** The person was just asked about the extension pack, so the notice leaves out its own line about it. */
+	readonly skipIntro?: boolean;
 }
 
 export function renderExtensionsNotice(input: ExtensionsNoticeInput): string {
-	const lines = [
-		"LitFamily extensions",
-		"LitCodex carries the LitFamily core, which is complete and works on its own.",
-		`Ten skills that make files (decks, documents, spreadsheets, figures, design and video covers) are now LitFamily extensions, kept in the extension shelf ${EXTENSIONS_REPO_URL}. Install the ones you use alongside LitCodex to get the full LitFamily experience. LitCodex can install them for you; each command only shows its plan until you add --yes:`,
-		"  litcodex extensions list",
-		"  litcodex extensions install lit-docx --yes",
-		`It looks for same-name skills, moves an old copy aside to \${CODEX_HOME:-$HOME/.codex}/extension-backups/, copies, and leaves a receipt; \`litcodex extensions update --yes\` refreshes what you installed. Each extension's stub, such as $litcodex:lit-pptx, also prints the same steps as shell lines.`,
-	];
+	const lines = input.skipIntro === true ? [] : [EXTENSIONS_ONE_LINE];
 	if (input.checkLine !== undefined) lines.push(input.checkLine);
 	if (input.previousVersion !== undefined && input.leftovers.length > 0) {
 		lines.push(
 			`LitCodex ${input.previousVersion} left its office and film runtimes in ${input.leftovers.join(" and ")}; you can delete them if you do not install those extensions.`,
 		);
 	}
-	return `${lines.join("\n")}\n`;
+	return lines.length === 0 ? "" : `${lines.join("\n")}\n`;
 }
 
 /** The two runtime caches LitCodex 1.0.38 and earlier wrote; the extensions keep their own elsewhere. */
@@ -78,6 +80,8 @@ export interface AnnounceExtensionsOptions {
 	readonly write: (text: string) => void;
 	readonly exists?: (path: string) => boolean;
 	readonly checkLine?: string;
+	/** The person was asked about the extension pack in this run: no intro line and no notice for the next session. */
+	readonly asked?: boolean;
 }
 
 /**
@@ -90,8 +94,10 @@ export function announceExtensions(opts: AnnounceExtensionsOptions): void {
 		...(opts.payload.previousVersion === undefined ? {} : { previousVersion: opts.payload.previousVersion }),
 		leftovers: opts.payload.previousVersion === undefined ? [] : leftoverRuntimePaths(opts.env, opts.exists),
 		...(opts.checkLine === undefined ? {} : { checkLine: opts.checkLine }),
+		...(opts.asked === true ? { skipIntro: true } : {}),
 	});
-	if (!opts.json) opts.write(`\n${text}`);
+	if (!opts.json && text !== "") opts.write(`\n${text}`);
+	if (opts.asked === true) return;
 	try {
 		const path = extensionsNoticePath(opts.env);
 		mkdirSync(dirname(path), { recursive: true });

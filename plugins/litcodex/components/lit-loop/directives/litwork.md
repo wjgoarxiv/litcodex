@@ -147,7 +147,7 @@ unit-level contract holds, not that the user-facing behavior works.
 When this work creates or changes a user-facing web interface, include a UI criterion in the plan
 and resolve the installed sibling `frontend-ui-ux/SKILL.md` through the host skill catalog. Load it
 as support without a second banner. It is a same-name stub: frontend-ui-ux moved to wjgoarxiv-skills,
-and the stub hands over to the installed copy or gives its Codex install lines. With the copy, for a new page or screen, take its "Choose the design first" step (skipped when the prompt names the look), then run its design-lock `init` so the
+and the stub hands over to the installed copy or asks the user one y/N to install it. With the copy, for a new page or screen, take its "Choose the design first" step (skipped when the prompt names the look), then run its design-lock `init` so the
 look is locked. Run the copy's interface probe on the built page at the seven-entry
 RS matrix and retain JSON and screenshots. Without the copy, the UI criterion stays BLOCKED on the missing probe. When the copy
 or its probe cannot run here (not installed, no browser, a headless host), state that limitation in one line and finish the task. Remaining HIGH findings block done until fixed or named

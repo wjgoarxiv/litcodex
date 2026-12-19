@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { EXTENSION_FAMILIES } from "./extensions.js";
 import {
 	announceExtensions,
 	CLONE_PLACEHOLDER,
@@ -27,21 +28,15 @@ describe("the LitFamily extensions notice", () => {
 		return root;
 	};
 
-	it("says the core is complete, names the extension shelf and gives the Codex copy lines, in under ten lines", () => {
+	it("is one line: what the extensions are, where they live, and that Codex or one command asks before installing", () => {
 		const text = renderExtensionsNotice({ leftovers: [] });
-		expect(text).toContain("LitFamily core, which is complete and works on its own");
-		expect(text).toContain(
-			"are now LitFamily extensions, kept in the extension shelf https://github.com/wjgoarxiv/wjgoarxiv-skills",
-		);
-		expect(text).toContain("full LitFamily experience");
-		expect(text).toContain("  litcodex extensions list\n  litcodex extensions install lit-docx --yes\n");
-		expect(text).toContain("`litcodex extensions update --yes`");
-		expect(text).toContain("only shows its plan until you add --yes");
-		expect(text).not.toMatch(/runtimes|delete/u);
-		expect(text).not.toMatch(/cp -R wjgoarxiv-skills/u);
-		expect(text).toContain("extension-backups/");
-		expect(text).not.toMatch(/\u001b/u);
-		expect(text.trimEnd().split("\n").length).toBeLessThanOrEqual(10);
+		expect(text.trimEnd().split("\n")).toHaveLength(1);
+		expect(text).toContain("https://github.com/wjgoarxiv/wjgoarxiv-skills");
+		expect(text).toContain("decks, documents, sheets, figures, design, video-covers");
+		expect(text).toContain("`litcodex extensions install --all` (it asks first)");
+		expect(text).toContain("ask Codex for one and it asks once");
+		expect(text).toContain(`(${Object.keys(EXTENSION_FAMILIES).join(", ")})`);
+		expect(text).not.toMatch(/--yes|litcodex extensions list|cp -R|\u001b/u);
 	});
 
 	it("adds the one check line for an existing user whose extension folders need a look", () => {
@@ -55,6 +50,8 @@ describe("the LitFamily extensions notice", () => {
 		expect(text).toContain(`${line}\n`);
 		expect(text.trimEnd().split("\n").length).toBeLessThanOrEqual(10);
 		expect(renderExtensionsNotice({ leftovers: [] })).not.toContain("extensions check");
+		expect(renderExtensionsNotice({ leftovers: [], skipIntro: true })).toBe("");
+		expect(renderExtensionsNotice({ leftovers: [], checkLine: line, skipIntro: true })).toBe(`${line}\n`);
 	});
 
 	it("on an upgrade names the runtimes the old version left behind and says they can be deleted", () => {
@@ -83,7 +80,7 @@ describe("the LitFamily extensions notice", () => {
 			write: (text) => out.push(text),
 			exists: () => true,
 		});
-		expect(out.join("")).toContain("LitFamily extensions");
+		expect(out.join("")).toContain("LitFamily extensions:");
 		expect(out.join("")).toContain(join(root, "cache", "litcodex", "motion-runtime"));
 		const marker = JSON.parse(readFileSync(join(root, "data", "extensions-notice.json"), "utf8")) as {
 			version: string;
@@ -91,6 +88,22 @@ describe("the LitFamily extensions notice", () => {
 		};
 		expect(marker.version).toBe("1.0.39");
 		expect(marker.message).toBe(out.join("").trim());
+	});
+
+	it("after the person was asked it prints no intro and leaves no session notice, but keeps the other lines", () => {
+		const root = scratch();
+		const out: string[] = [];
+		announceExtensions({
+			payload: { changed: true, version: "1.0.39", previousVersion: "1.0.38" },
+			env: { LITCODEX_DATA_ROOT: join(root, "data"), XDG_CACHE_HOME: join(root, "cache") },
+			json: false,
+			write: (text) => out.push(text),
+			exists: () => true,
+			asked: true,
+		});
+		expect(out.join("")).not.toContain("LitFamily extensions:");
+		expect(out.join("")).toContain("left its office and film runtimes");
+		expect(existsSync(join(root, "data", "extensions-notice.json"))).toBe(false);
 	});
 
 	it("stays out of --json output but still leaves the session notice", () => {

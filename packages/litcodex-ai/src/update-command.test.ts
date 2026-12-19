@@ -36,6 +36,33 @@ function capture(): { stream: NodeJS.WritableStream; text: () => string } {
 	};
 }
 
+describe("update ends with the extension pack offer", () => {
+	const run = (receipt: object, calls: string[]): number | Promise<number> =>
+		updateCommand([], {
+			stdout: capture().stream,
+			stderr: capture().stream,
+			env: {},
+			current: "1.0.0",
+			helperPath: helper(receipt).path,
+			afterUpdated: async () => {
+				calls.push("offer");
+			},
+		});
+
+	it("offers once after a successful update and still exits 0", async () => {
+		const calls: string[] = [];
+		expect(await run({ status: "updated", latestVersion: "9.9.9", verifiedVersion: "9.9.9" }, calls)).toBe(0);
+		expect(calls).toEqual(["offer"]);
+	});
+
+	it("offers nothing when already current or when the update failed", async () => {
+		const calls: string[] = [];
+		expect(run({ status: "up-to-date" }, calls)).toBe(0);
+		expect(run({ status: "failed", reason: "registry unreachable" }, calls)).toBe(3);
+		expect(calls).toEqual([]);
+	});
+});
+
 describe("C13: `litcodex update` checks the registry now and installs the newest version", () => {
 	it("runs the updater even without a terminal, and reports the new version", () => {
 		const h = helper({ status: "updated", latestVersion: "9.9.9", verifiedVersion: "9.9.9" });

@@ -58,7 +58,7 @@ export declare function buildSkillPlan(args: {
  * `.agents/skills/<id>` or `.codex/skills/<id>` (the folders the stub's install check reads). Never throws.
  */
 export declare function installedExtensions(env?: NodeJS.ProcessEnv, cwd?: string): Set<string>;
-/** `Skill plan: 1 lit-loop (primary) → 2 frontend-ui-ux → 3 …`, naming each missing extension's install line once. */
+/** `Skill plan: 1 lit-loop (primary) → 2 frontend-ui-ux (not installed) → 3 …`; the install offer is its own line. */
 export declare function skillPlanLine(plan: SkillPlan): string;
 /**
  * The model-facing block: fixed text around the plan, at most `PLAN_BYTES`. Past that, unknown names go first, then

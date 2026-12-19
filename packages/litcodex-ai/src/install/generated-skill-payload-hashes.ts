@@ -13,7 +13,7 @@ export const BROWSER_DRIVE_PAYLOAD_HASHES = {
 } as const;
 
 export const FRONTEND_UIUX_PAYLOAD_HASHES = {
-	"SKILL.md": "1216f545edeeff4202eef872f5d92c852f7a9a056599d7be84e150c506915378",
+	"SKILL.md": "b8abcdd5d3afe766c4c5754873711a8645c411b2202f7970d8602c8318c6dc90",
 } as const;
 
 export const HUMANIZER_PAYLOAD_HASHES = {
@@ -88,11 +88,11 @@ export const HUMANIZER_PAYLOAD_HASHES = {
 } as const;
 
 export const README_STUDIO_PAYLOAD_HASHES = {
-	"SKILL.md": "da31c724c7c70bc84a2ad414899f781e3d1d4395214432e381dca61e638a194e",
+	"SKILL.md": "f34efcd0367b0f9e0dfcd73a9fca03d137a19f8b19ac57e89d92df60fbfd39f1",
 } as const;
 
 export const VISUAL_QA_PAYLOAD_HASHES = {
-	"SKILL.md": "5c34fbc7174f4f9b9bda63ba75449b7f909770dcb1f3553aaa6e80c6e4d642ae",
+	"SKILL.md": "253c24b23cde7e36238b536bfc2ce62dcab0eca1eb0081e76d970044d31cece8",
 } as const;
 
 export const STRUCTURAL_SEARCH_PAYLOAD_HASHES = {
@@ -110,28 +110,28 @@ export const CODING_SESSION_AUDIT_PAYLOAD_HASHES = {
 } as const;
 
 export const DIAGRAM_DRAWER_PAYLOAD_HASHES = {
-	"SKILL.md": "3cf29db5e8e12753671ff8ebca7fe7cec68d73d72c02b7362641fe1cc7020ec8",
-	"agents/openai.yaml": "705f4a2078a9ac0a357218b762c9baee9731663ca86111ecb55d7d3528b379cf",
+	"SKILL.md": "cde95d18f7b4d7bc61cdc0d26d8db6c2737eb8ea7ed4abf4d6a86d2817a4f8c3",
+	"agents/openai.yaml": "8530a3aff17788f17526c473624edbcdbe564ed6631c31681bca113ec74f0c7a",
 } as const;
 
 export const DOCX_PAYLOAD_HASHES = {
-	"SKILL.md": "e98b3248dc429e92b50bd1acda3e825147e24e00cc2f574a90c893f9bfbffaad",
-	"agents/openai.yaml": "a8a0c0dc807f992075d73123dbe14124d45c9f13d7dcce1ab5403723f222f68c",
+	"SKILL.md": "f1b414721178ed3fba099b496856806bb9a556508d98111ed6ff166d1025e42c",
+	"agents/openai.yaml": "5f1face92ca3110acac24f76fa2c8f2c2c0917b8c4094ccb350b32e2ca249a17",
 } as const;
 
 export const PPTX_PAYLOAD_HASHES = {
-	"SKILL.md": "8f6032634ee8597bddc56b82f30df7d1365ec626cd852851b21cc5d98dbf7b6c",
-	"agents/openai.yaml": "2d07a60a4742faaac628338b82dc2b185f1813018cbf1c2b974909cf20266618",
+	"SKILL.md": "e9511d0a03535eccdc2aaf8a431ce5cb1c73eb122c0bc4044479d64395c8add2",
+	"agents/openai.yaml": "5a883e26394fe3c7f1f236909ea49cfad46f96b9aeb38cac809d2e8737b13809",
 } as const;
 
 export const XLSX_PAYLOAD_HASHES = {
-	"SKILL.md": "70f1f87d63a49029ad5fcbc2074d469a00a266bf9dc87eb85817e804d2e52075",
-	"agents/openai.yaml": "0db6390423541697b20fe7d8f89d62a24f17cf50957f43a4bb77a09039bdead4",
+	"SKILL.md": "9fac9ad78484b0cd0f7f5ad5e75aee06f9eb47538949687be1899c4a0d1b397b",
+	"agents/openai.yaml": "38a8b1c4a3f2abcd237640787361aa027e76613088a3ddb70355ebb217e21d6c",
 } as const;
 
 export const SCHEMATIC_PAYLOAD_HASHES = {
-	"SKILL.md": "4b7ec8b14a27b02f622cabe350224be630d5f366b8aa62e0bd61f21363f8e42d",
-	"agents/openai.yaml": "60743b930cf6728cd261fe0b09c218e5981b315c94065bb3179702b0e531d305",
+	"SKILL.md": "6d8e3d363f4d55b8b91db256c610c58b2f0a23f20b67211f53db0eab9908c30c",
+	"agents/openai.yaml": "55334424b779d150f267a6ee6dea710e8fd4b170d04e75ef4d7f17b35bcab850",
 } as const;
 
 export const HIJACK_PAYLOAD_HASHES = {
@@ -146,8 +146,8 @@ export const HIJACK_PAYLOAD_HASHES = {
 } as const;
 
 export const MOTION_PAYLOAD_HASHES = {
-	"SKILL.md": "d1e882c49a56b10ab0d111fbcc9daeeeb8087697e1b682dc2548df021a89e86b",
-	"agents/openai.yaml": "903236ce200da815aff7affb3cc78c8f9b821bb4d8e56cca9d4464c20999e7f0",
+	"SKILL.md": "edf9f187aaa4f37f36d401dff6d4ce1f010bcf5c8056891b8249e5072eb7f0f3",
+	"agents/openai.yaml": "2881b16afdb792e7d80ed1cb14f78d6d9ef52279e74e079b865938316b2a0f79",
 } as const;
 
 export const AUTORESEARCH_PAYLOAD_HASHES = {

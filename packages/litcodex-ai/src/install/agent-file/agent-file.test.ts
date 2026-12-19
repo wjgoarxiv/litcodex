@@ -238,6 +238,10 @@ describe("shipped block bodies", () => {
 			expect(body).toMatch(/^## LitFamily/u);
 		}
 		expect(globalBody()).toMatch(/litcodex config agentFile off/u);
+		expect(globalBody().replace(/\s+/gu, " "), "the extension rule: one y/N, then the agent installs").toContain(
+			"ask the user one y/N in their language, and only on a yes run `litcodex extensions install <id> --yes` yourself",
+		);
+		expect(Buffer.byteLength(globalBody({ attribution: "off" }), "utf8")).toBeLessThanOrEqual(AGENT_FILE_MAX_BYTES);
 		const added = upsertInstructionBlock("", { id: AGENT_FILE_ID, version: "9.9.9", body: globalBody() });
 		expect(added.text).toMatch(/litfamily:litcodex:start/u);
 	});

@@ -1,6 +1,6 @@
 interface:
   display_name: "lit-xlsx"
-  short_description: "Moved to wjgoarxiv-skills; shows the Codex install line"
+  short_description: "Moved to wjgoarxiv-skills; offers to install it with one y/N"
   search_terms:
     - "excel"
     - "xlsx"

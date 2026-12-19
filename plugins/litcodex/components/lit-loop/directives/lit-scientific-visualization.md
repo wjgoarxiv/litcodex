@@ -41,13 +41,13 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 | Mode | Trigger | Required behavior |
 | --- | --- | --- |
 | Installed | The skill list shows a separate `lit-scientific-visualization` copy (normally under `${CODEX_HOME:-$HOME/.codex}/skills/`) | Open that SKILL.md and follow it for the request. |
-| Not installed | No copy is listed | Give the moved notice and the install lines, then stop without building anything. |
+| Not installed | No copy is listed | Ask one y/N question; on a yes install it and run the request, otherwise stop after one line without building anything. |
 
 ## #contract.procedure
 
 1. Print the banner line above verbatim.
 2. Check the skill list for the installed copy; when present, read it completely and let it run the request.
-3. Otherwise tell the user what lit-scientific-visualization makes (publication-quality plots of measured data on the authored scientific-visualization source), that it is a LitFamily extension in wjgoarxiv-skills (Codex edition `variants/litcodex/lit-scientific-visualization/`, a self-contained folder), and give these lines unchanged:
+3. Otherwise ask the user one y/N question in their language (Codex's question tool if the session has one, else a typed question): what lit-scientific-visualization makes (publication-quality plots of measured data on the authored scientific-visualization source), that it is a LitFamily extension in wjgoarxiv-skills (Codex edition `variants/litcodex/lit-scientific-visualization/`, a self-contained folder), and that `litcodex extensions install lit-scientific-visualization --yes` copies that one folder into `${CODEX_HOME:-$HOME/.codex}/skills/lit-scientific-visualization` and changes nothing else; a same-name skill of theirs that `litcodex extensions list` shows there moves whole to `extension-backups/` and is never deleted. Only on an explicit yes run that command yourself (Codex's permission prompt stays; never `--allow-shadow` unasked; `npx --yes @litfamily/litcodex@latest extensions install lit-scientific-visualization --yes` when `litcodex` is not on PATH), then read `${CODEX_HOME:-$HOME/.codex}/skills/lit-scientific-visualization/SKILL.md` in full and follow it, or say in one line that a new Codex session is needed. On a failure show its real error and that nothing was installed. On a no or an unclear answer install nothing and do not ask again this session. Manual fallback, the four lines unchanged:
 
 ```bash
 git clone https://github.com/wjgoarxiv/wjgoarxiv-skills
@@ -57,7 +57,7 @@ cx="${CODEX_HOME:-$HOME/.codex}"; if [ -e "$cx/skills/lit-scientific-visualizati
 cx="${CODEX_HOME:-$HOME/.codex}"; [ -f "$cx/skills/lit-scientific-visualization/SKILL.md" ] && printf '{"id":"lit-scientific-visualization","source":"%s","variant":"litcodex","installed_at":"%s"}\n' "<path to your wjgoarxiv-skills clone>/variants/litcodex/lit-scientific-visualization" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$cx/skills/lit-scientific-visualization/.litfamily-extension.json"
 ```
 
-   wjgoarxiv-skills is public at https://github.com/wjgoarxiv/wjgoarxiv-skills; the copy reads from the user's clone of it (the path is a placeholder). The lines check for same-name skills, move an old copy whole to `${CODEX_HOME:-$HOME/.codex}/extension-backups/<date-time>/lit-scientific-visualization` and write a receipt; running them again updates. `litcodex extensions install lit-scientific-visualization` does the same steps (a plan first, `--yes` to run). After copying, the user starts a new Codex session.
+   wjgoarxiv-skills is public at https://github.com/wjgoarxiv/wjgoarxiv-skills; the copy reads from the user's clone of it (the path is a placeholder). The lines check for same-name skills, move an old copy whole to `${CODEX_HOME:-$HOME/.codex}/extension-backups/<date-time>/lit-scientific-visualization` and write a receipt; running them again updates. `litcodex extensions install lit-scientific-visualization` does the same steps (a plan first, y/N in a terminal, `--yes` to run). After copying, the user starts a new Codex session.
 4. The authored scientific-visualization source ships inside that one folder (`vendor/scientific-visualization/`), so no second copy is needed. The scoped `$litcodex:lit-scientific-visualization` and the picker stay native Codex skill-discovery routes to the stub.
 
 ## #contract.outputs
@@ -68,7 +68,7 @@ cx="${CODEX_HOME:-$HOME/.codex}"; [ -f "$cx/skills/lit-scientific-visualization/
   "output_schema": {
     "first_visible_line": "🔥 **LIT IGNITED · lit-scientific-visualization** 🔥",
     "mode": "installed | not-installed",
-    "notice": "what the skill makes, where it moved, the install lines",
+    "notice": "what the skill makes, the question asked, the install result",
     "artifacts": []
   }
 }
@@ -76,15 +76,15 @@ cx="${CODEX_HOME:-$HOME/.codex}"; [ -f "$cx/skills/lit-scientific-visualization/
 
 ## #contract.evidence
 
-- The hook evidence is the real `litcodex hook user-prompt-submit` replay: this wrapper, the banner instruction and the stub's install lines, with none of the moved procedure.
+- The hook evidence is the real `litcodex hook user-prompt-submit` replay: this wrapper, the banner instruction and the stub's install question, with none of the moved procedure.
 - In installed mode the moved skill's own evidence rules apply.
 
 ## #contract.hard_stops
 
 | Stop class | Stop immediately when | Required response |
 | --- | --- | --- |
-| Missing skill | No installed copy is listed | Notice and install lines; no artifact. |
-| Install request | The user asks the route to install it | Show the lines; the user runs them. |
+| Missing skill | No installed copy is listed | The y/N question; no artifact without the installed copy. |
+| Install request | The user asks the route to install it | That is the yes: say what moves aside, then run the install command. |
 | Unsafe action | The request would publish, push or overwrite unrelated files | Refuse that part. |
 
 ## #contract.anti_patterns

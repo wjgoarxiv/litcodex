@@ -409,6 +409,19 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 			stderr: process.stderr,
 			env: process.env,
 			current: manifest.version,
+			// After a successful update: one y/N offer of the extension pack in a terminal, one line anywhere else.
+			afterUpdated: async () => {
+				const { offerExtensionPack } = await import("./install/extensions-offer.js");
+				const { terminalPrompt } = await import("./install/extensions.js");
+				const prompt = terminalPrompt(process.env);
+				await offerExtensionPack({
+					env: process.env,
+					cwd: process.cwd(),
+					interactive: prompt.interactive,
+					write: (text) => process.stdout.write(text),
+					confirm: async ({ question }) => /^y(es)?$/iu.test((await prompt.ask(question)).trim()),
+				});
+			},
 		});
 	}
 
@@ -430,14 +443,15 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 
 	if (head === "extensions") {
 		// Every write verb is a dry run until --yes; a global --dry-run wins over --yes.
-		const { runExtensionsCli } = await import("./install/extensions.js");
+		// In a terminal, install / update / remove without --yes ask one y/N after the plan; a global --dry-run never does.
+		const { runExtensionsCliAsking, terminalPrompt } = await import("./install/extensions.js");
 		const args = rest.slice(1).filter((token) => !(dryRun && token === "--yes"));
-		return runExtensionsCli(args, {
-			stdout: process.stdout,
-			stderr: process.stderr,
-			env: process.env,
-			cwd: process.cwd(),
-		});
+		return runExtensionsCliAsking(
+			args,
+			{ stdout: process.stdout, stderr: process.stderr, env: process.env, cwd: process.cwd() },
+			{},
+			terminalPrompt(process.env, !dryRun),
+		);
 	}
 
 	if (head === "statusline" && !isHelp) {

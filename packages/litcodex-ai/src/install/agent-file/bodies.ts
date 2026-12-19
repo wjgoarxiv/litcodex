@@ -29,6 +29,8 @@ export const globalBody = (options: { attribution?: AttributionMode } = {}): str
 		"- Never push, publish, tag or bump a version without the user's explicit yes for that action.",
 		"- Call work done only after its tests pass and the changed surface was checked for real.",
 		"- In a new repo, `lit-init` writes a short project `AGENTS.md` with these conventions.",
+		"- A missing LitFamily extension skill (deck, Word, sheet, figure, design, cover): ask the user one y/N in",
+		"  their language, and only on a yes run `litcodex extensions install <id> --yes` yourself.",
 		...(options.attribution === "off" ? [ATTRIBUTION_LINE] : []),
 		"- Turn this block off with `litcodex config agentFile off`.",
 		"",

@@ -70,7 +70,7 @@ Codex가 목표를 정하고, 실패하는 테스트를 쓰고, 버그를 고치
 (자세한 내용은 [설치](#설치)에 있습니다).
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.3 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex install
 ```
 
 ## 경로 고르기
@@ -90,7 +90,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.3 -- litcodex install
 Node.js 22 이상과 Codex CLI가 필요합니다. 아무 폴더에서나 실행하세요.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.3 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex install
 ```
 
 설치기는 어떤 모델이 작업을 이끌지, 어떤 모델이 거들지, 답변을 어떤 스타일로 받을지 묻습니다. Enter만 누르면 권장
@@ -110,7 +110,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.3 -- litcodex install
 
 | 원하는 것 | 실행 | 바뀌는 것 |
 | --- | --- | --- |
-| 계획부터 보기 | `npm exec --yes --package @litfamily/litcodex@1.1.3 -- litcodex --dry-run install` | 모든 단계를 출력하고 아무것도 쓰지 않음 |
+| 계획부터 보기 | `npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex --dry-run install` | 모든 단계를 출력하고 아무것도 쓰지 않음 |
 | 묻지 않고 기본값으로 | `install` 뒤에 `--yes` 추가 | 묻는 단계 없이 기본값으로 설치 |
 | `PATH`에서 `litcodex` 부르기 | `npm install -g @litfamily/litcodex` 다음 `litcodex install` | 설치 명령 한 줄을 출력하고 아무것도 내려받지 않음 |
 
@@ -118,7 +118,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.3 -- litcodex install
 보이지 않을 수 있고, `LITCODEX_POSTINSTALL_SKIP=1`로 끌 수 있습니다. 자세한 내용은
 [설치 안내](./docs/install-Ko-KR.md#전역-명령으로-쓰기)에 있습니다.
 
-> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.3 -- litcodex <command>` 형식을 사용하세요. 예: `npm exec --yes --package @litfamily/litcodex@1.1.3 -- litcodex doctor`.
+> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex <command>` 형식을 사용하세요. 예: `npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex doctor`.
 
 [설치 안내](./docs/install-Ko-KR.md)에는 기존 설정과 떼어 놓고 써 보는 법, Windows, 설치기가 보여 주는 화면
 사진도 모두 있습니다. 범위 없는 예전 패키지(`litcodex-ai`)로 설치했다면 [기존 설치 이전 안내](./docs/npm-migration.md)가
@@ -370,10 +370,15 @@ LitCodex에는 LitFamily 코어가 들어 있습니다. `lit` 루프, 계획, �
 설치하면 LitFamily를 온전히 쓸 수 있습니다.
 
 복사해 넣기 전에도 이름은 여기서 짧은 스텁으로 그대로 동작합니다. `$litcodex:lit-pptx` 같은 스텁이 그 스킬이 무엇을
-만드는지, 어디로 옮겨 갔는지 알려 주고, `~/.codex/skills/`에 복사하는 Codex 명령 한 줄을 보여 줍니다.
+만드는지, 어디로 옮겨 갔는지 알려 줍니다. 없는 확장을 요청하면 Codex가 y/n 한 번만 묻고, 예라고 하면 설치까지 대신
+하고 요청을 이어 갑니다. 아니오면 아무것도 설치하지 않고 그 세션에서는 다시 묻지 않습니다. `litcodex install`과
+`litcodex update` 끝에서는 터미널에서 확장 묶음 전체를 `[y/N]` 한 번으로 권합니다. Enter는 아니오이고, 아니오는
+기억되며, `--yes`는 동의가 아닙니다.
 
-확장 하나는 Codex 자체 스킬 폴더에 들어가는 폴더 하나이고, 그 일은 LitCodex가 대신 해 줄 수 있습니다. 아래 명령은
-모두 `--yes`를 붙이기 전까지 할 일만 보여 줍니다.
+확장 하나는 Codex 자체 스킬 폴더에 들어가는 폴더 하나이고, 그 일은 LitCodex가 대신 해 줄 수 있습니다. 터미널에서
+`install`, `update`, `remove`는 할 일을 보여 준 뒤 `Install now? [y/N]`(Update now, Remove now)를 묻고, Enter는
+아니오입니다. 터미널이 아니거나 `--yes`, `--json`, `--dry-run`, CI가 있으면 묻지 않고, `--yes`를 붙이기 전까지는
+할 일만 보여 줍니다.
 
 ```bash
 litcodex extensions list
@@ -1047,7 +1052,7 @@ Codex는 `Skills: debugging use`처럼 한 줄로 밝히고 그 단계를 따릅
 ## 설치 확인
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.3 -- litcodex doctor
+npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex doctor
 ```
 
 `litcodex doctor`는 등록·훅·설정·호스트 기능을 확인하고, 문제가 없으면 All checks passed로 끝납니다.
@@ -1087,7 +1092,7 @@ LitCodex를 지우려면 아무 폴더에서나 아래 명령을 실행하세요
 설정은 그대로 둡니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.3 -- litcodex uninstall
+npm exec --yes --package @litfamily/litcodex@1.1.4 -- litcodex uninstall
 ```
 
 ## 문제 해결

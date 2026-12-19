@@ -14,8 +14,10 @@ export function updateCommand(
 		env: NodeJS.ProcessEnv;
 		current: string;
 		helperPath?: string;
+		/** Runs after a successful update, in an interactive terminal: the one y/N offer of the extension pack. */
+		afterUpdated?: () => Promise<void>;
 	},
-): number {
+): number | Promise<number> {
 	if (args.includes("--help") || args.includes("-h")) {
 		io.stdout.write(UPDATE_HELP);
 		return 0;
@@ -54,7 +56,7 @@ export function updateCommand(
 		io.stdout.write(
 			`LitCodex ${io.current} → ${receipt.latestVersion ?? "latest"}; the new version starts in the next Codex session.\n`,
 		);
-		return 0;
+		return io.afterUpdated === undefined ? 0 : io.afterUpdated().then(() => 0);
 	}
 	if (receipt.status === "up-to-date") {
 		io.stdout.write(`LitCodex ${io.current} is the newest version.\n`);

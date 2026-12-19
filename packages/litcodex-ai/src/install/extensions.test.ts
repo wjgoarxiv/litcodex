@@ -24,6 +24,7 @@ import {
 	extensionsNoticeLine,
 	RECEIPT_NAME,
 	runExtensionsCli,
+	runExtensionsCliAsking,
 } from "./extensions.js";
 import { runDoctorCli } from "./index.js";
 
@@ -569,5 +570,179 @@ describe("litcodex extensions", () => {
 		expect(receipt(w, "lit-docx")).toEqual({ ...before, source: join(moved, "variants", "litcodex", "lit-docx") });
 		expect(backupCopies(w, "lit-docx")).toEqual([]);
 		expect(readdirSync(live(w, "lit-docx")).filter((name) => name.includes(".tmp"))).toEqual([]);
+	});
+});
+
+interface Asked {
+	readonly code: number;
+	readonly out: string;
+	readonly err: string;
+	readonly questions: string[];
+}
+
+/** The same verbs for a person at a terminal: `answer` is what they type, `interactive` whether there is a terminal. */
+async function runAsking(
+	w: World,
+	args: readonly string[],
+	answer: string,
+	opts: { interactive?: boolean; deps?: ExtensionsDeps } = {},
+): Promise<Asked> {
+	let out = "";
+	let err = "";
+	const questions: string[] = [];
+	const code = await runExtensionsCliAsking(
+		args,
+		{
+			stdout: {
+				write: (chunk: string) => {
+					out += chunk;
+					return true;
+				},
+			} as unknown as NodeJS.WritableStream,
+			stderr: {
+				write: (chunk: string) => {
+					err += chunk;
+					return true;
+				},
+			} as unknown as NodeJS.WritableStream,
+			env: w.env,
+			cwd: w.project,
+		},
+		{ now: () => new Date(2026, 10, 12, 10, 0, 0), ...opts.deps },
+		{
+			interactive: opts.interactive ?? true,
+			ask: async (question) => {
+				questions.push(question);
+				return answer;
+			},
+		},
+	);
+	return { code, out, err, questions };
+}
+
+describe("litcodex extensions asks one y/N in a terminal", () => {
+	it.each(["y", "Y", "yes", " YES "])(
+		"install shows the plan, asks `Install now? [y/N]` and runs it on %j",
+		async (typed) => {
+			const w = world();
+			const result = await runAsking(w, ["install", "lit-docx", "--from", w.clone], typed);
+			expect(result.code, result.err).toBe(0);
+			expect(result.questions).toEqual(["Install now? [y/N] "]);
+			expect(result.out).toContain("dry run");
+			expect(result.out).not.toContain("Run it again with --yes");
+			expect(result.out).toContain("lit-docx: installed");
+			expect(readFileSync(join(live(w, "lit-docx"), "SKILL.md"), "utf8")).toContain("v1");
+			expect(receipt(w, "lit-docx")).toMatchObject({ id: "lit-docx", variant: "litcodex" });
+			expect(check(w).findings).toEqual([]);
+		},
+	);
+
+	it.each([
+		["n", "n"],
+		["Enter", ""],
+		["end of input", ""],
+		["an unclear word", "maybe"],
+		["no", "no"],
+	])("install changes nothing on %s", async (_label, typed) => {
+		const w = world();
+		const result = await runAsking(w, ["install", "lit-docx", "--from", w.clone], typed);
+		expect(result.code).toBe(0);
+		expect(result.questions).toHaveLength(1);
+		expect(result.out).toContain("Nothing was changed.");
+		expect(existsSync(w.codexHome)).toBe(false);
+	});
+
+	it("never asks without a terminal: the dry run keeps its --yes hint", async () => {
+		const w = world();
+		const result = await runAsking(w, ["install", "lit-docx", "--from", w.clone], "y", { interactive: false });
+		expect(result.questions).toEqual([]);
+		expect(result.out).toContain("Run it again with --yes to do this.");
+		expect(existsSync(w.codexHome)).toBe(false);
+	});
+
+	it("never asks for --json and prints the same JSON as before", async () => {
+		const w = world();
+		const asked = await runAsking(w, ["install", "lit-docx", "--from", w.clone, "--json"], "y");
+		expect(asked.questions).toEqual([]);
+		expect(asked.out).toBe(run(w, ["install", "lit-docx", "--from", w.clone, "--json"]).out);
+		expect(JSON.parse(asked.out)).toMatchObject({ ok: true, dryRun: true });
+		expect(existsSync(w.codexHome)).toBe(false);
+	});
+
+	it("never asks with --yes: it installs at once", async () => {
+		const w = world();
+		const result = await runAsking(w, ["install", "lit-docx", "--from", w.clone, "--yes"], "n");
+		expect(result.questions).toEqual([]);
+		expect(result.code, result.err).toBe(0);
+		expect(existsSync(join(live(w, "lit-docx"), "SKILL.md"))).toBe(true);
+	});
+
+	it("does not ask when there is nothing to write, and keeps usage errors and read-only verbs as they were", async () => {
+		const w = world();
+		for (const args of [["list"], ["check"], ["install"], ["install", "nope"], ["prune-backups"], ["--help"]]) {
+			const result = await runAsking(w, args, "y");
+			expect(result.questions, args.join(" ")).toEqual([]);
+			const plain = run(w, args);
+			expect([result.code, result.out, result.err]).toEqual([plain.code, plain.out, plain.err]);
+		}
+	});
+
+	it("a failed install shows the real error, exits 1 and never says installed", async () => {
+		const w = world();
+		const git = () => ({ status: 128, stderr: "fatal: unable to access the shelf\n" });
+		const result = await runAsking(w, ["install", "lit-docx"], "y", { deps: { git } });
+		expect(result.questions).toEqual(["Install now? [y/N] "]);
+		expect(result.code).toBe(1);
+		expect(result.err).toContain("could not be cloned");
+		expect(result.err).toContain("unable to access the shelf");
+		expect(result.err).toContain("Nothing was installed.");
+		expect(result.out).not.toMatch(/installed \//u);
+		expect(existsSync(join(w.codexHome, "skills"))).toBe(false);
+	});
+
+	it("a same-name skill of the user's is named as moved aside, kept whole, never deleted", async () => {
+		const w = world();
+		mkdirSync(live(w, "lit-docx"), { recursive: true });
+		writeFileSync(join(live(w, "lit-docx"), "my-notes.md"), "mine\n");
+		const no = await runAsking(w, ["install", "lit-docx", "--from", w.clone], "n");
+		expect(no.out).toContain(`move ${live(w, "lit-docx")} to`);
+		expect(no.out).toContain("nothing is deleted");
+		expect(readFileSync(join(live(w, "lit-docx"), "my-notes.md"), "utf8")).toBe("mine\n");
+		const yes = await runAsking(w, ["install", "lit-docx", "--from", w.clone], "y");
+		expect(yes.code, yes.err).toBe(0);
+		const [saved] = backupCopies(w, "lit-docx");
+		expect(readFileSync(join(saved as string, "my-notes.md"), "utf8")).toBe("mine\n");
+	});
+
+	it("a same-name skill elsewhere still stops the install; the yes never adds --allow-shadow", async () => {
+		const w = world();
+		const personal = join(w.home, ".agents", "skills", "lit-docx");
+		writeSkill(personal, "lit-docx", "personal");
+		const result = await runAsking(w, ["install", "lit-docx", "--from", w.clone], "y");
+		expect(result.code).toBe(1);
+		expect(result.err).toContain("--allow-shadow");
+		expect(result.questions).toEqual([]);
+		expect(existsSync(join(w.codexHome, "skills"))).toBe(false);
+	});
+
+	it("update asks `Update now? [y/N]` and remove asks `Remove now? [y/N]`", async () => {
+		const w = world();
+		expect(run(w, ["install", "lit-docx", "--from", w.clone, "--yes"]).code).toBe(0);
+		writeSkill(join(w.clone, "variants", "litcodex", "lit-docx"), "lit-docx", "v2");
+		const no = await runAsking(w, ["update", "--from", w.clone], "");
+		expect(no.questions).toEqual(["Update now? [y/N] "]);
+		expect(readFileSync(join(live(w, "lit-docx"), "SKILL.md"), "utf8")).toContain("v1");
+		const yes = await runAsking(w, ["update", "--from", w.clone], "y");
+		expect(yes.code, yes.err).toBe(0);
+		expect(readFileSync(join(live(w, "lit-docx"), "SKILL.md"), "utf8")).toContain("v2");
+		const current = await runAsking(w, ["update", "--from", w.clone], "y");
+		expect(current.questions).toEqual([]);
+		const kept = await runAsking(w, ["remove", "lit-docx"], "n");
+		expect(kept.questions).toEqual(["Remove now? [y/N] "]);
+		expect(existsSync(live(w, "lit-docx"))).toBe(true);
+		const gone = await runAsking(w, ["remove", "lit-docx"], "y");
+		expect(gone.code, gone.err).toBe(0);
+		expect(existsSync(live(w, "lit-docx"))).toBe(false);
+		expect(backupCopies(w, "lit-docx").length).toBeGreaterThan(0);
 	});
 });

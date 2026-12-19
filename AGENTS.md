@@ -66,6 +66,16 @@ Only files in the git index are measured, so `git add` a new skill before syncin
 never lower one to pass. `generate:skill-payload-hashes` and `tools/pack-payload-manifest.json` are separate: they
 pin the installer doctor's payload and the published tarballs, and stay as they are.
 
+## Extensions install from one y/N answer
+
+Wherever LitCodex proposes an extension (a moved-skill stub, the skill-plan "not installed" mark, the notice after
+install or update), the user answers one y/N and LitCodex does the rest; nobody copies a command. In the agent session
+the stub asks in the user's language and, on an explicit yes only, runs `litcodex extensions install <id> --yes` itself.
+In a terminal `extensions install|update|remove` show their plan and ask (`src/install/extensions.ts`,
+`runExtensionsCliAsking`), and install/update end with one pack offer (`src/install/extensions-offer.ts`). Default is No;
+Codex's permission prompt, same-name skills and `--allow-shadow` stay as they are; the manual lines stay as the fallback.
+The always-on rule is one bullet in `src/install/agent-file/bodies.ts`; the detail lives in the stubs.
+
 ## The brand-hygiene scanner
 
 `npm run scan:legacy-tokens` enumerates every tracked or untracked-non-ignored text file and

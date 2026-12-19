@@ -35,7 +35,7 @@ const LIT_LOOP = [
     "| Slides or deck (발표자료, 슬라이드, 덱 N장, pptx) | lit-pptx |",
     "| Excel | lit-xlsx |",
     "Each skill above is a folder under `{skills}`: read its SKILL.md first. One this package does not ship comes from the Codex skill catalog.",
-    "All but lit-code are LitFamily extensions in wjgoarxiv-skills; the stubs here give the install lines.",
+    "All but lit-code are LitFamily extensions in wjgoarxiv-skills; for one not installed its stub asks the user one y/N and installs it on a yes.",
 ];
 const LITWORK = [
     "**MANDATORY**: First user-visible line this turn MUST be exactly:",
@@ -191,8 +191,9 @@ const LIT_SCHEMATIC = [
     BLOCKED,
     "",
     "1. Read the stub {skill:lit-schematic}. When the session's skill list has a separate `lit-schematic` copy (normally under `$CODEX_HOME/skills/`, where `$CODEX_HOME` defaults to `~/.codex`), open that file and let it handle the request.",
-    "2. Otherwise say what lit-schematic makes, that it is a LitFamily extension in wjgoarxiv-skills, and give the stub's four install lines unchanged: a check for same-name skills, a move-aside of an old copy into `$CODEX_HOME/extension-backups/`, the copy from `<path to your wjgoarxiv-skills clone>/variants/litcodex/lit-schematic`, and a receipt (or `litcodex extensions install lit-schematic --yes`); then a new Codex session.",
-    "3. Draw nothing by hand and do not imitate the moved procedure. Stop after the notice.",
+    "2. Otherwise ask the user one y/N question in their language (Codex's question tool if the session has one, else a typed question): lit-schematic makes drawings of real equipment, is a LitFamily extension in wjgoarxiv-skills (Codex edition `variants/litcodex/lit-schematic`), and `litcodex extensions install lit-schematic --yes` copies that one folder into `$CODEX_HOME/skills/` (`~/.codex` by default); a same-name skill of theirs there moves whole to `$CODEX_HOME/extension-backups/`, never deleted.",
+    "3. Only on an explicit yes run that command yourself (Codex's permission prompt stays; never `--allow-shadow` unasked), then read `$CODEX_HOME/skills/lit-schematic/SKILL.md` and follow it, or say in one line that a new Codex session is needed. On a failure show its real error and that nothing was installed; the stub's four manual lines (source `<path to your wjgoarxiv-skills clone>/variants/litcodex/lit-schematic`) are the fallback. On a no or an unclear answer install nothing and do not ask again this session.",
+    "4. Draw nothing by hand and do not imitate the moved procedure. Stop after the question, or after one line on a no.",
 ];
 const LIT_HIJACK = [
     "**MANDATORY**: First user-visible line this turn MUST be exactly:",
@@ -269,8 +270,9 @@ const SCIENTIFIC_VISUALIZATION = [
     "This route fires only for the bare word `lit-scientific-visualization`. The skill moved out of LitCodex: it now lives in wjgoarxiv-skills, whose Codex edition `variants/litcodex/lit-scientific-visualization/` carries the authored source it reads. The adapter named below is the same-name stub.",
     BLOCKED,
     "1. Read the stub. When the session's skill list has a separate `lit-scientific-visualization` copy, open that file and follow it.",
-    "2. Otherwise say what the skill makes and that it moved, and give the stub's install lines unchanged: they copy the one skill folder into `$CODEX_HOME/skills/` (`$CODEX_HOME` defaults to `~/.codex`), using `<path to your wjgoarxiv-skills clone>` as the source; then a new Codex session.",
-    "3. Plot nothing by hand. Stop after the notice.",
+    "2. Otherwise ask the user one y/N question in their language (Codex's question tool if the session has one, else a typed question): what the skill makes, that it is a LitFamily extension in wjgoarxiv-skills (Codex edition `variants/litcodex/lit-scientific-visualization`), and that `litcodex extensions install lit-scientific-visualization --yes` copies that one folder into `$CODEX_HOME/skills/` (`~/.codex` by default); a same-name skill of theirs there moves whole to `$CODEX_HOME/extension-backups/`, never deleted.",
+    "3. Only on an explicit yes run that command yourself (Codex's permission prompt stays; never `--allow-shadow` unasked), then read `$CODEX_HOME/skills/lit-scientific-visualization/SKILL.md` and follow it, or say in one line that a new Codex session is needed. On a failure show its real error and that nothing was installed; the stub's manual lines (source `<path to your wjgoarxiv-skills clone>`) are the fallback. On a no or an unclear answer install nothing and do not ask again this session.",
+    "4. Plot nothing by hand. Stop after the question, or after one line on a no.",
 ];
 const BROWSER_DRIVE = [
     "First user-visible line this turn MUST be exactly:",

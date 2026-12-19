@@ -41,6 +41,7 @@ import { exitCodeForInstallError, InstallError, toErrorJson } from "./errors.js"
 import { type ExecuteDeps, executeInstallPlan } from "./execute.js";
 import { extensionsDoctorLine, extensionsNoticeLine } from "./extensions.js";
 import { announceExtensions } from "./extensions-notice.js";
+import { offerExtensionPack } from "./extensions-offer.js";
 import { listPayloadEntries, readRegularFileBuffer } from "./file-walk.js";
 import { hudColourLine } from "./hud-colour.js";
 import { addIconFont, type IconFontResult, iconFontPlanLine, removeIconFont } from "./icon-font.js";
@@ -735,11 +736,36 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 	if (sunsetLine !== undefined && !opts.json)
 		io.stdout.write(cards === undefined ? `${sunsetLine}\n` : cards.notice(`${sunsetLine}\n`));
 	if (result.ok) {
+		const writeNotice = (text: string): void => {
+			io.stdout.write(cards === undefined ? text : cards.notice(text));
+		};
+		let asked = false;
+		// The pack offer comes with a new payload; LitCodex's own --yes is not consent to it.
+		if (marketplacePayload?.changed === true && interactiveInstall(opts, io)) {
+			try {
+				const outcome = await offerExtensionPack({
+					env: io.env,
+					cwd: io.repoRoot,
+					interactive: true,
+					write: writeNotice,
+					confirm:
+						cards === undefined
+							? ({ question }) => askPlain(opts, io, async (rl) => /^\s*y/iu.test(await rl.question(question)))
+							: ({ title, note }) => cards.confirm({ title, note, initial: false, yes: "install", no: "skip" }),
+				});
+				asked = outcome === "installed" || outcome === "declined" || outcome === "failed";
+			} catch (err) {
+				if (!(err instanceof CardAbort)) throw err;
+				stopOnInterrupt(err, decorate);
+				return emitError(io, err);
+			}
+		}
 		announceExtensions({
 			payload: marketplacePayload,
 			env: io.env,
 			json: opts.json,
-			write: (text) => io.stdout.write(cards === undefined ? text : cards.notice(text)),
+			write: writeNotice,
+			asked,
 			...checkLineFor(io),
 		});
 	}

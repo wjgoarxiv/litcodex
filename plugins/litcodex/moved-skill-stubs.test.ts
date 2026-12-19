@@ -65,7 +65,10 @@ describe("moved skills are same-name stubs that point at wjgoarxiv-skills", () =
 		expect(text).toMatch(/run the four lines again/u);
 		expect(text).toMatch(/run only the move-aside line/u);
 		expect(text, "the CLI route beside the manual lines").toContain(
-			`\`litcodex extensions install ${id}\` shows the plan, \`--yes\` runs it, and \`litcodex extensions check\``,
+			`\`litcodex extensions install ${id}\` shows the plan (and asks y/N in a terminal), \`--yes\` runs it, and \`litcodex extensions check\``,
+		);
+		expect(text, "the manual lines are the fallback, not the first thing the agent does").toMatch(
+			/Manual fallback[^\n]*Public repo: clone/u,
 		);
 		expect(text).toMatch(/upgrades never write/u);
 		expect(text).not.toMatch(/not published yet/iu);
@@ -73,6 +76,26 @@ describe("moved skills are same-name stubs that point at wjgoarxiv-skills", () =
 		expect(text).toMatch(/new Codex session/iu);
 		expect(text).not.toMatch(/\/Users\/[a-z]|~\/Desktop|27_LITFAMILY|\.worktrees\//u);
 		expect(Buffer.byteLength(text)).toBeLessThan(9000);
+	});
+
+	it.each(MOVED)("$id asks one y/N and installs on a yes instead of handing the user commands", ({ id }) => {
+		const text = stub(id);
+		expect(text).toContain("ask the user one y/N question in their language");
+		expect(text).toContain("Several missing extensions: ask once for all");
+		expect(text).toContain(`\`litcodex extensions install ${id} --yes\``);
+		expect(text).toContain("Only on an explicit yes run that command yourself");
+		expect(text).toContain("Codex's own permission prompt for it stays");
+		expect(text).toContain("never add `--allow-shadow` unasked");
+		expect(text).toContain("moves whole to `extension-backups/`, never deleted");
+		expect(text).toContain(`read \`\${CODEX_HOME:-$HOME/.codex}/skills/${id}/SKILL.md\` in full (the real path)`);
+		expect(text).toContain("say in one line that a new Codex session is needed");
+		expect(text).toContain("show its real error, say nothing was installed");
+		expect(text).toContain("A no or an unclear answer installs nothing and is not asked again this session");
+		expect(text).not.toMatch(
+			/the user runs them|Show the lines|Never run the install lines yourself|Give the notice and install lines/u,
+		);
+		const yaml = join(SKILLS_DIR, id, "agents", "openai.yaml");
+		if (existsSync(yaml)) expect(readFileSync(yaml, "utf8")).toContain("offers to install it with one y/N");
 	});
 
 	it("the scientific-visualization stub needs no second copy: its Codex edition carries the authored source", () => {
@@ -125,6 +148,11 @@ describe("hook routes still reach the stubs and carry no body procedure", () => 
 			expect(ctx).not.toContain("plugins/figures/");
 			expect(ctx).toContain(PLACEHOLDER);
 			expect(ctx).toContain("extension-backups/");
+			expect(ctx).toContain("ask the user one y/N question in their language");
+			expect(ctx).toContain("`litcodex extensions install lit-schematic --yes`");
+			expect(ctx).toContain("never `--allow-shadow` unasked");
+			expect(ctx).toContain("do not ask again this session");
+			expect(ctx).not.toMatch(/give the stub's four install lines unchanged/u);
 			expect(ctx).not.toMatch(/`cp -R [^`]*`/u);
 			for (const leftover of ["scripts/qa.mjs", "scaffold.mjs", "QA PASS", "forty real parts"]) {
 				expect(ctx, `${prompt}: ${leftover}`).not.toContain(leftover);
@@ -143,15 +171,23 @@ describe("hook routes still reach the stubs and carry no body procedure", () => 
 			);
 			expect(text.match(/cp -R /gu)?.length).toBe(1);
 			expect(text).toContain(`\`litcodex extensions install ${id}\` does the same steps`);
+			expect(text).toContain(`ask the user one y/N question in their language`);
+			expect(text).toContain(`\`litcodex extensions install ${id} --yes\` copies that one folder`);
+			expect(text).toContain("never `--allow-shadow` unasked");
+			expect(text).toContain("do not ask again this session");
+			expect(text).not.toMatch(/the user runs them|Show the lines/u);
 		},
 	);
 
 	it("the exact bare scientific-visualization route injects the stub contract", () => {
 		const ctx = context(runUserPromptSubmitHook(ups("lit-scientific-visualization")));
 		expect(ctx).toContain("🔥 **LIT IGNITED · lit-scientific-visualization** 🔥");
-		expect(ctx).toContain("variants/litcodex/lit-scientific-visualization/");
+		expect(ctx).toContain("variants/litcodex/lit-scientific-visualization");
 		expect(ctx).not.toContain("plugins/figures/");
 		expect(ctx).toContain(PLACEHOLDER);
+		expect(ctx).toContain("ask the user one y/N question in their language");
+		expect(ctx).toContain("`litcodex extensions install lit-scientific-visualization --yes`");
+		expect(ctx).toContain("do not ask again this session");
 		for (const leftover of ["16-file", "dependency-preflight", "rcparams"]) expect(ctx).not.toContain(leftover);
 	});
 
@@ -160,6 +196,7 @@ describe("hook routes still reach the stubs and carry no body procedure", () => 
 		const ctx = context(decision);
 		expect(ctx).toContain("lit-typographic-motion");
 		expect(ctx).toContain("wjgoarxiv-skills");
+		expect(ctx).toContain("asks the user one y/N question to install it");
 		expect(ctx).not.toContain("render.mjs");
 		expect(ctx).not.toMatch(/Stop check holds the turn/u);
 		expect(decision.kind === "inject" && "film" in decision).toBe(false);

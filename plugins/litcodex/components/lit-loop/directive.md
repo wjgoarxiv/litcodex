@@ -219,9 +219,10 @@ are inert. Run each skill's runtime and QA path, then inspect the rendered resul
 The content skills named in this section (lit-typographic-motion, frontend-ui-ux, visual-qa,
 lit-diagram-drawer, lit-schematic, lit-scientific-visualization, lit-docx, lit-pptx, lit-xlsx and readme-studio)
 moved to wjgoarxiv-skills. Each sibling file named here is now a same-name stub: it hands over to an
-installed copy of the skill when the session's skill list has one, and otherwise gives that skill's
-Codex install lines. Without the copy, pass those lines on once, build that deliverable by no other
-means, and finish the rest of the task; a check that needed the copy is recorded as missing.
+installed copy of the skill when the session's skill list has one. Without it, the stub asks the user one y/N question
+(once for all missing extensions); on a yes it installs the copy and the skill runs. On a no or an unclear answer, build
+that deliverable by no other means, do not ask again this session, and finish the rest of the task; a check that needed
+the copy is recorded as missing.
 
 ### Durable task: use the checkpointed workflow
 

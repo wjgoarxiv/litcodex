@@ -23,6 +23,7 @@ import {
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
+import { createInterface } from "node:readline";
 import { resolveCodexHome } from "./codex.js";
 import {
 	CLONE_PLACEHOLDER,
@@ -592,8 +593,10 @@ export const EXTENSIONS_HELP_TEXT = [
 	"  litcodex extensions prune-backups [--older-than <days>] [--yes]",
 	"  litcodex extensions prune-versions [--yes]            Nothing to prune: each extension keeps one installed copy",
 	"",
-	"Every write is a dry run until you add --yes. Old copies move to ~/.codex/extension-backups/ (or under CODEX_HOME),",
-	"which Codex does not read; only prune-backups --yes deletes, and only there. Without --from, LitCodex keeps its own",
+	"In a terminal, install, update and remove show their plan and ask `Install now? [y/N]`; Enter is No. Without a",
+	"terminal, or with --yes, --json, --dry-run or CI, nothing is asked: every write is a dry run until you add --yes.",
+	"Old copies move to ~/.codex/extension-backups/ (or under CODEX_HOME), which Codex does not read; only",
+	"prune-backups --yes deletes, and only there. Without --from, LitCodex keeps its own",
 	`sparse clone of ${EXTENSIONS_REPO_URL} under ~/.cache/litcodex/extensions-src.`,
 	`Families: ${Object.entries(EXTENSION_FAMILIES)
 		.map(([name, ids]) => `${name} (${ids.join(", ")})`)
@@ -668,6 +671,10 @@ interface Out {
 	readonly warnings: string[];
 	readonly errors: string[];
 	readonly actions: { id: string; action: string; detail?: string }[];
+	/** The last line of a dry run: how to apply it. A terminal that asks y/N itself leaves it out. */
+	hint?: string;
+	/** True when the dry run found something that `--yes` would write, so an interactive terminal may ask. */
+	askable?: boolean;
 }
 
 function describeState(entry: ListEntry): string {
@@ -858,7 +865,11 @@ function applyInstall(
 			out.lines.push(`${item.id}: ${steps.join("; ")}`);
 			out.actions.push({ id: item.id, action: "would-install" });
 		}
-		out.lines.push("Run it again with --yes to do this. Start a new Codex session afterwards.");
+		if (items.some((item) => item.moveAside)) {
+			out.lines.push(`A copy that is moved aside is kept whole in ${paths.backups}; nothing is deleted.`);
+		}
+		out.hint = "Run it again with --yes to do this. Start a new Codex session afterwards.";
+		out.askable = items.length > 0;
 		return 0;
 	}
 	const now = (deps.now ?? (() => new Date()))();
@@ -888,10 +899,13 @@ function runUpdate(parsed: Parsed, ctx: ExtensionsContext, deps: ExtensionsDeps,
 		out.lines.push(
 			`litcodex extensions update (dry run: nothing was changed): no cached shelf yet, so --yes clones it into ${paths.cache} and compares ${installed.map((entry) => entry.id).join(", ")} after the fetch.`,
 		);
+		out.askable = true;
 		return 0;
 	}
 	if (!parsed.yes && source.kind === "cache") {
 		out.lines.push(`Compared with the cached copy in ${paths.cache}; --yes fetches first, so the result may differ.`);
+		// A yes fetches the newest shelf, which may hold changes the cached copy does not show yet.
+		out.askable = true;
 	}
 	const changed: string[] = [];
 	for (const entry of installed) {
@@ -948,7 +962,8 @@ function runRemove(parsed: Parsed, ctx: ExtensionsContext, deps: ExtensionsDeps,
 		for (const entry of targets) {
 			out.lines.push(`${entry.id}: move ${entry.path} to ${join(paths.backups, "<date-time>", entry.id)}`);
 		}
-		out.lines.push("Run it again with --yes to do this. Nothing is deleted.");
+		out.hint = "Run it again with --yes to do this. Nothing is deleted.";
+		out.askable = targets.length > 0;
 		return 0;
 	}
 	assertRealDir(paths.backups);
@@ -1016,28 +1031,16 @@ function runPrune(parsed: Parsed, ctx: ExtensionsContext, deps: ExtensionsDeps, 
 
 class UsageError extends Error {}
 
-/** `litcodex extensions <verb> ...`; returns the exit code and never throws. */
-export function runExtensionsCli(args: readonly string[], io: ExtensionsIo, deps: ExtensionsDeps = {}): number {
-	const parsed = parse(args);
-	if (typeof parsed === "string") {
-		io.stderr.write(`litcodex extensions: ${parsed}. Nothing was changed.\n\n${EXTENSIONS_HELP_TEXT}`);
-		return USAGE_EXIT_CODE;
-	}
-	if (parsed.help) {
-		io.stdout.write(EXTENSIONS_HELP_TEXT);
-		return 0;
-	}
-	const ctx = { env: io.env, cwd: io.cwd };
-	if (parsed.verb === "list" || parsed.verb === "check") {
-		const report = checkExtensions(ctx);
-		const code = parsed.verb === "check" && report.findings.length > 0 ? 1 : 0;
-		if (parsed.json) {
-			io.stdout.write(
-				`${JSON.stringify(parsed.verb === "list" ? { extensions: report.entries } : { ok: code === 0, ...report })}\n`,
-			);
-		} else io.stdout.write(parsed.verb === "list" ? renderList(report) : renderCheck(report));
-		return code;
-	}
+const EXTENSIONS_PARSE_ERROR = (message: string): string =>
+	`litcodex extensions: ${message}. Nothing was changed.\n\n${EXTENSIONS_HELP_TEXT}`;
+
+interface Outcome {
+	readonly code: number;
+	readonly out: Out;
+	readonly usage?: string;
+}
+
+function runVerb(parsed: Parsed, ctx: ExtensionsContext, deps: ExtensionsDeps): Outcome {
 	const out: Out = { lines: [], warnings: [], errors: [], actions: [] };
 	let code: number;
 	try {
@@ -1050,20 +1053,121 @@ export function runExtensionsCli(args: readonly string[], io: ExtensionsIo, deps
 		};
 		code = (verbs[parsed.verb] as typeof runInstall)(parsed, ctx, deps, out);
 	} catch (error) {
-		if (error instanceof UsageError) {
-			io.stderr.write(`litcodex extensions: ${error.message}. Nothing was changed.\n`);
-			return USAGE_EXIT_CODE;
-		}
+		if (error instanceof UsageError) return { code: USAGE_EXIT_CODE, out, usage: error.message };
 		out.errors.push(error instanceof StopError ? error.message : `failed: ${(error as Error).message}`);
 		code = 1;
 	}
+	return { code, out };
+}
+
+/** Writes a finished run; `withHint` is false when the terminal asks the y/N question itself. */
+function emit(parsed: Parsed, io: ExtensionsIo, outcome: Outcome, withHint: boolean): number {
+	const { code, out } = outcome;
+	if (outcome.usage !== undefined) {
+		io.stderr.write(`litcodex extensions: ${outcome.usage}. Nothing was changed.\n`);
+		return code;
+	}
+	const lines = withHint && out.hint !== undefined ? [...out.lines, out.hint] : out.lines;
 	if (parsed.json) {
 		io.stdout.write(
-			`${JSON.stringify({ ok: code === 0, dryRun: !parsed.yes, actions: out.actions, lines: out.lines, warnings: out.warnings, errors: out.errors })}\n`,
+			`${JSON.stringify({ ok: code === 0, dryRun: !parsed.yes, actions: out.actions, lines, warnings: out.warnings, errors: out.errors })}\n`,
 		);
 		return code;
 	}
-	if (out.lines.length > 0) io.stdout.write(`${out.lines.join("\n")}\n`);
+	if (lines.length > 0) io.stdout.write(`${lines.join("\n")}\n`);
 	for (const line of [...out.warnings, ...out.errors]) io.stderr.write(`${line}\n`);
 	return code;
+}
+
+function readOnly(parsed: Parsed, io: ExtensionsIo): number {
+	const report = checkExtensions({ env: io.env, cwd: io.cwd });
+	const code = parsed.verb === "check" && report.findings.length > 0 ? 1 : 0;
+	if (parsed.json) {
+		io.stdout.write(
+			`${JSON.stringify(parsed.verb === "list" ? { extensions: report.entries } : { ok: code === 0, ...report })}\n`,
+		);
+	} else io.stdout.write(parsed.verb === "list" ? renderList(report) : renderCheck(report));
+	return code;
+}
+
+/** `litcodex extensions <verb> ...`; returns the exit code and never throws. Never waits for input. */
+export function runExtensionsCli(args: readonly string[], io: ExtensionsIo, deps: ExtensionsDeps = {}): number {
+	const parsed = parse(args);
+	if (typeof parsed === "string") {
+		io.stderr.write(EXTENSIONS_PARSE_ERROR(parsed));
+		return USAGE_EXIT_CODE;
+	}
+	if (parsed.help) {
+		io.stdout.write(EXTENSIONS_HELP_TEXT);
+		return 0;
+	}
+	const ctx = { env: io.env, cwd: io.cwd };
+	if (parsed.verb === "list" || parsed.verb === "check") return readOnly(parsed, io);
+	return emit(parsed, io, runVerb(parsed, ctx, deps), true);
+}
+
+/** Where the y/N question is asked: a person at a terminal, or a test. */
+export interface ExtensionsPrompt {
+	readonly interactive: boolean;
+	/** Writes the question and resolves with the typed answer; an empty answer (Enter, end of input) is a No. */
+	readonly ask: (question: string) => Promise<string>;
+}
+
+const ASK_WORDS: Readonly<Record<string, string>> = { install: "Install", update: "Update", remove: "Remove" };
+
+/**
+ * The same verbs for a person at a terminal: `install`, `update` and `remove` without --yes show their plan and then
+ * ask `Install now? [y/N]` (or Update / Remove). Only a typed y or yes runs the plan; Enter, anything else and the end
+ * of input leave everything as it was. --yes, --json, a global --dry-run, CI and a pipe never reach the question.
+ */
+export async function runExtensionsCliAsking(
+	args: readonly string[],
+	io: ExtensionsIo,
+	deps: ExtensionsDeps,
+	prompt: ExtensionsPrompt,
+): Promise<number> {
+	const parsed = parse(args);
+	const word = typeof parsed === "string" ? undefined : ASK_WORDS[parsed.verb];
+	if (
+		typeof parsed === "string" ||
+		word === undefined ||
+		parsed.help ||
+		parsed.yes ||
+		parsed.json ||
+		!prompt.interactive
+	) {
+		return runExtensionsCli(args, io, deps);
+	}
+	const ctx = { env: io.env, cwd: io.cwd };
+	const plan = runVerb(parsed, ctx, deps);
+	if (plan.code !== 0 || plan.out.askable !== true) return emit(parsed, io, plan, true);
+	emit(parsed, io, plan, false);
+	const answer = (await prompt.ask(`${word} now? [y/N] `)).trim();
+	if (!/^y(es)?$/iu.test(answer)) {
+		io.stdout.write("Nothing was changed.\n");
+		return 0;
+	}
+	return emit({ ...parsed, yes: true }, io, runVerb({ ...parsed, yes: true }, ctx, deps), true);
+}
+
+/** The real terminal: asks on stdin/stdout, and only when both are terminals and CI is not set. */
+export function terminalPrompt(env: NodeJS.ProcessEnv, enabled = true): ExtensionsPrompt {
+	const interactive =
+		enabled && process.stdin.isTTY === true && process.stdout.isTTY === true && env["CI"] === undefined;
+	return {
+		interactive,
+		ask: (question) =>
+			new Promise<string>((resolveAnswer) => {
+				const rl = createInterface({ input: process.stdin, output: process.stdout });
+				let done = false;
+				const finish = (answer: string): void => {
+					if (done) return;
+					done = true;
+					rl.close();
+					resolveAnswer(answer);
+				};
+				rl.once("close", () => finish(""));
+				rl.question(question, finish);
+			}),
+	};
 }

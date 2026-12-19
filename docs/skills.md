@@ -265,7 +265,7 @@ A few skills are worth knowing by name:
 - **Many skills at once.** A bare `lit` request often needs more than one skill: a short film about a chart needs
   the film skill and the figure skill, a risky redesign needs a pressure test before the plan. The hook now reads the
   whole request and opens the reply with one `Skill plan: 1 lit-loop (primary) → 2 …` line: the primary first, then
-  up to eight companions, and any it had to leave out named as left out. A skill you have not installed appears once with its install line instead of failing quietly,
+  up to eight companions, and any it had to leave out named as left out. A skill you have not installed is marked `(not installed)` and Codex asks once, y/N, to install it for you instead of failing quietly,
   and a read-only route never gains a companion that writes. `lit +viz +diagram <request>` picks the plan yourself.
   Before the turn ends, the Stop hook asks once that each planned skill be read or skipped with a
   `SKIP <skill>: <reason>` line. That check is a nudge, not proof: any tool call that names the skill's installed
