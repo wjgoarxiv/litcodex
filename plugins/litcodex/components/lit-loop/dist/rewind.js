@@ -215,8 +215,10 @@ export function plansOf(path, dirs = [{ dir: PLANS_DIR, loose: false }], limit =
                 const status = droppedStatusOf(text);
                 if (status !== null && rows.done < rows.total)
                     scan.dropped.push({ ...plan, status });
+                else if (rows.done < rows.total)
+                    scan.open.push(plan);
                 else
-                    (rows.done < rows.total ? scan.open : scan.finished).push(plan);
+                    scan.finished.push(status === null ? plan : { ...plan, status });
             }
             catch {
                 // An unreadable plan is left out.
@@ -718,6 +720,7 @@ export function collectRewind(options) {
             waiting: lanes.waiting,
             labels: lanes.labels,
             places: lanes.places,
+            agents: lanes.agents,
             herdr: herdr.state,
         },
         suggestion: suggestionOf(placed, worktrees),
@@ -918,8 +921,15 @@ function lanesOf(sessions, roots, sessionId, env, herdr, now, homed) {
             continue;
         const id = agent.session === null ? null : normalizeSessionId(agent.session);
         const seen = lanes.find((lane) => (id !== null && lane.session === id) || (agent.pane !== null && lane.pane === agent.pane));
+        // A session the recap already lists (running or waiting) names this agent's lane; any other lane needs the agent's words.
+        const status = id === null ? undefined : known.get(id);
+        const words = status === "active" || status === "waiting-on-user"
+            ? undefined
+            : [agent.agent, agent.title].filter((part) => part !== null && part !== "").join(" · ");
         if (seen !== undefined) {
             seen.waiting ||= agent.status === "blocked";
+            if (words !== undefined && seen.agent === undefined)
+                seen.agent = words;
             continue;
         }
         lanes.push({
@@ -928,6 +938,7 @@ function lanesOf(sessions, roots, sessionId, env, herdr, now, homed) {
             waiting: agent.status === "blocked",
             label: `${agent.agent} in pane ${agent.pane ?? "unknown"}`,
             place: homeless(agent.foregroundCwd ?? agent.cwd ?? null),
+            ...(words === undefined ? {} : { agent: words }),
         });
     }
     const ordered = [...lanes.filter((lane) => lane.waiting), ...lanes.filter((lane) => !lane.waiting)];
@@ -936,6 +947,7 @@ function lanesOf(sessions, roots, sessionId, env, herdr, now, homed) {
         waiting: ordered.filter((lane) => lane.waiting).length,
         labels: ordered.slice(0, LANE_LABELS).map((lane) => lane.label),
         places: ordered.slice(0, LANE_LABELS).map((lane) => lane.place),
+        agents: ordered.flatMap((lane) => (lane.agent === undefined ? [] : [lane.agent])),
     };
 }
 /** The held-back step: answer the lane that waits on the user, else wait for the lanes to finish. */

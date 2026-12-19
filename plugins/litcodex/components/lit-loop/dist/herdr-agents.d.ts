@@ -1,5 +1,7 @@
 export interface HerdrAgent {
     readonly agent: string;
+    /** The pane's terminal title, which says what the agent works on. */
+    readonly title: string | null;
     readonly status: string;
     readonly pane: string | null;
     readonly workspace: string | null;

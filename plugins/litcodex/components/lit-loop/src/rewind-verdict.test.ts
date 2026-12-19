@@ -82,7 +82,7 @@ function snapshot(
 		sessions,
 		worktrees,
 		next: { kind: "none", text: "" },
-		lanes: { count: 0, waiting: 0, labels: [], places: [], herdr: "off" },
+		lanes: { count: 0, waiting: 0, labels: [], places: [], agents: [], herdr: "off" },
 		suggestion: "",
 		kpi: {
 			at: AT,

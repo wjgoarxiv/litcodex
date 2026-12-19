@@ -134,10 +134,10 @@ describe("the LitFamily extensions notice", () => {
 });
 
 describe("the Codex extension install lines", () => {
-	it("the four READMEs give the same lines for lit-docx and say where an old copy goes", () => {
+	it("the reference pages and the npm READMEs give the same lines for lit-docx and say where an old copy goes", () => {
 		for (const file of [
-			"README.md",
-			"README-Ko-KR.md",
+			"docs/reference.md",
+			"docs/reference-Ko-KR.md",
 			"packages/litcodex-ai/README.md",
 			"packages/litcodex-ai/README-Ko-KR.md",
 		]) {

@@ -40,6 +40,8 @@ export interface RewindLanes {
     readonly labels: readonly string[];
     /** The folder each labelled lane works in, in the same order, for words that name no session id. */
     readonly places: readonly string[];
+    /** The herdr agents among the counted lanes that no session record names, as `agent · title`. */
+    readonly agents: readonly string[];
     readonly herdr: "off" | "ok" | "unknown";
 }
 export interface RewindSession {
@@ -198,6 +200,8 @@ export interface ScannedPlan extends OpenPlan {
     readonly impossible: string | null;
     /** The plan's north-star table, when it has one. */
     readonly northStar: NorthStar | null;
+    /** Set when the plan's `Status:` line says dropped, abandoned, superseded or cancelled, even if every row is ticked. */
+    readonly status?: string;
 }
 /** A plan's first `#` heading, else its file name without the date prefix and extension, in words. */
 export declare function planTitle(text: string, file: string): string;

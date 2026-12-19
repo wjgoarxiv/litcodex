@@ -56,7 +56,7 @@ describe("doctor: automatic handoff", () => {
 		expect(autoHandoffLine(stored)).not.toContain("lit-handoff auto on");
 	});
 
-	it("prints the same default line, and the same offer, that the handoff page and the READMEs print", () => {
+	it("prints the same default line, and the same offer, that the handoff page and the reference pages print", () => {
 		const root = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..");
 		const line = autoHandoffLine(inspectAutoHandoff(fsOf({}), {}, PROJECT, codexHome));
 		const offer = "To let Codex do this itself, send `lit-handoff auto on compact`.";
@@ -65,7 +65,7 @@ describe("doctor: automatic handoff", () => {
 			expect(text, `${page} quotes the doctor line`).toContain(line);
 			expect(text, `${page} quotes the saved-line offer`).toContain(offer);
 		}
-		for (const page of ["README.md", "README-Ko-KR.md"]) {
+		for (const page of ["docs/reference.md", "docs/reference-Ko-KR.md"]) {
 			expect(readFileSync(join(root, page), "utf8"), `${page} names the command`).toContain(
 				"`lit-handoff auto on compact`",
 			);

@@ -29,7 +29,7 @@ preferred, the READMEs show `../cover-motion-still.webp`
 copies from the published package's `readme-assets/` directory. The cover is
 documentation artwork, not a registry-availability claim.
 
-The `diagrams/` and `schematic/` folders hold the explainer pictures on the landing READMEs: what
-the installer writes, the route a `lit` prompt takes, the core and the extensions, and the same
-route drawn as a process plant. Each comes in a light and a dark copy per language, and the plant
+The `diagrams/` and `schematic/` folders hold explainer pictures. The reference pages
+([English](../../reference.md), [한국어](../../reference-Ko-KR.md)) show the route a `lit` prompt takes and the same route
+drawn as a process plant. The `install-map` and `core-extensions` pictures show older counts, so no page uses them now. Each comes in a light and a dark copy per language, and the plant
 also has a moving dark copy. They stay in the repository and are not packed into npm.

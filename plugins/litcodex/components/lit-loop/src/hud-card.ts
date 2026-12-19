@@ -65,6 +65,8 @@ export interface CardOptions {
 	readonly toast?: string | null;
 	/** Light ground, only when appearance is light. */
 	readonly light?: boolean;
+	/** The running version, inside the LIT pill as `v<version>` while the whole title still fits beside it. */
+	readonly version?: string | null;
 }
 
 export interface HudCard {
@@ -918,24 +920,23 @@ export function composeCard(view: HudView, options: CardOptions): HudCard {
 
 	const idleDock = options.docked === true && status === null;
 	const word = idleDock ? words("READY", DIM, { bold: true }) : stateWord(view, look);
-	const brand =
+	const pillStops =
 		look === "turn"
-			? brandPill(caps, STATE_COLOURS.turn.pill)
+			? STATE_COLOURS.turn.pill
 			: look === "done" || look === "lit"
-				? brandPill(caps, STATE_COLOURS.done.pill)
+				? STATE_COLOURS.done.pill
 				: look === "rewind"
-					? brandPill(
-							caps,
-							WHEEL.map((color) => mix(color, WHITE, 0.3)),
-						)
+					? WHEEL.map((color) => mix(color, WHITE, 0.3))
 					: club
-						? brandPill(caps, CLUB_GOLD)
-						: brandPill(caps);
+						? CLUB_GOLD
+						: undefined;
 	const titleInk = options.light === true ? 0x1c2430 : accentInk;
 	const nameColor = look === "quiet" ? TEXT : look === "turn" ? AMBER_INK : look === "rewind" ? TEXT : titleInk;
 	const title = words(idleDock ? "ready" : titleOf(view), nameColor, { bold: true });
-	const fixed = 3 + brand.length + 3 + 1 + 1;
 	const wordRoom = word.length + 4;
+	const named = brandPill(caps, pillStops, options.version ?? null);
+	const brand = 3 + named.length + 3 + 1 + 1 + title.length + wordRoom <= width ? named : brandPill(caps, pillStops);
+	const fixed = 3 + brand.length + 3 + 1 + 1;
 	const withWord = fixed + Math.min(title.length, 8) + wordRoom <= width;
 	const shownTitle = cut(title, Math.max(0, width - fixed - (withWord ? wordRoom : 2)));
 	const sunX = sunset === null ? 0 : sunset.middle + 2;

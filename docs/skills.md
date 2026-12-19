@@ -8,8 +8,8 @@ Every bundled skill is here. Each row shows how to start it and what you get bac
 the checks that run on their own.
 
 Ten of them now live in wjgoarxiv-skills, a separate collection of content skills: `lit-pptx`, `lit-docx`, `lit-xlsx`, `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization`, `frontend-ui-ux`, `visual-qa`, `lit-typographic-motion` and `readme-studio`. Their rows
-describe the skill as it works once you copy it into `~/.codex/skills/`. Until then the name reaches a
-short LitCodex stub that says where the skill went and gives the copy command.
+describe the skill as it works once it is installed in `~/.codex/skills/`. Until then the name reaches a
+short LitCodex stub: Codex asks one y/n, installs the skill on a yes and carries on with your request.
 
 <table>
 <tr><th>What it looks like</th><th>Skill</th><th>What you get</th></tr>

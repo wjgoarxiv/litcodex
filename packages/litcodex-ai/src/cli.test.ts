@@ -72,9 +72,9 @@ describe("dispatch (pure routing core)", () => {
 		expect(r.stdout).toBe(`${manifest.version}\n`);
 	});
 
-	it("--version is the pinned 1.1.5", () => {
-		expect(manifest.version).toBe("1.1.5");
-		expect(dispatch(["--version"]).stdout).toBe("1.1.5\n");
+	it("--version is the pinned 1.1.6", () => {
+		expect(manifest.version).toBe("1.1.6");
+		expect(dispatch(["--version"]).stdout).toBe("1.1.6\n");
 	});
 
 	it("-v is identical to --version", () => {

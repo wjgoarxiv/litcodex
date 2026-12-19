@@ -378,13 +378,13 @@ export function litPill(version = null) {
 }
 /** The first line with the pill in front, or null when pill plus a cut line cannot fit `width`. */
 function withPill(line, style, width, stops, version = null) {
-    const shown = stops === undefined ? pillText(version) : PILL_TEXT;
+    const shown = pillText(version);
     const rest = line.startsWith(BRAND) ? line.slice(BRAND.length).trimStart() : line;
     const room = width - displayWidth(shown);
     if (room < 2)
         return null;
     const tail = fit(rest, room);
-    const pill = stops === undefined ? litPill(version) : `${RESET}${rowText(brandPill(false, stops))}`;
+    const pill = stops === undefined ? litPill(version) : `${RESET}${rowText(brandPill(false, stops, version))}`;
     return `${pill}${style}${tail}${RESET}`;
 }
 const WAITING_SHORT = ["Start `codex`, type `lit <task>`.", "Type `lit <task>` in Codex."];

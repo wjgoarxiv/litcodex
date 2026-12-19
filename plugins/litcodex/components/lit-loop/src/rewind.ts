@@ -104,6 +104,8 @@ export interface RewindLanes {
 	readonly labels: readonly string[];
 	/** The folder each labelled lane works in, in the same order, for words that name no session id. */
 	readonly places: readonly string[];
+	/** The herdr agents among the counted lanes that no session record names, as `agent · title`. */
+	readonly agents: readonly string[];
 	readonly herdr: "off" | "ok" | "unknown";
 }
 
@@ -358,6 +360,8 @@ export interface ScannedPlan extends OpenPlan {
 	readonly impossible: string | null;
 	/** The plan's north-star table, when it has one. */
 	readonly northStar: NorthStar | null;
+	/** Set when the plan's `Status:` line says dropped, abandoned, superseded or cancelled, even if every row is ticked. */
+	readonly status?: string;
 }
 
 /** A plan's first `#` heading, else its file name without the date prefix and extension, in words. */
@@ -428,7 +432,8 @@ export function plansOf(
 				};
 				const status = droppedStatusOf(text);
 				if (status !== null && rows.done < rows.total) scan.dropped.push({ ...plan, status });
-				else (rows.done < rows.total ? scan.open : scan.finished).push(plan);
+				else if (rows.done < rows.total) scan.open.push(plan);
+				else scan.finished.push(status === null ? plan : { ...plan, status });
 			} catch {
 				// An unreadable plan is left out.
 			}
@@ -949,6 +954,7 @@ export function collectRewind(options: RewindOptions): RewindResult {
 			waiting: lanes.waiting,
 			labels: lanes.labels,
 			places: lanes.places,
+			agents: lanes.agents,
 			herdr: herdr.state,
 		},
 		suggestion: suggestionOf(placed, worktrees),
@@ -1117,6 +1123,8 @@ interface Lane {
 	readonly label: string;
 	/** The folder it works in, by name. */
 	readonly place: string;
+	/** Set for a herdr agent no session record names: the words the recap shows for it. */
+	agent?: string;
 }
 
 const LANE_LABELS = 3;
@@ -1134,7 +1142,7 @@ function lanesOf(
 	herdr: HerdrAgents,
 	now: number,
 	homed: (path: string) => string,
-): { count: number; waiting: number; labels: string[]; places: string[] } {
+): { count: number; waiting: number; labels: string[]; places: string[]; agents: string[] } {
 	const inRepo = (path: string | null): boolean =>
 		path !== null && isAbsolute(homed(path)) && roots.some((root) => insideDir(homed(path), root));
 	const own = (id: string | null): boolean =>
@@ -1182,8 +1190,15 @@ function lanesOf(
 		const seen = lanes.find(
 			(lane) => (id !== null && lane.session === id) || (agent.pane !== null && lane.pane === agent.pane),
 		);
+		// A session the recap already lists (running or waiting) names this agent's lane; any other lane needs the agent's words.
+		const status = id === null ? undefined : known.get(id);
+		const words =
+			status === "active" || status === "waiting-on-user"
+				? undefined
+				: [agent.agent, agent.title].filter((part) => part !== null && part !== "").join(" · ");
 		if (seen !== undefined) {
 			seen.waiting ||= agent.status === "blocked";
+			if (words !== undefined && seen.agent === undefined) seen.agent = words;
 			continue;
 		}
 		lanes.push({
@@ -1192,6 +1207,7 @@ function lanesOf(
 			waiting: agent.status === "blocked",
 			label: `${agent.agent} in pane ${agent.pane ?? "unknown"}`,
 			place: homeless(agent.foregroundCwd ?? agent.cwd ?? null),
+			...(words === undefined ? {} : { agent: words }),
 		});
 	}
 	const ordered = [...lanes.filter((lane) => lane.waiting), ...lanes.filter((lane) => !lane.waiting)];
@@ -1200,6 +1216,7 @@ function lanesOf(
 		waiting: ordered.filter((lane) => lane.waiting).length,
 		labels: ordered.slice(0, LANE_LABELS).map((lane) => lane.label),
 		places: ordered.slice(0, LANE_LABELS).map((lane) => lane.place),
+		agents: ordered.flatMap((lane) => (lane.agent === undefined ? [] : [lane.agent])),
 	};
 }
 

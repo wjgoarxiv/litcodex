@@ -60,6 +60,8 @@ export const USER_FACING_DOCS = Object.freeze([
 	"CHANGELOG.md",
 	"packages/litcodex-ai/README.md",
 	"packages/litcodex-ai/README-Ko-KR.md",
+	"docs/reference.md",
+	"docs/reference-Ko-KR.md",
 	"docs/usage.md",
 	"docs/usage-Ko-KR.md",
 	"docs/install.md",
@@ -89,7 +91,9 @@ const CHANGELOG_LINK_DOCS = new Set([
 	"packages/litcodex-ai/README.md",
 	"packages/litcodex-ai/README-Ko-KR.md",
 ]);
-const PUBLIC_ROUTE_READMES = new Set(["README.md", "README-Ko-KR.md"]);
+// The route table lives on the reference pages; a route row on a landing README is held to the same facts.
+const ROUTE_TABLE_PAGES = new Set(["docs/reference.md", "docs/reference-Ko-KR.md"]);
+const PUBLIC_ROUTE_PAGES = new Set(["README.md", "README-Ko-KR.md", ...ROUTE_TABLE_PAGES]);
 const EXACT_ROUTE_MODES = new Set(["lit-handoff", "lit-scientific-visualization"]);
 
 // Wrong loop verb (A3 D2): the CLI verb group is `loop`, never `lit-loop`. A `litcodex lit-loop
@@ -282,7 +286,7 @@ function classifyInvocation(first, tail) {
 }
 
 /**
- * Audit one doc. README.md additionally runs the full M16 content contract; every doc runs the
+ * Audit one doc. README.md and docs/reference.md additionally run the M16 content contract; every doc runs the
  * command-surface audit + a bounded-legacy-token sweep (C10) so "docs clean ⇔ scanner clean".
  * @param {string} text
  * @param {string} relPath
@@ -314,13 +318,18 @@ export function auditDoc(text, relPath, contract, facts) {
 			(o) => !(relPath === "CHANGELOG.md" && o.kind === "unknown-command" && RETIRED_ROUTE_RE.test(o.value)),
 		),
 	);
-	if (PUBLIC_ROUTE_READMES.has(relPath)) {
-		offenders.push(...auditPublicHookRoutes(text, relPath, facts?.englishPublicHookRoutes));
+	if (PUBLIC_ROUTE_PAGES.has(relPath)) {
+		const expectedRows = ROUTE_TABLE_PAGES.has(relPath) ? facts?.englishPublicHookRoutes : undefined;
+		offenders.push(...auditPublicHookRoutes(text, relPath, expectedRows));
 	}
 	if (facts) offenders.push(...auditRepoFacts(text, relPath, facts));
 
 	if (relPath === "README.md" && contract) {
 		const report = auditReadme(text, contract, relPath);
+		offenders.push(...report.offenders);
+	} else if (relPath === "docs/reference.md" && contract?.reference) {
+		// What moved off the landing README keeps the full contract on the reference page.
+		const report = auditReadme(text, { ...contract, ...contract.reference }, relPath);
 		offenders.push(...report.offenders);
 	} else if (contract) {
 		// Non-README docs: reuse the contract's forbidden-token set via the bounded matcher only
@@ -365,7 +374,7 @@ function auditPublicHookRoutes(text, relPath, expectedRows) {
 		if (JSON.stringify(comparable) !== JSON.stringify(expectedRows)) {
 			offenders.push({
 				kind: "route-parity-drift",
-				value: "README-Ko-KR.md must match README.md public hook routes",
+				value: "docs/reference-Ko-KR.md must match docs/reference.md public hook routes",
 				line: null,
 			});
 		}
@@ -396,7 +405,7 @@ function nativeHookModeForForm(form) {
 }
 
 function hasExactBareQualifier(input, relPath) {
-	return relPath === "README-Ko-KR.md" ? /정확히\s+단독으로\s+입력한/u.test(input) : /\bexact bare\b/iu.test(input);
+	return relPath.endsWith("-Ko-KR.md") ? /정확히\s+단독으로\s+입력한/u.test(input) : /\bexact bare\b/iu.test(input);
 }
 
 function auditRepoFacts(text, relPath, facts) {
@@ -441,11 +450,11 @@ function auditRepoFacts(text, relPath, facts) {
 export function loadRepoFacts(repoRoot = REPO_ROOT) {
 	let pkg;
 	let hooks;
-	let englishReadme;
+	let englishReference;
 	try {
 		pkg = JSON.parse(readFileSync(resolve(repoRoot, "packages/litcodex-ai/package.json"), "utf8"));
 		hooks = JSON.parse(readFileSync(resolve(repoRoot, "plugins/litcodex/hooks/hooks.json"), "utf8"));
-		englishReadme = readFileSync(resolve(repoRoot, "README.md"), "utf8");
+		englishReference = readFileSync(resolve(repoRoot, "docs/reference.md"), "utf8");
 	} catch {
 		throw new AuditOperationalError("cannot load repo-derived docs facts");
 	}
@@ -468,7 +477,7 @@ export function loadRepoFacts(repoRoot = REPO_ROOT) {
 		npmPackageName: pkg.name,
 		npmPackageVersion: pkg.version,
 		litLoopHookStatusMessage: litLoop.statusMessage,
-		englishPublicHookRoutes: extractPublicHookRouteRows(englishReadme).map(({ mode, forms }) => ({ mode, forms })),
+		englishPublicHookRoutes: extractPublicHookRouteRows(englishReference).map(({ mode, forms }) => ({ mode, forms })),
 	};
 }
 
@@ -524,8 +533,8 @@ function main() {
 	for (const rel of resolveDocList()) {
 		const abs = resolve(REPO_ROOT, rel);
 		if (!existsSync(abs)) {
-			// README.md is mandatory; every other doc is optional in a given build.
-			if (rel === "README.md") {
+			// README.md and its reference page are mandatory; every other doc is optional in a given build.
+			if (rel === "README.md" || rel === "docs/reference.md") {
 				process.stderr.write(`[docs-audit] cannot read required doc: ${rel}\n`);
 				return 2;
 			}

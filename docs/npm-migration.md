@@ -1,11 +1,8 @@
 # Migrating the npm package name
 
-The local candidate changes the external npm name from `litcodex-ai` to
-`@litfamily/litcodex`. Its local release candidate is **1.1.5**. The commands below describe the
-candidate interface; publication and registry availability have not been
-established. Use them only once that exact package is available, or use an
-approved local tarball for pre-release testing. No automatic old-package bridge
-or registry deprecation is assumed.
+The npm name changed from `litcodex-ai` to `@litfamily/litcodex`. The current release is **1.1.6**,
+and npm has no package under the old name any more. Nothing moves an old install over by itself: follow the
+steps below once.
 
 ## Identities that stay the same
 
@@ -32,7 +29,7 @@ the new one:
 
 ```sh
 npm uninstall -g litcodex-ai
-npm install -g @litfamily/litcodex@1.1.5
+npm install -g @litfamily/litcodex@1.1.6
 litcodex --version
 litcodex --dry-run install
 litcodex install --yes --no-auto-update
@@ -55,13 +52,13 @@ shell command cache may still select the old executable.
 Use the package explicitly instead of relying on npm to infer the executable:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex --dry-run install
-npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install --yes --no-auto-update
-npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex doctor --json
+npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex install --yes --no-auto-update
+npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex doctor --json
 ```
 
 For local candidate verification, substitute the approved tarball's absolute path
-for `@litfamily/litcodex@1.1.5` in `--package`. Follow the isolated trial below before
+for `@litfamily/litcodex@1.1.6` in `--package`. Follow the isolated trial below before
 any local candidate command; a separate product home alone is insufficient.
 A local tarball passing doctor does not prove public npm availability or
 authenticated model execution.
@@ -207,7 +204,7 @@ trial_run "$TRIAL_CODEX"
 Authenticate through the host's supported login flow for this disposable profile if needed. Never
 copy personal auth files, tokens, or configuration into it. Model access and authenticated execution
 are separate from installation. Approve the installed hooks and try the
-[first small task](../README.md#make-one-small-thing). Keep the exact archive path/checksum, the last
+[first small task](./reference.md#make-one-small-thing). Keep the exact archive path/checksum, the last
 visible stage, sanitized output, and direct exit status when reporting a failure.
 
 For trial removal, leave the host first and run the candidate's uninstall with the same helper and

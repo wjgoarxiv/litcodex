@@ -250,8 +250,8 @@
 02 local-lab high · context 76% left · 5h 78% left · beta   ~~~-  .-.▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆▆.     .~~--~-  .--... 
    14xstatus-model 3xstatus-metadata 16xstatus-usage 3xstatus-metadata 11xstatus-limit 3xstatus-metadata 4xstatus-path 3x 1x#9590E0 2x#AB9CF7 3x#72699A 1x#675A7E 1x#7D648D 1x#6A5879 1x#C396EA 1x#BB9AF7 1x#C396EA 1x#CA91DD 1x#D28DD0 1x#D988C3 1x#D28DD0 1x#CA91DD 1x#C396EA 1x#BB9AF7 1x#C396EA 1x#CA91DD 2x#D988C3 1x#D28DD0 2x#C396EA 1x#BB9AF7 6x#6A5879 1x#6E699A 1x#9C8FE0 1x#9590E0 1x#8683C9 1x#7377B1 1x#7A85C9 3x#6D78B1 1x#4F5E83 2x#6887C9 1x#556F9B 3x#4C6384
 == hud working 54
-00 ╭─  🔥 LIT  · start-work ────────────────── WORK ● ─╮
-   2xff2d95 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 10x7cf5b0! 1x 3xbd80f2 4xb48cff 4xa6a6eb 4x9fb3e1 3x98c1d8 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x8adbc4
+00 ╭─  🔥 LIT v9.8.7  · start-work ─────────── WORK ● ─╮
+   2xff2d95 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 10x7cf5b0! 1x 4xa6a6eb 4x9fb3e1 3x98c1d8 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x8adbc4
 01 │ interview ✓ plan ✓  work 2/5  review · done ·     │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 4xff757c 1x 1xff757c 1x 1x0b0e14/b48cff! 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 1x 6x8b949e 1x 1x8b949e 1x 4x8b949e 1x 1x8b949e 5x 1x8adbc4
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write t…  - Bash · 0:12 │
@@ -261,8 +261,8 @@
 04 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main ──╯
    2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 3x8adbc4
 == hud turn 54
-00 ╭─  🔥 LIT  · start-work ─────────────── YOUR TURN ─╮
-   2x9a6420 1x 1x0b0e14/ffaf3c! 2x0b0e14/ffb446! 1x0b0e14/ffbf59! 1x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 3xf2a639 4xffaf3c 4xffba50 4xffbf59 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffcf77
+00 ╭─  🔥 LIT v9.8.7  · start-work ──────── YOUR TURN ─╮
+   2x9a6420 1x 1x0b0e14/ffaf3c! 3x0b0e14/ffb446! 2x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 2x0b0e14/ffcf77! 2x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 4xffba50 4xffbf59 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffcf77
 01 │ interview ✓ plan ✓  work 2/5  review · done ·     │
    1x9a6420 1x 9xff7a4a 1x 1xff7a4a 1x 4xff757c 1x 1xff757c 1x 1x0b0e14/ffaf3c! 1x0b0e14/ffb446! 1x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffcf77! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 6x8b949e 1x 1x8b949e 1x 4x8b949e 1x 1x8b949e 5x 1xffcf77
 02 │ └ task 2/5 ▰▰▱▱▱            last Bash · turn 0:56 │
@@ -272,8 +272,8 @@
 04 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main ──╯
    2x9a6420 1x 3x8b949e 1x 3xffaf3c! 1x 1xb48cff 1x7d6a9c 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4xffaf3c 1x 3xffcf77
 == hud done 54
-00 ╭─  🔥 LIT  · start-work ────────────────── DONE ✓ ─╮
-   2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/55e595! 1x0b0e14/64eca0! 1x0b0e14/7cf5b0! 1x0b0e14/93f9bf! 1x0b0e14/a2fbca! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 3x74f2ab 4x7cf5b0 4x8bf8ba 4x93f9bf 3x9afac5 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xa9fdcf
+00 ╭─  🔥 LIT v9.8.7  · start-work ─────────── DONE ✓ ─╮
+   2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/45df8a! 1x0b0e14/4de28f! 1x0b0e14/5de99a! 1x0b0e14/64eca0! 1x0b0e14/6cefa5! 1x0b0e14/74f2ab! 1x0b0e14/84f6b5! 1x0b0e14/8bf8ba! 1x0b0e14/93f9bf! 1x0b0e14/9afac5! 1x0b0e14/a9fdcf! 1x0b0e14/b1fed4! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 4x8bf8ba 4x93f9bf 3x9afac5 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xa9fdcf
 01 │ interview ✓ plan ✓ work 2/5 … review - done ✓     │
    1x3ddc84 1x 9xff7a4a 1x 1xff7a4a 1x 4xff757c 1x 1xff757c 1x 4xff6fae 1x 3xff6fae 1x 1xff6fae 1x 6x8b949e 1x 1x8b949e 1x 4x7cf5b0 1x 1x7cf5b0 5x 1xa9fdcf
 02 │ └ task 2/5 ▰▰▱▱▱            last Bash · turn 0:56 │
@@ -283,8 +283,8 @@
 04 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main ──╯
    2x3ddc84 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 3xa9fdcf
 == hud working 80
-00 ╭─  🔥 LIT  · start-work ──────────────────────────────────────────── WORK ● ─╮
-   2xff2d95 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 10x7cf5b0! 1x 3xd068d7 8xc774e5 4xbd80f2 4xb48cff 4xad99f5 4xa6a6eb 8x9fb3e1 4x98c1d8 4x91cece 1x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
+00 ╭─  🔥 LIT v9.8.7  · start-work ───────────────────────────────────── WORK ● ─╮
+   2xff2d95 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 10x7cf5b0! 1x 4xc774e5 4xbd80f2 4xb48cff 4xad99f5 4xa6a6eb 8x9fb3e1 4x98c1d8 4x91cece 1x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
 01 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                   │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1x0b0e14/b48cff! 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 19x 1x83e8ba
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어…  - Bash · 0:12 │
@@ -298,8 +298,8 @@
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main ─────────────────────── ~/beta ─╯
    2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 2x949ef6 2x87c5fa 2x82cafd 2x8ac5f4 2x92beec 2x8ec1f0 2x86c8f8 2x8ec6e7 2x8bc8ec 2x82cff3 2x80cff9 1x80b7e4 1x 6xe6edf3 1x 2x83e8ba
 == hud turn 80
-00 ╭─  🔥 LIT  · start-work ───────────────────────────────────────── YOUR TURN ─╮
-   2x9a6420 1x 1x0b0e14/ffaf3c! 2x0b0e14/ffb446! 1x0b0e14/ffbf59! 1x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 3xd99332 8xe69c35 4xf2a639 4xffaf3c 4xffb446 4xffba50 8xffbf59 4xffc463 2xffc96d 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffd480
+00 ╭─  🔥 LIT v9.8.7  · start-work ────────────────────────────────── YOUR TURN ─╮
+   2x9a6420 1x 1x0b0e14/ffaf3c! 3x0b0e14/ffb446! 2x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 2x0b0e14/ffcf77! 2x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 4xe69c35 4xf2a639 4xffaf3c 4xffb446 4xffba50 8xffbf59 4xffc463 2xffc96d 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffd480
 01 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                   │
    1x9a6420 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1x0b0e14/ffaf3c! 1x0b0e14/ffb446! 1x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffcf77! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 19x 1xffd480
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests fo…  last Bash · turn 0:56 │
@@ -313,8 +313,8 @@
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main ─────────────────────── ~/beta ─╯
    2x9a6420 1x 3x8b949e 1x 3xffaf3c! 1x 1xb48cff 1x7d6a9c 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4xffaf3c 1x 2xbdab9f 4xcec292 2x9ecbd6 10x7dcfff 2xbeccb6 2xdfcb92 1xcdbea7 1x 6xe6edf3 1x 2xffd480
 == hud done 80
-00 ╭─  🔥 LIT  · start-work ──────────────────────────────────────────── DONE ✓ ─╮
-   2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/55e595! 1x0b0e14/64eca0! 1x0b0e14/7cf5b0! 1x0b0e14/93f9bf! 1x0b0e14/a2fbca! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 3x64eca0 8x6cefa5 4x74f2ab 4x7cf5b0 4x84f6b5 4x8bf8ba 8x93f9bf 4x9afac5 4xa2fbca 1xa9fdcf 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xb1fed4
+00 ╭─  🔥 LIT v9.8.7  · start-work ───────────────────────────────────── DONE ✓ ─╮
+   2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/45df8a! 1x0b0e14/4de28f! 1x0b0e14/5de99a! 1x0b0e14/64eca0! 1x0b0e14/6cefa5! 1x0b0e14/74f2ab! 1x0b0e14/84f6b5! 1x0b0e14/8bf8ba! 1x0b0e14/93f9bf! 1x0b0e14/9afac5! 1x0b0e14/a9fdcf! 1x0b0e14/b1fed4! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 4x6cefa5 4x74f2ab 4x7cf5b0 4x84f6b5 4x8bf8ba 8x93f9bf 4x9afac5 4xa2fbca 1xa9fdcf 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xb1fed4
 01 │ interview ✓ ━━ plan ✓ ━━ work 2/5 … ── review - ── done ✓                   │
    1x3ddc84 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 4xff6fae 1x 3xff6fae 1x 1xff6fae 1x 2x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x7cf5b0 1x 1x7cf5b0 19x 1xb1fed4
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests fo…  last Bash · turn 0:56 │
@@ -328,8 +328,8 @@
 06 ╰─ ctx 24% ▰▱▱▱▱ · 5h 22% · 1w 54% · git main ─────────────────────── ~/beta ─╯
    2x3ddc84 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 2x84f6b5 4x8bf8ba 8x93f9bf 4x9afac5 4xa2fbca 1xa9fdcf 1x 6xe6edf3 1x 2xb1fed4
 == hud working 110
-00 ╭─  🔥 LIT  · start-work ────────────────────────────────────────────────────────────────────────── WORK ● ─╮
-   2xff2d95 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 10x7cf5b0! 1x 7xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
+00 ╭─  🔥 LIT v9.8.7  · start-work ─────────────────────────────────────────────────────────────────── WORK ● ─╮
+   2xff2d95 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 10x7cf5b0! 1x 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
 01 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                                                 │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1x0b0e14/b48cff! 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1x83e8ba
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                *           - Bash · 0:12 │
@@ -343,8 +343,8 @@
 06 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main · ~/beta ───────────────────────────── 5s ago · 019a0000 ─╯
    2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1x9e94fc 4xa09bf6 2x949ef6 2x89c2fd 2x82cafd 2x8cc0f8 2x92beec 2x8ec1f0 2x86c8f8 2x92beec 2x8bc8ec 2x84ccf5 2x80cdfa 2x85aeeb 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
 == hud turn 110
-00 ╭─  🔥 LIT  · start-work ─────────────────────────────────────────────────────────────────────── YOUR TURN ─╮
-   2x9a6420 1x 1x0b0e14/ffaf3c! 2x0b0e14/ffb446! 1x0b0e14/ffbf59! 1x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 7xcd8a2e 8xd99332 8xe69c35 4xf2a639 8xffaf3c 8xffb446 4xffba50 8xffbf59 8xffc463 4xffc96d 4xffcf77 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffd480
+00 ╭─  🔥 LIT v9.8.7  · start-work ──────────────────────────────────────────────────────────────── YOUR TURN ─╮
+   2x9a6420 1x 1x0b0e14/ffaf3c! 3x0b0e14/ffb446! 2x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 2x0b0e14/ffcf77! 2x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 8xd99332 8xe69c35 4xf2a639 8xffaf3c 8xffb446 4xffba50 8xffbf59 8xffc463 4xffc96d 4xffcf77 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffd480
 01 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                                                 │
    1x9a6420 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1x0b0e14/ffaf3c! 1x0b0e14/ffb446! 1x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffcf77! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1xffd480
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                +   last Bash · turn 0:56 │
@@ -358,8 +358,8 @@
 06 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main · ~/beta ───────────────────────────── 5s ago · 019a0000 ─╯
    2x9a6420 1x 3x8b949e 1x 3xffaf3c! 1x 1xb48cff 1x7d6a9c 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4xffaf3c 1x 1x8b949e 1x 6xe6edf3 1x 1xdeac6b 2xbdab9f 2xaca9b5 2xbdab9f 2xcebe8b 2xcec292 2x9ecad3 10x7dcfff 2xbecab1 2xdfc78a 2xcdb79b 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xffd480
 == hud done 110
-00 ╭─  🔥 LIT  · start-work ────────────────────────────────────────────────────────────────────────── DONE ✓ ─╮
-   2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/55e595! 1x0b0e14/64eca0! 1x0b0e14/7cf5b0! 1x0b0e14/93f9bf! 1x0b0e14/a2fbca! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 7x5de99a 8x64eca0 8x6cefa5 4x74f2ab 8x7cf5b0 8x84f6b5 4x8bf8ba 8x93f9bf 8x9afac5 4xa2fbca 7xa9fdcf 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xb1fed4
+00 ╭─  🔥 LIT v9.8.7  · start-work ─────────────────────────────────────────────────────────────────── DONE ✓ ─╮
+   2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/45df8a! 1x0b0e14/4de28f! 1x0b0e14/5de99a! 1x0b0e14/64eca0! 1x0b0e14/6cefa5! 1x0b0e14/74f2ab! 1x0b0e14/84f6b5! 1x0b0e14/8bf8ba! 1x0b0e14/93f9bf! 1x0b0e14/9afac5! 1x0b0e14/a9fdcf! 1x0b0e14/b1fed4! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 8x64eca0 8x6cefa5 4x74f2ab 8x7cf5b0 8x84f6b5 4x8bf8ba 8x93f9bf 8x9afac5 4xa2fbca 7xa9fdcf 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xb1fed4
 01 │ interview ✓ ━━ plan ✓ ━━ work 2/5 … ── review - ── done ✓                                                 │
    1x3ddc84 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 4xff6fae 1x 3xff6fae 1x 1xff6fae 1x 2x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x7cf5b0 1x 1x7cf5b0 49x 1xb1fed4
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                +   last Bash · turn 0:56 │
@@ -373,8 +373,8 @@
 06 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main · ~/beta ───────────────────────────── 5s ago · 019a0000 ─╯
    2x3ddc84 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1x7cf5b0 8x84f6b5 4x8bf8ba 8x93f9bf 8x9afac5 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xb1fed4
 == hud idle 110
-00 ╭─  🔥 LIT  · start-work ──────────────────────────────────────────────────────────────────────────── IDLE ─╮
-   2x983269 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 10xe6edf3! 1x 7x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x5a8f7c 1x 4x8b949e! 1x 2x5a8f7c
+00 ╭─  🔥 LIT v9.8.7  · start-work ───────────────────────────────────────────────────────────────────── IDLE ─╮
+   2x983269 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 10xe6edf3! 1x 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x5a8f7c 1x 4x8b949e! 1x 2x5a8f7c
 01 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                                                 │
    1x983269 1x 9xc58774 1x 1xc58774 1x 1xc5877b 1xc58587 1x 4xc5858d 1x 1xc5858d 1x 1xc58494 1xc582a0 1x 1x0b0e14/9276ce! 1x0b0e14/8d80c7! 1x0b0e14/888abf! 1x0b0e14/8294b8! 2x0b0e14/7d9eb1! 1x0b0e14/78a7a9! 1x0b0e14/73b1a2! 1x0b0e14/6dbb9a! 1x0b0e14/68c593! 1x 1xbd8aa6 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1x5a8f7c
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                +   last Bash · turn 0:56 │
@@ -388,8 +388,8 @@
 06 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main · ~/beta ───────────────────────────── 5s ago · 019a0000 ─╯
    2x983269 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1x525479 2x535e83 2x536189 2x535e83 2x52637e 2x51647d 2x557791 10x57839e 2x516e81 2x4d6473 2x4e6079 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
 == hud paused 110
-00 ╭─  🔥 LIT  · start-work ─────────────────────────────────────────────────────────────────────── PAUSED || ─╮
-   2x983269 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 10xe6edf3! 1x 7x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 4x5d8981 1x 6x8b949e! 1x 2x8b949e! 1x 2x5a8f7c
+00 ╭─  🔥 LIT v9.8.7  · start-work ──────────────────────────────────────────────────────────────── PAUSED || ─╮
+   2x983269 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 10xe6edf3! 1x 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 4x5d8981 1x 6x8b949e! 1x 2x8b949e! 1x 2x5a8f7c
 01 │ interview ✓ ━━ plan ✓ ━━  || paused 2/5  ━━ review · ── done ·                                            │
    1x983269 1x 9xc58774 1x 1xc58774 1x 1xc5877b 1xc58587 1x 4xc5858d 1x 1xc5858d 1x 1xc58494 1xc582a0 1x 15xb6bec8/2d333b! 1x 1xbd8aa6 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 44x 1x5a8f7c
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                +   last Bash · turn 0:56 │
@@ -403,8 +403,8 @@
 06 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main · ~/beta ───────────────────────────── 5s ago · 019a0000 ─╯
    2x983269 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1x525479 2x535e83 2x536189 2x535e83 2x52637e 2x51647d 2x557791 10x57839e 2x516e81 2x4d6473 2x4e6079 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
 == hud review 110
-00 ╭─  🔥 LIT  · review-work ───────────────────────────────────────────────────────────────────────── REVIEW ─╮
-   2xff2d95 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 11x7cf5b0! 1x 6xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 6x7cf5b0! 1x 2x83e8ba
+00 ╭─  🔥 LIT v9.8.7  · review-work ────────────────────────────────────────────────────────────────── REVIEW ─╮
+   2xff2d95 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 11x7cf5b0! 1x 7xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 6x7cf5b0! 1x 2x83e8ba
 01 │ interview ✓ ━━ plan ✓ ━━ work 2/5 … ━━  review  ━━ done ·                                                 │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 4xff6fae 1x 3xff6fae 1x 1xff6fae 1x 1xef80ae 1xcea1af 1x 1x0b0e14/b48cff! 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1x83e8ba
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                *           - Bash · 0:12 │
@@ -418,8 +418,8 @@
 06 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main · ~/beta ───────────────────────────── 5s ago · 019a0000 ─╯
    2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1x9e94fc 4xa09bf6 2x949ef6 2x89c2fd 2x82cafd 2x8cc0f8 2x92beec 2x8ec1f0 2x86c8f8 2x92beec 2x8bc8ec 2x84ccf5 2x80cdfa 2x85aeeb 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
 == hud rewind 110
-00 ╭─  🔥 LIT  · lit-adhd ───────────────────────────────────────────────────────────────────────── REWIND << ─╮
-   2xff5f5f 1x 1x0b0e14/ff8787! 2x0b0e14/ffad87! 1x0b0e14/dde192! 1x0b0e14/96e1c3! 1x0b0e14/87cef4! 1x0b0e14/bca9ff! 1x0b0e14/ff87c3! 1x 1x8b949e 1x 8xe6edf3! 1x 1xff9b5f 4xffaf5f 4xffc35f 4xffd75f 4xe1d769 4xb4d778 4x96d782 4x82d791 4x78d7a5 4x6ed7b9 4x64d7cd 4x5fd2dc 4x5fc8e6 4x5fbef0 4x5fb4fa 4x69aaff 4x7da0ff 4x9196ff 4xa58cff 1x 1xff9b9b! 1xffae9b! 1xffcd9b! 1xe3e6a4! 1xb1e6ba! 1x9ee6e0! 1x 1xb4c1ff! 1xdaaef3! 1x 2xe16ecd
+00 ╭─  🔥 LIT v9.8.7  · lit-adhd ────────────────────────────────────────────────────────────────── REWIND << ─╮
+   2xff5f5f 1x 1x0b0e14/ff8787! 2x0b0e14/ff9687! 1x0b0e14/ffad87! 1x0b0e14/ffcb87! 1x0b0e14/f4e18b! 1x0b0e14/bce19e! 1x0b0e14/9ee1b4! 1x0b0e14/8fe1d2! 1x0b0e14/87dae9! 1x0b0e14/87c7fb! 1x0b0e14/9eb8ff! 1x0b0e14/bca9ff! 1x0b0e14/e196e1! 1x0b0e14/ff87c3! 1x 1x8b949e 1x 8xe6edf3! 1x 2xffc35f 4xffd75f 4xe1d769 4xb4d778 4x96d782 4x82d791 4x78d7a5 4x6ed7b9 4x64d7cd 4x5fd2dc 4x5fc8e6 4x5fbef0 4x5fb4fa 4x69aaff 4x7da0ff 4x9196ff 4xa58cff 1x 1xff9b9b! 1xffae9b! 1xffcd9b! 1xe3e6a4! 1xb1e6ba! 1x9ee6e0! 1x 1xb4c1ff! 1xdaaef3! 1x 2xe16ecd
 01 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                                                 │
    1xff5f5f 1x 9xff8787 1x 1xff8787 1x 1xff9687 1xffbc87 1x 4xffd287 1x 1xffd287 1x 1xe9e18f 1xa1e1ad 1x 1x0b0e14/a1e1ad! 1x0b0e14/9edeb7! 1x0b0e14/9bdbc1! 1x0b0e14/97d7ca! 2x0b0e14/94d4d4! 1x0b0e14/91d1de! 1x0b0e14/8ecee8! 1x0b0e14/8acaf1! 1x0b0e14/87c7fb! 1x 1x87e1e1 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1xe16ecd
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                +           - Bash · 0:12 │
@@ -433,8 +433,8 @@
 06 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main · ~/beta ───────────────────────────── 5s ago · 019a0000 ─╯
    2xff5f5f 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1x6ed7b9 4x64d7cd 4x5fd2dc 4x5fc8e6 4x5fbef0 4x5fb4fa 4x69aaff 4x7da0ff 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xe16ecd
 == hud lanes 110
-00 ╭─  🔥 LIT  · lit-loop ──────────────────────────────────────────────────────────────────────────── WORK ● ─╮
-   2xff2d95 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 8x7cf5b0! 1x 1xe351bd 8xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
+00 ╭─  🔥 LIT v9.8.7  · lit-loop ───────────────────────────────────────────────────────────────────── WORK ● ─╮
+   2xff2d95 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 8x7cf5b0! 1x 2xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
 01 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                                      ●● 2 lanes │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1x0b0e14/b48cff! 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 38x 1xa3e9b9 1x8b949e 1x 1xe6edf3! 1x 5x8b949e 1x 1x83e8ba
 02 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                            - Bash · 0:12 │
@@ -452,8 +452,8 @@
 08 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main · ~/beta ───────────────────────────── 5s ago · 019a0000 ─╯
    2xff2d95 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1x9e94fc 4xa09bf6 2x949ef6 2x89c2fd 2x82cafd 2x8cc0f8 2x92beec 2x8ec1f0 2x86c8f8 2x92beec 2x8bc8ec 2x84ccf5 2x80cdfa 2x85aeeb 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
 == hud ready 110
-00 ╭─  🔥 LIT  · ready ──────────────────────────────────────────────────────────────────────────────── READY ─╮
-   2x983269 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 5xe6edf3! 1x 4x8a447d 8x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x 5x8b949e! 1x 2x5a8f7c
+00 ╭─  🔥 LIT v9.8.7  · ready ───────────────────────────────────────────────────────────────────────── READY ─╮
+   2x983269 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 5xe6edf3! 1x 5x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x 5x8b949e! 1x 2x5a8f7c
 01 │ no LIT skill in this thread yet · type lit <task> to start one, or lit adhd after a break       *         │
    1x983269 1x 2x8b949e 1x 3x8b949e 1x 5x8b949e 1x 2x8b949e 1x 4x8b949e 1x 6x8b949e 1x 3x8b949e 1x 1x8b949e 1x 4x8b949e 1x 3x7cf5b0! 1x 6x7cf5b0! 1x 2x8b949e 1x 5x8b949e 1x 4x8b949e 1x 2x8b949e 1x 3x7cf5b0! 1x 4x7cf5b0! 1x 5x8b949e 1x 1x8b949e 1x 5x8b949e 7x 1x5e577a 9x 1x5a8f7c
 02 │                              .     .           .        +          ▁▃▅▆▇████▇▆▅▃▁      *      .     .     │
@@ -465,8 +465,8 @@
 05 ╰─ ctx 24% ▰▱▱▱▱ · ◔ 5h 22% · ◕ 1w 54% · git main · ~/beta ───────────────────────────── 5s ago · 019a0000 ─╯
    2x983269 1x 3x8b949e 1x 3x7cf5b0! 1x 1xb48cff 1x766da1 3x6a5f8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 1x6bdb8f 1x 2x8b949e 1x 3x6bdb8f 1x 1x8b949e 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 1x525479 2x535e83 2x536189 2x535e83 2x52637e 2x51647d 2x557791 10x57839e 2x516e81 2x4d6473 2x4e6079 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
 == hud waiting 110
-00 ╭─  🔥 LIT  · waiting for a LIT session ────────────────────────────────────────────────────────── WAITING ─╮
-   2x983269 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 7xe6edf3! 1x 3xe6edf3! 1x 1xe6edf3! 1x 3xe6edf3! 1x 7xe6edf3! 1x 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 6x5d8981 1x 7x8b949e! 1x 2x5a8f7c
+00 ╭─  🔥 LIT v9.8.7  · waiting for a LIT session ─────────────────────────────────────────────────── WAITING ─╮
+   2x983269 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 7xe6edf3! 1x 3xe6edf3! 1x 1xe6edf3! 1x 3xe6edf3! 1x 7xe6edf3! 1x 1x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 6x5d8981 1x 7x8b949e! 1x 2x5a8f7c
 01 │ start codex in a project and type lit <task>   .        +          ▁▃▅▆▇████▇▆▅▃▁      *      .     .     │
    1x983269 1x 5x8b949e 1x 5x7cf5b0! 1x 2x8b949e 1x 1x8b949e 1x 7x8b949e 1x 3x8b949e 1x 4x8b949e 1x 3x7cf5b0! 1x 6x7cf5b0! 3x 1x425a6b 8x 1x514e69 10x 14x537286 6x 1x49687d 6x 1x444457 5x 1x444457 5x 1x5a8f7c
 02 │                          .               .          .       *     ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅        *      .        │
@@ -476,8 +476,8 @@
 04 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
    4x983269 8x933870 8x8e3e77 4x8a447d 8x854a84 8x804f8a 8x7c5591 2x775b98 2x54496b 6x525073 2x525479 2x535e83 2x536189 2x535e83 2x52637e 2x51647d 2x557791 10x57839e 2x516e81 2x4d6473 2x4e6079 4x516685 2x4c6475 6x496167 2x476464 7x5a8f7c
 == hud working 110 round
-00 ╭─ 🔥 LIT · start-work ────────────────────────────────────────────────────────────────────────── WORK ● ─╮
-   2xff2d95 1x 1x7dcfff 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1xf7768e 1x 1x8b949e 1x 10x7cf5b0! 1x 7xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
+00 ╭─ 🔥 LIT v9.8.7 · start-work ─────────────────────────────────────────────────────────────────── WORK ● ─╮
+   2xff2d95 1x 1x7dcfff 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1xf7768e 1x 1x8b949e 1x 10x7cf5b0! 1x 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
 01 │ interview ✓ ━━ plan ✓ ━━ work 2/5 ━━ review · ── done ·                                                 │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1xb48cff 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x7cf5b0 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1x83e8ba
 02 │ └ task 2/5     · next ▸ Write the parser tests for 한국어 입력                *           - Bash · 0:12 │
@@ -518,8 +518,8 @@
 37 ▸ Write the parser tests for 한국어 입력
    1x7cf5b0 1x 5xe6edf3 1x 3xe6edf3 1x 6xe6edf3 1x 5xe6edf3 1x 3xe6edf3 1x 6xe6edf3 1x 4xe6edf3
 == run working 80
-29 ╭─  🔥 LIT  · start-work ──────────────────────────────────────────── WORK ● ─╮
-   2xff2d95 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 10x7cf5b0! 1x 3xd068d7 8xc774e5 4xbd80f2 4xb48cff 4xad99f5 4xa6a6eb 8x9fb3e1 4x98c1d8 4x91cece 1x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
+29 ╭─  🔥 LIT v9.8.7  · start-work ───────────────────────────────────── WORK ● ─╮
+   2xff2d95 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 10x7cf5b0! 1x 4xc774e5 4xbd80f2 4xb48cff 4xad99f5 4xa6a6eb 8x9fb3e1 4x98c1d8 4x91cece 1x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
 30 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                   │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1x0b0e14/b48cff! 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 19x 1x83e8ba
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어…  - Bash · 0:12 │
@@ -537,8 +537,8 @@
 37 ╰─ git main · ~/beta ──────────────────────────────────────────────── 5s ago ─╯
    2xff2d95 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3xda5dca 4xd068d7 6xc774e5 2xbd7ae7 2xac89f3 2xa48df4 2x9e94fc 2xa692fd 2xa09bf6 2x949ef6 2x87c5fa 2x82cafd 2x8ac5f4 2x92beec 2x8ec1f0 2x86c8f8 2x8ec6e7 2x8bc8ec 2x82cff3 2x80cff9 1x80b7e4 1x 2x8b949e 1x 3x8b949e 1x 2x83e8ba
 == run turn 80
-29 ╭─  🔥 LIT  · start-work ───────────────────────────────────────── YOUR TURN ─╮
-   2x9a6420 1x 1x0b0e14/ffaf3c! 2x0b0e14/ffb446! 1x0b0e14/ffbf59! 1x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 3xd99332 8xe69c35 4xf2a639 4xffaf3c 4xffb446 4xffba50 8xffbf59 4xffc463 2xffc96d 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffd480
+29 ╭─  🔥 LIT v9.8.7  · start-work ────────────────────────────────── YOUR TURN ─╮
+   2x9a6420 1x 1x0b0e14/ffaf3c! 3x0b0e14/ffb446! 2x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 2x0b0e14/ffcf77! 2x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 4xe69c35 4xf2a639 4xffaf3c 4xffb446 4xffba50 8xffbf59 4xffc463 2xffc96d 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffd480
 30 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                   │
    1x9a6420 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1x0b0e14/ffaf3c! 1x0b0e14/ffb446! 1x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffcf77! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 19x 1xffd480
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests fo…  last Bash · turn 0:56 │
@@ -556,8 +556,8 @@
 37 ╰─ git main · ~/beta ──────────────────────────────────────────────── 5s ago ─╯
    2x9a6420 1x 3x8b949e 1x 4xffaf3c 1x 1x8b949e 1x 6xe6edf3 1x 3xcd8a2e 4xd99332 6xe69c35 2xd99d4d 4xe3a651 2xdeac6b 2xbda99a 2xaca9b5 2xbdab9f 4xcec292 2x9ecbd6 10x7dcfff 2xbeccb6 2xdfcb92 1xcdbea7 1x 2x8b949e 1x 3x8b949e 1x 2xffd480
 == run done 80
-29 ╭─  🔥 LIT  · start-work ──────────────────────────────────────────── DONE ✓ ─╮
-   2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/55e595! 1x0b0e14/64eca0! 1x0b0e14/7cf5b0! 1x0b0e14/93f9bf! 1x0b0e14/a2fbca! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 3x64eca0 8x6cefa5 4x74f2ab 4x7cf5b0 4x84f6b5 4x8bf8ba 8x93f9bf 4x9afac5 4xa2fbca 1xa9fdcf 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xb1fed4
+29 ╭─  🔥 LIT v9.8.7  · start-work ───────────────────────────────────── DONE ✓ ─╮
+   2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/45df8a! 1x0b0e14/4de28f! 1x0b0e14/5de99a! 1x0b0e14/64eca0! 1x0b0e14/6cefa5! 1x0b0e14/74f2ab! 1x0b0e14/84f6b5! 1x0b0e14/8bf8ba! 1x0b0e14/93f9bf! 1x0b0e14/9afac5! 1x0b0e14/a9fdcf! 1x0b0e14/b1fed4! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 4x6cefa5 4x74f2ab 4x7cf5b0 4x84f6b5 4x8bf8ba 8x93f9bf 4x9afac5 4xa2fbca 1xa9fdcf 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xb1fed4
 30 │ interview ✓ ━━ plan ✓ ━━ work 2/5 … ── review - ── done ✓                   │
    1x3ddc84 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 4xff6fae 1x 3xff6fae 1x 1xff6fae 1x 2x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x7cf5b0 1x 1x7cf5b0 19x 1xb1fed4
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests fo…  last Bash · turn 0:56 │
@@ -575,8 +575,8 @@
 37 ╰─ git main · ~/beta ──────────────────────────────────────────────── 5s ago ─╯
    2x3ddc84 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3x5de99a 4x64eca0 8x6cefa5 4x74f2ab 4x7cf5b0 4x84f6b5 4x8bf8ba 8x93f9bf 4x9afac5 4xa2fbca 1xa9fdcf 1x 2x8b949e 1x 3x8b949e 1x 2xb1fed4
 == run working 110
-29 ╭─  🔥 LIT  · start-work ────────────────────────────────────────────────────────────────────────── WORK ● ─╮
-   2xff2d95 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 10x7cf5b0! 1x 7xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
+29 ╭─  🔥 LIT v9.8.7  · start-work ─────────────────────────────────────────────────────────────────── WORK ● ─╮
+   2xff2d95 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 10x7cf5b0! 1x 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
 30 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                                                 │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1x0b0e14/b48cff! 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1x83e8ba
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                            - Bash · 0:12 │
@@ -594,8 +594,8 @@
 37 ╰─ git main · ~/beta ─────────────────────────────────────────────────────────────────── 5s ago · 019a0000 ─╯
    2xff2d95 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3xe351bd 8xda5dca 8xd068d7 8xc774e5 4xbd80f2 2xad8ffe 2xa692fd 4x9e94fc 4xa09bf6 2x949ef6 2x89c2fd 2x82cafd 2x8cc0f8 2x92beec 2x8ec1f0 2x86c8f8 2x92beec 2x8bc8ec 2x84ccf5 2x80cdfa 2x85aeeb 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
 == run turn 110
-29 ╭─  🔥 LIT  · start-work ─────────────────────────────────────────────────────────────────────── YOUR TURN ─╮
-   2x9a6420 1x 1x0b0e14/ffaf3c! 2x0b0e14/ffb446! 1x0b0e14/ffbf59! 1x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 7xcd8a2e 8xd99332 8xe69c35 4xf2a639 8xffaf3c 8xffb446 4xffba50 8xffbf59 8xffc463 4xffc96d 4xffcf77 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffd480
+29 ╭─  🔥 LIT v9.8.7  · start-work ──────────────────────────────────────────────────────────────── YOUR TURN ─╮
+   2x9a6420 1x 1x0b0e14/ffaf3c! 3x0b0e14/ffb446! 2x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 2x0b0e14/ffcf77! 2x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1x8b949e 1x 10xffaf3c! 1x 8xd99332 8xe69c35 4xf2a639 8xffaf3c 8xffb446 4xffba50 8xffbf59 8xffc463 4xffc96d 4xffcf77 1x 4xffaf3c! 1x 4xffaf3c! 1x 2xffd480
 30 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                                                 │
    1x9a6420 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1x0b0e14/ffaf3c! 1x0b0e14/ffb446! 1x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffcf77! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1xffd480
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                    last Bash · turn 0:56 │
@@ -613,8 +613,8 @@
 37 ╰─ git main · ~/beta ─────────────────────────────────────────────────────────────────── 5s ago · 019a0000 ─╯
    2x9a6420 1x 3x8b949e 1x 4xffaf3c 1x 1x8b949e 1x 6xe6edf3 1x 3xc0802b 8xcd8a2e 8xd99332 8xe69c35 4xf2a639 6xeead53 2xdeac6b 2xbdab9f 2xaca9b5 2xbdab9f 2xcebe8b 2xcec292 2x9ecad3 10x7dcfff 2xbecab1 2xdfc78a 2xcdb79b 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xffd480
 == run done 110
-29 ╭─  🔥 LIT  · start-work ────────────────────────────────────────────────────────────────────────── DONE ✓ ─╮
-   2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/55e595! 1x0b0e14/64eca0! 1x0b0e14/7cf5b0! 1x0b0e14/93f9bf! 1x0b0e14/a2fbca! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 7x5de99a 8x64eca0 8x6cefa5 4x74f2ab 8x7cf5b0 8x84f6b5 4x8bf8ba 8x93f9bf 8x9afac5 4xa2fbca 7xa9fdcf 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xb1fed4
+29 ╭─  🔥 LIT v9.8.7  · start-work ─────────────────────────────────────────────────────────────────── DONE ✓ ─╮
+   2x3ddc84 1x 1x0b0e14/3ddc84! 2x0b0e14/45df8a! 1x0b0e14/4de28f! 1x0b0e14/5de99a! 1x0b0e14/64eca0! 1x0b0e14/6cefa5! 1x0b0e14/74f2ab! 1x0b0e14/84f6b5! 1x0b0e14/8bf8ba! 1x0b0e14/93f9bf! 1x0b0e14/9afac5! 1x0b0e14/a9fdcf! 1x0b0e14/b1fed4! 1x0b0e14/b8ffd9! 1x 1x8b949e 1x 10x7cf5b0! 1x 8x64eca0 8x6cefa5 4x74f2ab 8x7cf5b0 8x84f6b5 4x8bf8ba 8x93f9bf 8x9afac5 4xa2fbca 7xa9fdcf 1x 4x6bdb8f! 1x 1x6bdb8f! 1x 2xb1fed4
 30 │ interview ✓ ━━ plan ✓ ━━ work 2/5 … ── review - ── done ✓                                                 │
    1x3ddc84 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 4xff6fae 1x 3xff6fae 1x 1xff6fae 1x 2x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x7cf5b0 1x 1x7cf5b0 49x 1xb1fed4
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                    last Bash · turn 0:56 │
@@ -632,8 +632,8 @@
 37 ╰─ git main · ~/beta ─────────────────────────────────────────────────────────────────── 5s ago · 019a0000 ─╯
    2x3ddc84 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3x55e595 8x5de99a 8x64eca0 8x6cefa5 4x74f2ab 8x7cf5b0 8x84f6b5 4x8bf8ba 8x93f9bf 8x9afac5 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xb1fed4
 == run idle 110
-29 ╭─  🔥 LIT  · start-work ──────────────────────────────────────────────────────────────────────────── IDLE ─╮
-   2x983269 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 10xe6edf3! 1x 7x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x5a8f7c 1x 4x8b949e! 1x 2x5a8f7c
+29 ╭─  🔥 LIT v9.8.7  · start-work ───────────────────────────────────────────────────────────────────── IDLE ─╮
+   2x983269 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 10xe6edf3! 1x 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x5a8f7c 1x 4x8b949e! 1x 2x5a8f7c
 30 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                                                 │
    1x983269 1x 9xc58774 1x 1xc58774 1x 1xc5877b 1xc58587 1x 4xc5858d 1x 1xc5858d 1x 1xc58494 1xc582a0 1x 1x0b0e14/9276ce! 1x0b0e14/8d80c7! 1x0b0e14/888abf! 1x0b0e14/8294b8! 2x0b0e14/7d9eb1! 1x0b0e14/78a7a9! 1x0b0e14/73b1a2! 1x0b0e14/6dbb9a! 1x0b0e14/68c593! 1x 1xbd8aa6 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1x5a8f7c
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                    last Bash · turn 0:56 │
@@ -651,8 +651,8 @@
 37 ╰─ git main · ~/beta ─────────────────────────────────────────────────────────────────── 5s ago · 019a0000 ─╯
    2x983269 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3x8a447d 8x854a84 8x804f8a 8x7c5591 2x775b98 2x54496b 6x525073 2x525479 2x535e83 2x536189 2x535e83 2x52637e 2x51647d 2x557791 10x57839e 2x516e81 2x4d6473 2x4e6079 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
 == run paused 110
-29 ╭─  🔥 LIT  · start-work ─────────────────────────────────────────────────────────────────────── PAUSED || ─╮
-   2x983269 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 10xe6edf3! 1x 7x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 4x5d8981 1x 6x8b949e! 1x 2x8b949e! 1x 2x5a8f7c
+29 ╭─  🔥 LIT v9.8.7  · start-work ──────────────────────────────────────────────────────────────── PAUSED || ─╮
+   2x983269 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 10xe6edf3! 1x 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 4x5d8981 1x 6x8b949e! 1x 2x8b949e! 1x 2x5a8f7c
 30 │ interview ✓ ━━ plan ✓ ━━  || paused 2/5  ━━ review · ── done ·                                            │
    1x983269 1x 9xc58774 1x 1xc58774 1x 1xc5877b 1xc58587 1x 4xc5858d 1x 1xc5858d 1x 1xc58494 1xc582a0 1x 15xb6bec8/2d333b! 1x 1xbd8aa6 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 44x 1x5a8f7c
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                    last Bash · turn 0:56 │
@@ -670,8 +670,8 @@
 37 ╰─ git main · ~/beta ─────────────────────────────────────────────────────────────────── 5s ago · 019a0000 ─╯
    2x983269 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3x8a447d 8x854a84 8x804f8a 8x7c5591 2x775b98 2x54496b 6x525073 2x525479 2x535e83 2x536189 2x535e83 2x52637e 2x51647d 2x557791 10x57839e 2x516e81 2x4d6473 2x4e6079 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x5a8f7c
 == run review 110
-29 ╭─  🔥 LIT  · review-work ───────────────────────────────────────────────────────────────────────── REVIEW ─╮
-   2xff2d95 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 11x7cf5b0! 1x 6xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 6x7cf5b0! 1x 2x83e8ba
+29 ╭─  🔥 LIT v9.8.7  · review-work ────────────────────────────────────────────────────────────────── REVIEW ─╮
+   2xff2d95 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 11x7cf5b0! 1x 7xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 6x7cf5b0! 1x 2x83e8ba
 30 │ interview ✓ ━━ plan ✓ ━━ work 2/5 … ━━  review  ━━ done ·                                                 │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 4xff6fae 1x 3xff6fae 1x 1xff6fae 1x 1xef80ae 1xcea1af 1x 1x0b0e14/b48cff! 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1x83e8ba
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                            - Bash · 0:12 │
@@ -689,8 +689,8 @@
 37 ╰─ git main · ~/beta ─────────────────────────────────────────────────────────────────── 5s ago · 019a0000 ─╯
    2xff2d95 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3xe351bd 8xda5dca 8xd068d7 8xc774e5 4xbd80f2 2xad8ffe 2xa692fd 4x9e94fc 4xa09bf6 2x949ef6 2x89c2fd 2x82cafd 2x8cc0f8 2x92beec 2x8ec1f0 2x86c8f8 2x92beec 2x8bc8ec 2x84ccf5 2x80cdfa 2x85aeeb 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
 == run rewind 110
-29 ╭─  🔥 LIT  · lit-adhd ───────────────────────────────────────────────────────────────────────── REWIND << ─╮
-   2xff5f5f 1x 1x0b0e14/ff8787! 2x0b0e14/ffad87! 1x0b0e14/dde192! 1x0b0e14/96e1c3! 1x0b0e14/87cef4! 1x0b0e14/bca9ff! 1x0b0e14/ff87c3! 1x 1x8b949e 1x 8xe6edf3! 1x 1xff9b5f 4xffaf5f 4xffc35f 4xffd75f 4xe1d769 4xb4d778 4x96d782 4x82d791 4x78d7a5 4x6ed7b9 4x64d7cd 4x5fd2dc 4x5fc8e6 4x5fbef0 4x5fb4fa 4x69aaff 4x7da0ff 4x9196ff 4xa58cff 1x 1xff9b9b! 1xffae9b! 1xffcd9b! 1xe3e6a4! 1xb1e6ba! 1x9ee6e0! 1x 1xb4c1ff! 1xdaaef3! 1x 2xe16ecd
+29 ╭─  🔥 LIT v9.8.7  · lit-adhd ────────────────────────────────────────────────────────────────── REWIND << ─╮
+   2xff5f5f 1x 1x0b0e14/ff8787! 2x0b0e14/ff9687! 1x0b0e14/ffad87! 1x0b0e14/ffcb87! 1x0b0e14/f4e18b! 1x0b0e14/bce19e! 1x0b0e14/9ee1b4! 1x0b0e14/8fe1d2! 1x0b0e14/87dae9! 1x0b0e14/87c7fb! 1x0b0e14/9eb8ff! 1x0b0e14/bca9ff! 1x0b0e14/e196e1! 1x0b0e14/ff87c3! 1x 1x8b949e 1x 8xe6edf3! 1x 2xffc35f 4xffd75f 4xe1d769 4xb4d778 4x96d782 4x82d791 4x78d7a5 4x6ed7b9 4x64d7cd 4x5fd2dc 4x5fc8e6 4x5fbef0 4x5fb4fa 4x69aaff 4x7da0ff 4x9196ff 4xa58cff 1x 1xff9b9b! 1xffae9b! 1xffcd9b! 1xe3e6a4! 1xb1e6ba! 1x9ee6e0! 1x 1xb4c1ff! 1xdaaef3! 1x 2xe16ecd
 30 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                                                 │
    1xff5f5f 1x 9xff8787 1x 1xff8787 1x 1xff9687 1xffbc87 1x 4xffd287 1x 1xffd287 1x 1xe9e18f 1xa1e1ad 1x 1x0b0e14/a1e1ad! 1x0b0e14/9edeb7! 1x0b0e14/9bdbc1! 1x0b0e14/97d7ca! 2x0b0e14/94d4d4! 1x0b0e14/91d1de! 1x0b0e14/8ecee8! 1x0b0e14/8acaf1! 1x0b0e14/87c7fb! 1x 1x87e1e1 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1xe16ecd
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                            - Bash · 0:12 │
@@ -708,8 +708,8 @@
 37 ╰─ git main · ~/beta ─────────────────────────────────────────────────────────────────── 5s ago · 019a0000 ─╯
    2xff5f5f 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3xff9b5f 4xffaf5f 4xffc35f 4xffd75f 4xe1d769 4xb4d778 4x96d782 4x82d791 4x78d7a5 4x6ed7b9 4x64d7cd 4x5fd2dc 4x5fc8e6 4x5fbef0 4x5fb4fa 4x69aaff 4x7da0ff 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2xe16ecd
 == run lanes 110
-29 ╭─  🔥 LIT  · lit-loop ──────────────────────────────────────────────────────────────────────────── WORK ● ─╮
-   2xff2d95 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 8x7cf5b0! 1x 1xe351bd 8xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
+29 ╭─  🔥 LIT v9.8.7  · lit-loop ───────────────────────────────────────────────────────────────────── WORK ● ─╮
+   2xff2d95 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 8x7cf5b0! 1x 2xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
 30 │ interview ✓ ━━ plan ✓ ━━  work 2/5  ━━ review · ── done ·                                      ●● 2 lanes │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1x0b0e14/b48cff! 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x0b0e14/7cf5b0! 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 38x 1xa3e9b9 1x8b949e 1x 1xe6edf3! 1x 5x8b949e 1x 1x83e8ba
 31 │ └ task 2/5 ▰▰▱▱▱ · next ▸ Write the parser tests for 한국어 입력                            - Bash · 0:12 │
@@ -727,8 +727,8 @@
 37 ╰─ git main · ~/beta ─────────────────────────────────────────────────────────────────── 5s ago · 019a0000 ─╯
    2xff2d95 1x 3x8b949e 1x 4x7cf5b0 1x 1x8b949e 1x 6xe6edf3 1x 3xe351bd 8xda5dca 8xd068d7 8xc774e5 4xbd80f2 2xad8ffe 2xa692fd 4x9e94fc 4xa09bf6 2x949ef6 2x89c2fd 2x82cafd 2x8cc0f8 2x92beec 2x8ec1f0 2x86c8f8 2x92beec 2x8bc8ec 2x84ccf5 2x80cdfa 2x85aeeb 1x 2x8b949e 1x 3x8b949e 1x 1x8b949e 1x 8x8b949e 1x 2x83e8ba
 == run ready 110
-29 ╭─  🔥 LIT  · ready ──────────────────────────────────────────────────────────────────────────────── READY ─╮
-   2x983269 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 5xe6edf3! 1x 4x8a447d 8x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x 5x8b949e! 1x 2x5a8f7c
+29 ╭─  🔥 LIT v9.8.7  · ready ───────────────────────────────────────────────────────────────────────── READY ─╮
+   2x983269 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 5xe6edf3! 1x 5x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x 5x8b949e! 1x 2x5a8f7c
 30 │ type lit <task> in Codex to start                                                                         │
    1x983269 1x 4x8b949e 1x 3x7cf5b0! 1x 6x7cf5b0! 1x 2x8b949e 1x 5x8b949e 1x 2x8b949e 1x 5x8b949e 73x 1x5a8f7c
 31 │                                                                                                           │
@@ -746,8 +746,8 @@
 37 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
    4x983269 8x933870 8x8e3e77 4x8a447d 8x854a84 8x804f8a 8x7c5591 2x775b98 2x54496b 6x525073 2x525479 2x535e83 2x536189 2x535e83 2x52637e 2x51647d 2x557791 10x57839e 2x516e81 2x4d6473 2x4e6079 4x516685 2x4c6475 6x496167 2x476464 7x5a8f7c
 == run waiting 110
-29 ╭─  🔥 LIT  · ready ──────────────────────────────────────────────────────────────────────────────── READY ─╮
-   2x983269 1x 1x034972/7dcfff! 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1x720318/f7768e! 1x 1x8b949e 1x 5xe6edf3! 1x 4x8a447d 8x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x 5x8b949e! 1x 2x5a8f7c
+29 ╭─  🔥 LIT v9.8.7  · ready ───────────────────────────────────────────────────────────────────────── READY ─╮
+   2x983269 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 5xe6edf3! 1x 5x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x 5x8b949e! 1x 2x5a8f7c
 30 │ type lit <task> in Codex to start                                                                         │
    1x983269 1x 4x8b949e 1x 3x7cf5b0! 1x 6x7cf5b0! 1x 2x8b949e 1x 5x8b949e 1x 2x8b949e 1x 5x8b949e 73x 1x5a8f7c
 31 │                                                                                                           │
@@ -765,8 +765,8 @@
 37 ╰───────────────────────────────────────────────────────────────────────────────────────────────────────────╯
    4x983269 8x933870 8x8e3e77 4x8a447d 8x854a84 8x804f8a 8x7c5591 2x775b98 2x54496b 6x525073 2x525479 2x535e83 2x536189 2x535e83 2x52637e 2x51647d 2x557791 10x57839e 2x516e81 2x4d6473 2x4e6079 4x516685 2x4c6475 6x496167 2x476464 7x5a8f7c
 == run working 110 round
-29 ╭─ 🔥 LIT · start-work ────────────────────────────────────────────────────────────────────────── WORK ● ─╮
-   2xff2d95 1x 1x7dcfff 2x022f5e/7cb9fb! 1x042f8b/7aa2f7! 1x050bc7/9b9ef7! 1x2e037c/bb9af7! 1x6d0350/d988c3! 1xf7768e 1x 1x8b949e 1x 10x7cf5b0! 1x 7xda5dca 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
+29 ╭─ 🔥 LIT v9.8.7 · start-work ─────────────────────────────────────────────────────────────────── WORK ● ─╮
+   2xff2d95 1x 1x7dcfff 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1xf7768e 1x 1x8b949e 1x 10x7cf5b0! 1x 8xd068d7 8xc774e5 4xbd80f2 8xb48cff 8xad99f5 4xa6a6eb 8x9fb3e1 8x98c1d8 4x91cece 7x8adbc4 1x 4x7cf5b0! 1x 1x7cf5b0! 1x 2x83e8ba
 30 │ interview ✓ ━━ plan ✓ ━━ work 2/5 ━━ review · ── done ·                                                 │
    1xff2d95 1x 9xff7a4a 1x 1xff7a4a 1x 1xff7957 1xff7670 1x 4xff757c 1x 1xff757c 1x 1xff7389 1xff70a2 1x 1xb48cff 1x0b0e14/ad99f5! 1x0b0e14/a6a6eb! 1x0b0e14/9fb3e1! 2x0b0e14/98c1d8! 1x0b0e14/91cece! 1x0b0e14/8adbc4! 1x0b0e14/83e8ba! 1x7cf5b0 1x 1xef80ae 1x46505c 1x 6x8b949e 1x 1x8b949e 1x 2x46505c 1x 4x8b949e 1x 1x8b949e 49x 1x83e8ba
 31 │ └ task 2/5     · next ▸ Write the parser tests for 한국어 입력                            - Bash · 0:12 │
@@ -835,8 +835,8 @@
 03 Next: Write the parser tests for …
    5xffaf3c 1x 5xffaf3c 1x 3xffaf3c 1x 6xffaf3c 1x 5xffaf3c 1x 3xffaf3c 1x 1xffaf3c
 == hud plain turn 80
-00  🔥 LIT 019a0000 · ~/beta · updated 5s ago
-   1x0b0e14/ffaf3c! 2x0b0e14/ffb446! 1x0b0e14/ffbf59! 1x0b0e14/ffc463! 1x0b0e14/ffc96d! 1x0b0e14/ffd480! 1x0b0e14/ffd98a! 8x~ 1x 1x~ 1x 6x~ 1x 1x~ 1x 7x~ 1x 2x~ 1x 3x~
+00  🔥 LIT v9.8.7 019a0000 · ~/beta · updated 5s ago
+   1x0b0e14/ffaf3c! 3x0b0e14/ffb446! 2x0b0e14/ffba50! 1x0b0e14/ffbf59! 2x0b0e14/ffc463! 1x0b0e14/ffc96d! 2x0b0e14/ffcf77! 2x0b0e14/ffd480! 1x0b0e14/ffd98a! 8x~ 1x 1x~ 1x 6x~ 1x 1x~ 1x 7x~ 1x 2x~ 1x 3x~
 01 🔥 LIT · start-work · your turn
    2xffaf3c! 1x 3xffaf3c! 1x 1xffaf3c! 1x 10xffaf3c! 1x 1xffaf3c! 1x 4xffaf3c! 1x 4xffaf3c!
 02 ✓ interview ── ✓ plan ── ● work 2/5 ── ○ review ── ○ done
@@ -871,8 +871,8 @@
 03 Next: Write the parser tests for …
    5x6bdb8f 1x 5x6bdb8f 1x 3x6bdb8f 1x 6x6bdb8f 1x 5x6bdb8f 1x 3x6bdb8f 1x 1x6bdb8f
 == hud plain done 80
-00  🔥 LIT 019a0000 · ~/beta · updated 5s ago
-   1x0b0e14/3ddc84! 2x0b0e14/55e595! 1x0b0e14/64eca0! 1x0b0e14/7cf5b0! 1x0b0e14/93f9bf! 1x0b0e14/a2fbca! 1x0b0e14/b8ffd9! 8x~ 1x 1x~ 1x 6x~ 1x 1x~ 1x 7x~ 1x 2x~ 1x 3x~
+00  🔥 LIT v9.8.7 019a0000 · ~/beta · updated 5s ago
+   1x0b0e14/3ddc84! 2x0b0e14/45df8a! 1x0b0e14/4de28f! 1x0b0e14/5de99a! 1x0b0e14/64eca0! 1x0b0e14/6cefa5! 1x0b0e14/74f2ab! 1x0b0e14/84f6b5! 1x0b0e14/8bf8ba! 1x0b0e14/93f9bf! 1x0b0e14/9afac5! 1x0b0e14/a9fdcf! 1x0b0e14/b1fed4! 1x0b0e14/b8ffd9! 8x~ 1x 1x~ 1x 6x~ 1x 1x~ 1x 7x~ 1x 2x~ 1x 3x~
 01 🔥 LIT · start-work · done ✓
    2x6bdb8f! 1x 3x6bdb8f! 1x 1x6bdb8f! 1x 10x6bdb8f! 1x 1x6bdb8f! 1x 4x6bdb8f! 1x 1x6bdb8f!
 02 ✓ interview ── ✓ plan ── ● work 2/5 ── ○ review ── ○ done

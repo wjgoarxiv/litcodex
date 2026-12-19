@@ -26,7 +26,7 @@ const README_KO_PATH = join(REPO_ROOT, "README-Ko-KR.md");
 const PKG_README_PATH = join(REPO_ROOT, "packages", "litcodex-ai", "README.md");
 const PKG_README_KO_PATH = join(REPO_ROOT, "packages", "litcodex-ai", "README-Ko-KR.md");
 const PKG_JSON = JSON.parse(readFileSync(join(REPO_ROOT, "packages", "litcodex-ai", "package.json"), "utf8"));
-const NPM_CDN = "https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.5/readme-assets";
+const NPM_CDN = "https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.6/readme-assets";
 const NPM_COVER = `${NPM_CDN}/cover-motion.webp`;
 const CHANGELOG_PATH = join(REPO_ROOT, "CHANGELOG.md");
 const AUDIT = join(HERE, "readme-audit.mjs");
@@ -41,12 +41,20 @@ const USAGE_KO = readFileSync(join(REPO_ROOT, "docs/usage-Ko-KR.md"), "utf8");
 const CHANGELOG = readFileSync(CHANGELOG_PATH, "utf8");
 // Detail moved off the landing READMEs lives in these docs pages; each pair is [English, Korean].
 const DOC_PAGES = Object.freeze({
+	reference: ["docs/reference.md", "docs/reference-Ko-KR.md"],
 	install: ["docs/install.md", "docs/install-Ko-KR.md"],
 	skills: ["docs/skills.md", "docs/skills-Ko-KR.md"],
 	autoHandoff: ["docs/auto-handoff.md", "docs/auto-handoff-Ko-KR.md"],
 	media: ["docs/media.md", "docs/media-Ko-KR.md"],
 });
 const readDocPair = (key) => DOC_PAGES[key].map((rel) => readFileSync(join(REPO_ROOT, rel), "utf8"));
+const [REFERENCE, REFERENCE_KO] = readDocPair("reference");
+// The reference page keeps the contract for everything that moved off the landing README.
+const REFERENCE_CONTRACT = { ...CONTRACT, ...CONTRACT.reference };
+const GUIDES = [
+	[README, CONTRACT],
+	[REFERENCE, REFERENCE_CONTRACT],
+];
 const [MEDIA, MEDIA_KO] = readDocPair("media");
 const [SKILLS_DOC, SKILLS_DOC_KO] = readDocPair("skills");
 const [INSTALL_DOC, INSTALL_DOC_KO] = readDocPair("install");
@@ -148,7 +156,7 @@ describe("readme content invariants", () => {
 			"packages/litcodex-ai/readme-assets/litfamily-machines.png",
 		];
 		for (const path of retired) assert.ok(!existsSync(join(REPO_ROOT, path)), `${path} stays retired`);
-		for (const source of [README, README_KO, PKG_README, PKG_README_KO, MEDIA, MEDIA_KO]) {
+		for (const source of [README, README_KO, REFERENCE, REFERENCE_KO, PKG_README, PKG_README_KO, MEDIA, MEDIA_KO]) {
 			for (const name of [
 				"litfamily-machines",
 				"ignition-1600",
@@ -160,7 +168,7 @@ describe("readme content invariants", () => {
 		}
 	});
 
-	test("README showcase shows LitCodex's own output, with one labelled extension row", () => {
+	test("the showcase shows LitCodex's own output, with one labelled extension row", () => {
 		const shots = [
 			"hud-midrun",
 			"hud-turn",
@@ -175,12 +183,14 @@ describe("readme content invariants", () => {
 			"statusline",
 		];
 		const extension = ["deck-newsroom", "page-landing", "pid-dosing-skid"];
-		for (const [source, verdict] of [
-			[README, "adhd-verdict-en"],
-			[README_KO, "adhd-verdict-ko"],
+		for (const [source, base, names] of [
+			[REFERENCE, "./assets", [...shots, "adhd-verdict-en", "recap-en"]],
+			[REFERENCE_KO, "./assets", [...shots, "adhd-verdict-ko", "recap-ko"]],
+			[README, "./docs/assets", ["activation", "end-report", "recap-en"]],
+			[README_KO, "./docs/assets", ["activation", "end-report", "recap-ko"]],
 		]) {
-			for (const name of [...shots, verdict, ...extension]) {
-				assert.ok(source.includes(`src="./docs/assets/gallery/${name}.webp"`), `README shows ${name}`);
+			for (const name of [...names, ...extension]) {
+				assert.ok(source.includes(`src="${base}/gallery/${name}.webp"`), `the page shows ${name}`);
 				const size = readFileSync(join(REPO_ROOT, "docs/assets/gallery", `${name}.webp`)).length;
 				assert.ok(size <= 1_048_576, `${name}.webp stays under 1 MiB`);
 			}
@@ -207,7 +217,7 @@ describe("readme content invariants", () => {
 	test("README presentation retains the exact outlined mark, local badges, licensed icons and motion", () => {
 		const assetPins = {
 			"ascii-readme.svg": "a074e5ba5ff3f6f17611f0621669b3a14b0fa85410e5972157b8d2202760d80d",
-			"badge-version.svg": "b0663a9f98ebba89448d948d36f5b86d3e9b9fa284abd1c901a923b2bf27afc8",
+			"badge-version.svg": "225be5d54894451361cf26566d4df1d2812e38de3493cd914b933c6c0390e128",
 			"badge-license.svg": "decba749e28b4b87635e62eae766899fdc3e91a8e312208ff152831f620b18d7",
 			"lucide-book-open.svg": "3ae327cc4bbff19933a3ed535978ff558985b1bcca950e5484f61aa78764ebd2",
 			"lucide-play.svg": "ab6e5f5c9e61ec2d8ddd6b93b5476b976c8a0086f5529142a7981284d85f8b83",
@@ -220,7 +230,7 @@ describe("readme content invariants", () => {
 			readdirSync(assets).sort(),
 			[...Object.keys(assetPins), "README.md", "diagrams", "schematic"].sort(),
 		);
-		// The landing READMEs' explainer pictures: one light and one dark copy per language, plus the moving plant.
+		// The explainer pictures: one light and one dark copy per language, plus the moving plant.
 		const pictures = {
 			diagrams: ["core-extensions", "install-map", "lit-route"].flatMap((name) =>
 				["en", "ko"].flatMap((lang) => ["dark", "light"].map((theme) => `${name}.${lang}.${theme}.png`)),
@@ -231,7 +241,11 @@ describe("readme content invariants", () => {
 			],
 		};
 		for (const [dir, names] of Object.entries(pictures)) {
-			assert.deepEqual(readdirSync(join(assets, dir)).sort(), names.sort(), `${dir} holds only the README pictures`);
+			assert.deepEqual(
+				readdirSync(join(assets, dir)).sort(),
+				names.sort(),
+				`${dir} holds only the explainer pictures`,
+			);
 			for (const name of names) {
 				const size = readFileSync(join(assets, dir, name)).length;
 				assert.ok(size <= 1_048_576, `${dir}/${name} stays under 1 MiB`);
@@ -433,17 +447,19 @@ describe("readme content invariants", () => {
 
 	test("section order enforced", () => {
 		const report = auditReadme(README, CONTRACT);
-		const sectionOffenders = report.offenders.filter(
-			(o) => o.kind === "missing-section" || o.kind === "section-out-of-order",
-		);
-		assert.deepEqual(sectionOffenders, []);
+		for (const [source, contract] of GUIDES) {
+			const sectionOffenders = auditReadme(source, contract).offenders.filter(
+				(o) => o.kind === "missing-section" || o.kind === "section-out-of-order",
+			);
+			assert.deepEqual(sectionOffenders, []);
+		}
 		// Negative: rename the real `## Install` heading and inject `## Install` AFTER `## Commands`
 		// so the Install anchor appears out of its required position relative to Commands.
-		const reordered = README.replace("## Install\n", "## Setup\n").replace(
+		const reordered = REFERENCE.replace("## Install\n", "## Setup\n").replace(
 			"## Commands\n",
 			"## Commands\n\n## Install\n",
 		);
-		const bad = auditReadme(reordered, CONTRACT);
+		const bad = auditReadme(reordered, REFERENCE_CONTRACT);
 		assert.ok(bad.offenders.some((o) => o.kind === "section-out-of-order" || o.kind === "missing-section"));
 		evidence("task-21-section-order.txt", `sections=${report.checked.sections}\nSTATUS: PASS`);
 	});
@@ -464,13 +480,15 @@ describe("readme content invariants", () => {
 	});
 
 	test("documents only real subcommands", () => {
-		const report = auditReadme(README, CONTRACT);
-		assert.deepEqual(
-			report.offenders.filter((o) => o.kind === "unknown-subcommand"),
-			[],
-		);
+		const report = auditReadme(REFERENCE, REFERENCE_CONTRACT);
+		for (const [source, contract] of GUIDES) {
+			assert.deepEqual(
+				auditReadme(source, contract).offenders.filter((o) => o.kind === "unknown-subcommand"),
+				[],
+			);
+		}
 		// Cross-check: every documented loop sub is a real LOOP_SUBCOMMANDS member.
-		for (const sub of CONTRACT.requiredCommands) {
+		for (const sub of REFERENCE_CONTRACT.requiredCommands) {
 			const m = /^litcodex loop (\S+)/.exec(sub);
 			if (m) assert.ok(LOOP_SUBCOMMANDS.includes(m[1]), `loop sub ${m[1]} routable`);
 		}
@@ -486,25 +504,34 @@ describe("readme content invariants", () => {
 	});
 
 	test("names every contract-required bundled skill by exact bounded id", () => {
-		for (const skillId of CONTRACT.requiredSkillIds) {
-			assert.notEqual(findBoundedToken(README, skillId), null, `README names bundled skill ${skillId}`);
+		for (const skillId of REFERENCE_CONTRACT.requiredSkillIds) {
+			assert.notEqual(findBoundedToken(REFERENCE, skillId), null, `the reference names bundled skill ${skillId}`);
 		}
-		assert.notEqual(findBoundedToken(README_KO, "lit-init"), null, "Korean README names bundled skill lit-init");
+		assert.notEqual(
+			findBoundedToken(REFERENCE_KO, "lit-init"),
+			null,
+			"the Korean reference names bundled skill lit-init",
+		);
 		for (const skillId of ["browser-drive"]) {
-			assert.notEqual(findBoundedToken(README_KO, skillId), null, `Korean README names bundled skill ${skillId}`);
+			assert.notEqual(
+				findBoundedToken(REFERENCE_KO, skillId),
+				null,
+				`the Korean reference names bundled skill ${skillId}`,
+			);
 		}
 		evidence(
 			"task-21-skill-catalog.txt",
-			`english=${CONTRACT.requiredSkillIds.length}; korean=browser-drive; canonical=lit-init\nSTATUS: PASS`,
+			`english=${REFERENCE_CONTRACT.requiredSkillIds.length}; korean=browser-drive; canonical=lit-init\nSTATUS: PASS`,
 		);
 	});
 
 	test("rejects legacy tokens", () => {
-		const report = auditReadme(README, CONTRACT);
-		assert.deepEqual(
-			report.offenders.filter((o) => o.kind === "forbidden-token"),
-			[],
-		);
+		for (const [source, contract] of GUIDES) {
+			assert.deepEqual(
+				auditReadme(source, contract).offenders.filter((o) => o.kind === "forbidden-token"),
+				[],
+			);
+		}
 		const injected = auditReadme(`${README}\n\nplain ${SHORT_TOKEN_A} here\n`, CONTRACT);
 		const hit = injected.offenders.find((o) => o.kind === "forbidden-token" && o.value === SHORT_TOKEN_A);
 		assert.ok(hit, "standalone legacy token flagged");
@@ -525,11 +552,12 @@ describe("readme content invariants", () => {
 	});
 
 	test("rejects legacy install route", () => {
-		const report = auditReadme(README, CONTRACT);
-		assert.deepEqual(
-			report.offenders.filter((o) => o.kind === "forbidden-phrase"),
-			[],
-		);
+		for (const [source, contract] of GUIDES) {
+			assert.deepEqual(
+				auditReadme(source, contract).offenders.filter((o) => o.kind === "forbidden-phrase"),
+				[],
+			);
+		}
 		const bad = auditReadme(
 			`${README}\n\n    npx --package ${["oh-my-", "openagent"].join("")} ${SHORT_TOKEN_A} install\n`,
 			CONTRACT,
@@ -556,7 +584,7 @@ describe("readme content invariants", () => {
 
 	test("loop state dir is lit-loop", () => {
 		for (const phrase of [".litcodex/lit-loop", "brief.md", "goals.json", "ledger.jsonl", "evidence/"]) {
-			assert.ok(README.includes(phrase), `README names ${phrase}`);
+			assert.ok(REFERENCE.includes(phrase), `the reference names ${phrase}`);
 		}
 		const report = auditReadme(README, CONTRACT);
 		const historicalStatePath = [".o", "mo/"].join("");
@@ -567,30 +595,32 @@ describe("readme content invariants", () => {
 	});
 
 	test("documents bare-lit activation", () => {
-		assert.ok(README.includes("UserPromptSubmit"));
-		assert.ok(README.includes("<lit-loop-mode>"));
+		assert.ok(REFERENCE.includes("UserPromptSubmit"));
+		assert.ok(REFERENCE.includes("<lit-loop-mode>"));
 		evidence("task-21-activation.txt", "UserPromptSubmit + <lit-loop-mode> present\nSTATUS: PASS");
 	});
 
 	test("documents bare-lit negative set", () => {
 		for (const word of ["split", "literal", "litmus"]) {
-			assert.ok(README.includes(word), `negative-set word ${word} present`);
+			assert.ok(REFERENCE.includes(word), `negative-set word ${word} present`);
 		}
 		evidence("task-21-negative-set.txt", "split/literal/litmus non-triggers documented\nSTATUS: PASS");
 	});
 
 	test("no unsafe commands / no interpolated session path", () => {
-		assert.ok(!/\bcurl\b[^\n]*\|\s*sh\b/i.test(README), "no curl | sh");
-		assert.ok(!/\bsudo\b/i.test(README), "no sudo");
-		assert.ok(!/\beval\b/i.test(README), "no eval");
-		assert.ok(!/\$\{?SESSION\}?/.test(README), "no $SESSION interpolation");
+		for (const [source] of GUIDES) {
+			assert.ok(!/\bcurl\b[^\n]*\|\s*sh\b/i.test(source), "no curl | sh");
+			assert.ok(!/\bsudo\b/i.test(source), "no sudo");
+			assert.ok(!/\beval\b/i.test(source), "no eval");
+			assert.ok(!/\$\{?SESSION\}?/.test(source), "no $SESSION interpolation");
+		}
 		evidence("task-21-safe-commands.txt", "no unsafe commands / no $SESSION path\nSTATUS: PASS");
 	});
 
 	test("no gate-weakening prose", () => {
 		const GATE_WEAKENING =
 			/\b(skip|bypass|weaken|auto[-\s]?complete|mark complete|complete faster)\b.*\b(test|verification|evidence|criteria|gate)\b/i;
-		assert.ok(!GATE_WEAKENING.test(README), "README does not weaken the evidence gate");
+		for (const [source] of GUIDES) assert.ok(!GATE_WEAKENING.test(source), "no page weakens the evidence gate");
 		evidence("task-21-no-gate-weakening.txt", "no gate-weakening prose\nSTATUS: PASS");
 	});
 
@@ -613,18 +643,18 @@ describe("readme content invariants", () => {
 	// --- G16.1 install-path identity ---
 	test("npx install is the primary path", () => {
 		const installIdx = README.indexOf("## Install");
-		const nextSection = README.indexOf("## Start with lit", installIdx);
+		const nextSection = README.indexOf("## Quick start", installIdx);
 		const installSection = README.slice(installIdx, nextSection);
 		const globalIdx = installSection.indexOf("npm install -g @litfamily/litcodex");
-		const npxIdx = installSection.indexOf("npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install");
+		const npxIdx = installSection.indexOf("npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex install");
 		assert.ok(npxIdx >= 0, "npx install present in Install section");
 		assert.ok(globalIdx === -1 || npxIdx < globalIdx, "npx install precedes optional global install");
 		evidence("task-21-install-primary.txt", "npx install is first\nSTATUS: PASS");
 	});
 
 	test("documents npx no-global alternative", () => {
-		assert.ok(README.includes("npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install"));
-		assert.ok(/>\s*Without a global install/i.test(README), "labeled callout present");
+		assert.ok(README.includes("npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex install"));
+		assert.ok(/>\s*Without a global install/i.test(REFERENCE), "labeled callout present");
 		evidence("task-21-install-npx-alt.txt", "npx alt labeled\nSTATUS: PASS");
 	});
 
@@ -810,11 +840,11 @@ describe("readme content invariants", () => {
 	});
 
 	test("npx is labeled not interchangeable", () => {
-		assert.ok(!/litcodex install\s+or\s+npx/i.test(README), "not joined with 'or'");
+		for (const [source] of GUIDES) assert.ok(!/litcodex install\s+or\s+npx/i.test(source), "not joined with 'or'");
 		const report = auditReadme(README, CONTRACT);
 		assert.ok(!report.offenders.some((o) => o.kind === "forbidden-phrase" && o.value === "or-join"));
 		const bad = auditReadme(
-			`${README}\n\nlitcodex install or npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install\n`,
+			`${README}\n\nlitcodex install or npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex install\n`,
 			CONTRACT,
 		);
 		assert.ok(bad.offenders.some((o) => o.kind === "forbidden-phrase" && o.value === "or-join"));
@@ -843,13 +873,13 @@ describe("readme content invariants", () => {
 
 	test("npx alias is route-checked too", () => {
 		assert.equal(
-			extractLitcodexSubcommand("npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install"),
+			extractLitcodexSubcommand("npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex install"),
 			"install",
 		);
 		assert.equal(extractLitcodexSubcommand("litcodex doctor"), "doctor");
 		assert.equal(extractLitcodexSubcommand("not a command"), null);
 		const bad = auditReadme(
-			`${README}\n\n    npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex steer\n`,
+			`${README}\n\n    npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex steer\n`,
 			CONTRACT,
 		);
 		assert.ok(bad.offenders.some((o) => o.kind === "unknown-subcommand" && o.value.includes("steer")));
@@ -951,7 +981,7 @@ describe("readme content invariants", () => {
 	// --- G16.4 loop vs lit-loop command spelling ---
 	test("rejects litcodex lit-loop command spelling", () => {
 		const cmd = /\blitcodex\s+lit-loop\s+(help|create|status|run|checkpoint|record-evidence|doctor)\b/;
-		assert.ok(!cmd.test(README), "no litcodex lit-loop <sub> command form");
+		for (const [source] of GUIDES) assert.ok(!cmd.test(source), "no litcodex lit-loop <sub> command form");
 		const bad = auditReadme(`${README}\n\n    litcodex lit-loop status\n`, CONTRACT);
 		assert.ok(bad.offenders.some((o) => o.kind === "forbidden-phrase" && o.value === "litcodex lit-loop status"));
 		evidence("task-21-loop-command-spelling.txt", "command is 'litcodex loop'\nSTATUS: PASS");
@@ -959,10 +989,10 @@ describe("readme content invariants", () => {
 
 	test("keeps lit-loop noun while forbidding the command form", () => {
 		assert.ok(README.includes("lit-loop"));
-		assert.ok(README.includes("<lit-loop-mode>"));
-		assert.ok(README.includes(".litcodex/lit-loop"));
+		assert.ok(REFERENCE.includes("<lit-loop-mode>"));
+		assert.ok(REFERENCE.includes(".litcodex/lit-loop"));
 		const cmd = /\blitcodex\s+lit-loop\s+(help|create|status|run|checkpoint|record-evidence|doctor)\b/;
-		assert.ok(!cmd.test(README));
+		for (const [source] of GUIDES) assert.ok(!cmd.test(source));
 		evidence("task-21-lit-loop-noun-vs-command.txt", "noun kept, command form absent\nSTATUS: PASS");
 	});
 
@@ -1066,7 +1096,7 @@ describe("GitHub and npm README split", () => {
 		}
 	});
 
-	test("automatic handoff snapshots appear on the handoff pages and READMEs and stay out of the npm package", () => {
+	test("automatic handoff snapshots appear on the handoff and reference pages and stay out of the npm package", () => {
 		const names = ["auto-handoff-on", "auto-handoff-status-off", "auto-handoff-saved", "auto-handoff-doctor"];
 		const dir = join(REPO_ROOT, "docs/assets/auto-handoff");
 		const files = names.flatMap((name) => [`${name}-dark.webp`, `${name}-light.webp`]);
@@ -1087,16 +1117,21 @@ describe("GitHub and npm README split", () => {
 		for (const source of [AUTO_HANDOFF_DOC, AUTO_HANDOFF_DOC_KO]) {
 			assert.ok(source.includes("./assets/auto-handoff/README.md"), "handoff page links the media notes");
 		}
-		// The landing READMEs show the three key moments and send readers to the page for the rest.
-		for (const [path, source] of GITHUB_READMES) {
+		// The reference pages show the three key moments; they and the READMEs send readers to the page for the rest.
+		for (const [path, source] of [
+			["docs/reference.md", REFERENCE],
+			["docs/reference-Ko-KR.md", REFERENCE_KO],
+		]) {
 			for (const name of ["auto-handoff-on", "auto-handoff-status-off", "auto-handoff-saved"]) {
 				for (const theme of ["dark", "light"]) {
-					assert.ok(source.includes(`./docs/assets/auto-handoff/${name}-${theme}.webp`), `${path} shows ${name}`);
+					assert.ok(source.includes(`./assets/auto-handoff/${name}-${theme}.webp`), `${path} shows ${name}`);
 				}
 			}
 			assert.ok(!source.includes("auto-handoff-doctor"), `${path} leaves the doctor picture to the page`);
-			assert.ok(/\]\(\.\/docs\/auto-handoff(?:-Ko-KR)?\.md\)/.test(source), `${path} links the handoff page`);
+			assert.ok(/\]\(\.\/auto-handoff(?:-Ko-KR)?\.md\)/.test(source), `${path} links the handoff page`);
 		}
+		for (const [path, source] of GITHUB_READMES)
+			assert.ok(/\]\(\.\/docs\/auto-handoff(?:-Ko-KR)?\.md\)/.test(source), `${path} links the handoff page`);
 		const packed = join(REPO_ROOT, "packages", "litcodex-ai", "readme-assets");
 		for (const file of files) assert.ok(!existsSync(join(packed, file)), `${file} is not in the npm payload`);
 		for (const [, source] of NPM_READMES)
@@ -1248,9 +1283,9 @@ describe("GitHub and npm README split", () => {
 	});
 
 	test("npm READMEs are a short install card that shares the GitHub title and tagline", () => {
-		for (const [[, npm], [, github], installHeading] of [
-			[NPM_READMES[0], GITHUB_READMES[0], "## Install"],
-			[NPM_READMES[1], GITHUB_READMES[1], "## 설치"],
+		for (const [[, npm], [, github], reference, installHeading] of [
+			[NPM_READMES[0], GITHUB_READMES[0], REFERENCE, "## Install"],
+			[NPM_READMES[1], GITHUB_READMES[1], REFERENCE_KO, "## 설치"],
 		]) {
 			for (const source of [npm, github]) {
 				assert.equal(
@@ -1264,9 +1299,10 @@ describe("GitHub and npm README split", () => {
 				installHeading,
 				"install is the first section",
 			);
-			assert.ok(npm.includes("npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install"));
-			const ratio = npm.length / github.length;
-			assert.ok(ratio > 0.15 && ratio < 0.5, `npm README is ${Math.round(ratio * 100)}% of the GitHub README`);
+			assert.ok(npm.includes("npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex install"));
+			// The guide on GitHub is the landing README plus its reference page.
+			const ratio = npm.length / (github.length + reference.length);
+			assert.ok(ratio > 0.15 && ratio < 0.5, `npm README is ${Math.round(ratio * 100)}% of the GitHub guide`);
 		}
 		assert.ok(PKG_JSON.files.includes("README.md") && PKG_JSON.files.includes("README-Ko-KR.md"));
 	});
@@ -1307,6 +1343,9 @@ describe("GitHub and npm README split", () => {
 		const migration = readFileSync(join(REPO_ROOT, "docs/npm-migration.md"), "utf8");
 		for (const [, anchor] of migration.matchAll(/\.\.\/README\.md#([^)\s]+)/g)) {
 			assert.ok(headingSlugs(README).has(anchor), `docs/npm-migration.md: dead README anchor #${anchor}`);
+		}
+		for (const [, anchor] of migration.matchAll(/\.\/reference\.md#([^)\s]+)/g)) {
+			assert.ok(headingSlugs(REFERENCE).has(anchor), `docs/npm-migration.md: dead reference anchor #${anchor}`);
 		}
 	});
 });

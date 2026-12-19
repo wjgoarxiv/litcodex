@@ -18,6 +18,8 @@
 //   the bare pill. Only the pill's cells and the sky that moved with them changed.
 // - ctx gauge: the cell being filled brightens toward lit at every percent, because the bar moved only every 20 %. Only
 //   that cell's colour changed; the glyphs keep their steps.
+// - card pill of `litcodex hud` and `litcodex run`: `v<version>` stands after LIT while the whole title fits, in every
+//   state, as on the footer. Only the pill, the title's place and the rule behind it changed.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
@@ -44,6 +46,12 @@ vi.mock("./card-status.js", async (original) => ({
 	...(await original<typeof import("./card-status.js")>()),
 	readCardStatus: () => ({ ...(shown.view as HudView).status, usage: shown.usage }),
 	createUsageReader: () => () => shown.usage,
+}));
+
+// The run panel reads the running version itself; a fixed one keeps the frames the same from release to release.
+vi.mock("./restart-chip.js", async (original) => ({
+	...(await original<typeof import("./restart-chip.js")>()),
+	loadedPluginVersion: () => "9.8.7",
 }));
 
 const FIXTURE = fileURLToPath(new URL("./fixtures/dark-golden.txt", import.meta.url));

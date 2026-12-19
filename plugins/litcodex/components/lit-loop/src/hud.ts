@@ -434,12 +434,12 @@ function withPill(
 	stops?: readonly number[],
 	version: string | null = null,
 ): string | null {
-	const shown = stops === undefined ? pillText(version) : PILL_TEXT;
+	const shown = pillText(version);
 	const rest = line.startsWith(BRAND) ? line.slice(BRAND.length).trimStart() : line;
 	const room = width - displayWidth(shown);
 	if (room < 2) return null;
 	const tail = fit(rest, room);
-	const pill = stops === undefined ? litPill(version) : `${RESET}${rowText(brandPill(false, stops))}`;
+	const pill = stops === undefined ? litPill(version) : `${RESET}${rowText(brandPill(false, stops, version))}`;
 	return `${pill}${style}${tail}${RESET}`;
 }
 

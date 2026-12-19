@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 export const SKILLS_DIR = fileURLToPath(new URL("./skills/", import.meta.url));
 export const PLUGIN_JSON = fileURLToPath(new URL("./.codex-plugin/plugin.json", import.meta.url));
 export const PACKAGE_README = fileURLToPath(new URL("../../packages/litcodex-ai/README.md", import.meta.url));
-export const REPO_README = fileURLToPath(new URL("../../README.md", import.meta.url));
+export const REPO_REFERENCE = fileURLToPath(new URL("../../docs/reference.md", import.meta.url));
 export const TEST_SURFACE = [
 	fileURLToPath(new URL("./skills-validation.test.ts", import.meta.url)),
 	fileURLToPath(new URL("./skills-activation-policy.test.ts", import.meta.url)),

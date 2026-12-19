@@ -112,7 +112,7 @@ export function buildJourney(input) {
     // What runs now.
     const running = {
         self: input.self,
-        sessions: input.active.slice(0, 3),
+        sessions: [...input.active, ...input.agents].slice(0, 3),
         runs: nowStations
             .filter((station) => station.kind === "run")
             .map(({ plan, title, summaryKo, done, total }) => ({
@@ -341,7 +341,7 @@ export function collectJourney(result, options) {
                 report: lane.report === null ? null : fileExists(resolveReport(lane.report, cwd, home)),
             })),
         };
-    const starPlans = every.filter((plan) => plan.northStar !== null);
+    const starPlans = every.filter((plan) => plan.northStar !== null && plan.status === undefined);
     const pointed = parsed?.northStarPointer == null ? null : starPlans.find((plan) => plan.name === parsed.northStarPointer);
     const starPlan = pointed ?? [...starPlans].sort((a, b) => (b.changedMs ?? 0) - (a.changedMs ?? 0))[0] ?? null;
     const northStar = starPlan?.northStar == null
@@ -440,6 +440,7 @@ export function collectJourney(result, options) {
                     ? null
                     : clean(top.stage),
             },
+        agents: result.lanes.agents.map((words) => label(words)),
         active: others.filter((session) => session.status === "active").map((session) => label(session.title)),
         waitingSessions: others
             .filter((session) => session.status === "waiting-on-user")

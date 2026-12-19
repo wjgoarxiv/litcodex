@@ -7,8 +7,8 @@
 번들 스킬을 모두 모았습니다. 줄마다 시작하는 방법과 얻는 것을 적었고, 마지막 줄은 알아서 돌아가는 검사를 묶었습니다.
 
 그중 열 개(`lit-pptx`, `lit-docx`, `lit-xlsx`, `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization`, `frontend-ui-ux`, `visual-qa`, `lit-typographic-motion`, `readme-studio`)는 이제 콘텐츠 스킬을 따로 모은 wjgoarxiv-skills에 있습니다. 표의 설명은 그 스킬을
-`~/.codex/skills/`에 복사한 뒤의 모습입니다. 복사하기 전에는 같은 이름이 LitCodex의 짧은 스텁으로 가고, 스텁이 옮겨 간 곳과
-복사 명령을 알려 줍니다.
+`~/.codex/skills/`에 설치한 뒤의 모습입니다. 설치하기 전에는 같은 이름이 LitCodex의 짧은 스텁으로 가고, Codex가 y/n으로 한 번
+물은 뒤 예라고 하면 설치하고 요청을 이어 갑니다.
 
 <table>
 <tr><th>이렇게 됩니다</th><th>스킬</th><th>얻는 것</th></tr>

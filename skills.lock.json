@@ -413,12 +413,12 @@
 		},
 		"lit-adhd": {
 			"skillMd": {
-				"bytes": 32214,
-				"sha256": "b5f96e6d4f0cab4108a536cd43d5712d28062418d17a3756aa4c0946c0235b9b"
+				"bytes": 32307,
+				"sha256": "6feefff4d10576b7645303575a1edf3bfe63daece82bce66f53d2bb1f4105e46"
 			},
 			"files": 5,
-			"bytes": 50315,
-			"sha256": "5bc6d932919e175fc92be6305bb559ff4cba0beef196b4c70435d0d7aa0d1ff7"
+			"bytes": 50408,
+			"sha256": "ed9976f44f073a07754e7495d7b737f427d39fa34f91946d7185500607911266"
 		},
 		"lit-brainstorm": {
 			"skillMd": {
@@ -800,7 +800,9 @@
 		"docs/media.md",
 		"docs/npm-migration.md",
 		"docs/privacy.md",
+		"docs/reference-Ko-KR.md",
 		"docs/reference-analysis.md",
+		"docs/reference.md",
 		"docs/skills-Ko-KR.md",
 		"docs/skills.md",
 		"docs/spec/litcodex-contract.md",

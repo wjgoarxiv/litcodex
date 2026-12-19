@@ -15,6 +15,7 @@ import { clean, cleanStatus, fit, listSessions, tilde, unreadableSince } from ".
 import { composeCard } from "./hud-card.js";
 import { roundGlyphs } from "./hud-glyphs.js";
 import { changedRuns, in256, rowText } from "./hud-paint.js";
+import { loadedPluginVersion } from "./restart-chip.js";
 import { renderScreenCard } from "./screen-card.js";
 import { chosenAccent, readScreenSettings } from "./screen-settings.js";
 import { stateOf } from "./state-colours.js";
@@ -160,6 +161,7 @@ export function createRunScene(env, cwd, since, now) {
                 caps,
                 now: at,
                 docked: true,
+                version: loadedPluginVersion(),
                 motion: settings.motion,
                 band: settings.band,
                 ...(accent === undefined ? {} : { accent }),

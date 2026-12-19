@@ -56,7 +56,7 @@ function runAuditCli(args = [], opts = {}) {
 
 function documentedModeForms(text, mode) {
 	const row = text.split(/\r?\n/).find((line) => line.includes(`| **${mode}** |`));
-	assert.ok(row, `README route table must contain the ${mode} mode`);
+	assert.ok(row, `the route table must contain the ${mode} mode`);
 	const inputCell = row.split("|")[1] ?? "";
 	return [...inputCell.matchAll(/`([^`]+)`/g)].map((match) => match[1]);
 }
@@ -194,17 +194,17 @@ describe("docs-audit command surface (pure)", () => {
 });
 
 describe("docs-audit repo-derived facts", () => {
-	test("English and Korean READMEs match every public route against native hook facts", () => {
+	test("English and Korean reference pages match every public route against native hook facts", () => {
 		const mode = LIT_TRIGGER_TOKENS.find((token) => token.endsWith("research"));
 		assert.ok(mode, "hook exposes a research mode token");
 		const expectedForms = hookRouteForms(mode);
 		assert.equal(expectedForms.length, 3, "hook exposes bare, exact slash, and natural research forms");
 
-		const english = readFileSync(join(REPO_ROOT, "README.md"), "utf8");
-		const korean = readFileSync(join(REPO_ROOT, "README-Ko-KR.md"), "utf8");
+		const english = readFileSync(join(REPO_ROOT, "docs/reference.md"), "utf8");
+		const korean = readFileSync(join(REPO_ROOT, "docs/reference-Ko-KR.md"), "utf8");
 		const englishRoutes = documentedRouteRows(english);
 		const koreanRoutes = documentedRouteRows(korean);
-		assert.equal(englishRoutes.length, 18, "English README declares the complete public hook route table");
+		assert.equal(englishRoutes.length, 18, "The English reference declares the complete public hook route table");
 		assert.deepEqual(koreanRoutes, englishRoutes, "Korean route table must have exact English route parity");
 		for (const { mode: documentedMode, forms } of englishRoutes) {
 			for (const form of forms) {
@@ -440,6 +440,8 @@ describe("docs-audit doc set", () => {
 			"README-Ko-KR.md",
 			"packages/litcodex-ai/README.md",
 			"packages/litcodex-ai/README-Ko-KR.md",
+			"docs/reference.md",
+			"docs/reference-Ko-KR.md",
 			"docs/usage.md",
 			"docs/usage-Ko-KR.md",
 			"docs/install.md",
@@ -470,7 +472,7 @@ describe("docs-audit doc set", () => {
 			readFileSync(join(REPO_ROOT, "CHANGELOG.md"), "utf8").includes(changelogContract),
 			"CHANGELOG.md keeps the tracked-versus-shipped entry",
 		);
-		for (const rel of ["README.md", "packages/litcodex-ai/README.md"]) {
+		for (const rel of ["docs/reference.md", "packages/litcodex-ai/README.md"]) {
 			assert.ok(
 				flat(rel).includes(
 					"Tests, fixtures, test helpers and the Vitest configuration live only in the repository. Neither the npm package nor the installed marketplace plugin includes them.",
@@ -481,7 +483,7 @@ describe("docs-audit doc set", () => {
 				`${rel} must state the tracked-versus-shipped coverage contract`,
 			);
 		}
-		for (const rel of ["README-Ko-KR.md", "packages/litcodex-ai/README-Ko-KR.md"]) {
+		for (const rel of ["docs/reference-Ko-KR.md", "packages/litcodex-ai/README-Ko-KR.md"]) {
 			assert.match(
 				flat(rel),
 				/테스트, 픽스처, 테스트 헬퍼, Vitest 설정은 (?:이 )?저장소에만 있습니다\. npm 패키지와 설치된 마켓플레이스 플러그인에는 들어가지 않습니다\./,
@@ -495,7 +497,7 @@ describe("docs-audit cli", () => {
 	test("audit passes on the real repo docs", () => {
 		const r = runAuditCli();
 		assert.equal(r.code, 0, r.stdout + r.stderr);
-		assert.match(r.stdout, /ok: 32 doc\(s\) consistent/);
+		assert.match(r.stdout, /ok: 34 doc\(s\) consistent/);
 		assert.match(r.stdout, /docs-audit: PASS/);
 		evidence("task-27-cli-pass.txt", r.stdout.trim());
 	});

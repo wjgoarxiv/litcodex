@@ -14,6 +14,8 @@ const PANE = /^[A-Za-z0-9:_-]{1,32}$/u;
 
 export interface HerdrAgent {
 	readonly agent: string;
+	/** The pane's terminal title, which says what the agent works on. */
+	readonly title: string | null;
 	readonly status: string;
 	readonly pane: string | null;
 	readonly workspace: string | null;
@@ -71,6 +73,7 @@ export function readHerdrAgents(env: NodeJS.ProcessEnv, run: HerdrRunner = runHe
 			const session = isRecord(entry["agent_session"]) ? text(entry["agent_session"]["value"]) : null;
 			return {
 				agent: text(entry["agent"]) ?? "agent",
+				title: text(entry["terminal_title_stripped"]),
 				status: text(entry["agent_status"]) ?? "unknown",
 				pane: pane !== null && PANE.test(pane) ? pane : null,
 				workspace: text(entry["workspace_id"]),

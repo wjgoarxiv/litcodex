@@ -188,6 +188,8 @@ export interface JourneyInput {
         readonly stage: string | null;
     } | null;
     readonly active: readonly string[];
+    /** The herdr agents the wait step counts that no session names, as `agent · title`. */
+    readonly agents: readonly string[];
     readonly waitingSessions: readonly {
         readonly title: string;
         readonly question: string | null;

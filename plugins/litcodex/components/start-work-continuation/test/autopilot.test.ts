@@ -1066,8 +1066,8 @@ describe("organic enrollment", () => {
 		for (const word of ["BLOCKED: <reason>", "IMPOSSIBLE: <reason>", "WAITING-ON-USER:", "Done-when check"])
 			expect(directive).toContain(word);
 		for (const doc of [
-			"README.md",
-			"README-Ko-KR.md",
+			"docs/reference.md",
+			"docs/reference-Ko-KR.md",
 			"docs/usage.md",
 			"docs/usage-Ko-KR.md",
 			"docs/skills.md",

@@ -93,7 +93,7 @@ const KO = {
         "resume-frame": ({ skill, stage }) => `멈춘 ${skill ?? "작업"}(${stage ?? "단계 모름"}) 이어가기`,
         "approve-boundary": ({ title }) => `${title ?? "실행 중인 계획"}의 멈춘 단계 승인 또는 거절`,
         "continue-work": ({ title }) => (title === null ? "열린 작업 계속하기" : `${title} 계속 실행`),
-        "start-plan": ({ title }) => `${title ?? "열린 계획"}을 start-work로 시작`,
+        "start-plan": ({ title }) => `start-work로 "${title ?? "열린 계획"}" 시작`,
     },
     unread: (list) => `못 읽음: ${list}`,
     allRead: "모든 기록 읽음",

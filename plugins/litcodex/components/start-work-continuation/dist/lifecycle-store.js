@@ -887,7 +887,13 @@ function ensureManagedDirectory(path, root, create, label) {
     if (!pathExists(path)) {
         if (!create)
             return;
-        mkdirSync(path, { mode: 0o700 });
+        try {
+            mkdirSync(path, { mode: 0o700 });
+        }
+        catch (error) {
+            if (!(error instanceof Error && "code" in error && error.code === "EEXIST"))
+                throw error;
+        }
     }
     assertSafeDirectory(path, root, label);
 }

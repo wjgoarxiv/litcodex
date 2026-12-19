@@ -51,6 +51,7 @@ export function readHerdrAgents(env, run = runHerdr) {
         const session = isRecord(entry["agent_session"]) ? text(entry["agent_session"]["value"]) : null;
         return {
             agent: text(entry["agent"]) ?? "agent",
+            title: text(entry["terminal_title_stripped"]),
             status: text(entry["agent_status"]) ?? "unknown",
             pane: pane !== null && PANE.test(pane) ? pane : null,
             workspace: text(entry["workspace_id"]),

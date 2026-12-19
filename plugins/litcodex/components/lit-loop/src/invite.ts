@@ -75,7 +75,11 @@ export function readInvite(env: NodeJS.ProcessEnv): InviteRecord | null {
 function writeRecord(dir: string, record: InviteRecord): void {
 	const parent = join(dir, "..");
 	if (!realFolder(parent)) mkdirSync(parent, { recursive: true });
-	if (lstatSync(dir, { throwIfNoEntry: false }) === undefined) mkdirSync(dir, { mode: 0o700 });
+	try {
+		mkdirSync(dir, { mode: 0o700 });
+	} catch (error) {
+		if (!(error instanceof Error && "code" in error && error.code === "EEXIST")) throw error;
+	}
 	if (!realFolder(dir)) throw new Error("the LitCodex state folder is not a real folder");
 	const target = join(dir, "invite.json");
 	const existing = lstatSync(target, { throwIfNoEntry: false });

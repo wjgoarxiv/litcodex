@@ -1,12 +1,12 @@
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.5/readme-assets/cover-motion-still.webp" /><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.5/readme-assets/cover-motion.webp" width="100%" alt="LitFamily 모션 커버: 노을빛 터미널 화면입니다. 위쪽에는 LitCodex의 hud 카드가 단계 지도, 작업 줄, 레인과 함께 있고, 가운데는 픽셀 글자 LITFAMILY와 줄무늬 해가 채우며, 일곱 제품 이름 줄에서 CODEX가 켜지고, 아래에서는 litcodex hud 셸 프롬프트가 기다립니다." /></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.6/readme-assets/cover-motion-still.webp" /><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.6/readme-assets/cover-motion.webp" width="100%" alt="LitFamily 모션 커버: 노을빛 터미널 화면입니다. 위쪽에는 LitCodex의 hud 카드가 단계 지도, 작업 줄, 레인과 함께 있고, 가운데는 픽셀 글자 LITFAMILY와 줄무늬 해가 채우며, 일곱 제품 이름 줄에서 CODEX가 켜지고, 아래에서는 litcodex hud 셸 프롬프트가 기다립니다." /></picture></p>
 
 <p align="center">
-<a href="#설치"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.5/readme-assets/badge-version.svg" alt="1.1.5" /></a>
-<a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.5/readme-assets/badge-license.svg" alt="MIT license" /></a>
+<a href="#설치"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.6/readme-assets/badge-version.svg" alt="1.1.6" /></a>
+<a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.6/readme-assets/badge-license.svg" alt="MIT license" /></a>
 </p>
 
 <p align="center">
-<a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/usage-Ko-KR.md"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.5/readme-assets/lucide-book-open.svg" width="16" alt="" /> 문서</a> &nbsp; <a href="#설치">설치</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/media-Ko-KR.md#움직이는-모습-보기"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.5/readme-assets/lucide-play.svg" width="16" alt="" /> 영상</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.5/readme-assets/lucide-shield-check.svg" width="16" alt="" /> MIT</a>
+<a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/usage-Ko-KR.md"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.6/readme-assets/lucide-book-open.svg" width="16" alt="" /> 문서</a> &nbsp; <a href="#설치">설치</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/media-Ko-KR.md#움직이는-모습-보기"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.6/readme-assets/lucide-play.svg" width="16" alt="" /> 영상</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.6/readme-assets/lucide-shield-check.svg" width="16" alt="" /> MIT</a>
 </p>
 
 # LitCodex
@@ -30,13 +30,14 @@ LitCodex가 있으면 같은 요청에 `lit`만 붙이면 됩니다. Codex는 �
 Node.js 22 이상과 Codex CLI가 필요합니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex install
 ```
 
 설치기는 어떤 모델이 이끌지, 어떤 모델이 거들지, 답변 스타일은 무엇으로 할지 묻고, 쓰려는 내용을 먼저 보여 준 뒤
-`~/.codex/config.toml`에서 자기가 관리하는 항목만 고칩니다. 터미널에서는 질문마다 카드가 나와 방향키나 번호와 Enter로
+`~/.codex/config.toml`에서 자기가 관리하는 항목만 고칩니다. 그다음 전역 `AGENTS.md`의 LitFamily 블록, AI 표기 금지 부탁, 노을 푸터를 쓸지 묻습니다.
+끝나면 Codex를 다시 켜고 LitCodex 훅을 승인하세요. 터미널에서는 질문마다 카드가 나와 방향키나 번호와 Enter로
 답하고, 파이프와 CI, `TERM=dumb`에서는 예전처럼 글자로만 묻습니다. 계획만 먼저 보려면
-`npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex --dry-run install`을 실행하고, 묻는 단계 없이
+`npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex --dry-run install`을 실행하고, 묻는 단계 없이
 설치하려면 `install` 뒤에 `--yes`를 붙이세요.
 
 설치기와 `litcodex doctor`, `litcodex --help`는 터미널 폭에 맞춘 신스웨이브 LIT 마크로 시작합니다. 색이 꺼져 있으면
@@ -50,7 +51,7 @@ litcodex install
 전역으로 설치하면 설치 명령 한 줄을 출력하고 아무것도 내려받지 않습니다. npm은 이 출력을 기본으로 숨기므로 줄이 보이지 않을
 수 있고, `LITCODEX_POSTINSTALL_SKIP=1`로 끌 수 있습니다. 자세한 내용은 [설치 안내](https://github.com/wjgoarxiv/litcodex/blob/main/docs/install-Ko-KR.md#전역-명령으로-쓰기)에 있습니다.
 
-> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex <command>` 형식을 사용하세요.
+> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex <command>` 형식을 사용하세요.
 
 ## 두 가지 사용법
 
@@ -87,8 +88,8 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 ```
 
 답변이 `🔥 **LIT IGNITED · <discipline>** 🔥` 한 줄로 시작하고, 그때부터 요청은 확인 기준이 붙은 목표가 됩니다.
-모든 기준에 통과 증거가 있어야 완료되고, 기록은 프로젝트의 `.litcodex/lit-loop/` 아래에 남아 `lit adhd recap`으로 다시
-읽을 수 있습니다. 세션을 마치기 전에 `handoff`만 따로 보내면 다음 세션이 시작할 인수인계 문서가 생깁니다. 출판용
+모든 기준에 통과 증거가 있어야 완료되고, 기록은 프로젝트의 `.litcodex/lit-loop/` 아래에 남습니다. `lit adhd recap`은
+끝낸 계획, 지금 돌아가는 것, 나를 기다리는 것, 다음 한 걸음을 지도 하나로 그려 줍니다. 세션을 마치기 전에 `handoff`만 따로 보내면 다음 세션이 시작할 인수인계 문서가 생깁니다. 출판용
 그래프가 필요할 때 `lit-scientific-visualization`만 보내면 시각화 어댑터를 불러오고, Python 패키지는 설치하지 않습니다.
 
 ## 계획을 끝까지 맡기기
@@ -98,14 +99,14 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 건너뛴 단계와 프로젝트를 되돌리는 명령을 알려 줍니다. 그런 단계를 보관했다가 끝에 한 번 묻게 하려면
 `litcodex config autonomy ask`를 실행하세요. `litcodex config autonomy status`는 지금 값을 보여 줍니다. `lit` 없는
 프롬프트는 이 중 어느 것도 시작하지 않습니다. 자세한 내용은
-[전체 안내](https://github.com/wjgoarxiv/litcodex/blob/main/README-Ko-KR.md#계획을-끝까지-맡기기)에 있습니다.
+[참고 문서](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference-Ko-KR.md#계획을-끝까지-맡기기)에 있습니다.
 
 ## 설정과 명령
 
 `litcodex config`는 모든 설정을 값과 선택지와 함께 나열하고 아무것도 쓰지 않습니다. `litcodex config <key> <value>`는 설정
 하나를 바꿉니다. 그 밖에 쓸 만한 명령은 `litcodex update`, `litcodex why "<prompt>"`, `litcodex prune`, `litcodex invite`,
 `litcodex sessions`, `litcodex evidence`, `litcodex workflow-check`, `litcodex path`입니다. 각 명령은
-[명령 표](https://github.com/wjgoarxiv/litcodex/blob/main/README-Ko-KR.md#명령어)에 설명되어 있습니다.
+[명령 표](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference-Ko-KR.md#명령어)에 설명되어 있습니다.
 
 ## 스킬
 
@@ -119,8 +120,8 @@ lit 회원가입 폼에 입력 검증을 추가해줘
   `coding-session-audit`, `lit-comprehend`, `lit-hijack`, `lit-adhd`.
 - 문서, 그림, 화면: `lit-docx`, `lit-pptx`, `lit-xlsx`, `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization`,
   `lit-typographic-motion`, `lit-humanizer`, `readme-studio`, `frontend-ui-ux`, `visual-qa`, `browser-drive`.
-  `lit-humanizer`와 `browser-drive`를 뺀 나머지는 이제 wjgoarxiv-skills에 있고, 여기 있는 이름은 `~/.codex/skills/`에
-  복사하는 명령을 알려 주는 스텁입니다.
+  `lit-humanizer`와 `browser-drive`를 뺀 나머지는 이제 wjgoarxiv-skills에 있고, 여기 있는 이름은 스텁입니다. 하나를 부탁하면
+  Codex가 y/n으로 묻고 설치해 줍니다.
 - 코드: `debugging`, `refactor`, `lit-code`, `lit-commit`, `lit-burnoff`, `lit-burnoff-file`,
   `structural-search`, `lsp-setup`, `lit-init`.
 - 관리: `litcodex-doctor`, `litcodex-report-bug`, `litcodex-contribute-bug-fix`. `rules`, `lsp`,
@@ -163,8 +164,7 @@ cx="${CODEX_HOME:-$HOME/.codex}"; [ -f "$cx/skills/lit-docx/SKILL.md" ] && print
 
 네 줄은 Codex가 읽는 모든 폴더에서 같은 이름의 스킬을 찾고, 예전 복사본을 통째로
 `~/.codex/extension-backups/<날짜-시각>/lit-docx`로 옮기고(Codex는 이곳을 읽지 않습니다), 빈 자리에 복사한 뒤
-폴더 안에 영수증을 남깁니다. 다시 실행하면 업데이트되고, 둘째 줄만 실행하면 확장이 백업 폴더로 빠집니다. `$litcodex:lit-pptx` 같은
-스텁마다 자기 네 줄을 보여 줍니다. 업그레이드는 LitCodex 스킬 폴더에 추가하거나
+폴더 안에 영수증을 남깁니다. 다시 실행하면 업데이트되고, 둘째 줄만 실행하면 확장이 백업 폴더로 빠집니다. 업그레이드는 LitCodex 스킬 폴더에 추가하거나
 고친 파일을 먼저 `~/.codex/litcodex-backups/<날짜>/`에 저장합니다. 1.0.38까지 쓰던 런타임은
 `~/.cache/litcodex/office`와 `~/.cache/litcodex/motion-runtime`에 남아 있으니, 확장을 설치하지 않는다면 지워도
 됩니다.
@@ -189,16 +189,16 @@ cx="${CODEX_HOME:-$HOME/.codex}"; [ -f "$cx/skills/lit-docx/SKILL.md" ] && print
 ## 확인, 문제 해결, 제거
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex doctor
+npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex doctor
 ```
 
 `litcodex doctor`는 등록·훅·설정·호스트 기능을, `litcodex loop doctor`는 현재 프로젝트의 루프 상태를 확인합니다.
 `lit`을 입력해도 반응이 없다면 doctor를 실행하고 Codex에서 훅을 승인했는지 확인하세요. 죽은 프로세스가 남긴
 상태 잠금은 알아서 풀립니다. 다른 해결 방법은
-[문제 해결](https://github.com/wjgoarxiv/litcodex/blob/main/README-Ko-KR.md#문제-해결)에 있습니다.
+[문제 해결](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference-Ko-KR.md#문제-해결)에 있습니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.5 -- litcodex uninstall
+npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex uninstall
 ```
 
 플러그인과 LitCodex가 관리하는 설정을 지우고, 관련 없는 설정은 그대로 둡니다.

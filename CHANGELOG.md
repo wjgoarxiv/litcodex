@@ -4,6 +4,17 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.6] - 2026-12-19
+
+- **The README is short.** It covers the install, the first use, what you see and the extensions. Everything else moved to
+  the new [reference](./docs/reference.md), in English and Korean, with a list of contents on top.
+- **`lit adhd recap` reads finished work as finished.** A plan that is closed no longer sets the north star, agents that
+  herdr reports by name show up under what runs now, and the next step reads naturally in the Korean view.
+- **The HUD card shows the version inside its LIT badge** (`🔥 LIT v<version>`) in `litcodex hud` and `litcodex run`,
+  in every state, as the footer already did.
+- **Two sessions may start at the same moment.** A LitCodex state folder that another session has just created no longer
+  stops a run or an invitation record.
+
 ## [1.1.5] - 2026-12-19
 
 - **`lit adhd recap` draws a journey map.** One screen answers where the work stands: a header with a one-line summary;

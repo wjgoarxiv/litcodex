@@ -50,8 +50,13 @@ function writeRecord(dir, record) {
     const parent = join(dir, "..");
     if (!realFolder(parent))
         mkdirSync(parent, { recursive: true });
-    if (lstatSync(dir, { throwIfNoEntry: false }) === undefined)
+    try {
         mkdirSync(dir, { mode: 0o700 });
+    }
+    catch (error) {
+        if (!(error instanceof Error && "code" in error && error.code === "EEXIST"))
+            throw error;
+    }
     if (!realFolder(dir))
         throw new Error("the LitCodex state folder is not a real folder");
     const target = join(dir, "invite.json");

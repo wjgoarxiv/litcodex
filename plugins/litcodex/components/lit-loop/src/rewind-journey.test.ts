@@ -648,6 +648,88 @@ describe("lit adhd recap: the journey map", () => {
 		expect(JSON.stringify(result.kpi)).not.toMatch(/Zeta/u);
 	});
 
+	it("a closed plan supplies no north star, whether it is open or fully ticked, newest or pointed at", () => {
+		for (const ticked of [false, true]) {
+			const ws = workspace();
+			const path = join(ws.repo, ".litcodex", "plans", "2026-12-14-north.md");
+			let text = readFileSync(path, "utf8").replace(
+				"# North work\n",
+				"# North work\n\nStatus: superseded by plans/other.md\n",
+			);
+			if (ticked) text = text.replaceAll("- [ ]", "- [x]");
+			writeFileSync(path, text);
+			utimesSync(path, (ws.now - 4 * DAY) / 1000, (ws.now - 4 * DAY) / 1000);
+			expect(journeyOf(ws).northStar).toBeNull();
+			const handoff = join(ws.repo, "HANDOFF.md");
+			writeFileSync(handoff, `${readFileSync(handoff, "utf8")}\nnorth-star: 2026-12-14-north.md\n`);
+			const journey = journeyOf(ws);
+			expect(journey.northStar).toBeNull();
+			expect(renderJourney(journey, { lang: "en", width: 100 })).toMatch(/No north star on record/u);
+		}
+	});
+
+	it("names every herdr agent the wait step counts beside the other sessions, never this pane or an idle one", () => {
+		const ws = workspace();
+		const agent = (pane: string, name: string, status: string, title: string): Record<string, unknown> => ({
+			agent: name,
+			agent_status: status,
+			pane_id: pane,
+			cwd: ws.repo,
+			foreground_cwd: ws.repo,
+			agent_session: { value: `other-${pane}` },
+			terminal_title_stripped: title,
+		});
+		const agents = [
+			agent("w1:p1", "codex", "working", "me"),
+			agent("w1:p2", "muse", "working", "fix the port"),
+			agent("w1:p3", "codex", "idle", "resting"),
+		];
+		const env = { ...ws.env, HERDR_ENV: "1", HERDR_PANE_ID: "w1:p1" };
+		const options = {
+			env,
+			cwd: ws.repo,
+			now: ws.now,
+			git: ws.git,
+			herdr: () => JSON.stringify({ result: { agents } }),
+		};
+		const result = collectRewind({ ...options, codexHome: ws.codexHome });
+		expect(result.lanes.count).toBe(1);
+		const journey = collectJourney(result, options);
+		expect(journey.running.sessions).toEqual(["muse · fix the port"]);
+		for (const text of [
+			renderJourney(journey, { lang: "ko", width: 100 }),
+			renderJourney(journey, { lang: "ko", width: 60 }),
+			renderJourneyMarkdown(journey, { lang: "ko" }),
+		]) {
+			expect(text).toMatch(/다른 세션\**: muse · fix the port/u);
+			expect(text).not.toMatch(/resting/u);
+		}
+	});
+
+	it("the Korean start-plan step puts no particle after the plan name, and a failed herdr call is the only way herdr is unread", () => {
+		const home = realpathSync(mkdtempSync(join(tmpdir(), "adhd-journey-")));
+		cleanups.push(home);
+		const repo = join(home, "repo");
+		mkdirSync(join(repo, ".litcodex", "plans"), { recursive: true });
+		writeFileSync(
+			join(repo, ".litcodex", "plans", "2026-12-18-prep.md"),
+			plan("준비", ["- [ ] 1. One", "- [ ] 2. Two"]),
+		);
+		mkdirSync(join(home, ".codex"), { recursive: true });
+		const env = { HOME: home, CODEX_HOME: join(home, ".codex") };
+		const now = Date.now();
+		const base = { cwd: repo, now, git: () => null, codexHome: env.CODEX_HOME };
+		const journeyWith = (extra: NodeJS.ProcessEnv, herdr?: () => string | null): Journey => {
+			const options = { ...base, env: { ...env, ...extra }, ...(herdr === undefined ? {} : { herdr }) };
+			return collectJourney(collectRewind(options), options);
+		};
+		const off = journeyWith({});
+		expect(renderJourney(off, { lang: "ko", width: 100 })).toMatch(/start-work로 "준비" 시작/u);
+		expect(renderJourney(off, { lang: "ko", width: 100 })).not.toMatch(/준비을/u);
+		expect(off.unread).not.toContain("herdr agents");
+		expect(journeyWith({ HERDR_ENV: "1" }, () => null).unread).toContain("herdr agents");
+	});
+
 	it("waits on a session that asked a question, and shows the others at work, from the session records", () => {
 		const ws = workspace();
 		const day = join(ws.codexHome, "sessions/2026/10/25");

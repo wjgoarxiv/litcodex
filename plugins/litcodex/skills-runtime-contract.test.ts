@@ -8,7 +8,7 @@ import {
 	LSP_SKILL,
 	legacyHits,
 	PACKAGE_README,
-	REPO_README,
+	REPO_REFERENCE,
 	SKILLS_DIR,
 	skillMarkdown,
 	skillNames,
@@ -18,7 +18,7 @@ import {
 describe("plugin-root skill runtime contracts", () => {
 	it("bundled private-skill adapters are discoverable and documented on their real Codex routes", () => {
 		const packageReadme = readFileSync(PACKAGE_README, "utf8");
-		const repoReadme = readFileSync(REPO_README, "utf8");
+		const reference = readFileSync(REPO_REFERENCE, "utf8");
 		for (const name of ["lit-handoff", "lit-scientific-visualization"]) {
 			expect(skillNames).toContain(name);
 			expect(packageReadme).toContain(`$litcodex:${name}`);
@@ -26,9 +26,9 @@ describe("plugin-root skill runtime contracts", () => {
 		expect(packageReadme).toContain("exact bare `handoff`");
 		expect(packageReadme).toMatch(/exact bare\s+`lit-scientific-visualization` hook route/u);
 		expect(packageReadme).toContain("does not install Python dependencies");
-		const activationIntro = repoReadme.slice(
-			repoReadme.indexOf("## Start with lit"),
-			repoReadme.indexOf("## What you get"),
+		const activationIntro = reference.slice(
+			reference.indexOf("## Start with lit\n"),
+			reference.indexOf("## What you get\n"),
 		);
 		expect(activationIntro).toContain("exact bare `handoff`");
 		expect(activationIntro).toContain("<lit-scientific-visualization-mode>");

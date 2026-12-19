@@ -17,6 +17,8 @@ export interface CardOptions {
     readonly toast?: string | null;
     /** Light ground, only when appearance is light. */
     readonly light?: boolean;
+    /** The running version, inside the LIT pill as `v<version>` while the whole title still fits beside it. */
+    readonly version?: string | null;
 }
 export interface HudCard {
     /** Whether the card moves by itself: LIT is working. */

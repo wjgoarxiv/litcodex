@@ -181,6 +181,7 @@ function createSceneLoop(options) {
             ...(accent === undefined ? {} : { accent }),
             ...(settings.appearance === "light" ? { light: true } : {}),
             ...(toast === null ? {} : { toast }),
+            version: options.version === undefined ? loadedPluginVersion() : options.version,
         };
         if (columns < CARD_MIN)
             lines = narrowLines(hudLines(view, now), sceneMood(view), { width: columns - 1, caps }).slice(0, Math.max(1, out.rows ?? DEFAULT_ROWS));

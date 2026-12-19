@@ -185,6 +185,8 @@ export interface JourneyInput {
 	readonly cancelled: readonly { readonly plan: string; readonly atMs: number }[];
 	readonly self: { readonly title: string; readonly skill: string | null; readonly stage: string | null } | null;
 	readonly active: readonly string[];
+	/** The herdr agents the wait step counts that no session names, as `agent · title`. */
+	readonly agents: readonly string[];
 	readonly waitingSessions: readonly { readonly title: string; readonly question: string | null }[];
 	readonly handoff: {
 		readonly title: string | null;
@@ -296,7 +298,7 @@ export function buildJourney(input: JourneyInput): Journey {
 	// What runs now.
 	const running: Journey["running"] = {
 		self: input.self,
-		sessions: input.active.slice(0, 3),
+		sessions: [...input.active, ...input.agents].slice(0, 3),
 		runs: nowStations
 			.filter((station) => station.kind === "run")
 			.map(({ plan, title, summaryKo, done, total }) => ({
@@ -565,7 +567,7 @@ export function collectJourney(result: RewindResult, options: JourneyOptions): J
 					})),
 				};
 
-	const starPlans = every.filter((plan) => plan.northStar !== null);
+	const starPlans = every.filter((plan) => plan.northStar !== null && plan.status === undefined);
 	const pointed =
 		parsed?.northStarPointer == null ? null : starPlans.find((plan) => plan.name === parsed.northStarPointer);
 	const starPlan = pointed ?? [...starPlans].sort((a, b) => (b.changedMs ?? 0) - (a.changedMs ?? 0))[0] ?? null;
@@ -673,6 +675,7 @@ export function collectJourney(result: RewindResult, options: JourneyOptions): J
 								? null
 								: clean(top.stage),
 					},
+		agents: result.lanes.agents.map((words) => label(words)),
 		active: others.filter((session) => session.status === "active").map((session) => label(session.title)),
 		waitingSessions: others
 			.filter((session) => session.status === "waiting-on-user")
