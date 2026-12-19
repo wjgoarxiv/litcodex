@@ -42,7 +42,7 @@ export function doctorDeps(
 	fsFiles: string[],
 	rootConfig?: string,
 	marketplaceSource = join(codexHome, "marketplaces", "litcodex"),
-	pluginVersion = "1.1.6",
+	pluginVersion = "1.1.7",
 	codexVersion = "0.144.0",
 	handoffAvailable = true,
 	// Kept so positional callers keep their argument order; lit-scientific-visualization is a stub now and the
@@ -134,7 +134,8 @@ export function doctorDeps(
 				};
 			}
 			if (sub === "plugin marketplace list") return { status: 0, stdout: "litcodex\n" };
-			if (sub === "plugin list") return { status: 0, stdout: "litcodex@litcodex  installed, enabled  0.3.8\n" };
+			if (sub === "plugin list -m litcodex")
+				return { status: 0, stdout: "litcodex@litcodex  installed, enabled  0.3.8\n" };
 			return { status: 0, stdout: JSON.stringify({ checks: { "config.load": { status: "ok" } } }) };
 		},
 		fs: {

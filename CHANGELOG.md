@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+## [1.1.7] - 2026-12-20
+
+- **A slow OpenAI plugin catalog no longer makes an update go back.** Install, update and doctor asked Codex for every
+  plugin, which first downloads the whole remote catalog. When that took longer than 30 seconds, LitCodex was reported as
+  not installed and `litcodex update` put the old version back. They now ask only for LitCodex's own marketplace, and a
+  Codex that gives no answer is reported as not checked.
+
 ## [1.1.6] - 2026-12-19
 
 - **The README is short.** It covers the install, the first use, what you see and the extensions. Everything else moved to

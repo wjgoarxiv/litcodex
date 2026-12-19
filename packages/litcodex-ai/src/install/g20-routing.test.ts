@@ -54,7 +54,7 @@ function fakeCodexSpawn(host: FakeCodexHost): ExecuteDeps["spawn"] {
 				stdout: host.marketplace === null ? "[]" : JSON.stringify([{ name: "litcodex", source: host.marketplace }]),
 			};
 		}
-		if (command === "plugin list") {
+		if (command === "plugin list -m litcodex") {
 			return {
 				status: 0,
 				stdout: host.pluginInstalled ? "litcodex@litcodex  installed, enabled\n" : "",

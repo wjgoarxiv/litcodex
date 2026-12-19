@@ -295,7 +295,8 @@ function doctorReport(options: {
 					stdout: JSON.stringify([{ name: "litcodex", sourceType: "path", source: managedRoot }]),
 				};
 			}
-			if (command === "plugin list") return { status: 0, stdout: "litcodex@litcodex  installed, enabled  0.3.44\n" };
+			if (command === "plugin list -m litcodex")
+				return { status: 0, stdout: "litcodex@litcodex  installed, enabled  0.3.44\n" };
 			return { status: 0, stdout: '{"checks":{"config.load":{"status":"ok"}}}' };
 		},
 	});

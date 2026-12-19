@@ -82,7 +82,7 @@ describe("doctor — agentsInstalled probe", () => {
 				[codexBin, sentinelPath],
 				"model_context_window = 372000\nmodel_auto_compact_token_limit = 334800\n",
 				undefined,
-				"1.1.6",
+				"1.1.7",
 				"0.145.0",
 			),
 		);
@@ -320,7 +320,7 @@ describe("doctor — agentsInstalled probe", () => {
 					[codexBin, sentinelPath],
 					"model_context_window = 372000\nmodel_auto_compact_token_limit = 334800\n",
 					undefined,
-					"1.1.6",
+					"1.1.7",
 					"0.145.0",
 				);
 				return runDoctor({ ...deps, env: { ...deps.env, LITCODEX_AUTO_UPDATE_STATE_ROOT: stateRoot } });
@@ -339,13 +339,13 @@ describe("doctor — agentsInstalled probe", () => {
 		});
 
 		it("also stops warning when the target equals the installed version", () => {
-			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.0.18", latestVersion: "1.1.6" });
+			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.0.18", latestVersion: "1.1.7" });
 			expect(report.issues).toEqual([]);
 			expect(report.autoUpdate?.status).toBe("resolved");
 		});
 
 		it("keeps warning when the receipt targets a version newer than the installed one", () => {
-			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.1.6", latestVersion: "999.0.0" });
+			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.1.7", latestVersion: "999.0.0" });
 			expect(report.ok).toBe(false);
 			expect(report.autoUpdate?.status).toBe("unknown-state");
 			expect(report.issues).toContainEqual(expect.stringContaining("installation state is unknown"));
@@ -426,6 +426,37 @@ describe("Codex list probes — a slow first listing is not read as absent", () 
 		});
 	});
 
+	const timedOut = {
+		status: null,
+		error: Object.assign(new Error("spawnSync codex ETIMEDOUT"), { code: "ETIMEDOUT" }),
+	};
+
+	it("plugin list: asks only for the litcodex marketplace, so a slow remote catalog does not matter", () => {
+		const spawn = (_cmd: string, args: readonly string[]) =>
+			args.join(" ") === "plugin list -m litcodex"
+				? { status: 0, stdout: "litcodex@litcodex  installed, enabled  1.1.7  /path\n" }
+				: timedOut;
+		expect(probePluginInstalled("/fake/codex", spawn)).toBe(true);
+	});
+
+	it("plugin list: a Codex without -m is asked for the full list", () => {
+		const spawn = (_cmd: string, args: readonly string[]) =>
+			args.includes("-m")
+				? { status: 2, stdout: "", stderr: "error: unexpected argument '-m' found" }
+				: { status: 0, stdout: "litcodex@litcodex  installed, enabled  1.1.7  /path\n" };
+		expect(probePluginInstalled("/fake/codex", spawn)).toBe(true);
+	});
+
+	it("doctor: a listing that never answers is reported as not checked, never as not installed", () => {
+		const deps = doctorDeps([codexBin, sentinelPath]);
+		const spawn: typeof deps.spawn = (command, args, options) =>
+			args[0] === "plugin" && args[1] === "list" ? timedOut : deps.spawn(command, args, options);
+		const report = runDoctor({ ...deps, spawn });
+		expect(report.ok).toBe(false);
+		expect(report.issues).toContainEqual(expect.stringContaining("could not be checked"));
+		expect(report.issues.join("\n")).not.toContain("plugin is not installed");
+	});
+
 	it("still gives up on a listing that never finishes", () => {
 		const spawn = slowSpawn("litcodex@litcodex  installed, enabled  1.0.17  /path\n", 120_000);
 		expect(probePluginInstalled("/fake/codex", spawn)).toBe(false);
@@ -477,7 +508,7 @@ describe("doctor — the check that runs right after an automatic update", () =>
 		expect(calls.some((call) => call.includes("--strict-config"))).toBe(false);
 		expect(calls.some((call) => call.includes("debug"))).toBe(false);
 		expect(calls.some((call) => call.includes("--version"))).toBe(false);
-		expect(calls).toContainEqual([codexBin, "plugin", "list"]);
+		expect(calls).toContainEqual([codexBin, "plugin", "list", "-m", "litcodex"]);
 		expect(calls).toContainEqual([codexBin, "plugin", "marketplace", "list", "--json"]);
 	});
 

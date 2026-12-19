@@ -203,7 +203,7 @@ describe("idempotent re-install is probe-gated", () => {
 					]),
 				};
 			}
-			if (sub === "plugin list") {
+			if (sub === "plugin list -m litcodex") {
 				return { status: 0, stdout: "litcodex@litcodex  installed, enabled  0.3.8\n" };
 			}
 			// Any actual add is a contract violation under probe-present state.
@@ -258,7 +258,7 @@ describe("managed marketplace registration migration", () => {
 						]),
 					};
 				}
-				if (command === "plugin list") {
+				if (command === "plugin list -m litcodex") {
 					return {
 						status: 0,
 						stdout: pluginInstalled ? "litcodex@litcodex  installed, enabled  0.3.28\n" : "",

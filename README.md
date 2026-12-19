@@ -35,7 +35,7 @@ in the lower pane follows each tool. The first test run fails, the next one pass
 You need Node.js 22 or later and Codex CLI. Run this once, from any folder:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
 ```
 
 The installer asks which model leads, which one helps and how replies should read, then shows what it will write and waits
@@ -48,7 +48,7 @@ answer each time ([every screen](./docs/install.md)).
 Want to look first? This prints every step and writes nothing:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex --dry-run install
 ```
 
 For a short `litcodex` command, run `npm install -g @litfamily/litcodex`, then `litcodex install`. The reference lists
@@ -212,9 +212,9 @@ Codex asks once whether to install the skill, and after your `y` it installs it 
 ## Check, update, remove
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex doctor      # is everything in place?
-npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex update      # get the newest release now
-npm exec --yes --package @litfamily/litcodex@1.1.6 -- litcodex uninstall   # take out what LitCodex added
+npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex doctor      # is everything in place?
+npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex update      # get the newest release now
+npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex uninstall   # take out what LitCodex added
 ```
 
 A healthy `litcodex doctor` ends in `All checks passed.` A new version takes effect in the next Codex session. If something

@@ -195,14 +195,24 @@ export function probeMarketplaceRegistration(codexBin: string, spawn: SpawnLike)
 const PLUGIN_LIST_MAX_BUFFER = 64 * 1024 * 1024;
 
 export function probePluginInstalled(codexBin: string, spawn: SpawnLike): boolean {
-	const res = spawn(codexBin, ["plugin", "list"], {
-		stdio: "pipe",
-		timeout: LIST_PROBE_TIMEOUT_MS,
-		maxBuffer: PLUGIN_LIST_MAX_BUFFER,
-	});
-	if (res.error || res.status !== 0) {
-		return false;
-	}
+	return probePluginStatus(codexBin, spawn) === true;
+}
+
+/**
+ * As `probePluginInstalled`, but null when Codex gave no answer. `-m litcodex` reads only the local marketplace: the
+ * full list downloads the remote catalog first, which can take minutes. A Codex without `-m` gets the full list.
+ */
+export function probePluginStatus(codexBin: string, spawn: SpawnLike): boolean | null {
+	const list = (args: readonly string[]) =>
+		spawn(codexBin, ["plugin", "list", ...args], {
+			stdio: "pipe",
+			timeout: LIST_PROBE_TIMEOUT_MS,
+			maxBuffer: PLUGIN_LIST_MAX_BUFFER,
+		});
+	let res = list(["-m", LITCODEX_MARKETPLACE]);
+	if (!res.error && res.status !== null && res.status !== 0) res = list([]);
+	if (res.error || res.status === null) return null;
+	if (res.status !== 0) return false;
 	const out = res.stdout ?? "";
 	for (const line of out.split(/\r?\n/)) {
 		if (!line.includes(LITCODEX_PLUGIN_REF)) {

@@ -28,7 +28,7 @@ import { probeBundledSkills } from "./bundled-skills.js";
 import {
 	findCodexBinary,
 	probeMarketplaceRegistration,
-	probePluginInstalled,
+	probePluginStatus,
 	type ReadonlyFsLike,
 	resolveCodexHome,
 	type SpawnLike,
@@ -174,8 +174,13 @@ export function runDoctor(deps: DoctorDeps): DoctorReport {
 	if (!marketplaceRegistered) {
 		issues.push("LitCodex managed local marketplace is not registered. Run `litcodex install`.");
 	}
-	const pluginInstalled = probePluginInstalled(codexBin, deps.spawn);
-	if (!pluginInstalled) {
+	const pluginStatus = probePluginStatus(codexBin, deps.spawn);
+	const pluginInstalled = pluginStatus === true;
+	if (pluginStatus === null) {
+		issues.push(
+			"The LitCodex plugin could not be checked: `codex plugin list` gave no answer. Run `litcodex doctor` again.",
+		);
+	} else if (!pluginInstalled) {
 		issues.push("LitCodex plugin is not installed. Run `litcodex install`.");
 	}
 
