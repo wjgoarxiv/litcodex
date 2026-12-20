@@ -76,7 +76,7 @@ skip any step you do not need.
 | --- | --- | --- |
 | 1. Explore | `lit brainstorm <question>` | Many options, scored and cut to a short list you pick from |
 | 2. Clarify | `lit deep interview <idea>` | Codex asks questions until the goal is clear |
-| 3. Plan | `lit-crucible <approach>` or `lit plan <task>` | Crucible attacks the approach first and hands what survives to lit-plan; lit-plan writes the steps and waits for your yes |
+| 3. Plan | `lit-crucible <approach>` or `lit plan <task>` | Crucible attacks the approach first and hands what survives to lit-plan; lit-plan writes the steps and waits for your yes. Once a plan is saved, `lit crucible` names its likely failure points before the start and answers `CONTINUE`, `FIX` or `STOP` while work is under way |
 | 4. Build | `yes` to the plan, or `lit <task>` | Codex works through it with tests and checks |
 | 5. Review | `lit review` | A review in five lanes, findings first |
 | 6. Hand off | `handoff` | The decisions and the next step, saved to a file |
@@ -85,7 +85,7 @@ Install with one line, restart Codex, and approve the LitCodex hooks when Codex 
 ([Install](#install) has the details):
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex install
 ```
 
 ## Install
@@ -93,7 +93,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
 You need Node.js 22 or later and Codex CLI. Run from any folder:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex install
 ```
 
 The installer asks which model leads, which model helps, and which output style you like; Enter keeps the recommended
@@ -116,14 +116,14 @@ anything the model reads.
 
 | You want | Run | What changes |
 | --- | --- | --- |
-| The plan first | `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex --dry-run install` | Prints every step and writes nothing |
+| The plan first | `npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex --dry-run install` | Prints every step and writes nothing |
 | The defaults, no questions | Add `--yes` after `install` | Keeps the defaults without asking |
 | `litcodex` on your `PATH` | `npm install -g @litfamily/litcodex`, then `litcodex install` | Prints the install line and downloads nothing |
 
 A global install prints that install line and downloads nothing. npm hides this output by default, so the line may not
 appear; `LITCODEX_POSTINSTALL_SKIP=1` turns it off. The [install guide](./install.md#a-global-command) has the details.
 
-> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex <command>`, such as `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex doctor`.
+> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex <command>`, such as `npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex doctor`.
 
 The [install guide](./install.md) also covers trying LitCodex in a home of its own, Windows, and pictures of
 every screen the installer shows. Coming from the old unscoped package (`litcodex-ai`)? The
@@ -484,7 +484,7 @@ a deck, a landing page and a P&ID, all with example data. [Extensions](#extensio
 
 A long session fills the context window, and the next context starts without what this one learned. Sending
 `handoff` by hand works only if you notice in time, so the automatic handoff notices for you. It is on by default at
-80% of the context window; to choose another percent, send it as your whole prompt, and `lit-handoff auto off`
+40% of the context window; to choose another percent, send it as your whole prompt, and `lit-handoff auto off`
 turns the feature off:
 
 ```text
@@ -1020,7 +1020,7 @@ kept as `.bak` so you can recover it. The state stays on your machine, out of Gi
 ## Check the install
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex doctor
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex doctor
 ```
 
 `litcodex doctor` checks registration, hooks, config and host capabilities, and a clean run ends with
@@ -1061,7 +1061,7 @@ To remove LitCodex, run this from any folder. It removes the plugin and the conf
 other settings alone.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex uninstall
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex uninstall
 ```
 
 ## Troubleshooting

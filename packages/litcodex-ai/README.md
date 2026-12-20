@@ -1,12 +1,12 @@
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.9/readme-assets/cover-motion-still.webp" /><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.9/readme-assets/cover-motion.webp" width="100%" alt="LitFamily motion cover: a terminal in a sunset look. LitCodex's hud card sits at the top with its stage map, task line and lanes, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of seven product names lights CODEX, and a shell prompt with litcodex hud waits at the bottom." /></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.10/readme-assets/cover-motion-still.webp" /><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.10/readme-assets/cover-motion.webp" width="100%" alt="LitFamily motion cover: a terminal in a sunset look. LitCodex's hud card sits at the top with its stage map, task line and lanes, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of seven product names lights CODEX, and a shell prompt with litcodex hud waits at the bottom." /></picture></p>
 
 <p align="center">
-<a href="#install"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.9/readme-assets/badge-version.svg" alt="1.1.9" /></a>
-<a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.9/readme-assets/badge-license.svg" alt="MIT license" /></a>
+<a href="#install"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.10/readme-assets/badge-version.svg" alt="1.1.10" /></a>
+<a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.10/readme-assets/badge-license.svg" alt="MIT license" /></a>
 </p>
 
 <p align="center">
-<a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/usage.md"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.9/readme-assets/lucide-book-open.svg" width="16" alt="" /> Docs</a> &nbsp; <a href="#install">Install</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/media.md#watch-it-in-motion"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.9/readme-assets/lucide-play.svg" width="16" alt="" /> Film</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.9/readme-assets/lucide-shield-check.svg" width="16" alt="" /> MIT</a>
+<a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/usage.md"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.10/readme-assets/lucide-book-open.svg" width="16" alt="" /> Docs</a> &nbsp; <a href="#install">Install</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/media.md#watch-it-in-motion"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.10/readme-assets/lucide-play.svg" width="16" alt="" /> Film</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.10/readme-assets/lucide-shield-check.svg" width="16" alt="" /> MIT</a>
 </p>
 
 # LitCodex
@@ -30,14 +30,14 @@ test that fails, makes it pass, and ends by telling you what it checked and what
 You need Node.js 22 or later and Codex CLI.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex install
 ```
 
 The installer asks which model leads, which model helps, which output style you like and at what context percent LIT saves a handoff, shows what it is
 about to write, and changes only the keys it manages in `~/.codex/config.toml`. Then it asks about the LitFamily block in
 your global `AGENTS.md`, a no-attribution line and the sunset footer. Restart Codex afterwards and approve the LitCodex hooks. In a terminal each question is a card
 you answer with the arrow keys or a number and Enter; pipes, CI and `TERM=dumb` keep plain prompts. To see the plan first, run
-`npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex --dry-run install`. To skip the
+`npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex --dry-run install`. To skip the
 questions, add `--yes` after `install`.
 
 The installer, `litcodex doctor` and `litcodex --help` open with the synthwave LIT mark, sized to the terminal. Without
@@ -53,7 +53,7 @@ A global install prints the install line and downloads nothing. npm hides this o
 appear; `LITCODEX_POSTINSTALL_SKIP=1` turns it off. The
 [install guide](https://github.com/wjgoarxiv/litcodex/blob/main/docs/install.md#a-global-command) has the details.
 
-> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex <command>`.
+> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex <command>`.
 
 ## Two ways to use it
 
@@ -77,7 +77,7 @@ skip any step you do not need.
 | --- | --- | --- |
 | 1. Explore | `lit brainstorm <question>` | Many options, scored and cut to a short list you pick from |
 | 2. Clarify | `lit deep interview <idea>` | Codex asks questions until the goal is clear |
-| 3. Plan | `lit-crucible <approach>` or `lit plan <task>` | Crucible attacks the approach first and hands what survives to lit-plan; lit-plan writes the steps and waits for your yes |
+| 3. Plan | `lit-crucible <approach>` or `lit plan <task>` | Crucible attacks the approach first and hands what survives to lit-plan; lit-plan writes the steps and waits for your yes. Once a plan is saved, `lit crucible` names its likely failure points before the start and answers `CONTINUE`, `FIX` or `STOP` while work is under way |
 | 4. Build | `yes` to the plan, or `lit <task>` | Codex works through it with tests and checks |
 | 5. Review | `lit review` | A review in five lanes, findings first |
 | 6. Hand off | `handoff` | The decisions and the next step, saved to a file |
@@ -180,7 +180,7 @@ LitCodex skill folders to `~/.codex/litcodex-backups/<date>/` first. Versions up
   Codex settings stay as they are.
 - Each project gets local records under `.litcodex/lit-loop/`, kept out of Git and packages.
 - [Automatic handoff](https://github.com/wjgoarxiv/litcodex/blob/main/docs/auto-handoff.md) is on by default
-  at 80% of the context window; `lit-handoff auto off` turns it off.
+  at 40% of the context window; `lit-handoff auto off` turns it off.
 - Tests, fixtures, test helpers and the Vitest configuration live only in the repository. Neither the npm
   package nor the installed marketplace plugin includes them.
 
@@ -195,7 +195,7 @@ rather have neither, set `LITCODEX_NO_UPDATE_CHECK=1`. A doctor run that failed,
 ## Check, fix, remove
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex doctor
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex doctor
 ```
 
 `litcodex doctor` checks registration, hooks, config and host capabilities; `litcodex loop doctor` checks
@@ -204,7 +204,7 @@ in Codex. A state lock left by a crashed process clears on its own. More fixes a
 [troubleshooting](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference.md#troubleshooting).
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex uninstall
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex uninstall
 ```
 
 This removes the plugin and the config LitCodex manages, and leaves your other settings alone.

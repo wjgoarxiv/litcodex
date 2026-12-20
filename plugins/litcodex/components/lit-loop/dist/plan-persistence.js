@@ -48,6 +48,7 @@ function readState(path) {
             activatedAt: record["activatedAt"],
             blocks: record["blocks"],
             satisfied: record["satisfied"],
+            ...(record["held"] === true ? { held: true } : {}),
             ...(Array.isArray(warned) ? { scopeWarned: warned.filter((name) => typeof name === "string") } : {}),
         };
     }
@@ -80,6 +81,25 @@ export function rearmLitPlanIfSatisfied(repoRoot, sessionId, now = Date.now()) {
         return;
     if (readState(path)?.satisfied === true)
         recordLitPlanActivation(repoRoot, sessionId, now);
+}
+/**
+ * A lit-crucible judging turn writes no plan, so an older unsaved lit-plan must not block its Stop: `held` true sets the
+ * gate aside, `held` false (a later `lit` prompt that judges nothing) puts it back. A no-op when no gate exists.
+ */
+export function holdLitPlanGate(repoRoot, sessionId, held) {
+    const path = statePath(repoRoot, sessionId);
+    if (path === null)
+        return;
+    const state = readState(path);
+    if (state === null || (state.held === true) === held)
+        return;
+    try {
+        const { held: _before, ...rest } = state;
+        writeState(path, held ? { ...rest, held: true } : rest);
+    }
+    catch {
+        // A state write failure only leaves the gate as it was.
+    }
 }
 /** Newest `.litcodex/plans/*.md` modified at or after `since`, or null when none exists. */
 function newestPlanSince(repoRoot, since) {
@@ -138,7 +158,7 @@ waiting = false) {
     if (path === null)
         return PASS;
     const state = readState(path);
-    if (state === null || state.satisfied)
+    if (state === null || state.satisfied || state.held === true)
         return PASS;
     const newest = newestPlanSince(repoRoot, state.activatedAt);
     if (newest !== null && newest.taskRows > 0) {

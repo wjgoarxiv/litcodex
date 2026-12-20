@@ -4,6 +4,14 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.10] - 2026-12-20
+
+- `lit crucible` can now judge a plan that already exists. Before anything is ticked it runs a premortem: where the plan would likely break, the row each break lands on, the places the run waits for you, and the signs that say to stop. Once work has begun it gives `CONTINUE`, `FIX` or `STOP`, decided by a fresh helper that only reads. Without a plan it still produces the planning packet, if more than one plan is open it asks which, and `lit crucible .litcodex/plans/<name>.md` picks one.
+- Start Work now suggests that check one time for each row, on the second nudge for a row that has not moved. `lit-plan` mentions it after a long plan, or one that pushes, publishes, migrates or deletes.
+- The automatic handoff now starts at 40% of the context window unless you chose another percent. A percent you saved
+  at install, set with `litcodex config auto-handoff`, typed in a project with `lit-handoff auto`, or set by the
+  environment keeps winning. To get the old 80% back, run `litcodex config auto-handoff 80`.
+
 ## [1.1.9] - 2026-12-20
 
 - Proposing a plan goal no longer runs the plan's check or any other command from your project. Nothing from the project

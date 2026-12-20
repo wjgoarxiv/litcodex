@@ -13,6 +13,11 @@ export declare function recordLitPlanActivation(repoRoot: string, sessionId: str
 /** A new plan after a saved one needs its own persistence check: re-arm the gate when the last one was satisfied. */
 export declare function rearmLitPlanIfSatisfied(repoRoot: string, sessionId: string, now?: number): void;
 /**
+ * A lit-crucible judging turn writes no plan, so an older unsaved lit-plan must not block its Stop: `held` true sets the
+ * gate aside, `held` false (a later `lit` prompt that judges nothing) puts it back. A no-op when no gate exists.
+ */
+export declare function holdLitPlanGate(repoRoot: string, sessionId: string, held: boolean): void;
+/**
  * Decide whether the Stop for `sessionId` may end. Pass when no activation exists, when the guard is
  * already satisfied, or when the block cap is spent; otherwise block until a checkbox plan newer than
  * the activation exists. Fail-open on any fs error.

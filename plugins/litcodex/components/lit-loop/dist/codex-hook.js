@@ -20,6 +20,7 @@
 // to a silent no-op + exit 0 rather than throwing into the Codex host.
 import { isAbsolute } from "node:path";
 import { isExactBrowserDrivePrompt, shouldSuppressBrowserDriveInjection } from "./browser-drive-route.js";
+import { crucibleModeLine } from "./crucible-mode.js";
 import { LitLoopDirectiveError } from "./directive.js";
 import { isContextPressurePrompt, shouldSuppressInjection, transcriptHasContextPressureMarker, transcriptHasDirectiveMarker, } from "./guards.js";
 import { isExactBareHandoffPrompt, shouldSuppressHandoffInjection } from "./handoff-route.js";
@@ -27,7 +28,7 @@ import { activationMessage } from "./lit-mark.js";
 import { BROWSER_DRIVE_MODE_SPEC, HANDOFF_MODE_SPEC, modeForToken, resolveSkillPath, SCIENTIFIC_VISUALIZATION_MODE_SPEC, } from "./modes.js";
 import { motionRouteContext } from "./motion-route.js";
 import { continueContext, enterRoute, entryNotes, NO_REENTRY } from "./reentry.js";
-import { loadRouteContext, loadSkillInvocationContext } from "./route-context.js";
+import { loadJudgedCrucibleContext, loadRouteContext, loadSkillInvocationContext } from "./route-context.js";
 import { REVIEW_PLAN_FORCED } from "./route-heads.js";
 import { LADDER_ROUTES, routeLadderLine, routeRung } from "./route-ladder.js";
 import { classifySchematicRequest } from "./schematic-route.js";
@@ -209,6 +210,15 @@ function loadDirectiveForModeFailSilent(mode) {
         return "";
     }
 }
+/** The lit-crucible context for a plan that exists: the judging head and the skill file, with no directive to follow. */
+function loadJudgedContextFailSilent(mode) {
+    try {
+        return loadJudgedCrucibleContext(mode);
+    }
+    catch {
+        return "";
+    }
+}
 /**
  * Pure decision function (multi-mode router). Takes an already-parsed value (NOT a raw string).
  * Total over `unknown`; NEVER throws. Flow: validate shape → match the lit-family trigger token
@@ -219,7 +229,7 @@ function loadDirectiveForModeFailSilent(mode) {
  * `reentry` is read only once a lit-family route has matched. A route whose contract this session
  * already holds gets the short continue context (`entry: "continue"`) instead of the full activation.
  */
-export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
+export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY, crucible = () => null) {
     if (!isLitUserPromptSubmitInput(input)) {
         return { kind: "noop" };
     }
@@ -307,17 +317,25 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
         const stdout = forced === "" ? "" : formatAdditionalContextOutput(forced, mode.mode);
         return stdout === "" ? { kind: "noop" } : { kind: "inject", stdout, mode: mode.mode };
     }
-    const entry = enterRoute(input.prompt, mode.mode, reentry());
+    // lit-crucible on a plan or a run that exists judges it; that turn never takes the short continue note.
+    const judgement = mode.mode === "lit-crucible" ? crucible(input.prompt) : null;
+    const entry = judgement === null
+        ? enterRoute(input.prompt, mode.mode, reentry())
+        : { kind: "first", confirm: false };
     const keeps = entry.kind === "continue" || (entry.kind === "resume" && entry.active);
     const route = entry.kind === "first" ? mode.mode : entry.route;
-    const context = keeps ? continueContext(route, entry) : loadDirectiveForModeFailSilent(mode);
+    const context = keeps
+        ? continueContext(route, entry)
+        : judgement === null
+            ? loadDirectiveForModeFailSilent(mode)
+            : loadJudgedContextFailSilent(mode);
     const film = mode.skillName === "lit-loop" ? motionRouteContext(mode.skillPath, input.prompt) : "";
     const view = route === "lit-adhd" && !keeps ? adhdViewLine(input.prompt, match.raw) : "";
     // Only a prompt that reached its route through the word `lit` (or `litwork`) gets a skill plan.
     // The project's own extension copies count, so the plan looks from the folder Codex sent, not the hook's.
     const sent = input["cwd"];
     const promptCwd = typeof sent === "string" && isAbsolute(sent) ? sent : undefined;
-    const planned = !keeps && /^lit(?:work)?$/iu.test(match.raw.split(/\s/u)[0] ?? "")
+    const planned = !keeps && judgement === null && /^lit(?:work)?$/iu.test(match.raw.split(/\s/u)[0] ?? "")
         ? skillPlanDetail(input.prompt, route, process.env, promptCwd)
         : null;
     const plan = planned?.context ?? "";
@@ -334,6 +352,7 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
             context,
             forced,
             typedPlan,
+            ...(judgement === null ? [] : [crucibleModeLine(judgement)]),
             ...(keeps ? [] : entryNotes(entry)),
             view,
             film,
@@ -349,6 +368,8 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY) {
     }
     if (keeps)
         return { kind: "inject", stdout, mode: route, entry: "continue" };
+    if (judgement !== null)
+        return { kind: "inject", stdout, mode: mode.mode, judged: true };
     return planned === null
         ? { kind: "inject", stdout, mode: mode.mode }
         : { kind: "inject", stdout, mode: mode.mode, planned: planned.required };

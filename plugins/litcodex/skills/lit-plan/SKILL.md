@@ -215,7 +215,9 @@ table with one row per answer (`yes`, `yes goal`, `edit`, `no`, or `yes` and `no
 says what each answer does; keep it under the line. The
 question line and the answer words stay exactly as printed; write the guide's title, goal label and row
 explanations in the user's language. Under the guide, add one line telling the user they can review it with
-`review-plan` before you answer it (`review-plan .litcodex/plans/<slug>.md`, read-only). Never call `create_goal` or start the work from lit-plan. The user's next prompt, exactly `yes`,
+`review-plan` before you answer it (`review-plan .litcodex/plans/<slug>.md`, read-only). For a plan of eight or more
+rows, or one with a push, publish, migration or delete row, you may add a further optional line: `lit crucible
+.litcodex/plans/<slug>.md` is a read-only look at how this plan could go wrong. Never call `create_goal` or start the work from lit-plan. The user's next prompt, exactly `yes`,
 starts the work with no goal: the hook routes it as `start-work <slug>` (the same start path as typing it).
 A whole-prompt `go` (`lit go`, `ㄱㄱ`, `고`, `진행`) is the same answer as `yes` for 2 hours, after a compaction
 and from a nested folder, but only to the question this session asked, and it never sets the offered goal; with

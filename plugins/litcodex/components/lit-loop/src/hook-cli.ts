@@ -18,6 +18,7 @@ import {
 } from "./auto-handoff-settings.js";
 import { applyPreToolUseCreateGoalGuard, isLitUserPromptSubmitInput, runUserPromptSubmitHook } from "./codex-hook.js";
 import { hookJson } from "./control-chars.js";
+import { crucibleJudgement } from "./crucible-mode.js";
 import { buildFinishNotice } from "./finish-notice.js";
 import { plainGuide } from "./goal-guide.js";
 import {
@@ -54,6 +55,7 @@ import { newestPlanNotice } from "./plan-notice.js";
 import {
 	evaluatePlanPersistence,
 	formatStopBlockOutput,
+	holdLitPlanGate,
 	rearmLitPlanIfSatisfied,
 	recordLitPlanActivation,
 } from "./plan-persistence.js";
@@ -291,24 +293,36 @@ export async function runUserPromptSubmitHookCli(
 		isLitContinue(parsed.prompt);
 	// `lit continue` over a side discipline returns to the paused spine, at the stage and count it left.
 	const spine = litContinue ? frameToResume(pointer.cwd, pointer.sessionId) : null;
-	const decision = runUserPromptSubmitHook(parsed, () => {
-		const saved = savedRoute;
-		return {
-			active: spine !== null && saved !== null ? spine.skill : saved,
-			resume: pointer === null ? null : readResumeWork(pointer.cwd, pointer.sessionId),
-			frame:
-				spine === null
-					? null
-					: {
-							skill: spine.skill ?? "work",
-							stage: spine.stage,
-							...(spine.n === undefined ? {} : { n: spine.n }),
-							...(spine.total === undefined ? {} : { total: spine.total }),
-						},
-		};
-	});
-	// A read-only brief never takes the saved route: the work under it keeps its contract and its place.
-	if (pointer !== null && decision.kind === "inject" && decision.mode !== "lit-adhd") {
+	const decision = runUserPromptSubmitHook(
+		parsed,
+		() => {
+			const saved = savedRoute;
+			return {
+				active: spine !== null && saved !== null ? spine.skill : saved,
+				resume: pointer === null ? null : readResumeWork(pointer.cwd, pointer.sessionId),
+				frame:
+					spine === null
+						? null
+						: {
+								skill: spine.skill ?? "work",
+								stage: spine.stage,
+								...(spine.n === undefined ? {} : { n: spine.n }),
+								...(spine.total === undefined ? {} : { total: spine.total }),
+							},
+			};
+		},
+		// lit-crucible on a plan or a run that exists judges it from the records of this session and project.
+		(prompt) =>
+			crucibleJudgement({
+				prompt,
+				cwd: hookCwd(parsed, repoRoot),
+				sessionId: pointer?.sessionId ?? null,
+				now: auto.now ?? Date.now(),
+			}),
+	);
+	// A read-only brief never takes the saved route: the work under it keeps its contract and its place. So does a
+	// lit-crucible judgement of a plan or a run, which is no workflow of its own.
+	if (pointer !== null && decision.kind === "inject" && decision.mode !== "lit-adhd" && decision.judged !== true) {
 		recordActiveRoute(pointer.cwd, pointer.sessionId, spine?.skill ?? decision.mode);
 	}
 	if (decision.kind === "inject" && decision.mode === "start-work" && isLitUserPromptSubmitInput(parsed)) {
@@ -319,7 +333,10 @@ export async function runUserPromptSubmitHookCli(
 			pointer.cwd,
 			pointer.sessionId,
 			parsed.prompt,
-			{ continued: litContinue, mode: decision.kind === "inject" ? decision.mode : null },
+			{
+				continued: litContinue,
+				mode: decision.kind === "inject" && decision.judged !== true ? decision.mode : null,
+			},
 			auto.now === undefined ? undefined : new Date(auto.now),
 		);
 	}
@@ -327,6 +344,14 @@ export async function runUserPromptSubmitHookCli(
 	if (pointer !== null && (decision.kind === "inject" || workflowTurn(pointer.cwd, pointer.sessionId) !== null)) {
 		writeThreadPointer(auto.env ?? process.env, pointer.sessionId, pointer.cwd, auto.now);
 		recordTurnStart(pointer.cwd, pointer.sessionId, auto.now);
+	}
+	// A judging turn sets an older unsaved lit-plan aside, through the plain answers that follow it ("plans/a.md",
+	// "apply"); the next `lit` prompt that judges nothing restores it.
+	if (isLitUserPromptSubmitInput(parsed)) {
+		const judged = decision.kind === "inject" && decision.judged === true;
+		const scope = hookSessionScope(parsed, repoRoot);
+		if (scope !== null && (judged || /^\s*[$/]?(?:litcodex:)?lit\b/iu.test(parsed.prompt)))
+			holdLitPlanGate(scope.cwd, scope.sessionId, judged);
 	}
 	// A continued lit-plan keeps its persistence gate as it is. A fresh activation arms it again, and so does an
 	// explicit `lit plan …` once the previous plan was saved (a bare `lit` carries on and never re-arms).

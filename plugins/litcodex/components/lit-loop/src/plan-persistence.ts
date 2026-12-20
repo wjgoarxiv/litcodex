@@ -32,6 +32,8 @@ interface PlanPersistenceState {
 	readonly activatedAt: number;
 	readonly blocks: number;
 	readonly satisfied: boolean;
+	/** Set while a lit-crucible judging turn runs: the unsaved plan of an earlier turn is not due at that turn's Stop. */
+	readonly held?: true;
 	/** Plan files already told about missing `Scope roots:` lines; each is told once. */
 	readonly scopeWarned?: readonly string[];
 }
@@ -69,6 +71,7 @@ function readState(path: string): PlanPersistenceState | null {
 			activatedAt: record["activatedAt"],
 			blocks: record["blocks"],
 			satisfied: record["satisfied"],
+			...(record["held"] === true ? { held: true as const } : {}),
 			...(Array.isArray(warned) ? { scopeWarned: warned.filter((name) => typeof name === "string") } : {}),
 		};
 	} catch {
@@ -99,6 +102,23 @@ export function rearmLitPlanIfSatisfied(repoRoot: string, sessionId: string, now
 	const path = statePath(repoRoot, sessionId);
 	if (path === null) return;
 	if (readState(path)?.satisfied === true) recordLitPlanActivation(repoRoot, sessionId, now);
+}
+
+/**
+ * A lit-crucible judging turn writes no plan, so an older unsaved lit-plan must not block its Stop: `held` true sets the
+ * gate aside, `held` false (a later `lit` prompt that judges nothing) puts it back. A no-op when no gate exists.
+ */
+export function holdLitPlanGate(repoRoot: string, sessionId: string, held: boolean): void {
+	const path = statePath(repoRoot, sessionId);
+	if (path === null) return;
+	const state = readState(path);
+	if (state === null || (state.held === true) === held) return;
+	try {
+		const { held: _before, ...rest } = state;
+		writeState(path, held ? { ...rest, held: true } : rest);
+	} catch {
+		// A state write failure only leaves the gate as it was.
+	}
 }
 
 interface NewestPlan {
@@ -168,7 +188,7 @@ export function evaluatePlanPersistence(
 	const path = statePath(repoRoot, sessionId);
 	if (path === null) return PASS;
 	const state = readState(path);
-	if (state === null || state.satisfied) return PASS;
+	if (state === null || state.satisfied || state.held === true) return PASS;
 	const newest = newestPlanSince(repoRoot, state.activatedAt);
 	if (newest !== null && newest.taskRows > 0) {
 		const warned = state.scopeWarned ?? [];

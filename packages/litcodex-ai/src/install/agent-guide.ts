@@ -45,7 +45,7 @@ export const INSTALL_QUESTIONS: readonly { readonly title: string; readonly line
 	),
 	question(
 		"Auto handoff",
-		`: at what percent of the context should LIT write a handoff note? Default: 80. Another answer: --auto-handoff <percent|off>; it holds for every project.`,
+		`: at what percent of the context should LIT write a handoff note? Default: 40. Another answer: --auto-handoff <percent|off>; it holds for every project.`,
 	),
 	question("Ready to install", "? Default: yes. Your user answers this with the yes in step 3."),
 	question(

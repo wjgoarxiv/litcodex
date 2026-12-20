@@ -101,14 +101,14 @@ flowchart LR
 권장 설치는 다음 한 줄입니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex install
 ```
 
 이 명령은 플러그인과 마켓플레이스를 등록하고 `UserPromptSubmit` 훅을 연결하며 `~/.codex/config.toml`을
 비파괴적으로 갱신합니다. 변경 계획만 보려면 다음을 먼저 실행하세요.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex --dry-run install
 ```
 
 전역 명령이 필요하면 전역 설치 후 플러그인을 등록합니다.
@@ -122,7 +122,7 @@ litcodex install
 postinstall 출력을 숨기므로 그 줄이 보이지 않을 수 있습니다. `--foreground-scripts`를 붙이면 보입니다.
 `LITCODEX_POSTINSTALL_SKIP=1`(또는 `LITCODEX_AUTO_INSTALL=0`)이면 아무것도 출력하지 않습니다.
 
-무인 설치는 `litcodex install --yes` 또는 `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install --yes`로 실행합니다.
+무인 설치는 `litcodex install --yes` 또는 `npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex install --yes`로 실행합니다.
 `--yes`, 빈 값도 포함한 `CI`, 비TTY 입출력, `--no-tui`, `--json`, `--dry-run`에서는 모델·스타일 선택과
 확인 질문을 건너뜁니다. 명시한 `--style <id>`는 실제 설치에 적용됩니다. 빈 값도 포함한 `NO_COLOR`는
 대화형 선택을 유지하면서 ANSI 이스케이프 없는 질문을 표시합니다. `TERM=dumb`과 UTF-8이 아닌 로케일에서도
@@ -170,11 +170,11 @@ Windows의 npm은 `codex`를 `.cmd`, `.exe`로, 일부 PowerShell 환경에서�
 돌리고 있을 가능성이 큽니다. 고정 버전 복구 명령을 실행하세요.
 
 ```powershell
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex install
 ```
 
 > `npx`는 패키지를 캐시하므로 버전 없는 `npm exec --package @litfamily/litcodex -- litcodex`는 옛 캐시 버전을 계속 실행할 수
-> 있습니다. 버전을 고정(`@1.1.9` 또는 `@latest`)하면 npx가 오래된 캐시 항목을 건너뜁니다.
+> 있습니다. 버전을 고정(`@1.1.10` 또는 `@latest`)하면 npx가 오래된 캐시 항목을 건너뜁니다.
 
 Lit-loop의 디스크립터 기반 파일 시스템 보장은 POSIX에서만 됩니다. Node는 이 검사에 필요한 Windows의 디렉터리 디스크립터와
 `openat`/`dir_fd` 계약을 제공하지 않고, Python의 `dir_fd` API도 Unix 전용입니다. Windows에서는 디스크립터가 필요한 Python
@@ -241,6 +241,7 @@ Codex의 native goal과 로컬 루프 기록은 별도로 관리됩니다. nativ
 | `litwork` | **litwork** | 수동 QA 증거를 포함한 결과 중심 작업 |
 | `lit-plan` 또는 `lit plan` | **lit-plan** | 범위가 제한된 계획과 검증 체크리스트 작성. 계획이 저장되면 같은 세션에서 2시간 안에 `go`를 입력해 바로 시작. 프로젝트 밖 경로는 `Scope roots: <경로> (<동작>)` 줄로 적고, 빠진 줄은 Stop 훅이 한 번 알려 줌 |
 | `deep-interview` 또는 `lit deep interview` | **deep-interview** | 모호한 요구를 질문으로 좁히는 계획 전용 탐색 |
+| `lit crucible`, `lit crucible .litcodex/plans/<이름>.md`, `lit-crucible <요구>` | **lit-crucible** | 작업 전과 도중에 약점을 찌름. 있는 것을 보고 모드를 고름: 내 요구를 직접 쓰거나 계획이 없으면 계획용 정리, 체크된 행이 없는 계획이면 프리모템(실패할 만한 원인과 걸리는 행, 실행이 사람을 기다릴 자리, 멈출 신호), 진행 중인 실행이나 체크된 행이 있는 계획이면 새로 띄운 읽기 전용 도우미의 `CONTINUE`, `FIX`, `STOP` 중 하나(도우미가 없는 환경에서는 세션이 직접 판단). 프롬프트의 계획 경로가 먼저고, 다음은 이 세션의 실행, `yes`를 기다리는 계획, 열린 계획이 하나뿐일 때의 그 계획이며 여럿이면 어느 것인지 묻습니다. 계획을 새로 쓰지 않고 실행을 끝내지도 않습니다. Start Work Stop 훅이 같은 행에 대해 한 번, 두 번째 "행 변화 없음" 알림과 함께 이 점검을 권합니다 |
 | `lit brainstorm`, `lit ideation` 또는 `lit idea` | **lit-brainstorm** | 서로 다른 선택지를 많이 낸 뒤 고를 수 있는 짧은 목록으로 좁힘, 만들지는 않음 |
 | `lit schematic` 또는 `lit-schematic` | **lit-schematic** | 실제 장비를 SVG, PDF, PNG로 그림: P&ID, PFD, 실험 장치 그림, 아이소메트릭 컷어웨이. 이런 요청을 담은 단독 `lit`도 이 스킬로 이어짐 |
 | `lit hijack` 또는 `lit-hijack` | **lit-hijack** | 다른 사람이 공개한 기법(게시물, 아티클, 저장소, PDF)을 내 스킬로 옮김: 출처와 라이선스를 먼저 적고, 원문 표현 없는 명세를 쓰고, 따로 구현한 뒤 전후 비교로 증명함 |
@@ -346,8 +347,8 @@ Start Work 실행은 `.litcodex/plans/`의 승인된 계획을 읽고, 줄을 �
 | `litcodex loop doctor` | 루프 상태 진단 또는 복구 |
 | `litcodex path` | 설치된 플러그인 폴더를 보여 줌. 설치 전에는 설치 줄을 보여 주고 1로 끝남 |
 
-전역 설치가 없다면 이후 명령도 `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex <command>` 형식으로 실행하세요. 예를 들어
-`npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex doctor`를 사용합니다.
+전역 설치가 없다면 이후 명령도 `npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex <command>` 형식으로 실행하세요. 예를 들어
+`npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex doctor`를 사용합니다.
 
 ## 두 번째 창에서 LIT 보기
 
@@ -380,12 +381,12 @@ SSH에서도 항상 둥글게, `square`는 각지게 그립니다. 네모 글자
 
 ## 자동 핸드오프
 
-자동 핸드오프는 기본으로 켜져 있고 컨텍스트 창의 80%에서 동작합니다. 쉬운 설명은 [자동 핸드오프 안내](./auto-handoff-Ko-KR.md)에 있고,
+자동 핸드오프는 기본으로 켜져 있고 컨텍스트 창의 40%에서 동작합니다. 쉬운 설명은 [자동 핸드오프 안내](./auto-handoff-Ko-KR.md)에 있고,
 이 절은 훅 구성을 보려는 분을 위해 구성 요소만 정리합니다.
 
 | 구성 요소 | 위치 | 하는 일 |
 | --- | --- | --- |
-| 스위치 | 프롬프트 `lit-handoff auto off`, `on <percent> [compact]`, `status`, 또는 `LITCODEX_AUTO_HANDOFF=0`/`=1`과 `LITCODEX_AUTO_HANDOFF_PERCENT` | 끄지 않으면 80%로 켜져 있고, 다른 퍼센트(1~99)를 정할 수 있습니다. 명령은 프롬프트를 막아 모델이 보지 못하게 합니다. |
+| 스위치 | 프롬프트 `lit-handoff auto off`, `on <percent> [compact]`, `status`, 또는 `LITCODEX_AUTO_HANDOFF=0`/`=1`과 `LITCODEX_AUTO_HANDOFF_PERCENT` | 끄지 않으면 40%로 켜져 있고, 다른 퍼센트(1~99)를 정할 수 있습니다. 명령은 프롬프트를 막아 모델이 보지 못하게 합니다. |
 | 확인하고 요청 | Stop 훅, `litcodex hook stop` | 세션 기록에서 마지막 토큰 수를 읽고, 퍼센트 이상이면 한 번 넘을 때마다 한 번, 핸드오프를 저장하라는 지시로 종료를 막습니다. `stop_hook_active`일 때는 이 세션의 Start Work 실행이나 lit-loop 목표가 열려 있을 때만 동작하며, 그때 지시는 같은 턴에서 지금 행을 계속하라고 말합니다. |
 | 압축 | 프로젝트 `.codex/config.toml`의 `model_post_turn_compact_threshold_percent`, 또는 사용자의 `/compact` | 키가 설정돼 있고 Codex 설정에서 프로젝트를 신뢰했다면 핸드오프 턴 뒤에 Codex가 압축합니다(Codex CLI 0.158 이상). 아니면 모델이 `/compact` 실행을 안내합니다. |
 | 압축 기록 | PostCompact 훅, `litcodex hook post-compact` | 핸드오프를 요청한 세션이 압축됐다고 표시합니다. |

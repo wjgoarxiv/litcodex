@@ -483,7 +483,7 @@ async function promptAutoHandoffIfNeeded(
 					note: HANDOFF_NOTE,
 					info: HANDOFF_INFO,
 					initial: start,
-					suggest: 80,
+					suggest: 40,
 					min: 1,
 					max: 99,
 					host,

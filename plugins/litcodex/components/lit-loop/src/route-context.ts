@@ -6,7 +6,7 @@ import { existsSync } from "node:fs";
 import { dirname } from "node:path";
 import { LitLoopDirectiveError, loadDirectiveFrom, readNormalizedBody } from "./directive.js";
 import { type LitModeSpec, resolveSkillPath } from "./modes.js";
-import { type DirectiveMode, ROUTE_HEADS, skillInvocationHead } from "./route-heads.js";
+import { type DirectiveMode, LIT_CRUCIBLE_JUDGING, ROUTE_HEADS, skillInvocationHead } from "./route-heads.js";
 
 /** Every route reports under the always-on reader-facing contract that SessionStart delivers. */
 const READER_LINE =
@@ -80,6 +80,20 @@ export function loadRouteContext(spec: LitModeSpec): string {
 		READER_LINE,
 		"",
 		routeFiles(spec.skillName, spec.skillPath, directive),
+		spec.closeMarker,
+	].join("\n");
+}
+
+/** lit-crucible judging a plan that exists: its own head and the skill file; the pre-planning directive stays unread. */
+export function loadJudgedCrucibleContext(spec: LitModeSpec): string {
+	loadDirectiveFrom(spec.directivePath, spec.openMarker, spec.closeMarker);
+	readNormalizedBody(spec.skillPath, `skill body ${spec.skillName}`);
+	return [
+		spec.openMarker,
+		resolveHeadPaths(LIT_CRUCIBLE_JUDGING.join("\n")),
+		READER_LINE,
+		"",
+		routeFiles(spec.skillName, spec.skillPath),
 		spec.closeMarker,
 	].join("\n");
 }

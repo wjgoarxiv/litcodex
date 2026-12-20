@@ -101,6 +101,22 @@ Open `references/adversarial-workflow.md` after framing the request. It supplies
 independent lane matrix, interruption rules, falsification pass, and deterministic handoff schema.
 The reference is planning-only and cannot authorize source edits or release mutations.
 
+## Which job is this?
+
+lit-crucible does three jobs, and the hook usually decides which with a `Crucible mode:` line that also names the plan;
+trust that line. With no such line, look at what the project holds and say the job on the line below the banner.
+
+| The project holds | The job | Where its steps are |
+| --- | --- | --- |
+| no plan, or the prompt carries a brief of its own | Pre-planning packet | the phases further down |
+| a plan with nothing ticked | Plan premortem: how it would probably fail, where a person must step in, when to stop | `references/premortem.md` |
+| this session's run, or a plan with ticked rows | Mid-run check: `CONTINUE`, `FIX` or `STOP` from a fresh read-only helper | `references/premortem.md` |
+
+Which plan: a path in the prompt first, then the run this session owns, then the plan whose `yes` is still pending, then
+the one plan with open rows. Several open plans and no path means one question, which one, and nothing more. For the
+last two jobs open `references/premortem.md` before anything else; the phases and the bundle below are not used and no
+plan is written.
+
 ## When to use
 
 - A normal single-pass plan could miss hidden coupling, stale state, security boundaries, install
@@ -111,7 +127,7 @@ The reference is planning-only and cannot authorize source edits or release muta
 - The likely implementation spans several files or harness surfaces and needs a stronger evidence
   strategy than “run tests”.
 
-Do not use lit-crucible for trivial one-line edits, an already-approved implementation plan, or a final
+Do not use lit-crucible for trivial one-line edits, a request to change an approved plan, or a final
 post-implementation review. Use `review-work` after implementation and `start-work` only after plan
 approval.
 

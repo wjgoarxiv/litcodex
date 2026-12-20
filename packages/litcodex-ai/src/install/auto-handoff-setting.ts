@@ -25,7 +25,7 @@ export function parseHandoffChoice(raw: string | undefined): HandoffChoice | nul
 /** The line the plan, the receipt and the folded card share. */
 export const handoffChoiceLine = (choice: HandoffChoice): string => (choice === "off" ? "off" : `${choice}%`);
 
-/** What is in force for a project with no setting of its own: the saved user default, else the product's 80. */
+/** What is in force for a project with no setting of its own: the saved user default, else the product's 40. */
 export function handoffInForce(env: NodeJS.ProcessEnv): { readonly percent: number | null; readonly saved: boolean } {
 	const { user } = readUserAutoHandoff(env);
 	if (user === null) return { percent: DEFAULT_AUTO_HANDOFF_PERCENT, saved: false };

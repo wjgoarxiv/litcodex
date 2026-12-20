@@ -9,6 +9,7 @@ export declare const MAX_B_STEPS = 32;
 export declare const MAX_X_STEPS = 16;
 export declare const MAX_HELD_STEPS = 32;
 export declare const MAX_REFUSED = 64;
+export declare const MAX_OFFERED = 64;
 /** A parked step nobody asked for again in this long belongs to work that moved on: it expires on load. */
 export declare const PARKED_STEP_TTL_MS: number;
 export interface ParkedStep {
@@ -93,6 +94,8 @@ export interface WorkAutopilot {
     readonly restore_point?: RestorePoint;
     /** Calls the zero-touch denylist refused, newest last. They are listed in the end report, never parked. */
     readonly skipped_steps?: readonly SkippedStep[];
+    /** Rows already offered lit-crucible's mid-run check by the second nudge, so each row is offered it once. */
+    readonly crucible_offered?: readonly string[];
     /** Set when the run closed by itself with rows left. */
     readonly ended?: {
         readonly at: string;

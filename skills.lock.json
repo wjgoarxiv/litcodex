@@ -476,12 +476,12 @@
 		},
 		"lit-crucible": {
 			"skillMd": {
-				"bytes": 13750,
-				"sha256": "b2e5b1ea3b0dc8bd77e4158b71ed84d1dfae4f85b6961bbdb1967fde6d70b090"
+				"bytes": 14857,
+				"sha256": "4492e6521cada66222e9d319ce7cca9eb041beca47cd8c448560c74a28bab2ec"
 			},
-			"files": 3,
-			"bytes": 19666,
-			"sha256": "19265f22b0610133a43f41d5b0cd04aa7f4c9ce2e5f4b374063639d0fa2b101e"
+			"files": 4,
+			"bytes": 26972,
+			"sha256": "d2267c72dceb029165e0ea6f362da097e54e5be5649009499001a0f90b9da73f"
 		},
 		"lit-diagram-drawer": {
 			"skillMd": {
@@ -557,12 +557,12 @@
 		},
 		"lit-plan": {
 			"skillMd": {
-				"bytes": 27006,
-				"sha256": "4b4ac1b72cb53950a8512c717d10c8dc0ebf316b56048aef5ed9c0b154a6f5ea"
+				"bytes": 27225,
+				"sha256": "8348369c246bed49629ff9a1b1662c18886e1de07d9856793aae3cbbbeaea61e"
 			},
 			"files": 5,
-			"bytes": 43597,
-			"sha256": "d603b7b429b3f4a8d6115fa25b3a3a1d539db1fe06bb0c5e9a38cf4e5c8b692f"
+			"bytes": 43816,
+			"sha256": "dbc63c34f0a13c52fdae859cda58dce4f386f14e73d9f5b4e22afb51be2339a5"
 		},
 		"lit-pptx": {
 			"skillMd": {
@@ -728,12 +728,12 @@
 		},
 		"start-work": {
 			"skillMd": {
-				"bytes": 65807,
-				"sha256": "2a6475f3b0d75b1b4bc59f9be231fa4616ccaa3c38391b3f7ce61307b1934834"
+				"bytes": 66320,
+				"sha256": "91aa59e53be83bcaa098da5b14138791b2ba772b8beb28bdc11972db017a4c88"
 			},
 			"files": 2,
-			"bytes": 71754,
-			"sha256": "8bcf6580494f4da3b73a299f3f4e1160cb4f34057b71be7ab1e92ed86b37a6e1"
+			"bytes": 72267,
+			"sha256": "b3cd91013f6ed06656cd24ce111ab56971eec0bb03a011cb13107540ed263847"
 		},
 		"structural-search": {
 			"skillMd": {
@@ -1203,6 +1203,8 @@
 		"plugins/litcodex/components/lit-loop/dist/color-depth.js",
 		"plugins/litcodex/components/lit-loop/dist/control-chars.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/control-chars.js",
+		"plugins/litcodex/components/lit-loop/dist/crucible-mode.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/crucible-mode.js",
 		"plugins/litcodex/components/lit-loop/dist/directive.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/directive.js",
 		"plugins/litcodex/components/lit-loop/dist/evidence-view.d.ts",
@@ -1442,6 +1444,8 @@
 		"plugins/litcodex/components/lit-loop/src/comprehend-content.test.ts",
 		"plugins/litcodex/components/lit-loop/src/control-chars.test.ts",
 		"plugins/litcodex/components/lit-loop/src/control-chars.ts",
+		"plugins/litcodex/components/lit-loop/src/crucible-mode.test.ts",
+		"plugins/litcodex/components/lit-loop/src/crucible-mode.ts",
 		"plugins/litcodex/components/lit-loop/src/dark-golden.test.ts",
 		"plugins/litcodex/components/lit-loop/src/deliverable-set-aside.test.ts",
 		"plugins/litcodex/components/lit-loop/src/directive.test.ts",
@@ -2016,6 +2020,7 @@
 		"plugins/litcodex/components/start-work-continuation/test/code-in-args.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/codex-hook.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/credential-print.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/crucible-offer.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/fixtures/plan-all-done.md",
 		"plugins/litcodex/components/start-work-continuation/test/fixtures/plan-with-nested-checkboxes.md",
 		"plugins/litcodex/components/start-work-continuation/test/fixtures/plan-with-unchecked.md",
@@ -2291,6 +2296,7 @@
 		"plugins/litcodex/skills/lit-crucible/SKILL.md",
 		"plugins/litcodex/skills/lit-crucible/agents/openai.yaml",
 		"plugins/litcodex/skills/lit-crucible/references/adversarial-workflow.md",
+		"plugins/litcodex/skills/lit-crucible/references/premortem.md",
 		"plugins/litcodex/skills/lit-diagram-drawer/SKILL.md",
 		"plugins/litcodex/skills/lit-diagram-drawer/agents/openai.yaml",
 		"plugins/litcodex/skills/lit-docx/SKILL.md",

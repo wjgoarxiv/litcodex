@@ -231,7 +231,7 @@ function renderHelp(): string {
 		"  litcodex config agentFile on|off        Add or remove the LitFamily block in the global AGENTS.md",
 		"  litcodex config attribution keep|off    Ask the model not to add AI attribution to commits and PRs (a request, not a guarantee)",
 		"  litcodex config autonomy zero-touch|ask|status  How start-work runs: every local step on its own, or park outward steps for `lit approve`",
-		"  litcodex config auto-handoff <percent|off|status>  Default percent of the context window for the automatic handoff, in every project (80 unless set)",
+		"  litcodex config auto-handoff <percent|off|status>  Default percent of the context window for the automatic handoff, in every project (40 unless set)",
 		"  litcodex config park-notice on|off|status  Show one line in the thread for each step a start-work run parks (on by default)",
 		"  litcodex config receipt-gate off|shadow|enforce|status  Warn (shadow, the default) or hold the turn (enforce) when lit code changed after the last passing check",
 		"  litcodex config verify-nudge on|off|status  Hold a turn once after a code edit with no check since (off by default)",

@@ -101,18 +101,18 @@ This removes old skill directories even at the same package version and preserve
 The recommended path is one command:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex install
 ```
 
 This registers the marketplace and plugin, wires `UserPromptSubmit`, installs the litwork agents, and makes a
 non-destructive update to `~/.codex/config.toml`. Preview the plan first:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex --dry-run install
 ```
 
-> Without a global install, run later commands as `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex <command>`, for example
-> `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex doctor`.
+> Without a global install, run later commands as `npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex <command>`, for example
+> `npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex doctor`.
 
 For a persistent `litcodex` command, install globally and then install the plugin:
 
@@ -125,7 +125,7 @@ The global install's postinstall step prints only that second line and sets noth
 postinstall output by default, so the line may not appear; with `--foreground-scripts` it does.
 `LITCODEX_POSTINSTALL_SKIP=1` (or `LITCODEX_AUTO_INSTALL=0`) prints nothing.
 
-For an unattended install, use `litcodex install --yes` (or `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install --yes`).
+For an unattended install, use `litcodex install --yes` (or `npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex install --yes`).
 Model, style, and confirmation prompts are skipped with `--yes`, `CI` (even empty), non-TTY input/output,
 `--no-tui`, `--json`, or `--dry-run`. An explicit `--style <id>` still applies on installation.
 `NO_COLOR` (even empty) keeps interactive choices available with plain prompts and no ANSI escapes.
@@ -141,11 +141,11 @@ fails with `LITCODEX_INSTALL_CODEX_VERSION_UNSUPPORTED · codex-version-unrecogn
 certainly running a pre-0.3.66 copy from the npx cache; run the pinned recovery command:
 
 ```powershell
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex install
 ```
 
 > `npx` caches packages, so a bare `npm exec --package @litfamily/litcodex -- litcodex` can keep executing an older cached version.
-> Pinning the version (`@1.1.9` or `@latest`) forces npx past the stale cache entry.
+> Pinning the version (`@1.1.10` or `@latest`) forces npx past the stale cache entry.
 
 Lit-loop's descriptor-bound filesystem guarantees are POSIX-only. Node does not expose the Windows
 directory-descriptor and `openat`/`dir_fd` contract these checks require, and Python's `dir_fd` APIs
@@ -198,6 +198,7 @@ blocked native goal needs the documented recovery step below; a handoff does not
 | `litwork` | **litwork** | Outcome-first work with manual-QA evidence |
 | `lit-plan` or `lit plan` | **lit-plan** | Planning-only, bounded plan with evidence and a Final DoneClaim; once the plan is saved, type `go` within 2 hours in the same session to start it. Paths outside the project go on `Scope roots: <path> (<actions>)` lines, and the Stop hook names a missing one once |
 | `deep-interview` or `lit deep interview` | **deep-interview** | Planning-only discovery for ambiguous briefs |
+| `lit crucible`, `lit crucible .litcodex/plans/<name>.md`, `lit-crucible <brief>` | **lit-crucible** | Stress-tests a plan before and while it runs, choosing the job from what the project holds. Your own brief, or no plan at all, gets the planning packet. A plan nothing has ticked yet gets a premortem: causes it could fail, with the row each would hit, the points where the run needs you, and what to watch for. A running plan, or one with ticked rows, gets exactly one of `CONTINUE`, `FIX` or `STOP` from a fresh helper that can only read (where the host has no helper, the session judges itself). Which plan: a path you type, else the run of this session, else the plan waiting on your `yes`, else the only one with open rows; if several are open it asks. It never writes a plan or ends a run. The Start Work Stop hook suggests the check once per row, together with its second "no row changed" nudge |
 | `lit brainstorm`, `lit ideation` or `lit idea` | **lit-brainstorm** | Many different options, then a short list to pick from; nothing is built |
 | `lit schematic` or `lit-schematic` | **lit-schematic** | Draw real equipment as SVG, PDF and PNG: P&ID, PFD, apparatus figure or isometric cutaway; a bare `lit` with such a request reaches it too |
 | `lit hijack` or `lit-hijack` | **lit-hijack** | Port a technique someone else published (post, article, repo, PDF) into your own skill: provenance and licence first, a spec without the source wording, a separate build, a before and after proof |
@@ -317,12 +318,12 @@ home stay refused in both modes and are never parked.
 
 ## Automatic handoff
 
-Automatic handoff is on by default, at 80% of the context window. The [automatic handoff page](./auto-handoff.md)
+Automatic handoff is on by default, at 40% of the context window. The [automatic handoff page](./auto-handoff.md)
 explains it in plain words; this section lists the pieces for anyone reading the hook setup.
 
 | Piece | Where it lives | What it does |
 | --- | --- | --- |
-| Switch | prompt `lit-handoff auto off`, `on <percent> [compact]`, `status`; or `LITCODEX_AUTO_HANDOFF=0` / `=1` with `LITCODEX_AUTO_HANDOFF_PERCENT` | On at 80% unless turned off; chooses another percent (1 to 99). The command blocks the prompt so the model never sees it. |
+| Switch | prompt `lit-handoff auto off`, `on <percent> [compact]`, `status`; or `LITCODEX_AUTO_HANDOFF=0` / `=1` with `LITCODEX_AUTO_HANDOFF_PERCENT` | On at 40% unless turned off; chooses another percent (1 to 99). The command blocks the prompt so the model never sees it. |
 | Watch and ask | Stop hook, `litcodex hook stop` | Reads the last token count from the session transcript and, at or above the percent, blocks the stop once per crossing with the instruction to save the handoff. `stop_hook_active` triggers it only while this session's Start Work run or lit-loop goal is open, and then the instruction says to continue the current row in the same turn. |
 | Compact | project `.codex/config.toml` key `model_post_turn_compact_threshold_percent`, or the user's `/compact` | Codex compacts after the handoff turn when the key is set and the project is trusted in the Codex config (Codex CLI 0.158 or newer); otherwise the model asks the user to run `/compact`. |
 | Note the compaction | PostCompact hook, `litcodex hook post-compact` | Marks a session that asked for a handoff as compacted. |

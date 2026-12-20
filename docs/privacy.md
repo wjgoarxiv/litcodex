@@ -62,7 +62,7 @@ uses five local files and no network:
   project that has no setting of its own, and `litcodex uninstall` removes it. LitCodex does not read or write it
   through a symlink, and it ignores a file it cannot read.
 - `.litcodex/auto-handoff/settings.json` holds your choice once you make one with `lit-handoff auto`: a format
-  version, whether the option is on, and the percent you picked. Without it the default (on, 80%) applies.
+  version, whether the option is on, and the percent you picked. Without it the default (on, 40%) applies.
 - `.litcodex/auto-handoff/<session id>.json` is a per-session record. It holds the session id, which step the
   session is in (idle, asked for a handoff, compacted, reloaded), the time of the request, the percent that
   triggered it, and the last percent seen. It holds no prompt text and no handoff content. LitCodex does not read

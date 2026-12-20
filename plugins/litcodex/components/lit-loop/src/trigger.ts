@@ -269,10 +269,14 @@ function naturalPhraseAfterLit(
 		return { ...REVIEW_PLAN, raw: prompt.slice(index, start + forced[1].length + forced[2].length), index };
 	}
 	const m =
-		/^(\s+)(start\s+work|deep\s+interview|lit-brainstorm|lit-schematic|lit-hijack|lit-adhd|lit-rewind|lit-crucible|lit-init|hyperplan|init-deep|comprehend|brainstorming|brainstorm|ideation|ideate|ideas?|schematic|hijacking|hijack|adhd|rewind|plan|review|research|goal|recap)(?![\p{L}\p{N}_-])/iu.exec(
+		/^(\s+)(start\s+work|deep\s+interview|lit-brainstorm|lit-schematic|lit-hijack|lit-adhd|lit-rewind|lit-crucible|crucible|lit-init|hyperplan|init-deep|comprehend|brainstorming|brainstorm|ideation|ideate|ideas?|schematic|hijacking|hijack|adhd|rewind|plan|review|research|goal|recap)(?![\p{L}\p{N}_-])/iu.exec(
 			rest,
 		);
 	if (m === null || m[1] === undefined || m[2] === undefined) {
+		return null;
+	}
+	// `crucible` is also a file or folder name (`crucible.test.ts`, `crucible/`); those stay plain `lit`.
+	if (/^crucible$/iu.test(m[2]) && /^(?:\.[\p{L}\p{N}]|\/)/u.test(rest.slice(m[1].length + m[2].length))) {
 		return null;
 	}
 	const normalized = m[2].toLowerCase().replace(/\s+/g, " ");
@@ -290,6 +294,7 @@ function naturalPhraseAfterLit(
 		adhd: "lit-adhd",
 		rewind: "lit-adhd",
 		"lit-crucible": "lit-crucible",
+		crucible: "lit-crucible",
 		hyperplan: "lit-crucible",
 		"lit-init": "lit-init",
 		"init-deep": "lit-init",
@@ -414,7 +419,7 @@ export function maskRelayedText(input: string): string {
 		.replace(/^[ \t]{0,3}>.*$/gmu, blankSpan);
 }
 
-export function maskMarkdownCode(input: string): string {
+export function maskMarkdownCode(input: string, inline = true): string {
 	const chars = input.split("");
 	let offset = 0;
 	let fenceChar: "`" | "~" | null = null;
@@ -438,7 +443,7 @@ export function maskMarkdownCode(input: string): string {
 			fenceLen = fence[1].length;
 			maskRange(chars, lineStart, lineEnd);
 		} else {
-			maskInlineCode(chars, input, lineStart, lineEnd);
+			if (inline) maskInlineCode(chars, input, lineStart, lineEnd);
 		}
 		offset = lineEnd;
 	}

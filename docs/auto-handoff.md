@@ -6,7 +6,7 @@ A long session eventually runs out of room, and the next context starts without 
 handoff file carries that knowledge across. This feature writes the handoff for you when the conversation
 reaches a size, so you never have to watch the context meter.
 
-It is on by default, at 80% of the context window, and `lit-handoff auto off` turns it off. Once the
+It is on by default, at 40% of the context window, and `lit-handoff auto off` turns it off. Once the
 conversation reaches the percent in force, the Stop hook has the model save a handoff and start no other work in
 that turn. The conversation is then compacted, by Codex itself or by you with `/compact`, and the next context
 opens with the handoff that was just saved. In a project that never gets that far, nothing is written.
@@ -29,7 +29,7 @@ litcodex install --auto-handoff off
 says what is set. `--yes`, `--json`, `--dry-run`, CI and a pipe never ask and never change it.
 
 Four things can set the percent, and the first one that speaks wins: the environment variables, then a project's own
-`lit-handoff auto on 60` or `lit-handoff auto off`, then your default, then 80. An `off` typed in one project beats your
+`lit-handoff auto on 60` or `lit-handoff auto off`, then your default, then 40. An `off` typed in one project beats your
 default there. `lit-handoff auto status`, `litcodex doctor` and the colours of the `ctx` figure in the HUD all follow
 that order, and the status reply names it with "your default for every project".
 
@@ -77,7 +77,7 @@ When the project file already sets that key by hand, LitCodex leaves your line a
 
 `lit-handoff auto status` tells you what is set, where the setting came from (the default, your default, your command or the
 environment) and how the compaction will happen. `lit-handoff auto off` turns the feature off and keeps your number
-for next time; sending `lit-handoff auto on` with no number later brings that number back, or 80 when you never
+for next time; sending `lit-handoff auto on` with no number later brings that number back, or 40 when you never
 chose one.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-status-off-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-status-off-light.webp" width="764" alt="A Codex terminal window with two prompts. &quot;lit-handoff auto status&quot; is followed by &quot;Blocked by hook&quot; and &quot;Automatic handoff is ON at 60% (set by command). After the handoff is saved you will be asked to run /compact yourself.&quot; Then &quot;lit-handoff auto off&quot; is followed by &quot;Blocked by hook&quot; and &quot;Automatic handoff is OFF. Your last percent (60%) is kept for next time.&quot;" /></picture></p>
@@ -157,7 +157,7 @@ so unless that file already asks Codex to compact, you run `/compact` yourself a
 ## Check it from the shell
 
 `litcodex doctor` prints one `automatic handoff` line that matches what the prompts report; on the default it
-reads ``on at 80% (default; you run /compact after the handoff, or send `lit-handoff auto on compact` so Codex does it)``. Below are three runs in the same project, from
+reads ``on at 40% (default; you run /compact after the handoff, or send `lit-handoff auto on compact` so Codex does it)``. Below are three runs in the same project, from
 an earlier version in which the feature started off and plain `on` also compacted: before it was turned on, after `lit-handoff auto on 60` in a
 trusted project, and with the environment variables after it was turned off again.
 

@@ -215,7 +215,7 @@ function context(result: Result): string {
 describe("the switch: on by default, one command or variable turns it off", () => {
 	it("is on at the default percent with no environment and no stored choice", () => {
 		const root = workspace();
-		expect(DEFAULT_AUTO_HANDOFF_PERCENT).toBe(80);
+		expect(DEFAULT_AUTO_HANDOFF_PERCENT).toBe(40);
 		expect(loadAutoHandoffState(root, NO_ENV)).toEqual({
 			active: true,
 			percent: DEFAULT_AUTO_HANDOFF_PERCENT,
@@ -379,9 +379,9 @@ describe("the route: on, off, status, and the project compaction setting", () =>
 		applyAutoHandoffRoute(root, NO_ENV, { action: "off" });
 		expect(loadAutoHandoffState(root, NO_ENV).active).toBe(false);
 		expect(applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: null, compact: true })).toContain(
-			"ON at 80%",
+			"ON at 40%",
 		);
-		expect(loadAutoHandoffState(root, NO_ENV)).toMatchObject({ active: true, percent: 80, source: "command" });
+		expect(loadAutoHandoffState(root, NO_ENV)).toMatchObject({ active: true, percent: 40, source: "command" });
 		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "45", compact: true });
 		applyAutoHandoffRoute(root, NO_ENV, { action: "off" });
 		expect(applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: null, compact: true })).toContain(
@@ -414,7 +414,7 @@ describe("the route: on, off, status, and the project compaction setting", () =>
 	it("status reports the state and any warning; the environment note appears when it overrides", () => {
 		const root = workspace();
 		const first = applyAutoHandoffRoute(root, NO_ENV, { action: "status" });
-		expect(first).toContain("ON at 80% (default)");
+		expect(first).toContain("ON at 40% (default)");
 		expect(first).toContain("lit-handoff auto off");
 		applyAutoHandoffRoute(root, NO_ENV, { action: "on", argument: "60", compact: true });
 		const env = { LITCODEX_AUTO_HANDOFF_PERCENT: "banana" };
@@ -489,7 +489,7 @@ describe("Stop: one handoff instruction per crossing", () => {
 		const result = await stop(root, path, {}, "sess-a", NO_ENV);
 		const output = JSON.parse(result.stdout) as { decision: string; reason: string };
 		expect(output.decision).toBe("block");
-		expect(output.reason).toContain("80%");
+		expect(output.reason).toContain("40%");
 		expect(output.reason).toContain(`${HANDOFF_MARKER_LABEL} sess-a`);
 		expect((await stop(root, path, {}, "sess-a", NO_ENV)).stdout).toBe("");
 	});
@@ -577,9 +577,9 @@ describe("Stop: one handoff instruction per crossing", () => {
 			AUTO_ON_COMMAND,
 		);
 		const answer = applyAutoHandoffRoute(root, trusted, { action: "on", argument: null, compact: true });
-		expect(answer).toContain("ON at 80%");
-		expect(readProjectCompaction(root)).toEqual({ kind: "managed", percent: 80 });
-		expect(hostCompactsAt(root, 80, trusted)).toBe(true);
+		expect(answer).toContain("ON at 40%");
+		expect(readProjectCompaction(root)).toEqual({ kind: "managed", percent: 40 });
+		expect(hostCompactsAt(root, 40, trusted)).toBe(true);
 		const next = await stop(root, transcript(root, 82_000), {}, "sess-b", { ...NO_ENV, ...trusted });
 		const reason = (JSON.parse(next.stdout) as { reason: string }).reason;
 		expect(reason).toContain(SAVED_LINE_HOST_COMPACTS);

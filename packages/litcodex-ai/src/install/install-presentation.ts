@@ -63,7 +63,7 @@ interface ReceiptOptions {
 	readonly effort: import("../config-migration/gpt56-policy.js").ReasoningEffort;
 	readonly subagentModel?: string;
 	readonly subagentEffort?: string;
-	/** What the install did about the automatic handoff default, as the plan showed it (`80%`, `off`). */
+	/** What the install did about the automatic handoff default, as the plan showed it (`40%`, `off`). */
 	readonly autoHandoff?: string;
 }
 

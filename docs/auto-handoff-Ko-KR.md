@@ -6,7 +6,7 @@
 내용을 다음 컨텍스트로 넘겨 줍니다. 이 기능은 대화가 정해 둔 크기에 이르면 핸드오프를 대신 써 주므로, 컨텍스트
 사용량을 계속 지켜보지 않아도 됩니다.
 
-기본으로 켜져 있고 컨텍스트 창의 80%에서 동작하며, `lit-handoff auto off`로 끌 수 있습니다. 대화가 적용 중인
+기본으로 켜져 있고 컨텍스트 창의 40%에서 동작하며, `lit-handoff auto off`로 끌 수 있습니다. 대화가 적용 중인
 퍼센트에 이르면 Stop 훅이 모델에게 핸드오프를 저장하게 하고, 그 턴에는 다른 일을 시작하지 않게 합니다. 그다음
 Codex가 스스로, 또는 사용자가 `/compact`로 대화를 압축하고, 다음 컨텍스트는 방금 저장한 핸드오프를 들고
 시작합니다. 그 지점까지 가지 않는 프로젝트에는 아무것도 쓰지 않습니다.
@@ -28,7 +28,7 @@ litcodex install --auto-handoff off
 알려 줍니다. `--yes`, `--json`, `--dry-run`, CI, 파이프에서는 묻지 않고 이 값도 바꾸지 않습니다.
 
 퍼센트는 네 곳에서 정해질 수 있고 먼저 말한 쪽이 이깁니다. 환경 변수, 그다음 프로젝트에서 직접 입력한
-`lit-handoff auto on 60`이나 `lit-handoff auto off`, 그다음 이 기본값, 마지막으로 80입니다. 한 프로젝트에서 입력한 `off`는 그
+`lit-handoff auto on 60`이나 `lit-handoff auto off`, 그다음 이 기본값, 마지막으로 40입니다. 한 프로젝트에서 입력한 `off`는 그
 프로젝트에서 기본값을 이깁니다. `lit-handoff auto status`, `litcodex doctor`, HUD의 `ctx` 숫자 색이 모두 이 순서를 따르고,
 status 답장은 "your default for every project"로 출처를 알려 줍니다.
 
@@ -74,7 +74,7 @@ until then you will be asked to run /compact yourself." 프로젝트 파일에 �
 
 `lit-handoff auto status`는 지금 설정, 그 설정이 어디서 왔는지(기본값, 내 기본값, 명령, 환경 변수), 압축이 어떻게 일어날지를
 알려 줍니다. `lit-handoff auto off`는 기능을 끄고 숫자는 다음을 위해 남겨 둡니다. 나중에 숫자 없이
-`lit-handoff auto on`을 보내면 그 숫자로, 숫자를 고른 적이 없다면 80으로 다시 켜집니다.
+`lit-handoff auto on`을 보내면 그 숫자로, 숫자를 고른 적이 없다면 40으로 다시 켜집니다.
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/auto-handoff/auto-handoff-status-off-dark.webp" /><img src="./assets/auto-handoff/auto-handoff-status-off-light.webp" width="764" alt="프롬프트 두 개가 있는 Codex 터미널 창입니다. &quot;lit-handoff auto status&quot; 아래에 &quot;Blocked by hook&quot;과 &quot;Automatic handoff is ON at 60% (set by command). After the handoff is saved you will be asked to run /compact yourself.&quot;가 나오고, 이어서 &quot;lit-handoff auto off&quot; 아래에 &quot;Blocked by hook&quot;과 &quot;Automatic handoff is OFF. Your last percent (60%) is kept for next time.&quot;가 나옵니다." /></picture></p>
 
@@ -151,7 +151,7 @@ LITCODEX_AUTO_HANDOFF=1 LITCODEX_AUTO_HANDOFF_PERCENT=60 codex
 ## 셸에서 확인하기
 
 `litcodex doctor`는 프롬프트가 알려 주는 상태와 같은 `automatic handoff` 줄을 하나 출력하며, 기본값에서는
-``on at 80% (default; you run /compact after the handoff, or send `lit-handoff auto on compact` so Codex does it)``로 나옵니다. 아래는 기능이 꺼진 채 시작하고 `compact` 없는 `on`도 압축하던 이전 버전에서
+``on at 40% (default; you run /compact after the handoff, or send `lit-handoff auto on compact` so Codex does it)``로 나옵니다. 아래는 기능이 꺼진 채 시작하고 `compact` 없는 `on`도 압축하던 이전 버전에서
 같은 프로젝트로 세 번 실행한 결과입니다. 기능을 켜기 전, 신뢰한 프로젝트에서 `lit-handoff auto on 60`을 보낸 뒤,
 다시 끈 다음 환경 변수를 붙였을 때입니다.
 

@@ -12,7 +12,7 @@ import type { AutoHandoffDoctorReport } from "./types.js";
 const FLAG_ENV = "LITCODEX_AUTO_HANDOFF";
 const PERCENT_ENV = "LITCODEX_AUTO_HANDOFF_PERCENT";
 /** Mirror of DEFAULT_AUTO_HANDOFF_PERCENT in the lit-loop component. */
-const DEFAULT_PERCENT = 80;
+const DEFAULT_PERCENT = 40;
 const HOST_KEY = "model_post_turn_compact_threshold_percent";
 const KEY_LINE = new RegExp(`^\\s*${HOST_KEY}\\s*=\\s*(\\d+)\\s*(?:#.*)?$`, "mu");
 /** The marker line `lit-handoff auto on` writes directly above the key; only a key under it is managed. */

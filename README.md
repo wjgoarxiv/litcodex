@@ -36,7 +36,7 @@ The footer comes on with `--sunset-footer` when you install.
 You need Node.js 22 or later and Codex CLI. Run this once, from any folder:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex install
 ```
 
 The installer asks which model leads, which one helps, how replies should read and at what context percent LIT saves a
@@ -49,7 +49,7 @@ answer each time ([every screen](./docs/install.md)).
 Want to look first? This prints every step and writes nothing:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex --dry-run install
 ```
 
 For a short `litcodex` command, run `npm install -g @litfamily/litcodex`, then `litcodex install`. The reference lists
@@ -78,7 +78,7 @@ If either is missing, stop and tell me what to install.
      Another answer: --subagent-model <id> --subagent-effort <effort>.
    - Output style: how should replies be worded? Default: the current style stays.
      Another answer: --style off|asd-ste100|asd-ste100-ko|eli5|eli5-ko.
-   - Auto handoff: at what percent of the context should LIT write a handoff note? Default: 80.
+   - Auto handoff: at what percent of the context should LIT write a handoff note? Default: 40.
      Another answer: --auto-handoff <percent|off>; it holds for every project.
    - Ready to install? Default: yes. I answer this with my yes in step 3.
    - LitFamily block: add the short block to the global AGENTS.md? Default: yes. Another answer:
@@ -215,9 +215,9 @@ Codex asks once whether to install the skill, and after your `y` it installs it 
 ## Check, update, remove
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex doctor      # is everything in place?
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex update      # get the newest release now
-npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex uninstall   # take out what LitCodex added
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex doctor      # is everything in place?
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex update      # get the newest release now
+npm exec --yes --package @litfamily/litcodex@1.1.10 -- litcodex uninstall   # take out what LitCodex added
 ```
 
 A healthy `litcodex doctor` ends in `All checks passed.` A new version takes effect in the next Codex session. If something

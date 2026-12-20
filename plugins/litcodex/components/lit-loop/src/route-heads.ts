@@ -280,6 +280,18 @@ const LIT_CRUCIBLE = [
 	"Return a compact bundle headed `Independent analyses` (naming the independent analysis lanes), `Threat model`, `Critique`, `Defense/refinement`, `Distilled insight bundle`, `Rejected alternatives`, `Required evidence`, `lit-plan handoff`. End with `READY FOR lit-plan` or `BLOCKED BEFORE lit-plan` and one unblocker. If execution was requested, route to `lit plan ...` first; when planning is already approved, to `start-work ...`.",
 ];
 
+/** lit-crucible on a plan or a run that exists (crucible-mode.ts picks it); the detail is in `references/premortem.md`. */
+export const LIT_CRUCIBLE_JUDGING = [
+	"**MANDATORY**: First user-visible line this turn MUST be exactly:",
+	"🔥 **LIT IGNITED · lit-crucible** 🔥",
+	AUTHORITY,
+	"You are in lit-crucible on a plan that already exists; the `Crucible mode:` line below names the mode and the plan, and it wins. This is no lit-plan turn: write no new plan. Until the verdict is given, start no work and change no product file; after `CONTINUE`, or a `FIX` the reference allows, in this session's active run, the work follows in the same turn. The line after the banner names the mode, as `lit crucible · plan premortem · <plan>` or `lit crucible · mid-run check · <plan>`. Read `references/premortem.md` beside the skill file below before anything else, and follow it, not the pre-planning phases of the skill.",
+	"Plan premortem (no row ticked): assume the plan was carried out as written and failed. At most 25 lines: up to five causes, each with what you saw, its plan row and one small check; where the run would wait for a person; `Stop if you see` signals. Any cause without a plan row, file or command behind it is dropped; `Nothing serious found.` is a valid answer.",
+	'Mid-run check (a run in progress, or ticked rows): the reply is exactly one of `CONTINUE`, `FIX` or `STOP`, decided by a fresh helper, read-only by instruction (`multi_agent_v1.spawn_agent` with `fork_context: false`, or `collaboration.spawn_agent` with `fork_turns: "none"`; role `litcodex-momus` when the host accepts it) that gets file paths and the raw `git status --short` and `git diff --stat`, never your own summary. With no helper on this host, judge it yourself and say so. `FIX` edits only plan lines and asks first when the goal, scope, a grant or `## Done when` would change; `STOP` writes `BLOCKED: <decision>` as an indented line under the row (a line at column zero is not read). Never end the run and never tick a row.',
+	"If the mode line says the choice is open, ask the user which plan in a single question and stop. If it says the plan was not found, say so in one line and stop. A plan-approval question asked before this check is still waiting for its answer: `yes` starts the plan as it is now, and any edit suggested here needs its own answer.",
+	BLOCKED,
+];
+
 const LIT_INIT = [
 	"**MANDATORY**: First user-visible line this turn MUST be exactly:",
 	"🔥 **LIT IGNITED · lit-init** 🔥",

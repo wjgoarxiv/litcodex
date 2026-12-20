@@ -75,4 +75,4 @@ export declare const maskProductMentions: (input: string) => string;
  * named in prose and an unclosed block stay visible.
  */
 export declare function maskRelayedText(input: string): string;
-export declare function maskMarkdownCode(input: string): string;
+export declare function maskMarkdownCode(input: string, inline?: boolean): string;

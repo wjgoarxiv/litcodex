@@ -29,7 +29,7 @@ export const AUTO_HANDOFF_PERCENT_ENV = "LITCODEX_AUTO_HANDOFF_PERCENT";
 export const AUTO_HANDOFF_DIR = ".litcodex/auto-handoff";
 export const AUTO_HANDOFF_SETTINGS_FILE = "settings.json";
 /** Chosen below Codex's own automatic compaction point, so the handoff is written before the host compacts. */
-export const DEFAULT_AUTO_HANDOFF_PERCENT = 80;
+export const DEFAULT_AUTO_HANDOFF_PERCENT = 40;
 export const HOST_COMPACT_KEY = "model_post_turn_compact_threshold_percent";
 export const HOST_COMPACT_BEGIN = "# litcodex automatic handoff (managed by `lit-handoff auto`; `lit-handoff auto off` removes it)";
 const NO_FOLLOW = constants.O_NOFOLLOW ?? 0;

@@ -1,3 +1,4 @@
+import { type CrucibleJudgement } from "./crucible-mode.js";
 import { type LitMode } from "./modes.js";
 import { type ReentryContext } from "./reentry.js";
 import { type PlannedSkill } from "./skill-plan.js";
@@ -22,6 +23,8 @@ export type HookDecision = {
     readonly stdout: string;
     readonly mode: LitMode;
     readonly entry?: "continue";
+    /** Set when lit-crucible judges a plan or a run that exists: no plan turn, and the running work keeps its place. */
+    readonly judged?: true;
     /** Set when this prompt's skill plan was worked out: the companions its Stop check holds the turn to. */
     readonly planned?: readonly PlannedSkill[];
 } | {
@@ -73,4 +76,4 @@ export declare function applyPreToolUseCreateGoalGuard(input: unknown): PreToolU
  * `reentry` is read only once a lit-family route has matched. A route whose contract this session
  * already holds gets the short continue context (`entry: "continue"`) instead of the full activation.
  */
-export declare function runUserPromptSubmitHook(input: unknown, reentry?: () => ReentryContext): HookDecision;
+export declare function runUserPromptSubmitHook(input: unknown, reentry?: () => ReentryContext, crucible?: (prompt: string) => CrucibleJudgement | null): HookDecision;

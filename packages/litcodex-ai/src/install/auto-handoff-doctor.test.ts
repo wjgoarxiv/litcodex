@@ -33,9 +33,9 @@ const settings = (value: unknown): Record<string, string> => ({
 describe("doctor: automatic handoff", () => {
 	it("is on at the default percent with no setting and says nothing more", () => {
 		const report = inspectAutoHandoff(fsOf({}), {}, PROJECT, codexHome);
-		expect(report).toEqual({ state: "on", percent: 80, source: "default", compaction: "run-compact", warnings: [] });
+		expect(report).toEqual({ state: "on", percent: 40, source: "default", compaction: "run-compact", warnings: [] });
 		expect(autoHandoffLine(report)).toBe(
-			"on at 80% (default; you run /compact after the handoff, or send `lit-handoff auto on compact` so Codex does it)",
+			"on at 40% (default; you run /compact after the handoff, or send `lit-handoff auto on compact` so Codex does it)",
 		);
 	});
 
@@ -334,7 +334,7 @@ describe("doctor: the default chosen at install", () => {
 		["a percent out of range", { version: 1, enabled: true, percent: 100 }],
 	])("ignores a file that is %s, with a warning", (_name, value) => {
 		const report = inspectAutoHandoff(fsOf(userFile(value)), {}, PROJECT, codexHome);
-		expect(report).toMatchObject({ state: "on", percent: 80, source: "default" });
+		expect(report).toMatchObject({ state: "on", percent: 40, source: "default" });
 		expect(report.warnings.join(" ")).toContain("litcodex/auto-handoff.json");
 	});
 });

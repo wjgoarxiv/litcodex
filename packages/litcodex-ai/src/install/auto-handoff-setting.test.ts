@@ -60,10 +60,10 @@ describe("the auto handoff choice", () => {
 		expect(parseHandoffChoice(raw)).toBe(choice);
 	});
 
-	it("is in force as the saved user default, else the product's 80", () => {
+	it("is in force as the saved user default, else the product's 40", () => {
 		const home = codexHome();
 		const env = { CODEX_HOME: home };
-		expect(handoffInForce(env)).toEqual({ percent: 80, saved: false });
+		expect(handoffInForce(env)).toEqual({ percent: 40, saved: false });
 		expect(saveHandoffChoice(env, 60)).toBe(true);
 		expect(handoffInForce(env)).toEqual({ percent: 60, saved: true });
 		expect(saveHandoffChoice(env, "off")).toBe(true);
@@ -84,7 +84,7 @@ describe("`litcodex config auto-handoff` changes the default without reinstallin
 	it("writes the file the hooks read, and `status` says where the value comes from", () => {
 		const home = codexHome();
 		const file = join(home, "litcodex", "auto-handoff.json");
-		expect(run(home, "status").out).toContain("auto-handoff 80% (the default;");
+		expect(run(home, "status").out).toContain("auto-handoff 40% (the default;");
 		expect(run(home, "70").code).toBe(0);
 		expect(JSON.parse(readFileSync(file, "utf8"))).toEqual({ version: 1, enabled: true, percent: 70 });
 		expect(run(home, "status").out).toContain("auto-handoff 70% (your default for every project;");

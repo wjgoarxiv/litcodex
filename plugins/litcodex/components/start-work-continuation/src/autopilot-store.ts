@@ -26,6 +26,7 @@ export const MAX_B_STEPS = 32;
 export const MAX_X_STEPS = 16;
 export const MAX_HELD_STEPS = 32;
 export const MAX_REFUSED = 64;
+export const MAX_OFFERED = 64;
 const MAX_FILE_BYTES = 512_000;
 const LOCK_STALE_MS = 10_000;
 const LOCK_ATTEMPTS = 40;
@@ -109,6 +110,8 @@ export interface WorkAutopilot {
 	readonly restore_point?: RestorePoint;
 	/** Calls the zero-touch denylist refused, newest last. They are listed in the end report, never parked. */
 	readonly skipped_steps?: readonly SkippedStep[];
+	/** Rows already offered lit-crucible's mid-run check by the second nudge, so each row is offered it once. */
+	readonly crucible_offered?: readonly string[];
 	/** Set when the run closed by itself with rows left. */
 	readonly ended?: { readonly at: string; readonly done: number; readonly total: number };
 }
@@ -354,6 +357,13 @@ function normalizeWork(value: unknown): WorkAutopilot | null {
 		...(isRestorePoint(value["restore_point"]) ? { restore_point: value["restore_point"] } : {}),
 		...(Array.isArray(value["skipped_steps"])
 			? { skipped_steps: value["skipped_steps"].filter(isSkipped).slice(-MAX_SKIPPED_STEPS) }
+			: {}),
+		...(Array.isArray(value["crucible_offered"])
+			? {
+					crucible_offered: value["crucible_offered"]
+						.filter((row): row is string => typeof row === "string")
+						.slice(-MAX_OFFERED),
+				}
 			: {}),
 		...(isEnded(value["ended"]) ? { ended: value["ended"] } : {}),
 	};

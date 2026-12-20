@@ -23,6 +23,7 @@ import {
 	logUnasked,
 	MAX_B_STEPS,
 	MAX_HELD_STEPS,
+	MAX_OFFERED,
 	MAX_X_STEPS,
 	type ParkedStep,
 	type ParkedTarget,
@@ -466,6 +467,8 @@ export interface StopEvent {
 	readonly reply?: string;
 }
 
+const CRUCIBLE_OFFER =
+	" If this row keeps failing for the same reason, load the `$litcodex:lit-crucible` skill and do its mid-run check (its `references/premortem.md`: CONTINUE, FIX or STOP) before another try.";
 const WAITING_REPLY = /^\s*WAITING-ON-USER:/u;
 const parkedBoundaries = (run: RunView): number => (run.work.parked_boundaries ?? []).length;
 
@@ -521,9 +524,13 @@ export function driveStop(
 		stdout: string,
 		kind: "block" | "inbox" | "once",
 		snapshot?: Snapshot,
+		offered?: string,
 	): StopResult => {
 		save(run, (current) => ({
 			...current,
+			...(offered === undefined
+				? {}
+				: { crucible_offered: [...(current.crucible_offered ?? []), offered].slice(-MAX_OFFERED) }),
 			budget: {
 				state,
 				blocks: budget.blocks + (kind === "block" ? 1 : 0),
@@ -634,12 +641,16 @@ export function driveStop(
 	}
 	if (budget.blocks === 1) {
 		const next = actionable[0];
+		// The second nudge for an unchanged row is the last one the budget allows: it offers the mid-run check, once per row.
+		const offer = next !== undefined && !(work.crucible_offered ?? []).includes(next.id);
 		return spend(
 			"continue",
 			block(
-				`No row changed since the last stop in ${title}. Work the next open row now (${next === undefined ? "" : `${next.id}. ${clip(inert(next.label), 120)}`}). If it waits on something only the user can give, write \`BLOCKED: <reason>\` under it; if no answer can unblock it, write \`IMPOSSIBLE: <reason>\`; then move on to the row after it instead of ending the turn to ask. A reply that must wait on the user starts with \`WAITING-ON-USER:\`.`,
+				`No row changed since the last stop in ${title}. Work the next open row now (${next === undefined ? "" : `${next.id}. ${clip(inert(next.label), 120)}`}). If it waits on something only the user can give, write \`BLOCKED: <reason>\` under it; if no answer can unblock it, write \`IMPOSSIBLE: <reason>\`; then move on to the row after it instead of ending the turn to ask. A reply that must wait on the user starts with \`WAITING-ON-USER:\`.${offer ? CRUCIBLE_OFFER : ""}`,
 			),
 			"block",
+			undefined,
+			offer ? next.id : undefined,
 		);
 	}
 	return inbox();
