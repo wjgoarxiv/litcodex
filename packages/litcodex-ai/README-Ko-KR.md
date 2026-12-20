@@ -90,7 +90,8 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 답변이 `🔥 **LIT IGNITED · <discipline>** 🔥` 한 줄로 시작하고, 그때부터 요청은 확인 기준이 붙은 목표가 됩니다.
 모든 기준에 통과 증거가 있어야 완료되고, 기록은 프로젝트의 `.litcodex/lit-loop/` 아래에 남습니다. `lit adhd recap`은
 끝낸 계획, 지금 돌아가는 것, 나를 기다리는 것, 다음 한 걸음을 지도 하나로 그려 줍니다. 세션을 마치기 전에 `handoff`만 따로 보내면 다음 세션이 시작할 인수인계 문서가 생깁니다. 출판용
-그래프가 필요할 때 `lit-scientific-visualization`만 보내면 시각화 어댑터를 불러오고, Python 패키지는 설치하지 않습니다.
+그래프가 필요할 때는 `lit-scientific-visualization`만 보내세요. 그래프 스킬은 확장이라, 없으면 Codex가 설치할지 한 번 묻습니다.
+이 경로가 Python 패키지를 설치하지는 않습니다.
 
 ## 계획을 끝까지 맡기기
 
@@ -175,7 +176,8 @@ cx="${CODEX_HOME:-$HOME/.codex}"; [ -f "$cx/skills/lit-docx/SKILL.md" ] && print
   설정은 그대로 둡니다.
 - 프로젝트마다 `.litcodex/lit-loop/` 아래에 로컬 기록이 생기며, Git과 패키지에서는 제외됩니다.
 - [자동 핸드오프](https://github.com/wjgoarxiv/litcodex/blob/main/docs/auto-handoff-Ko-KR.md)는 기본으로 켜져 있고
-  컨텍스트 창의 40%에서 동작하며, `lit-handoff auto off`로 끌 수 있습니다.
+  컨텍스트 창의 40%에서 동작합니다. 모든 프로젝트의 값은 `litcodex config auto-handoff <percent|off>`로 바꾸고,
+  한 프로젝트에서만 끄려면 Codex에 `lit-handoff auto off`라고 입력하세요.
 - 테스트, 픽스처, 테스트 헬퍼, Vitest 설정은 저장소에만 있습니다. npm 패키지와 설치된 마켓플레이스 플러그인에는
   들어가지 않습니다.
 

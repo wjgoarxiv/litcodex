@@ -145,6 +145,7 @@ Most days `lit <task>` is all you need. For a bigger job, go step by step; each 
 | --- | --- | --- |
 | Get a task done and checked | `lit <task>` | A failing test, the fix, the check, and a short report |
 | Think before building | `lit plan <task>` | A written plan. Nothing is edited until you answer `yes` |
+| Check a plan before or during a run | `lit crucible` | Where the plan would likely break before it starts; `CONTINUE`, `FIX` or `STOP` once work is under way |
 | Let a plan run on its own | `yes` to that plan | The whole plan worked through, then one report |
 | Clear up a vague idea | `lit deep interview <idea>` | Questions until the goal is clear |
 | Have work reviewed | `lit review` | A review from five angles, problems first |
@@ -152,7 +153,7 @@ Most days `lit <task>` is all you need. For a bigger job, go step by step; each 
 | Stop for now | `handoff` | Decisions and the next step, saved to a file |
 | Come back | `lit adhd`, `lit adhd recap` | The one thing to do now, or the whole map |
 
-`lit adhd` answers in Korean; add `--en` for English.
+`lit adhd` answers in Korean; add `--en`, or type `lit adhd recap en`, for English.
 
 [All skills, with pictures](./docs/skills.md) · [every command and setting](./docs/reference.md#commands)
 

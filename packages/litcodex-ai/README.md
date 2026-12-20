@@ -95,8 +95,8 @@ checks. It counts as done once every check has passing evidence. The records liv
 `.litcodex/lit-loop/` in your project, and `lit adhd recap` draws a map of where the work stands: the plans you finished,
 what runs now, what waits for you and one next step. Before you leave, send
 exact bare `handoff` and the next session gets a continuation packet to start from. When you need
-publication plots, send the exact bare `lit-scientific-visualization` hook route; it loads the plotting
-adapter and does not install Python dependencies.
+publication plots, send the exact bare `lit-scientific-visualization` hook route. The plotting skill is an extension:
+if it is missing, Codex asks once whether to install it. The route itself does not install Python dependencies.
 
 ## Let a plan run to the end
 
@@ -180,7 +180,8 @@ LitCodex skill folders to `~/.codex/litcodex-backups/<date>/` first. Versions up
   Codex settings stay as they are.
 - Each project gets local records under `.litcodex/lit-loop/`, kept out of Git and packages.
 - [Automatic handoff](https://github.com/wjgoarxiv/litcodex/blob/main/docs/auto-handoff.md) is on by default
-  at 40% of the context window; `lit-handoff auto off` turns it off.
+  at 40% of the context window. `litcodex config auto-handoff <percent|off>` changes it for every project,
+  and `lit-handoff auto off` typed in Codex turns it off in one project.
 - Tests, fixtures, test helpers and the Vitest configuration live only in the repository. Neither the npm
   package nor the installed marketplace plugin includes them.
 
