@@ -275,9 +275,8 @@ A few skills are worth knowing by name:
   effort with one of 32 lenses and returns five ideas at most; reducers merge them, a judge scores the survivors and
   checks how stable the order is, and the top ten land in `.litcodex/brainstorm/<topic>/`. Nothing is built.
 - **Plans that set their own goal.** A `lit-plan` plan ends with a `## Done when` check, such as `npm test`. When you
-  approve it, LitCodex compiles the plan and its check into one Codex `/goal` line, makes sure the check fails today,
-  and asks `Approve plan and start work? (yes / yes goal / edit / no)`, with ``Goal for `yes goal`: /goal <condition>``
-  under it. An exact `yes` starts the work with no goal; an exact `yes goal` starts the work and sets the goal
+  approve it, LitCodex compiles the plan and its check into one Codex `/goal` line, and asks `Approve plan and start work? (yes / yes goal / edit / no)`, with ``Goal for `yes goal`: /goal <condition>``
+  under it. Nothing from your project runs until you answer. An exact `yes` starts the work with no goal; an exact `yes goal` starts the work and sets the goal
   together. If the work cannot start, no goal is set either. `lit cancel` tells you how to
   clear a goal LitCodex set. Read-only skills never set one.
 - **Where was I.** After a break, `lit adhd` (or `lit rewind`) answers "so what do I do now?" in about six lines:

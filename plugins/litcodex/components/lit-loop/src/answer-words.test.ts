@@ -33,7 +33,7 @@ function project(): string {
 
 /** lit-plan's question, asked in session `s1`. */
 function ask(root: string, sessionId = "s1"): void {
-	proposeGoal({ cwd: root, planArg: ".litcodex/plans/retry.md", sessionId, run: failing, now: NOW });
+	proposeGoal({ cwd: root, planArg: ".litcodex/plans/retry.md", sessionId, now: NOW });
 }
 
 const consentAt = (root: string): string => join(root, GOAL_DIR, "consent.json");

@@ -1,7 +1,7 @@
 // src/goal-pipeline.ts — a lit-plan's `## Done when` block becomes one Codex `/goal` objective (S4).
 //
 // lit-plan runs `cli.js goal propose .litcodex/plans/<slug>.md` once, after it published the plan. That
-// compiles the block into a condition, lints it, runs its check once to prove the condition is false now,
+// compiles the block into a condition, lints it, runs nothing from the project,
 // writes the question into `.litcodex/goal/consent.json` and prints one line: the consent question, or
 // `No goal set: <reason>`. Only the user's next prompt, exactly `yes`, arms it: the prompt hook then
 // records `.litcodex/goal/owner.json` and tells the model to call Codex's `create_goal` with this
@@ -68,7 +68,7 @@ const JUDGMENT_WORDS: readonly RegExp[] = [
 /** A success that is only an outward action proves nothing about the work and cannot be undone. */
 const OUTWARD_ONLY =
 	/^\s*(?:git\s+push|git\s+tag|npm\s+publish|pnpm\s+publish|yarn\s+publish|gh\s+(?:release|pr\s+merge))\b/iu;
-/** Check commands the dry run may execute. Anything else is refused before it runs. */
+/** Check commands a goal may name. Anything else is refused. */
 const CHECK_ALLOWLIST: readonly RegExp[] = [
 	/^npm (?:test|run [\w:.-]+)(?: --[\w-]+)*$/u,
 	/^npx vitest run(?: [\w./-]+)*$/u,
@@ -166,39 +166,6 @@ const runCheck: CheckRunner = (cmd, args, cwd, timeoutMs) => {
 	return { status: result.status, signal: result.signal, error: result.error as { code?: string } | undefined };
 };
 
-/**
- * The dry run: the condition must be false right now, or the goal would be met at its first check. The
- * check runs once, time-boxed, with no shell, so an unrunnable or hanging command is caught before it is a goal.
- */
-export function falsify(args: {
-	readonly cwd: string;
-	readonly plan: string;
-	readonly planText: string;
-	readonly check: string;
-	readonly timeoutMs?: number;
-	readonly run?: CheckRunner;
-}): Outcome<{ readonly open: number; readonly exit: number | null }> {
-	const timeoutMs = args.timeoutMs ?? FALSIFY_TIMEOUT_MS;
-	const { open } = planRows(args.planText);
-	const [cmd = "", ...rest] = args.check.split(/\s+/u);
-	const result = (args.run ?? runCheck)(cmd, rest, args.cwd, timeoutMs);
-	if (result.error?.code === "ETIMEDOUT" || result.signal === "SIGTERM") {
-		return { ok: false, reason: `\`${args.check}\` did not finish within ${Math.round(timeoutMs / 1000)} s` };
-	}
-	// A check script the plan itself creates is missing until the work runs: false now, not broken.
-	const plannedScript = (cmd === "bash" || cmd === "sh") && rest.length === 1 && args.planText.includes(rest[0] ?? "");
-	if ((result.error !== undefined && !plannedScript) || (result.status === 127 && !plannedScript)) {
-		return { ok: false, reason: `\`${args.check}\` cannot run here` };
-	}
-	if (result.status === 0 && open === 0) {
-		return {
-			ok: false,
-			reason: `the goal is already true (${args.plan} is all ticked and \`${args.check}\` exits 0)`,
-		};
-	}
-	return { ok: true, open, exit: result.status };
-}
-
 /** A lit-loop has no unticked rows to keep its goal false, so its check must fail right now. */
 export function falsifyLoop(args: {
 	readonly cwd: string;
@@ -278,8 +245,6 @@ export function proposeGoal(args: {
 	readonly planArg: string | undefined;
 	readonly sessionId?: string | null;
 	readonly now?: number;
-	readonly timeoutMs?: number;
-	readonly run?: CheckRunner;
 }): { readonly line: string; readonly consent?: GoalConsent; readonly asked?: GoalQuestion } {
 	const { cwd } = args;
 	const planPath = resolve(cwd, args.planArg ?? "");
@@ -294,7 +259,7 @@ export function proposeGoal(args: {
 	} catch {
 		return { line: GOAL_STATUS.skipped(`${plan} cannot be read`) };
 	}
-	const goal = compileGoal(cwd, plan, planText, args);
+	const goal = compileGoal(plan, planText);
 	const consent: GoalConsent = {
 		version: 1,
 		condition: goal.ok ? goal.condition : null,
@@ -313,10 +278,8 @@ export function proposeGoal(args: {
 }
 
 function compileGoal(
-	cwd: string,
 	plan: string,
 	planText: string,
-	args: { readonly timeoutMs?: number; readonly run?: CheckRunner },
 ):
 	| { readonly ok: true; readonly condition: string; readonly id: string }
 	| { readonly ok: false; readonly reason: string } {
@@ -327,15 +290,9 @@ function compileGoal(
 	if (!built.ok) return { ok: false, reason: built.reason };
 	const lint = lintCondition(built.condition, done.check);
 	if (!lint.ok) return { ok: false, reason: lint.reasons.join("; ") };
-	const dry = falsify({
-		cwd,
-		plan,
-		planText,
-		check: done.check,
-		...(args.timeoutMs === undefined ? {} : { timeoutMs: args.timeoutMs }),
-		...(args.run === undefined ? {} : { run: args.run }),
-	});
-	if (!dry.ok) return { ok: false, reason: dry.reason };
+	// An open row keeps the condition false until the work is done; nothing from the project runs to find out.
+	const rows = planRows(planText);
+	if (rows.total > 0 && rows.open === 0) return { ok: false, reason: `${plan} has no open row` };
 	return { ok: true, condition: built.condition, id: built.id };
 }
 

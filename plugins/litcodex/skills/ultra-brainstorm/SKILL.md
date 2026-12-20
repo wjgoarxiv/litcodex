@@ -178,12 +178,13 @@ LIT_REPLY_END_9Q7
 
 The quoted delimiter keeps `$(...)`, backticks and `$VAR` in the reply as plain text. If any line of the
 reply equals `LIT_REPLY_END_9Q7`, do not run the command; treat the reply as ask-again. The reader takes
-no arguments. It reads a count from a typed number or from a picked option's full label, such as
-`(Recommended) 100 (recommended minimum)` or `300명 (Recommended)`.
+no arguments. It launches only when the whole reply is one count or a picked option's label, such as
+`(Recommended) 100 (recommended minimum)` or `300명 (Recommended)`; a number inside a sentence launches nothing.
 
 - `{"action":"launch","agents":N}`: run with N idea agents.
-- `{"action":"stop"}`: a plain no. Say the run is cancelled and end; ask nothing more.
-- `{"action":"ask-again"}`: two numbers (`100 or 300?`), a bare yes, or anything unclear. Ask the launch
+- `{"action":"stop"}`: a no, or a reply that opens with a refusal even when it names a number (`No, not 100`).
+  Say the run is cancelled and end; ask nothing more.
+- `{"action":"ask-again"}`: two numbers (`100 or 300?`), a bare yes, a sentence with a number, or anything unclear. Ask the launch
   question once more; a second unclear reply ends the run. Silence launches nothing.
 
 ## The fan-out on Codex

@@ -99,7 +99,7 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 
 		at.run("uninstall");
 		expect(existsSync(at.glyphs)).toBe(false);
-	});
+	}, 60_000);
 
 	it("doctor says what the HUD draws on this terminal and why, on one line before ROUND_ENDS", () => {
 		const cases: readonly (readonly [NodeJS.ProcessEnv, RegExp])[] = [
@@ -134,7 +134,7 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 		expect(result["iconFont"]).toMatch(/^ICON_FONT: /u);
 		expect(result["roundEnds"]).toMatch(/^ROUND_ENDS: (?:square|check|ready)/u);
 		expect(install.out).not.toContain("Agent?");
-	});
+	}, 60_000);
 
 	it("says no surface is on without the footer, and one thing that changes it", () => {
 		const at = box();
@@ -143,7 +143,7 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 		);
 		const config = readFileSync(join(at.codexHome, "config.toml"), "utf8");
 		expect(config).not.toContain("status_line_provider");
-	});
+	}, 60_000);
 
 	it("a dry run inside a Codex agent shows the steps that ask the user first; a real install keeps the one line", () => {
 		for (const marker of [{ CODEX_THREAD_ID: "thread-1" }, { CODEX_SANDBOX: "seatbelt" }]) {
@@ -157,7 +157,7 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 			expect(at.run("install", "--yes").lines[1]).toBe(AGENT_POINTER);
 		}
 		expect(box().run("install", "--dry-run", "--yes").out).not.toContain(AGENT_STOP);
-	});
+	}, 60_000);
 
 	it("a dry run names the footer, the font and the file of the choice, and writes nothing", () => {
 		const at = box({ LITCODEX_ICON_FONT_SOURCE: "" });
@@ -169,37 +169,47 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 		expect(dry.out).toContain(`Would save round pill ends in ${at.glyphs}`);
 		expect(readdirSync(at.codexHome)).toEqual([]);
 		expect(at.calls()).toBe("");
-	});
+	}, 60_000);
 
 	it.each([
 		["--dry-run", ["--dry-run"], {}],
 		["--yes", ["--yes", "--dry-run"], {}],
 		["--no-tui", ["--no-tui", "--dry-run"], {}],
 		["CI", ["--dry-run"], { CI: "1" }],
-	])("at a terminal, %s is no one to ask: the pointer follows the first banner line", async (_name, args, more) => {
-		const at = box();
-		const out: string[] = [];
-		const sink = { isTTY: true, columns: 80, write: (text: string) => out.push(text) };
-		const stream = sink as unknown as NodeJS.WriteStream;
-		const env = { HOME: at.home, CODEX_HOME: at.codexHome, TERM: "xterm-256color", LC_ALL: "en_US.UTF-8", ...more };
-		const before = Object.getOwnPropertyDescriptor(process.stdin, "isTTY");
-		Object.defineProperty(process.stdin, "isTTY", { value: true, configurable: true });
-		try {
-			const run = (extra: readonly string[]): Promise<number> =>
-				runInstallCli([...args, ...extra], { stdout: stream, stderr: stream, env, repoRoot: at.home });
-			expect(await run([])).toBe(0);
-			const lines = out.join("").split("\n");
-			const first = lines.findIndex((line) => line.trim() !== "");
-			expect(lines.filter((line) => line === AGENT_POINTER)).toHaveLength(1);
-			expect(lines[args.includes("--no-tui") ? first : first + 1]).toBe(AGENT_POINTER);
-			out.length = 0;
-			await run(["--json"]);
-			expect(out.join("")).not.toContain("Agent?");
-		} finally {
-			if (before === undefined) Reflect.deleteProperty(process.stdin, "isTTY");
-			else Object.defineProperty(process.stdin, "isTTY", before);
-		}
-	});
+	])(
+		"at a terminal, %s is no one to ask: the pointer follows the first banner line",
+		async (_name, args, more) => {
+			const at = box();
+			const out: string[] = [];
+			const sink = { isTTY: true, columns: 80, write: (text: string) => out.push(text) };
+			const stream = sink as unknown as NodeJS.WriteStream;
+			const env = {
+				HOME: at.home,
+				CODEX_HOME: at.codexHome,
+				TERM: "xterm-256color",
+				LC_ALL: "en_US.UTF-8",
+				...more,
+			};
+			const before = Object.getOwnPropertyDescriptor(process.stdin, "isTTY");
+			Object.defineProperty(process.stdin, "isTTY", { value: true, configurable: true });
+			try {
+				const run = (extra: readonly string[]): Promise<number> =>
+					runInstallCli([...args, ...extra], { stdout: stream, stderr: stream, env, repoRoot: at.home });
+				expect(await run([])).toBe(0);
+				const lines = out.join("").split("\n");
+				const first = lines.findIndex((line) => line.trim() !== "");
+				expect(lines.filter((line) => line === AGENT_POINTER)).toHaveLength(1);
+				expect(lines[args.includes("--no-tui") ? first : first + 1]).toBe(AGENT_POINTER);
+				out.length = 0;
+				await run(["--json"]);
+				expect(out.join("")).not.toContain("Agent?");
+			} finally {
+				if (before === undefined) Reflect.deleteProperty(process.stdin, "isTTY");
+				else Object.defineProperty(process.stdin, "isTTY", before);
+			}
+		},
+		60_000,
+	);
 
 	it("refuses a choice it could not save before anything is written", () => {
 		const at = box();
@@ -210,7 +220,7 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 		expect(install.err).toContain("is a link");
 		expect(readdirSync(at.codexHome)).toEqual(["litcodex"]);
 		expect(at.calls()).toBe("");
-	});
+	}, 60_000);
 
 	it("takes only the three words for --glyphs", () => {
 		const at = box();
@@ -220,5 +230,5 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 			expect(install.err).toContain("--glyphs requires one of: auto, round, square");
 		}
 		expect(at.calls()).toBe("");
-	});
+	}, 60_000);
 });

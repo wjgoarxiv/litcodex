@@ -99,6 +99,50 @@ describe("ultra-brainstorm launch answer (R2, R6, R7)", () => {
 		expect(read(reply)).toEqual({ action: "stop" });
 	});
 
+	it.each([
+		"No, not 100 agents",
+		"no 100",
+		"don't launch 100",
+		"Don\u2019t launch 100",
+		"cancel the 100",
+		"아니요, 100명은 싫어요",
+		"100명 하지 마",
+		"취소해 100",
+	])("consent: a reply that opens with a refusal stops it, even naming a number: %j", (reply) => {
+		expect(read(reply)).toEqual({ action: "stop" });
+	});
+
+	it.each([
+		"100 is too many",
+		"100명은 너무 많아",
+		"maybe 40",
+		"why 100",
+		"100 or 300?",
+		"not sure",
+		"-100",
+		"1.5",
+		"100%",
+		"100k",
+		"Launch 100",
+		"yes, 100",
+		"I would pick 100",
+	])("consent: a sentence around a number never launches, it asks again: %j", (reply) => {
+		expect(read(reply)).toEqual({ action: "ask-again" });
+	});
+
+	it.each(["No idea, 100?", "no problem, 100"])("consent: %j never launches (asks again or stops)", (reply) => {
+		expect(read(reply).action).not.toBe("launch");
+	});
+
+	it.each([
+		["100.", 100],
+		["40 agents", 40],
+		["100명", 100],
+		["300 (recommended)", 300],
+	])("consent: a bare count in its usual wrapping, %j, launches", (reply, agents) => {
+		expect(read(reply)).toEqual({ action: "launch", agents });
+	});
+
 	// /bin/sh does not exist on Windows; this POSIX-only security proof is skipped there.
 	it.skipIf(process.platform === "win32")(
 		"R7: a reply that looks like shell is inert data read from stdin; nothing runs",

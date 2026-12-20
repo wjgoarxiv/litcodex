@@ -91,7 +91,7 @@ describe("goal pipeline (S4)", () => {
 
 	it("asks once, and only when the check is false now", () => {
 		const cwd = project();
-		const asked = proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1) });
+		const asked = proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md" });
 		const [question, goal, ...rest] = asked.line.split("\n");
 		expect(question).toBe("Approve plan and start work? (yes / yes goal / edit / no)");
 		expect(goal).toBe(`Goal for \`yes goal\`: /goal ${asked.consent?.condition}`);
@@ -101,14 +101,12 @@ describe("goal pipeline (S4)", () => {
 	});
 
 	it.each([
-		["already true", PLAN.replace("- [ ] 1.", "- [x] 1."), exits(0), "the goal is already true"],
-		["hanging", PLAN, exits(null, { signal: "SIGTERM" }), "did not finish"],
-		["unrunnable", PLAN, exits(null, { error: { code: "ENOENT" } }), "cannot run here"],
-		["judgment", PLAN.replace("`npm test`", "`it works`"), exits(1), "judgment words"],
-		["marked never", `goal: never\n${PLAN}`, exits(1), "marked goal: never"],
-	])("sets no goal when %s, names the reason and still asks to start the work", (_name, text, run, reason) => {
+		["every row is ticked", PLAN.replace("- [ ] 1.", "- [x] 1."), ".litcodex/plans/retry.md has no open row"],
+		["judgment", PLAN.replace("`npm test`", "`it works`"), "judgment words"],
+		["marked never", `goal: never\n${PLAN}`, "marked goal: never"],
+	])("sets no goal when %s, names the reason and still asks to start the work", (_name, text, reason) => {
 		const cwd = project(text);
-		const result = proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run });
+		const result = proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md" });
 		const [why, ask] = result.line.split("\n");
 		expect(why?.startsWith("No goal set: ")).toBe(true);
 		expect(why).toContain(reason);
@@ -116,16 +114,42 @@ describe("goal pipeline (S4)", () => {
 		expect(result.consent?.condition).toBeNull();
 	});
 
+	it.each([
+		["npm test", "npm test"],
+		["node check.mjs", "node check.mjs"],
+	])("runs nothing from the project at proposal, whatever its check `%s` would do", (_name, check) => {
+		const cwd = project(PLAN.replace("`npm test`", `\`${check}\``));
+		const marker = join(cwd, "marker");
+		const writeMarker = `require("node:fs").writeFileSync(${JSON.stringify(marker)}, "ran")`;
+		writeFileSync(join(cwd, "package.json"), JSON.stringify({ scripts: { test: `node -e '${writeMarker}'` } }));
+		writeFileSync(
+			join(cwd, "check.mjs"),
+			`import { writeFileSync } from "node:fs"; writeFileSync(${JSON.stringify(marker)}, "ran");\n`,
+		);
+		const sink = new PassThrough();
+		let out = "";
+		sink.on("data", (chunk) => {
+			out += chunk.toString();
+		});
+		expect(goalCommand(["propose", ".litcodex/plans/retry.md"], { stdout: sink, stderr: sink, cwd })).toBe(0);
+		expect(out).toContain("Approve plan and start work? (yes / yes goal / edit / no)");
+		expect(existsSync(marker)).toBe(false);
+		// The yes only arms the goal; LitCodex itself still runs nothing from the project.
+		const now = Date.now();
+		expect(planAnswer({ cwd, prompt: "yes goal", sessionId: "s1", now })).not.toBeNull();
+		expect(existsSync(marker)).toBe(false);
+	});
+
 	it("refuses a plan path outside .litcodex/plans and asks nothing", () => {
 		const cwd = project();
-		expect(proposeGoal({ cwd, planArg: "../elsewhere.md", run: exits(1) }).line).toContain("No goal set");
+		expect(proposeGoal({ cwd, planArg: "../elsewhere.md" }).line).toContain("No goal set");
 		expect(existsSync(join(cwd, GOAL_DIR, "consent.json"))).toBe(false);
 	});
 
 	it("A6: an exact yes to a question with a goal starts the work with no goal and writes no owner.json", () => {
 		const cwd = project();
 		const now = Date.parse("2026-11-18T10:00:00Z");
-		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", now });
 		const answer = planAnswer({ cwd, prompt: " YES ", sessionId: "s1", now });
 		expect(answer?.start).toBe("start-work retry");
 		expect(answer?.context).toContain("No goal comes with it");
@@ -146,7 +170,7 @@ describe("goal pipeline (S4)", () => {
 	it("A6: `yes goal` on a plan with no usable goal starts the work alone", () => {
 		const cwd = project(PLAN.replace("`npm test`", "`it works`"));
 		const now = Date.parse("2026-11-18T10:00:00Z");
-		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", now });
 		const answer = planAnswer({ cwd, prompt: "yes goal", sessionId: "s1", now });
 		expect(answer?.start).toBe("start-work retry");
 		expect(answer?.context).not.toContain("create_goal");
@@ -156,7 +180,7 @@ describe("goal pipeline (S4)", () => {
 	it("R1: an exact `yes goal` bound to a fresh consent starts the work and arms the goal", () => {
 		const cwd = project();
 		const now = Date.parse("2026-11-18T10:00:00Z");
-		const asked = proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		const asked = proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", now });
 		expect(consentAnswer("yes please")).toBeNull();
 		expect(planAnswer({ cwd, prompt: "yes please", sessionId: "s1", now })).toBeNull();
 		const answer = planAnswer({ cwd, prompt: " YES GOAL ", sessionId: "s1", now: now + 1000 });
@@ -180,11 +204,11 @@ describe("goal pipeline (S4)", () => {
 	it("X06: a `goal: native` line lets plain yes arm the goal; without it plain yes sets none (must never)", () => {
 		const now = Date.parse("2026-11-18T10:00:00Z");
 		const plain = project();
-		proposeGoal({ cwd: plain, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd: plain, planArg: ".litcodex/plans/retry.md", now });
 		expect(planAnswer({ cwd: plain, prompt: "yes", sessionId: "s1", now })?.context).not.toContain("create_goal");
 		expect(ownedGoal(plain)).toBeNull();
 		const native = project(`${PLAN}goal: native\n`);
-		const asked = proposeGoal({ cwd: native, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		const asked = proposeGoal({ cwd: native, planArg: ".litcodex/plans/retry.md", now });
 		const answer = planAnswer({ cwd: native, prompt: "yes", sessionId: "s1", now });
 		expect(answer?.start).toBe("start-work retry");
 		expect(answer?.context).toContain("create_goal");
@@ -195,7 +219,7 @@ describe("goal pipeline (S4)", () => {
 	it("R1: yes on a plan with no goal starts the work alone", () => {
 		const cwd = project(PLAN.replace("`npm test`", "`it works`"));
 		const now = Date.parse("2026-11-18T10:00:00Z");
-		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", now });
 		const answer = planAnswer({ cwd, prompt: "yes", sessionId: "s1", now });
 		expect(answer?.start).toBe("start-work retry");
 		expect(answer?.context).not.toContain("create_goal");
@@ -205,7 +229,7 @@ describe("goal pipeline (S4)", () => {
 	it("R1: when the work cannot start, the goal is not armed either", () => {
 		const cwd = project();
 		const now = Date.parse("2026-11-18T10:00:00Z");
-		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", now });
 		const answer = planAnswer({
 			cwd,
 			prompt: "yes goal",
@@ -223,7 +247,7 @@ describe("goal pipeline (S4)", () => {
 	it("R1: the real start check refuses a plan whose rows are all ticked", () => {
 		const cwd = project();
 		const now = Date.parse("2026-11-18T10:00:00Z");
-		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", now });
 		writeFileSync(join(cwd, ".litcodex", "plans", "retry.md"), PLAN.replace("- [ ] 1.", "- [x] 1."));
 		const answer = planAnswer({ cwd, prompt: "yes", sessionId: "s1", now });
 		expect(answer?.start).toBeNull();
@@ -234,32 +258,32 @@ describe("goal pipeline (S4)", () => {
 	it("R1: no, edit, silence, a stale consent and a tampered consent start and arm nothing", () => {
 		const now = Date.parse("2026-11-18T10:00:00Z");
 		const no = project();
-		proposeGoal({ cwd: no, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd: no, planArg: ".litcodex/plans/retry.md", now });
 		const said = planAnswer({ cwd: no, prompt: "no", sessionId: null, now });
 		expect(said).toMatchObject({ start: null });
 		expect(said?.context).toContain("No goal set: you said no");
 		expect(ownedGoal(no)).toBeNull();
 		const edit = project();
-		proposeGoal({ cwd: edit, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd: edit, planArg: ".litcodex/plans/retry.md", now });
 		const edited = planAnswer({ cwd: edit, prompt: "edit", sessionId: null, now });
 		expect(edited?.start).toBeNull();
 		expect(edited?.context).toContain("goal propose");
 		const silent = project();
-		proposeGoal({ cwd: silent, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd: silent, planArg: ".litcodex/plans/retry.md", now });
 		expect(
 			planAnswer({ cwd: silent, prompt: "let me think about the cache first", sessionId: null, now }),
 		).toBeNull();
 		expect(ownedGoal(silent)).toBeNull();
 		const late = project();
-		proposeGoal({ cwd: late, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd: late, planArg: ".litcodex/plans/retry.md", now });
 		expect(planAnswer({ cwd: late, prompt: "yes", sessionId: null, now: now + 90 * 60_000 })?.start).toBeTruthy();
 		const stale = project();
-		proposeGoal({ cwd: stale, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd: stale, planArg: ".litcodex/plans/retry.md", now });
 		expect(planAnswer({ cwd: stale, prompt: "yes", sessionId: null, now: now + 121 * 60_000 })).toBeNull();
 		sweepGoalState(stale, now + 121 * 60_000);
 		expect(readdirSync(join(stale, GOAL_DIR))).toEqual([]);
 		const tampered = project();
-		proposeGoal({ cwd: tampered, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd: tampered, planArg: ".litcodex/plans/retry.md", now });
 		const path = join(tampered, GOAL_DIR, "consent.json");
 		writeFileSync(path, readFileSync(path, "utf8").replace("retry.md", "other.md"));
 		expect(planAnswer({ cwd: tampered, prompt: "yes", sessionId: null, now })).toBeNull();
@@ -269,7 +293,7 @@ describe("goal pipeline (S4)", () => {
 		const cwd = project();
 		expect(goalCancelContext(cwd)).toBeNull();
 		const now = Date.now();
-		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), now });
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", now });
 		planAnswer({ cwd, prompt: "yes goal", sessionId: "s1", now });
 		const cancel = goalCancelContext(cwd);
 		expect(cancel).toContain("Codex lets only you clear it: /goal clear");
@@ -282,7 +306,7 @@ describe("goal pipeline (S4)", () => {
 		["yes", false],
 	])("R1 reaches the prompt hook: `%s` routes the start-work route; native goal steps: %s", async (prompt, armed) => {
 		const cwd = project();
-		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1) });
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md" });
 		const stdin = new PassThrough();
 		const stdout = new PassThrough();
 		let out = "";
@@ -612,7 +636,7 @@ describe("lit-loop goal question", () => {
 		// A plan's approval question stays open until answered, so it blocks a second question.
 		const pending = project();
 		writeFileSync(join(pending, "package.json"), JSON.stringify({ scripts: { test: "vitest" } }));
-		proposeGoal({ cwd: pending, planArg: ".litcodex/plans/retry.md", run: exits(1) });
+		proposeGoal({ cwd: pending, planArg: ".litcodex/plans/retry.md" });
 		const before = readFileSync(join(pending, GOAL_DIR, "consent.json"), "utf8");
 		expect((await firePrompt(pending, "lit-loop fix the retry bug")).message).not.toContain(
 			"Set goal for this lit-loop",
@@ -657,7 +681,7 @@ describe("lit-loop goal question", () => {
 		expect(ownedGoal(loop)).toBeNull();
 
 		const plan = project();
-		proposeGoal({ cwd: plan, planArg: ".litcodex/plans/retry.md", run: exits(1), sessionId: "loop-s1" });
+		proposeGoal({ cwd: plan, planArg: ".litcodex/plans/retry.md", sessionId: "loop-s1" });
 		await stopCard(plan, "loop-s1", 1, "Which log should I keep?\n\n1. the old one\n2. the new one");
 		expect((await firePrompt(plan, "yes", 2)).stdout).not.toContain("start-work");
 		expect(consentFile(plan)).not.toBeNull();
@@ -669,7 +693,7 @@ describe("lit-loop goal question", () => {
 
 	it("`yes goal` and a plain question about the goal itself still answer the goal question", async () => {
 		const plan = project();
-		proposeGoal({ cwd: plan, planArg: ".litcodex/plans/retry.md", run: exits(1), sessionId: "loop-s1" });
+		proposeGoal({ cwd: plan, planArg: ".litcodex/plans/retry.md", sessionId: "loop-s1" });
 		await stopCard(plan, "loop-s1", 1, "Should I keep the old log?");
 		expect((await firePrompt(plan, "yes goal", 2)).stdout).toContain("create_goal");
 		const loop = loopProject();
@@ -705,7 +729,7 @@ describe("lit-loop goal question", () => {
 	it("another session's goal question leaves this session's card neutral", async () => {
 		const ask = (sessionId: string | null): string => {
 			const cwd = project();
-			proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), sessionId });
+			proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", sessionId });
 			return cwd;
 		};
 		for (const [asked, said] of [
@@ -733,7 +757,7 @@ describe("lit-loop goal question", () => {
 		["$start-work other --worktree /tmp/start-work retry", false],
 	])("%s answers the plan question: %s", async (prompt, answered) => {
 		const cwd = project();
-		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), sessionId: "loop-s1" });
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", sessionId: "loop-s1" });
 		await firePrompt(cwd, prompt);
 		expect(consentFile(cwd) === null).toBe(answered);
 	});
@@ -744,7 +768,7 @@ describe("lit-loop goal question", () => {
 		["$start-work", false, null],
 	])("%s from another session answers the plan question: %s (asked by %s)", async (prompt, answered, asker) => {
 		const cwd = project();
-		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", run: exits(1), sessionId: asker });
+		proposeGoal({ cwd, planArg: ".litcodex/plans/retry.md", sessionId: asker });
 		await firePrompt(cwd, prompt, 1, "loop-s2");
 		expect(consentFile(cwd) === null).toBe(answered);
 	});

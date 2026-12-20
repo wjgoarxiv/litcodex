@@ -84,7 +84,7 @@ Codex가 목표를 정하고, 실패하는 테스트를 쓰고, 버그를 고치
 (자세한 내용은 [설치](#설치)에 있습니다).
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
 ```
 
 ## 설치
@@ -92,7 +92,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
 Node.js 22 이상과 Codex CLI가 필요합니다. 아무 폴더에서나 실행하세요.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
 ```
 
 설치기는 어떤 모델이 작업을 이끌지, 어떤 모델이 거들지, 답변을 어떤 스타일로 받을지 묻습니다. Enter만 누르면 권장
@@ -113,7 +113,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
 
 | 원하는 것 | 실행 | 바뀌는 것 |
 | --- | --- | --- |
-| 계획부터 보기 | `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex --dry-run install` | 모든 단계를 출력하고 아무것도 쓰지 않음 |
+| 계획부터 보기 | `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex --dry-run install` | 모든 단계를 출력하고 아무것도 쓰지 않음 |
 | 묻지 않고 기본값으로 | `install` 뒤에 `--yes` 추가 | 묻는 단계 없이 기본값으로 설치 |
 | `PATH`에서 `litcodex` 부르기 | `npm install -g @litfamily/litcodex` 다음 `litcodex install` | 설치 명령 한 줄을 출력하고 아무것도 내려받지 않음 |
 
@@ -121,7 +121,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
 보이지 않을 수 있고, `LITCODEX_POSTINSTALL_SKIP=1`로 끌 수 있습니다. 자세한 내용은
 [설치 안내](./install-Ko-KR.md#전역-명령으로-쓰기)에 있습니다.
 
-> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex <command>` 형식을 사용하세요. 예: `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex doctor`.
+> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex <command>` 형식을 사용하세요. 예: `npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex doctor`.
 
 [설치 안내](./install-Ko-KR.md)에는 기존 설정과 떼어 놓고 써 보는 법, Windows, 설치기가 보여 주는 화면
 사진도 모두 있습니다. 범위 없는 예전 패키지(`litcodex-ai`)로 설치했다면 [기존 설치 이전 안내](./npm-migration.md)가
@@ -884,8 +884,8 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
   승인할 때 LitCodex가 그 확인을 Codex `/goal` 한 줄로 바꾸고 `Approve plan and start work? (yes / yes goal / edit / no)`
   라고 묻습니다. 그 아래에 ``Goal for `yes goal`: /goal <조건>`` 줄이 붙습니다. 정확히 `yes`라고 답하면 목표 없이
   작업만 시작하고, 정확히 `yes goal`이라고 답하면 작업을 시작하면서 목표도 함께 겁니다. `go`만 보내도 `yes`와
-  같게 답한 것입니다. 이 답들은 같은 세션에서 2시간 동안 통합니다. 이미 통과하는 확인은 목표로 내놓지 않고, 그때는
-  작업을 시작할지만 묻습니다.
+  같게 답한 것입니다. 이 답들은 같은 세션에서 2시간 동안 통합니다. 답하기 전에는 프로젝트의 어떤 명령도 실행하지
+  않습니다. 열린 줄이 하나도 없는 계획에는 목표를 내놓지 않고, 그때는 작업을 시작할지만 묻습니다.
 - **`review-work`:** Start Work 전에는 계획 검토, 뒤에는 작업 검토를 합니다. 있는 것을 보고 모드를 고르며,
   `lit review plan` 또는 `lit review work`로 직접 지정할 수 있습니다. `review-plan`(또는 `lit plan review`,
   `lit 계획 리뷰`)은 계획 검토로 가는 별도 경로이며, 계획의 오케스트레이션도 확인합니다.
@@ -998,7 +998,7 @@ Codex는 `Skills: debugging use`처럼 한 줄로 밝히고 그 단계를 따릅
 ## 설치 확인
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex doctor
+npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex doctor
 ```
 
 `litcodex doctor`는 등록·훅·설정·호스트 기능을 확인하고, 문제가 없으면 All checks passed로 끝납니다.
@@ -1038,7 +1038,7 @@ LitCodex를 지우려면 아무 폴더에서나 아래 명령을 실행하세요
 설정은 그대로 둡니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex uninstall
+npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex uninstall
 ```
 
 ## 문제 해결

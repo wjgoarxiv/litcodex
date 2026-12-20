@@ -60,21 +60,6 @@ export interface CheckResult {
     } | undefined;
 }
 export type CheckRunner = (cmd: string, args: readonly string[], cwd: string, timeoutMs: number) => CheckResult;
-/**
- * The dry run: the condition must be false right now, or the goal would be met at its first check. The
- * check runs once, time-boxed, with no shell, so an unrunnable or hanging command is caught before it is a goal.
- */
-export declare function falsify(args: {
-    readonly cwd: string;
-    readonly plan: string;
-    readonly planText: string;
-    readonly check: string;
-    readonly timeoutMs?: number;
-    readonly run?: CheckRunner;
-}): Outcome<{
-    readonly open: number;
-    readonly exit: number | null;
-}>;
 /** A lit-loop has no unticked rows to keep its goal false, so its check must fail right now. */
 export declare function falsifyLoop(args: {
     readonly cwd: string;
@@ -111,8 +96,6 @@ export declare function proposeGoal(args: {
     readonly planArg: string | undefined;
     readonly sessionId?: string | null;
     readonly now?: number;
-    readonly timeoutMs?: number;
-    readonly run?: CheckRunner;
 }): {
     readonly line: string;
     readonly consent?: GoalConsent;

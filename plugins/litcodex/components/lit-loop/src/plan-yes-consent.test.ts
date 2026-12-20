@@ -60,7 +60,7 @@ function asked(): Setup {
 	mkdirSync(join(cwd, ".litcodex", "plans"), { recursive: true });
 	writeFileSync(join(codexHome, "config.toml"), "");
 	writeFileSync(join(cwd, PLAN_PATH), PLAN);
-	proposeGoal({ cwd, planArg: PLAN_PATH, sessionId: "s1", run: () => ({ status: 1 }), now: Date.now() });
+	proposeGoal({ cwd, planArg: PLAN_PATH, sessionId: "s1", now: Date.now() });
 	return { cwd, home, codexHome, env: { PATH: process.env["PATH"] ?? "", HOME: home, CODEX_HOME: codexHome } };
 }
 

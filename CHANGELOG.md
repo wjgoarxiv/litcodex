@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.9] - 2026-12-20
+
+- Proposing a plan goal no longer runs the plan's check or any other command from your project. Nothing from the project
+  runs until you answer, and a plan with no open row gets no goal offer.
+- In `ultra-brainstorm`, a reply that opens with a refusal, such as `No, not 100 agents`, stops the run, and a number
+  inside a sentence never launches it.
+
 ## [1.1.8] - 2026-12-20
 
 - **Choose the automatic handoff percent when you install.** The installer has one more card, a dial that sets at what

@@ -208,8 +208,7 @@ node <plugin-root>/components/lit-loop/dist/cli.js goal propose .litcodex/plans/
 ```
 
 It compiles the `## Done when` check into one condition, rejects a judgment, outward-only or over-long one,
-runs the check once (read-only, time-boxed) to prove the condition is false now, and prints the closing
-question. End the reply with it: `Approve plan and start work? (yes / yes goal / edit / no)` with the
+runs nothing from the project, refuses a plan with no open row, and prints the closing question. End the reply with it: `Approve plan and start work? (yes / yes goal / edit / no)` with the
 ``Goal for `yes goal`: /goal <condition>`` line under it, or, when no goal can be set, the `No goal set: <reason>`
 line above `Approve plan and start work? (yes / no)`. Under the question it prints an answer guide, a quoted
 table with one row per answer (`yes`, `yes goal`, `edit`, `no`, or `yes` and `no` alone without a goal) that

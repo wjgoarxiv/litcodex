@@ -272,9 +272,8 @@
   돌려 아이디어를 최대 다섯 개 받습니다. 리듀서가 합치고, 심사자가 점수를 매기고 순위가 흔들리지 않는지 확인한 뒤, 상위 10개를
   `.litcodex/brainstorm/<주제>/`에 남깁니다. 만들지는 않습니다.
 - **스스로 목표를 거는 계획.** `lit-plan` 계획은 `npm test` 같은 `## Done when` 확인으로 끝납니다. 계획을 승인하면 LitCodex가
-  계획과 확인을 Codex `/goal` 한 줄로 바꾸고, 그 확인이 지금은 실패하는지 본 뒤
-  `Approve plan and start work? (yes / yes goal / edit / no)`라고 묻고, 그 아래에 ``Goal for `yes goal`: /goal <조건>``
-  줄을 붙입니다. 정확히 `yes`라고 하면 목표 없이 작업만 시작되고, 정확히 `yes goal`이라고 하면 작업이 시작되면서
+  계획과 확인을 Codex `/goal` 한 줄로 바꾸고, `Approve plan and start work? (yes / yes goal / edit / no)`라고 묻고, 그 아래에 ``Goal for `yes goal`: /goal <조건>``
+  줄을 붙입니다. 답하기 전에는 프로젝트의 어떤 명령도 실행하지 않습니다. 정확히 `yes`라고 하면 목표 없이 작업만 시작되고, 정확히 `yes goal`이라고 하면 작업이 시작되면서
   목표도 걸립니다. 작업을 시작할 수 없으면 목표도 걸지 않습니다. `lit cancel`은 LitCodex가 건 목표를 지우는 법을 알려 줍니다. 읽기 전용 스킬은 목표를 걸지 않습니다.
 - **나 어디까지 했지.** 쉬었다 돌아오면 `lit adhd`(또는 `lit rewind`)가 "그래서 지금 뭘 하지?"에 여섯 줄 안팎으로
   답합니다. 지난번 본 뒤 바뀐 것, 할 일 하나와 정확한 입력, 이유와 안 하면 생기는 일, 나를 기다리는 다른 일 최대 두 개,

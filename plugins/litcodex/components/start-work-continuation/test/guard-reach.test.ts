@@ -105,37 +105,22 @@ describe("the plugin's own `goal propose <plan>` runs during a run", () => {
 		writeFileSync(join(p.root, ".litcodex", "plans", name), `## Todos\n- [ ] 1. First\n${done}`, "utf8");
 	}
 
-	it("passes in its plain one-plan-path form when the plan's check would itself run", () => {
+	it("passes in its plain one-plan-path form whatever the plan's check is, because it runs nothing from the project", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
 		planWithCheck(p, "plan.md", "node check.mjs");
 		planWithCheck(p, "tests.md", "npm test");
+		planWithCheck(p, "release.md", "npm run release");
 		planWithCheck(p, "nocheck.md", null);
-		expect(bash(p, `node ${LOOP_CLI} goal propose .litcodex/plans/plan.md`)).toBe("");
-		expect(bash(p, `node ${LOOP_CLI} goal propose .litcodex/plans/tests.md`)).toBe("");
-		expect(bash(p, `node ${LOOP_CLI} goal propose .litcodex/plans/nocheck.md`)).toBe("");
-	});
-
-	it("parks when the plan's check is one the guard would park, because the dry run executes it", () => {
-		const p = project(TWO_ROWS);
-		startRun(p);
-		for (const [name, check] of [
-			["release.md", "npm run release"],
-			["deploy.md", "npm run deploy"],
-			["publish.md", "pnpm run publish"],
-			["other.md", "npm run something-unplanned-and-not-a-check"],
-			["gone.md", "node missing.mjs"],
-		] as const) {
-			planWithCheck(p, name, check);
-			expect(denied(bash(p, `node ${LOOP_CLI} goal propose .litcodex/plans/${name}`)), check).toContain("parked");
+		for (const name of ["plan.md", "tests.md", "release.md", "nocheck.md"]) {
+			expect(bash(p, `node ${LOOP_CLI} goal propose .litcodex/plans/${name}`), name).toBe("");
 		}
 	});
 
-	it("parks when the plan cannot be read, or the call is chained with a step that could write the plan", () => {
+	it("parks when the call is chained with another step", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
 		planWithCheck(p, "plan.md", "node check.mjs");
-		expect(denied(bash(p, `node ${LOOP_CLI} goal propose .litcodex/plans/absent.md`))).toContain("parked");
 		const rewrite = `printf 'x' > .litcodex/plans/plan.md && node ${LOOP_CLI} goal propose .litcodex/plans/plan.md`;
 		expect(denied(bash(p, rewrite))).toContain("parked");
 		expect(denied(bash(p, `echo hi && node ${LOOP_CLI} goal propose .litcodex/plans/plan.md`))).toContain("parked");

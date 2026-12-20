@@ -3,7 +3,8 @@
 // interprets it by itself. The reply arrives only on stdin, from a quoted heredoc; it is data and is never
 // evaluated. Any command-line argument is an error. Output is one JSON line:
 //   {"action":"launch","agents":N}  a single count, typed or picked as an option label
-//   {"action":"stop"}               a plain no: end the run now, ask nothing more
+//   {"action":"stop"}               a plain no, or a reply that opens with a refusal even if it names a
+//                                   number: end the run now, ask nothing more
 //   {"action":"ask-again"}          anything else, including two numbers; nothing launches
 // Usage: node launch-answer.mjs <<'LIT_REPLY_END_9Q7' ... LIT_REPLY_END_9Q7
 import { readFileSync } from "node:fs";
@@ -15,9 +16,14 @@ export const MAX_AGENTS = 900;
 const LABEL_WORDS = /\((?:recommended(?: minimum)?|추천|권장)\)|\brecommended(?: minimum)?\b|\bidea agents?\b|\bagents?\b|명|개/giu;
 const NO = /^(?:no|nope|stop|cancel|아니(?:요|오)?|싫어(?:요)?|그만|취소)[.!。]?$/iu;
 
+// A refusal at the start of the reply (`No, not 100 agents`, `cancel the 100`, `아니요, 100명은 싫어요`) or a Korean
+// `하지 마` at its end (`100명 하지 마`) stops the run, whatever number follows.
+const REFUSAL_FIRST =
+	/^(?:(?:no|nope|don['\u2019]?t|do not|stop|cancel)(?![\p{L}\p{N}])|(?:아니|싫어|그만|취소))|하지\s*마(?:세요|라)?[.!。]?$/iu;
+
 export function launchAnswer(reply) {
 	const text = String(reply).trim();
-	if (NO.test(text)) return { action: "stop" };
+	if (NO.test(text) || REFUSAL_FIRST.test(text)) return { action: "stop" };
 	const rest = text.replace(LABEL_WORDS, " ").replace(/[\s.,!。]+/gu, " ").trim();
 	if (!/^\d{1,4}$/u.test(rest)) return { action: "ask-again" };
 	const agents = Number(rest);

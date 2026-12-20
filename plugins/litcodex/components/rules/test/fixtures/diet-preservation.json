@@ -530,7 +530,12 @@
 			"sha256": "94772ae41ef3c4abed73e32416f56867d6381f774003ff398e302b1e95fdd92c",
 			"sentences": [
 				{
-					"baseline": "It compiles the `## Done when` check into one condition, rejects a judgment, outward-only or over-long one, runs the check once (read-only, time-boxed) to prove the condition is false now, and prints the closing question."
+					"baseline": "It compiles the `## Done when` check into one condition, rejects a judgment, outward-only or over-long one, runs the check once (read-only, time-boxed) to prove the condition is false now, and prints the closing question.",
+					"now": [
+						"It compiles the `## Done when` check into one condition, rejects a judgment, outward-only or over-long one,",
+						"runs nothing from the project, refuses a plan with no open row, and prints the closing question."
+					],
+					"reason": "consent review 2026-12-20: proposing a goal no longer dry-runs the plan's check, so nothing from the project runs until the user answers"
 				},
 				{
 					"baseline": "End the reply with it: `Approve plan and start work?"

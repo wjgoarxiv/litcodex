@@ -1549,7 +1549,7 @@ function isOwnReadOnlyHelper(
 		// `insideAny` resolves every link first, so a `.md` link inside the roots that points outside parks.
 		return path !== null && insideAny(path, context.roots);
 	}
-	// `goal propose <plan>.md` (nothing else) writes the project's own litgoal state and dry-runs the plan's `check:`;
+	// `goal propose <plan>.md` (nothing else) writes the project's own litgoal state and runs nothing from the project;
 	// `goal set`, `goal clear`, `--loop` and free text stay parked.
 	if (
 		route === "goal" &&
@@ -1564,33 +1564,9 @@ function isOwnReadOnlyHelper(
 			return false;
 		const path = resolveIn(dir, plan.value, homes);
 		if (path === null || !insideAny(path, context.roots)) return false;
-		return planCheckRunsUnparked(path, { ...context, cwd: dir });
+		return true;
 	}
 	return false;
-}
-
-/**
- * The dry run of `goal propose` executes the plan's `## Done when` `check:` once. The call is exempt only when that
- * check would itself run unparked here; a plan that cannot be read, or whose check parks or is refused, parks the call.
- * A plan with no `check:` runs nothing.
- */
-function planCheckRunsUnparked(planPath: string, context: ShellContext): boolean {
-	let text: string;
-	try {
-		if (lstatSync(planPath).size > 1_000_000) return false;
-		text = readFileSync(planPath, "utf8");
-	} catch {
-		return false;
-	}
-	const lines = text.split(/\r?\n/u);
-	const start = lines.findIndex((line) => /^##\s+Done when\s*$/iu.test(line));
-	if (start === -1) return true;
-	for (const line of lines.slice(start + 1)) {
-		if (/^##\s/u.test(line)) break;
-		const match = /^\s*(?:[-*]\s+)?check:\s*`([^`\n]+)`\s*$/u.exec(line);
-		if (match?.[1] !== undefined) return assessCommand(match[1].trim(), context).kind === "pass";
-	}
-	return true;
 }
 
 /** `node -v|--version` and `python -V|--version` only print the version. */

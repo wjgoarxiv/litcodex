@@ -35,7 +35,7 @@ LitCodex가 있으면 같은 요청에 `lit`만 붙이면 됩니다. Codex는 �
 Node.js 22 이상과 Codex CLI가 필요합니다. 아무 폴더에서나 한 번만 실행하세요.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex install
 ```
 
 설치기는 작업을 이끌 모델, 거들 모델, 답변 스타일, 핸드오프를 남길 컨텍스트 퍼센트를 묻고, 무엇을 쓸지 보여 준 뒤 Enter를
@@ -48,7 +48,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
 먼저 보고 싶다면 이렇게 실행하세요. 모든 단계를 보여 주고 아무것도 쓰지 않습니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex --dry-run install
 ```
 
 짧게 `litcodex`로 부르고 싶다면 `npm install -g @litfamily/litcodex`를 실행한 다음 `litcodex install`을 실행하세요.
@@ -208,9 +208,9 @@ Codex 앱이나 터미널 `codex`에서 실행하세요.
 ## 점검, 업데이트, 제거
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex doctor      # 모두 제자리에 있는지 확인
-npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex update      # 최신 버전을 지금 받기
-npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex uninstall   # LitCodex가 넣은 것 빼기
+npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex doctor      # 모두 제자리에 있는지 확인
+npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex update      # 최신 버전을 지금 받기
+npm exec --yes --package @litfamily/litcodex@1.1.9 -- litcodex uninstall   # LitCodex가 넣은 것 빼기
 ```
 
 문제가 없으면 `litcodex doctor`가 `All checks passed.`로 끝납니다. 새 버전은 다음 Codex 세션부터 적용됩니다. 이상한 점이 있으면
