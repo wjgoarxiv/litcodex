@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
-import { type CheckRunner, GOAL_DIR, GOAL_STATUS, ownedGoal, proposeGoal, proposeLoopGoal } from "./goal-pipeline.js";
+import { GOAL_DIR, GOAL_STATUS, ownedGoal, proposeGoal, proposeLoopGoal } from "./goal-pipeline.js";
 import { runPostCompactHookCli, runSessionStartHookCli, runUserPromptSubmitHookCli } from "./hook-cli.js";
 
 const roots: string[] = [];
@@ -18,7 +18,6 @@ afterEach(() => {
 
 const PLAN =
 	"# Retry fix\n\n## Todos\n- [ ] 1. Add the failing test\n- [x] 2. Read the loop\n\n## Done when\n- check: `npm test`\n";
-const failing: CheckRunner = () => ({ status: 1 });
 const NOW = Date.parse("2026-12-08T10:00:00Z");
 
 function project(): string {
@@ -161,7 +160,7 @@ describe("go answers the plan question as yes does", () => {
 
 	it("never answers a lit-loop goal question", async () => {
 		const root = project();
-		proposeLoopGoal({ cwd: root, check: "npm test", objective: "fix it", sessionId: "s1", run: failing, now: NOW });
+		proposeLoopGoal({ cwd: root, check: "npm test", objective: "fix it", sessionId: "s1", now: NOW });
 		const go = await fire(root, "go");
 		expect(go.stdout).not.toContain("create_goal");
 		expect(ownedGoal(root)).toBeNull();

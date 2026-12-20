@@ -9,11 +9,6 @@ export interface LitHookError {
     };
 }
 export type LitHookErrorCode = "LIT_HOOK_STDIN_INVALID_JSON" | "LIT_HOOK_STDIN_TOO_LARGE";
-/**
- * Stream-driven entry point. Resolves exactly one exit code (0 or 2); NEVER calls process.exit and
- * NEVER throws. Writes the camelCase activation line to stdout (empty on no-op), or a LitHookError
- * line to stderr on malformed / oversized stdin.
- */
 export declare function runUserPromptSubmitHookCli(stdin: NodeJS.ReadableStream, stdout: NodeJS.WritableStream, stderr: NodeJS.WritableStream, repoRoot?: string, auto?: AutoHandoffHookOptions): Promise<number>;
 /** Injectable environment for the automatic-handoff hooks; production uses the process environment. */
 export interface AutoHandoffHookOptions {

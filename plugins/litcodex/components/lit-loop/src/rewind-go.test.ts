@@ -105,6 +105,19 @@ describe("takeGo", () => {
 		expect(takeGo(cwd, "sess-1", NOW)).toBeNull();
 	});
 
+	it("is taken by one caller: while another holds the claim the note stays and nothing runs, and no claim is left", () => {
+		const cwd = workspace();
+		withPlan(cwd);
+		brief(cwd, "sess-1", NOW);
+		const claim = `${notePath(cwd, "sess-1")}.claim`;
+		writeFileSync(claim, "");
+		expect(takeGo(cwd, "sess-1", NOW)).toBeNull();
+		expect(existsSync(notePath(cwd, "sess-1"))).toBe(true);
+		rmSync(claim);
+		expect(takeGo(cwd, "sess-1", NOW)?.kind).toBe("run");
+		expect(existsSync(claim)).toBe(false);
+	});
+
 	it("belongs to the session that was briefed", () => {
 		const cwd = workspace();
 		withPlan(cwd);

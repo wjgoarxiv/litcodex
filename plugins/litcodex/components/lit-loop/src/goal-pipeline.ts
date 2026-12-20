@@ -12,10 +12,9 @@
 //
 // A lit-loop or litwork run with no plan gets one question too (`kind: "loop"`): its condition is the project's
 // test command exiting 0 with the objective done. The prompt hook records it at the run's first activation
-// (`offerLoopGoal`, no test run), or `goal propose --loop --check "<cmd>" <objective>` records it after a failing
-// check; only the user's exact `yes` arms it, and it starts no start-work run.
+// (`offerLoopGoal`), or `goal propose --loop --check "<cmd>" <objective>` records it; neither runs the check, which
+// the model runs as its own work. Only the user's exact `yes` arms it, and it starts no start-work run.
 
-import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -31,7 +30,6 @@ import { startWorkSelector } from "./trigger.js";
 export const GOAL_DIR = ".litcodex/goal";
 export const GOAL_MAX_CHARS = 500;
 export const CONSENT_TTL_MS = 2 * 60 * 60 * 1000;
-export const FALSIFY_TIMEOUT_MS = 120_000;
 
 /** Fixed status lines, one per outcome. The CLI and the hook print these and nothing else. */
 export const GOAL_STATUS = Object.freeze({
@@ -152,43 +150,6 @@ export function lintCondition(condition: string, check: string): { readonly ok: 
 export function planRows(planText: string): { readonly total: number; readonly open: number } {
 	const rows = [...planText.matchAll(/^- \[([ xX])\] /gmu)];
 	return { total: rows.length, open: rows.filter((row) => row[1] === " ").length };
-}
-
-export interface CheckResult {
-	readonly status: number | null;
-	readonly signal?: NodeJS.Signals | null;
-	readonly error?: { readonly code?: string } | undefined;
-}
-export type CheckRunner = (cmd: string, args: readonly string[], cwd: string, timeoutMs: number) => CheckResult;
-
-const runCheck: CheckRunner = (cmd, args, cwd, timeoutMs) => {
-	const result = spawnSync(cmd, [...args], { cwd, timeout: timeoutMs, stdio: "ignore", shell: false });
-	return { status: result.status, signal: result.signal, error: result.error as { code?: string } | undefined };
-};
-
-/** A lit-loop has no unticked rows to keep its goal false, so its check must fail right now. */
-export function falsifyLoop(args: {
-	readonly cwd: string;
-	readonly check: string;
-	readonly timeoutMs?: number;
-	readonly run?: CheckRunner;
-}): Outcome<{ readonly exit: number | null }> {
-	const timeoutMs = args.timeoutMs ?? FALSIFY_TIMEOUT_MS;
-	const [cmd = "", ...rest] = args.check.split(/\s+/u);
-	const result = (args.run ?? runCheck)(cmd, rest, args.cwd, timeoutMs);
-	if (result.error?.code === "ETIMEDOUT" || result.signal === "SIGTERM") {
-		return { ok: false, reason: `\`${args.check}\` did not finish within ${Math.round(timeoutMs / 1000)} s` };
-	}
-	if (result.error !== undefined || result.status === 127) {
-		return { ok: false, reason: `\`${args.check}\` cannot run here` };
-	}
-	if (result.status === 0) {
-		return {
-			ok: false,
-			reason: `\`${args.check}\` already passes, so the goal would be met at once; write the failing test first`,
-		};
-	}
-	return { ok: true, exit: result.status };
 }
 
 export interface GoalConsent {
@@ -340,8 +301,8 @@ export function detectCheck(cwd: string): string | null {
 
 /**
  * `goal propose --loop --check "<cmd>" <objective>`: a lit-loop's question. With no settable goal it records
- * nothing and returns only `No goal set: <reason>`. `falsifyNow: false` skips the dry run (the prompt hook cannot
- * wait on a test run); the objective clause still keeps such a goal false until the work is done.
+ * nothing and returns only `No goal set: <reason>`. It runs nothing from the project, like the plan form; the
+ * objective clause keeps the goal false until the work is done.
  */
 export function proposeLoopGoal(args: {
 	readonly cwd: string;
@@ -349,9 +310,6 @@ export function proposeLoopGoal(args: {
 	readonly objective: string | undefined;
 	readonly sessionId?: string | null;
 	readonly now?: number;
-	readonly timeoutMs?: number;
-	readonly run?: CheckRunner;
-	readonly falsifyNow?: boolean;
 }): { readonly line: string; readonly consent?: GoalConsent; readonly asked?: GoalQuestion } {
 	const objective = normalizeGoalObjective(args.objective ?? "");
 	const check = (args.check ?? "").trim();
@@ -360,15 +318,6 @@ export function proposeLoopGoal(args: {
 	if (!built.ok) return { line: GOAL_STATUS.skipped(built.reason) };
 	const lint = lintCondition(built.condition, check);
 	if (!lint.ok) return { line: GOAL_STATUS.skipped(lint.reasons.join("; ")) };
-	if (args.falsifyNow !== false) {
-		const dry = falsifyLoop({
-			cwd: args.cwd,
-			check,
-			...(args.timeoutMs === undefined ? {} : { timeoutMs: args.timeoutMs }),
-			...(args.run === undefined ? {} : { run: args.run }),
-		});
-		if (!dry.ok) return { line: GOAL_STATUS.skipped(dry.reason) };
-	}
 	const consent: GoalConsent = {
 		version: 1,
 		kind: "loop",

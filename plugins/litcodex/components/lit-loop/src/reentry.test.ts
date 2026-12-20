@@ -461,8 +461,9 @@ describe("the first activation keeps its content and drops its duplication", () 
 		// Row 9b adds one more path: the on-demand route reference that now holds the bounded/durable scope gate.
 		expect(first.context.split(PLUGIN_ROOT).length - 1).toBeLessThanOrEqual(4);
 		expect(first.context).toContain(`${PLUGIN_ROOT}skills`);
-		const routeFile = `${PLUGIN_ROOT}skills/lit-loop/references/lit-route.md`;
-		expect(first.context).toContain(routeFile);
+		// The context names it as `<root>/skills/...`, so on Windows the root keeps its backslashes and the rest uses `/`.
+		const routeFile = join(PLUGIN_ROOT, "skills", "lit-loop", "references", "lit-route.md");
+		expect(first.context.replaceAll("\\", "/")).toContain(routeFile.replaceAll("\\", "/"));
 		expect(readFileSync(routeFile, "utf8")).toContain("### Bounded task");
 		expect(readFileSync(routeFile, "utf8")).toContain("### Durable task");
 		expect(first.context).toContain("BLOCKED:");

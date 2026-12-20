@@ -307,9 +307,9 @@ A run with no plan asks for its goal through the hook, not through the model: at
 `lit-loop` or `litwork`, when the prompt names an objective and the project has a test command, the prompt
 hook shows the user `Set goal for this lit-loop: /goal <cond>? (yes / no)` (the condition is `` `<check>` exits 0
 and this is done: <objective> — or … [lit:<id>] ``, with one plain line per answer under it) and tells you it did; do not ask it again and never call
-`create_goal` before the user's exact `yes`. Without a detected test command, after a failing check run
-`node <plugin-root>/components/lit-loop/dist/cli.js goal propose --loop --check "<check>" <objective>` and end
-the reply with its question and the answer guide under it, translating only the guide's explanations; `No goal set: <reason>` means go on without a goal. The question never replaces the work: finish it in the same turn. Only a check the project already has counts: never write a file or a check to set a goal, and a read-only request gets none. A `yes` here starts no plan run; it only arms the goal.
+`create_goal` before the user's exact `yes`. Without a detected test command, run your own RED check as ordinary work, then
+`node <plugin-root>/components/lit-loop/dist/cli.js goal propose --loop --check "<check>" <objective>` (it runs nothing itself) and end
+the reply with its question and the answer guide under it, translating only the guide's explanations; `No goal set: <reason>` means go on without a goal, and work that is already finished asks no goal question. The question never replaces the work: finish it in the same turn. Only a check the project already has counts: never write a file or a check to set a goal, and a read-only request gets none. A `yes` here starts no plan run; it only arms the goal.
 
 Call `get_goal` first. Apply the result as follows:
 

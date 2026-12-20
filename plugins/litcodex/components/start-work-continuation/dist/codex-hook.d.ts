@@ -15,6 +15,18 @@ export type TypedRunCommand = "approve" | "deny" | "cancel";
 export declare function parseTypedRunCommand(prompt: string): TypedRunCommand | null;
 export declare function cancelNoticeText(notice: CancelNotice): string;
 export declare function runUserPromptSubmitHook(input: unknown, options?: StoreOptions): string;
+/**
+ * The user starts another plan (typed start-work, or `yes` / `go` to the plan question, which lit-loop hands over
+ * through `record-start`) while the project's run has every row ticked (the host stopped before the closing Stop): the
+ * run is recorded as finished here, before the takeover check and before the model runs `init`. Its Done-when check is
+ * not run at that moment, and the sentence says so. This is the one place that rule is applied; null when nothing was
+ * closed. It is safe to call from two hooks in either order: the second call finds no open run.
+ */
+export declare function settleFinishedForStart(root: string, start: {
+    readonly sessionId: string;
+    readonly turnId: string;
+    readonly cwd: string;
+}, selector: string | null, options?: StoreOptions): string | null;
 interface StartWorkRoute {
     readonly selector: string | null;
     readonly resumeBoundaryId: string | null;

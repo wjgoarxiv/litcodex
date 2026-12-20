@@ -2,14 +2,15 @@
 //
 // The whole prompt `go`, `lit go`, `ㄱㄱ`, `고` or `진행` is read only when this session has a next-step note
 // (`.litcodex/adhd/next-<session>.json`, written by the brief) and it is at most 2 hours old. The note is
-// bound to the session by its file name and claimed by a rename the moment it is taken, so one brief buys one `go`. The
-// step is checked again against the saved state before it runs, and a boundary waiting for an answer is
+// bound to the session by its file name and claimed by an exclusive create and a rename the moment it is taken, so one
+// brief buys one `go`. The step is checked again against the saved state before it runs, and a boundary waiting for an answer is
 // never started this way. A `go` that fits becomes the ordinary prompt of that step (`lit continue` or
 // `start-work <plan>`), so it goes through the same routes, stack and contracts as if the user had typed it.
 
 import { randomUUID } from "node:crypto";
 import { lstatSync, renameSync, rmSync } from "node:fs";
 import { dirname, isAbsolute, join } from "node:path";
+import { lockReload } from "./auto-handoff.js";
 import { clean } from "./control-chars.js";
 import { plainDirsOrMissing, readSmallJson } from "./live-step.js";
 import { ADHD_DIR, chooseNext, GO_WINDOW_MS, type NextKind, newestOpenPlan, openPlanNamed } from "./rewind.js";
@@ -48,20 +49,33 @@ function readNote(cwd: string, sessionId: string): NoteRecord | null {
 	const id = normalizeSessionId(sessionId);
 	if (id === null || !isAbsolute(cwd) || !plainDirsOrMissing(cwd, ADHD_DIR)) return null;
 	const path = join(cwd, ADHD_DIR, `next-${id}.json`);
-	// Take once: the note is renamed to a name only this call has before it is read. Of several hooks that find it at
-	// the same moment one rename succeeds and the others find nothing, so one brief buys one `go`.
-	const taken = `${path}.taken-${process.pid}-${randomUUID()}`;
 	try {
 		if (!lstatSync(path).isFile()) return null;
-		renameSync(path, taken);
 	} catch {
 		return null;
 	}
-	const record = readSmallJson(taken, MAX_NOTE_BYTES);
+	// Take once: one exclusive create decides which of several hooks that find the note at the same moment takes it,
+	// so one brief buys one `go`. A rename alone does not decide it on Windows, where a second process that already
+	// opened the note can rename it again, and both then read it.
+	const unlock = lockReload(path, ".claim");
+	if (unlock === null) return null;
+	let record: unknown;
 	try {
-		rmSync(taken, { force: true });
-	} catch {
-		// A note that cannot be removed is never read again, since its name is no longer the note's.
+		// The note moves to a name only this call has before it is read.
+		const taken = `${path}.taken-${process.pid}-${randomUUID()}`;
+		try {
+			renameSync(path, taken);
+		} catch {
+			return null;
+		}
+		record = readSmallJson(taken, MAX_NOTE_BYTES);
+		try {
+			rmSync(taken, { force: true });
+		} catch {
+			// A note that cannot be removed is never read again, since its name is no longer the note's.
+		}
+	} finally {
+		unlock();
 	}
 	if (record === null) return null;
 	if (typeof record !== "object" || Array.isArray(record)) return null;

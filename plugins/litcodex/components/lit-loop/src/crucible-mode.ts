@@ -37,7 +37,9 @@ const MAX_LEVELS = 32;
 const SHOWN_PLANS = 3;
 // A path ending in `plans/<name>.md`, however the user wrapped it (quotes, backticks, brackets, `**`, `@`) and with a
 // Korean particle right after it. It may be relative, `../`-relative or absolute; `namedPlan` decides where it points.
-const PLAN_FILE = /(?<![\w./~-])@?((?:[\w.~-]*\/)*plans\/[A-Za-z0-9][\w.-]*\.md)(?![\w-]|\.\w)/u;
+// On Windows the path may start with a drive letter and use backslashes, alone or mixed with `/` (`C:\Users\me\app/.litcodex/plans/a.md`).
+const PLAN_FILE =
+	/(?<![\w./~\\-])@?((?:[A-Za-z]:[\\/])?(?:[\w.~-]*[\\/])*plans[\\/][A-Za-z0-9][\w.-]*\.md)(?![\w-]|\.\w)/u;
 
 // Words that only name the route. Once they are gone, what is left says whether the user brought a brief.
 const ROUTE_NAMES = [

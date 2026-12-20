@@ -593,6 +593,37 @@ describe("foreground auto-update transaction", () => {
 		}
 	});
 
+	it("never throttles an update the user typed (9.213)", () => {
+		for (const state of [
+			{ lastCheckedAt: 50, lastStatus: "success" },
+			{ lastCheckedAt: 50, lastAttemptedAt: 90, lastStatus: "failed" },
+		]) {
+			const root = mkdtempSync(join(tmpdir(), "litcodex-foreground-update-typed-"));
+			try {
+				writeFileSync(join(root, "state.json"), JSON.stringify(state));
+				const host = statefulHost({
+					globalVersion: "1.2.3",
+					marketplaceVersion: "1.2.3",
+					registryVersion: "1.2.4",
+				});
+				const options = {
+					env: {},
+					now: 100,
+					currentVersion: "1.2.3",
+					source: "management-command" as const,
+					stateRoot: root,
+					spawn: host.spawn,
+				};
+				expect(runForegroundAutoUpdate({ ...options, argv: ["doctor"] }).status).toBe("throttled");
+				const typed = runForegroundAutoUpdate({ ...options, argv: ["update"], typed: true });
+				expect(typed.status).toBe("updated");
+				expect(host.marketplaceVersion).toBe("1.2.4");
+			} finally {
+				rmSync(root, { recursive: true, force: true });
+			}
+		}
+	});
+
 	it("keeps an earlier failure visible through later throttled and up-to-date checks", () => {
 		const root = mkdtempSync(join(tmpdir(), "litcodex-foreground-update-failure-visible-"));
 		try {

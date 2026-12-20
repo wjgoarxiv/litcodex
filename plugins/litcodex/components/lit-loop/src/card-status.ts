@@ -482,7 +482,7 @@ function restingThreads(view: ThreadView | null, working: boolean): ThreadView |
 }
 
 /** The map once the turn has ended with nothing left open: the running stage and the last stage are done. */
-function finishedMap(map: WorkflowMap): WorkflowMap {
+export function finishedMap(map: WorkflowMap): WorkflowMap {
 	const lastKey = map.cells.at(-1)?.key;
 	return {
 		...map,

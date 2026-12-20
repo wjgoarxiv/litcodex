@@ -337,6 +337,16 @@ function readAutoUpdateReport(env: NodeJS.ProcessEnv): AutoUpdateDoctorReport {
 						detail: `an earlier update to ${target} did not finish, and ${PACKAGE_VERSION} is installed now`,
 					};
 				}
+				// The same for a finished update that a newer manual install has passed: "start a new session to use
+				// <target>" would name a version older than the one installed.
+				if (status === "updated" && typeof target === "string" && isNewer(PACKAGE_VERSION, target)) {
+					return {
+						enabled,
+						status: "resolved",
+						receiptPath,
+						detail: `the last automatic update reached ${target}, and ${PACKAGE_VERSION} is installed now`,
+					};
+				}
 				return { enabled, status, receiptPath, ...explainAutoUpdateReceipt(fields) };
 			}
 		}

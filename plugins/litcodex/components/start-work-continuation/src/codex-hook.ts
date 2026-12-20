@@ -9,6 +9,7 @@ import {
 	codeSpan,
 	denySteps,
 	driveStop,
+	finishedRunBlocker,
 	inboxText,
 	loadRun,
 	openPlanNames,
@@ -17,6 +18,7 @@ import {
 	type RunWord,
 	recordStartConsent,
 	replaySnapshot,
+	selectedPlan,
 	setPaused,
 	skipRowsOf,
 	stepRow,
@@ -42,6 +44,7 @@ import {
 	reconcileLifecycleState,
 	sameFile,
 	selectWorkForSession,
+	settleFinishedWork,
 	statePathFor,
 	takeCancelNotice,
 	takeOverStaleWork,
@@ -547,7 +550,14 @@ export function runUserPromptSubmitHook(input: unknown, options: StoreOptions = 
 	if (word !== null) return withNote(answerRunWord(word, root, input, options));
 	const route = parseExplicitStartWorkPrompt(input.prompt);
 	let shown: string | null = null;
+	let settled: string | null = null;
 	if (route !== null) {
+		settled = settleFinishedForStart(
+			root,
+			{ sessionId: input.session_id, turnId: input.turn_id, cwd: input.cwd },
+			route.selector,
+			options,
+		);
 		const takeover = takeOverText(root, input, options);
 		if (takeover !== null) return JSON.stringify({ systemMessage: takeover });
 		const unnamed = route.selector === null ? unnamedPlanAnswer(root, input) : null;
@@ -571,6 +581,7 @@ export function runUserPromptSubmitHook(input: unknown, options: StoreOptions = 
 			if (!(error instanceof Error)) throw error;
 		}
 	}
+	if (settled !== null) shown = shown === null ? settled : `${settled} ${shown}`;
 	resumeFromExactRoute(root, input, options);
 	// Codex accepts a zero-byte successful UserPromptSubmit hook. The lit-loop handler owns the
 	// additionalContext directive for this same prompt; this lifecycle handler must not steal it.
@@ -595,6 +606,39 @@ function unnamedPlanAnswer(root: string, input: UserPromptSubmitInput): string |
 	} catch {
 		return null;
 	}
+}
+
+/**
+ * The user starts another plan (typed start-work, or `yes` / `go` to the plan question, which lit-loop hands over
+ * through `record-start`) while the project's run has every row ticked (the host stopped before the closing Stop): the
+ * run is recorded as finished here, before the takeover check and before the model runs `init`. Its Done-when check is
+ * not run at that moment, and the sentence says so. This is the one place that rule is applied; null when nothing was
+ * closed. It is safe to call from two hooks in either order: the second call finds no open run.
+ */
+export function settleFinishedForStart(
+	root: string,
+	start: { readonly sessionId: string; readonly turnId: string; readonly cwd: string },
+	selector: string | null,
+	options: StoreOptions = {},
+): string | null {
+	try {
+		const next = selectedPlan(root, start.sessionId, selector);
+		if (next === null) return null;
+		const result = settleFinishedWork(
+			root,
+			{
+				turnId: start.turnId,
+				nextPlan: next,
+				blocked: (work) => finishedRunBlocker(root, start.cwd, work) !== null,
+			},
+			options,
+		);
+		if (result.outcome !== "settled") return null;
+		return `LIT start-work recorded ${inert(result.plan)} as finished (every row was ticked); its Done when check was not run at that moment.`;
+	} catch (error) {
+		if (!(error instanceof Error)) throw error;
+	}
+	return null;
 }
 
 /**

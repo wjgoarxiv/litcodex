@@ -46,6 +46,7 @@ function runManagementCommand() {
         ...(process.env["LITCODEX_INSTALL_FLOW"] === "marketplace" ? { installFlow: "marketplace" } : {}),
         ...(latest === undefined ? {} : { latestVersion: latest }),
         argv,
+        typed: argv[0] === "update",
         cwd: process.cwd(),
         env: process.env,
     });

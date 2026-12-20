@@ -4,7 +4,8 @@ import { stdin as processStdin, stdout as processStdout } from "node:process";
 
 import { finalizeLane, loadRun } from "./autopilot.js";
 import { readAutopilot } from "./autopilot-store.js";
-import { recordPlanApproval, runStopHook, runUserPromptSubmitHook } from "./codex-hook.js";
+import { recordPlanApproval, runStopHook, runUserPromptSubmitHook, settleFinishedForStart } from "./codex-hook.js";
+import { findLifecycleRoot } from "./lifecycle-root.js";
 import type { AuthorityBoundary, AuthorityGrant, WorkReasonCode, WorkTransitionAction } from "./lifecycle-store.js";
 import {
 	initializeWork,
@@ -189,7 +190,11 @@ async function runInitCli(): Promise<void> {
 	}
 }
 
-/** `record-start` (stdin: `{cwd, session_id, selector}`): lit-loop's hand-over of a plan question's `yes`; records the typed-start consent. */
+/**
+ * `record-start` (stdin: `{cwd, session_id, selector, turn_id?, settle_only?}`): lit-loop's hand-over of a plan question's `yes` or
+ * `go`; records the typed-start consent and, like a typed start, records a run whose rows are all ticked as finished
+ * (`settled` is the sentence to show, else null).
+ */
 async function runRecordStartCli(): Promise<void> {
 	const raw = await readStdin();
 	const parsed = raw === null ? undefined : parseJson(raw);
@@ -199,7 +204,16 @@ async function runRecordStartCli(): Promise<void> {
 		fail("INPUT_INVALID", "record-start takes {cwd, session_id, selector}");
 		return;
 	}
-	processStdout.write(`${JSON.stringify({ ok: true, plan: recordPlanApproval(cwd, sessionId, selector) })}\n`);
+	const turnId =
+		typeof record["turn_id"] === "string" && record["turn_id"] !== "" ? record["turn_id"] : "record-start";
+	const settled = settleFinishedForStart(
+		findLifecycleRoot(cwd, { wantSession: sessionId }),
+		{ sessionId, turnId, cwd },
+		selector,
+	);
+	// `settle_only`: a `go` after a brief starts the plan as if typed, but records no consent of its own.
+	const plan = record["settle_only"] === true ? null : recordPlanApproval(cwd, sessionId, selector);
+	processStdout.write(`${JSON.stringify({ ok: true, settled, plan })}\n`);
 }
 
 /** `restore <work-id> [--exact] [--cwd <path>]`: puts a zero-touch run's project back as it was when the run started. */

@@ -467,9 +467,12 @@ export function claimReloadContext(
 /** A lock left by a process that died inside the step is older than this; the next caller may remove it. */
 const RELOAD_LOCK_STALE_MS = 10_000;
 
-/** Exclusive create of `<record>.reload`: its remover for the one caller that made it, null for everyone else. */
-function lockReload(path: string): (() => void) | null {
-	const lock = `${path}.reload`;
+/**
+ * Exclusive create of `<record>.reload` (or `<record><suffix>`): its remover for the one caller that made it, null for
+ * everyone else. Another one-shot, the `go` note, takes its claim the same way.
+ */
+export function lockReload(path: string, suffix = ".reload"): (() => void) | null {
+	const lock = `${path}${suffix}`;
 	for (let attempt = 0; attempt < 2; attempt += 1) {
 		try {
 			closeSync(openSync(lock, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | NO_FOLLOW, 0o600));

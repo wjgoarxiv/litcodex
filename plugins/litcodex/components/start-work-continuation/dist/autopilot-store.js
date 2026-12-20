@@ -171,8 +171,12 @@ function normalizeWork(value) {
     const check = isRecord(value["check"]) &&
         typeof value["check"]["state"] === "string" &&
         typeof value["check"]["turn"] === "string" &&
-        value["check"]["outcome"] === "timeout"
-        ? { state: value["check"]["state"], turn: value["check"]["turn"], outcome: "timeout" }
+        (value["check"]["outcome"] === "timeout" || value["check"]["outcome"] === "fail")
+        ? {
+            state: value["check"]["state"],
+            turn: value["check"]["turn"],
+            outcome: value["check"]["outcome"] === "fail" ? "fail" : "timeout",
+        }
         : null;
     return {
         session: value["session"],

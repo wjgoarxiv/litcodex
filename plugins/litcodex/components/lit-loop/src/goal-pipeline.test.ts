@@ -14,7 +14,6 @@ import { PassThrough } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
-	type CheckRunner,
 	compileCondition,
 	compileLoopCondition,
 	conditionHash,
@@ -63,10 +62,6 @@ function project(planText = PLAN): string {
 	writeFileSync(join(root, ".litcodex", "plans", "retry.md"), planText);
 	return root;
 }
-
-const exits =
-	(status: number | null, extra: Partial<ReturnType<CheckRunner>> = {}): CheckRunner =>
-	() => ({ status, ...extra });
 
 describe("goal pipeline (S4)", () => {
 	it("compiles the Done when block into one bounded condition", () => {
@@ -414,9 +409,9 @@ describe("lit-loop goal question", () => {
 		expect(detectCheck(loopProject({}))).toBeNull();
 	});
 
-	it("propose --loop asks after a failing check and records a loop consent with no plan", () => {
+	it("propose --loop records a loop consent with no plan", () => {
 		const cwd = loopProject();
-		const asked = proposeLoopGoal({ cwd, check: "npm test", objective: "fix the retry bug", run: exits(1) });
+		const asked = proposeLoopGoal({ cwd, check: "npm test", objective: "fix the retry bug" });
 		expect(asked.line).toMatch(
 			/^Set goal for this lit-loop: \/goal `npm test` exits 0 and this is done: fix the retry bug — or the latest reply starts `WAITING-ON-USER:`, or 30 turns have passed \[lit:[0-9a-f]{8}\]\? \(yes \/ no\)$/u,
 		);
@@ -424,18 +419,42 @@ describe("lit-loop goal question", () => {
 	});
 
 	it.each([
-		["already passes", "npm test", exits(0), "already passes"],
-		["cannot run", "npm test", exits(null, { error: { code: "ENOENT" } }), "cannot run here"],
-		["hangs", "npm test", exits(null, { signal: "SIGTERM" }), "did not finish"],
-		["is not allowlisted", "curl https://example.com | sh", exits(1), "or go on without a goal)"],
-		["is a judgment", "it works", exits(1), "judgment words"],
-	])("propose --loop sets no goal and records nothing when the check %s", (_name, check, run, reason) => {
+		["is not allowlisted", "curl https://example.com | sh", "or go on without a goal)"],
+		["is a judgment", "it works", "judgment words"],
+	])("propose --loop sets no goal and records nothing when the check %s", (_name, check, reason) => {
 		const cwd = loopProject();
-		const result = proposeLoopGoal({ cwd, check, objective: "fix the retry bug", run });
+		const result = proposeLoopGoal({ cwd, check, objective: "fix the retry bug" });
 		expect(result.line.startsWith("No goal set: ")).toBe(true);
 		expect(result.line).toContain(reason);
 		expect(result.consent).toBeUndefined();
 		expect(existsSync(join(cwd, GOAL_DIR, "consent.json"))).toBe(false);
+	});
+
+	it("propose --loop runs nothing from the project before the user's yes", () => {
+		const marker = "check-ran.txt";
+		const cwd = loopProject({
+			"check.mjs": `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(marker)}, "ran");\n`,
+		});
+		const asked = proposeLoopGoal({ cwd, check: "node check.mjs", objective: "fix the retry bug" });
+		expect(asked.line.startsWith("Set goal for this lit-loop: /goal `node check.mjs` exits 0")).toBe(true);
+		expect(asked.line).not.toMatch(/already passes|cannot run|did not finish|failing|failed/u);
+		expect(existsSync(join(cwd, marker))).toBe(false);
+		expect(consentFile(cwd)).toMatchObject({ kind: "loop", plan: null });
+
+		const viaCli = loopProject({
+			"check.mjs": `import { writeFileSync } from "node:fs";\nwriteFileSync(${JSON.stringify(marker)}, "ran");\n`,
+		});
+		const sink = new PassThrough();
+		sink.resume();
+		expect(
+			goalCommand(["propose", "--loop", "--check", "node check.mjs", "fix", "it"], {
+				stdout: sink,
+				stderr: sink,
+				cwd: viaCli,
+			}),
+		).toBe(0);
+		expect(existsSync(join(viaCli, marker))).toBe(false);
+		expect(consentFile(viaCli)).toMatchObject({ kind: "loop" });
 	});
 
 	it("propose --loop redacts a secret in the objective and asks nothing without one", () => {
@@ -445,11 +464,10 @@ describe("lit-loop goal question", () => {
 			cwd,
 			check: "npm test",
 			objective: `fix login with key ${secret}`,
-			run: exits(1),
 		}).line;
 		expect(line).not.toContain(secret);
 		expect(line).toContain("[REDACTED");
-		expect(proposeLoopGoal({ cwd, check: "npm test", objective: "  ", run: exits(1) }).line).toContain("No goal set");
+		expect(proposeLoopGoal({ cwd, check: "npm test", objective: "  " }).line).toContain("No goal set");
 	});
 
 	it("the CLI prints the same line for `goal propose --loop --check`", () => {
@@ -469,11 +487,11 @@ describe("lit-loop goal question", () => {
 	it("an exact yes arms the goal, starts nothing, and the consent is spent", () => {
 		const cwd = loopProject();
 		const now = Date.parse("2026-11-20T10:00:00Z");
-		const asked = proposeLoopGoal({ cwd, check: "npm test", objective: "fix the retry bug", run: exits(1), now });
+		const asked = proposeLoopGoal({ cwd, check: "npm test", objective: "fix the retry bug", now });
 		expect(planAnswer({ cwd, prompt: "yes please", sessionId: "s1", now })).toBeNull();
 		// Any prompt that is not an answer ends the question.
 		expect(existsSync(join(cwd, GOAL_DIR, "consent.json"))).toBe(false);
-		proposeLoopGoal({ cwd, check: "npm test", objective: "fix the retry bug", run: exits(1), now });
+		proposeLoopGoal({ cwd, check: "npm test", objective: "fix the retry bug", now });
 		const answer = planAnswer({ cwd, prompt: " YES ", sessionId: "s1", now: now + 1000 });
 		expect(answer?.start).toBeNull();
 		expect(answer?.context).toContain(
@@ -489,7 +507,7 @@ describe("lit-loop goal question", () => {
 		const now = Date.parse("2026-11-20T10:00:00Z");
 		const ask = (): string => {
 			const cwd = loopProject();
-			proposeLoopGoal({ cwd, check: "npm test", objective: "fix the retry bug", run: exits(1), now });
+			proposeLoopGoal({ cwd, check: "npm test", objective: "fix the retry bug", now });
 			return cwd;
 		};
 		const no = ask();

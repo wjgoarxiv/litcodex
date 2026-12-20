@@ -68,7 +68,10 @@ beforeAll(async () => {
 });
 
 it("names the full contract by its installed path and keeps the reader default in the short form", () => {
-	expect(sessionStartContext).toContain(`read \`${join(componentRoot, "references", "reader-contract.md")}\``);
+	// The context joins the installed root and the rest of the path with `/`; compare with every separator as `/`.
+	expect(sessionStartContext.replaceAll("\\", "/")).toContain(
+		`read \`${join(componentRoot, "references", "reader-contract.md").replaceAll("\\", "/")}\``,
+	);
 	expect(sessionStartContext).toContain("reader is the default mode");
 	expect(sessionStartContext).toContain("Never suppress a material failure");
 	const shortForm = (sessionStartContext.split("## Reader-facing communication")[1] ?? "").split(

@@ -446,6 +446,75 @@ export function initializeWork(cwd: string, request: InitRequest, options: Store
 	});
 }
 
+export type SettleResult =
+	| { readonly outcome: "nothing" }
+	| { readonly outcome: "settled"; readonly workId: string; readonly plan: string };
+
+/**
+ * A typed start-work for another plan, while the project's run has every row ticked: the run is recorded as
+ * `completed` under the state lock, so the start meets no open run. Nothing is closed unless the run is exactly
+ * that: schema 3, one nonterminal and active run with an owning Codex session, no pending or parked boundary, a
+ * readable plan with rows that are all ticked, a plan other than `nextPlan`, and `blocked` (lanes at work, a Done-when
+ * check that did not pass) saying nothing. The Done-when check is not run here.
+ */
+export function settleFinishedWork(
+	cwd: string,
+	request: {
+		readonly turnId: string;
+		/** The plan the user starts, as `init` takes it: `.litcodex/plans/two.md`. */
+		readonly nextPlan: string;
+		readonly blocked: (work: WorkStateEntry) => boolean;
+	},
+	options: StoreOptions = {},
+): SettleResult {
+	if (!isBoundedLifecycleText(request.turnId) || !isBoundedLifecycleText(request.nextPlan))
+		throw new LifecycleStoreError("SETTLE_INPUT_INVALID", "settle input is malformed or oversized");
+	const paths = managedPaths(cwd, true);
+	if (!pathExists(paths.state)) return { outcome: "nothing" };
+	return withStateLock(paths, options, () => {
+		const loaded = loadState(paths);
+		if (loaded.sourceSchema !== 3) return { outcome: "nothing" };
+		reconcileAllLastTransitions(paths, loaded.state, options);
+		const { state } = loaded;
+		const work = state.active_work_id === null ? undefined : state.works[state.active_work_id];
+		if (work === undefined || work.status !== "active" || work.pending_boundary !== undefined)
+			return { outcome: "nothing" };
+		if ((work.parked_boundaries ?? []).length > 0) return { outcome: "nothing" };
+		if (Object.values(state.works).filter((entry) => isNonterminal(entry.status)).length !== 1)
+			return { outcome: "nothing" };
+		const owner = work.session_ids.find((id) => id.startsWith("codex:"));
+		if (owner === undefined || basename(work.active_plan) === basename(request.nextPlan))
+			return { outcome: "nothing" };
+		let progress: PlanProgress;
+		try {
+			progress = canonicalPlan(paths, work.active_plan, false).progress;
+		} catch {
+			return { outcome: "nothing" };
+		}
+		if (progress.total === 0 || progress.remaining !== 0 || request.blocked(work)) return { outcome: "nothing" };
+		// The next plan must pass what `init` checks, so a start that `init` would refuse closes nothing.
+		try {
+			if (!canonicalPlan(paths, request.nextPlan, false).progress.contractValid) return { outcome: "nothing" };
+		} catch {
+			return { outcome: "nothing" };
+		}
+		applyTransitionLocked(
+			paths,
+			loaded,
+			{
+				action: "complete",
+				expectedRevision: state.revision,
+				sessionId: owner.slice("codex:".length),
+				transitionId: `prompt-settle:${digest([work.work_id, request.turnId].join("\0")).slice(0, 32)}`,
+				workId: work.work_id,
+				reasonCode: "completed",
+			},
+			options,
+		);
+		return { outcome: "settled", workId: work.work_id, plan: work.plan_name };
+	});
+}
+
 export function transitionWork(cwd: string, request: TransitionRequest, options: StoreOptions = {}): TransitionResult {
 	validateTransitionRequest(cwd, request);
 	const paths = managedPaths(cwd, true);

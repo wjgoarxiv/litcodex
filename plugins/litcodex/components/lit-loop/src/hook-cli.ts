@@ -157,6 +157,12 @@ function readStdin(stdin: NodeJS.ReadableStream): Promise<string | null> {
  * NEVER throws. Writes the camelCase activation line to stdout (empty on no-op), or a LitHookError
  * line to stderr on malformed / oversized stdin.
  */
+/** The host's turn id of a prompt, when it sent one. */
+function turnIdOf(input: unknown): string | undefined {
+	const turn = isRecord(input) ? input["turn_id"] : undefined;
+	return typeof turn === "string" && turn !== "" ? turn : undefined;
+}
+
 export async function runUserPromptSubmitHookCli(
 	stdin: NodeJS.ReadableStream,
 	stdout: NodeJS.WritableStream,
@@ -253,12 +259,14 @@ export async function runUserPromptSubmitHookCli(
 					...(answer.cwd === undefined ? {} : { cwd: answer.cwd }),
 				};
 				planNote = answer.context;
-				recordPlanApproval(
+				const settled = recordPlanApproval(
 					answer.start,
 					hookCwd(parsed, repoRoot),
 					hookSessionScope(parsed, repoRoot)?.sessionId ?? null,
 					auto.env ?? process.env,
+					{ turnId: turnIdOf(parsed) },
 				);
+				if (settled !== null) planNote = `${planNote} ${settled}`;
 			}
 		}
 	}
@@ -275,6 +283,15 @@ export async function runUserPromptSubmitHookCli(
 		if (go?.kind === "run") {
 			parsed = { ...(parsed as unknown as Record<string, unknown>), prompt: go.prompt };
 			goNote = go.note;
+			// `go` after a brief that starts another plan is the user starting it: a finished run is recorded as such first.
+			const settled = recordPlanApproval(
+				go.prompt,
+				hookCwd(parsed, repoRoot),
+				scope?.sessionId ?? null,
+				auto.env ?? process.env,
+				{ turnId: turnIdOf(parsed), settleOnly: true },
+			);
+			if (settled !== null) goNote = `${goNote} ${settled}`;
 		}
 		// Nothing waited for this `go`: no plan question of this session and no brief. It starts nothing.
 		if (go === null && scope !== null) {
@@ -478,7 +495,7 @@ const LOOP_GOAL_ROUTES: ReadonlySet<string> = new Set(["lit-loop", "litwork"]);
 
 // Short on purpose: the first activation's context is held to a byte budget. The full steps are in the lit-loop skill.
 const LOOP_GOAL_FALLBACK =
-	"Goal: after the project's own check fails, follow lit-loop's `goal propose --loop` step; never write a check for it or call `create_goal` first.";
+	"Goal: after your RED check, lit-loop's `goal propose --loop` (none once done); never write a check for it or call `create_goal` first.";
 
 /** The model-context line for a run whose goal question the hook already put in front of the user. */
 const loopGoalContext = (line: string): string =>
@@ -531,7 +548,7 @@ export function readOnlyRequest(objective: string): boolean {
 /**
  * A run's first activation asks the goal question itself, shown to the user in the hook's systemMessage, when the
  * prompt names an objective, the project has a test command, and LitCodex owns or asks no goal yet. The check is
- * not run here. Without that, the run route only learns it may propose one after its failing check. A repeated
+ * not run here. Without that, the run route learns it may propose one with its own check. A repeated
  * prompt (entry "continue"), a read-only request and every other route get nothing.
  */
 function withLoopGoal(
@@ -552,9 +569,7 @@ function withLoopGoal(
 		const open = ownedGoal(cwd) !== null || liveConsent(cwd, now) !== null;
 		const sessionId = hookSessionScope(parsed, cwd)?.sessionId ?? null;
 		const offer =
-			check === null || open || !visible
-				? null
-				: proposeLoopGoal({ cwd, check, objective, now, falsifyNow: false, sessionId });
+			check === null || open || !visible ? null : proposeLoopGoal({ cwd, check, objective, now, sessionId });
 		const note =
 			offer?.consent !== undefined
 				? loopGoalContext(offer.line)

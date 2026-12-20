@@ -332,9 +332,12 @@ describe("headless question wording (plan 2C row 5)", () => {
 		},
 	);
 
-	it("lit-loop proposes the goal after the RED check and still finishes the work in the same turn", () => {
+	it("lit-loop proposes the goal after its own RED check, runs nothing itself and still finishes the work in the same turn", () => {
 		const t = flat(litLoopSkill);
-		expect(t).toContain("Run it right after the RED check, then carry on: the question never replaces the work");
+		expect(t).toContain("run your own RED check first, as ordinary work");
+		expect(t).toContain("(it runs nothing itself)");
+		expect(t).toContain("Work that is already finished asks no goal question.");
+		expect(t).toContain("Then carry on: the question never replaces the work");
 		expect(t).toContain("never write a file or a check to set a goal");
 		expect(t).not.toContain("do not implement in the same turn");
 	});

@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 import { closeSync, constants, existsSync, fstatSync, lstatSync, openSync, readSync, realpathSync } from "node:fs";
 import { basename, isAbsolute } from "node:path";
-import { ANSWER_MAX_CHARS, clearForCancel, clearSteps, codeSpan, denySteps, driveStop, inboxText, loadRun, openPlanNames, parseRunWord, plainRunWord, recordStartConsent, replaySnapshot, setPaused, skipRowsOf, stepRow, } from "./autopilot.js";
+import { ANSWER_MAX_CHARS, clearForCancel, clearSteps, codeSpan, denySteps, driveStop, finishedRunBlocker, inboxText, loadRun, openPlanNames, parseRunWord, plainRunWord, recordStartConsent, replaySnapshot, selectedPlan, setPaused, skipRowsOf, stepRow, } from "./autopilot.js";
 import { readAutopilot } from "./autopilot-store.js";
 import { checkBackReport, isCheckBackPrompt } from "./check-back.js";
 import { START_WORK_CONTINUATION_DIRECTIVE } from "./directive.js";
 import { findLifecycleRoot } from "./lifecycle-root.js";
-import { advanceStopLease, cancelWorkFromUserPrompt, denyParkedBoundaries, dropVanishedParkedBoundary, inspectLifecycleState, LifecycleStoreError, reconcileLifecycleState, sameFile, selectWorkForSession, statePathFor, takeCancelNotice, takeOverStaleWork, transitionWork, } from "./lifecycle-store.js";
+import { advanceStopLease, cancelWorkFromUserPrompt, denyParkedBoundaries, dropVanishedParkedBoundary, inspectLifecycleState, LifecycleStoreError, reconcileLifecycleState, sameFile, selectWorkForSession, settleFinishedWork, statePathFor, takeCancelNotice, takeOverStaleWork, transitionWork, } from "./lifecycle-store.js";
 import { idleText, ownerActiveMs } from "./run-watch.js";
 import { readContinuationState } from "./work-state-reader.js";
 /** A longer transcript is read from its tail: long runs are what the autopilot is for. */
@@ -459,7 +459,9 @@ export function runUserPromptSubmitHook(input, options = {}) {
         return withNote(answerRunWord(word, root, input, options));
     const route = parseExplicitStartWorkPrompt(input.prompt);
     let shown = null;
+    let settled = null;
     if (route !== null) {
+        settled = settleFinishedForStart(root, { sessionId: input.session_id, turnId: input.turn_id, cwd: input.cwd }, route.selector, options);
         const takeover = takeOverText(root, input, options);
         if (takeover !== null)
             return JSON.stringify({ systemMessage: takeover });
@@ -483,6 +485,8 @@ export function runUserPromptSubmitHook(input, options = {}) {
                 throw error;
         }
     }
+    if (settled !== null)
+        shown = shown === null ? settled : `${settled} ${shown}`;
     resumeFromExactRoute(root, input, options);
     // Codex accepts a zero-byte successful UserPromptSubmit hook. The lit-loop handler owns the
     // additionalContext directive for this same prompt; this lifecycle handler must not steal it.
@@ -510,6 +514,33 @@ function unnamedPlanAnswer(root, input) {
     catch {
         return null;
     }
+}
+/**
+ * The user starts another plan (typed start-work, or `yes` / `go` to the plan question, which lit-loop hands over
+ * through `record-start`) while the project's run has every row ticked (the host stopped before the closing Stop): the
+ * run is recorded as finished here, before the takeover check and before the model runs `init`. Its Done-when check is
+ * not run at that moment, and the sentence says so. This is the one place that rule is applied; null when nothing was
+ * closed. It is safe to call from two hooks in either order: the second call finds no open run.
+ */
+export function settleFinishedForStart(root, start, selector, options = {}) {
+    try {
+        const next = selectedPlan(root, start.sessionId, selector);
+        if (next === null)
+            return null;
+        const result = settleFinishedWork(root, {
+            turnId: start.turnId,
+            nextPlan: next,
+            blocked: (work) => finishedRunBlocker(root, start.cwd, work) !== null,
+        }, options);
+        if (result.outcome !== "settled")
+            return null;
+        return `LIT start-work recorded ${inert(result.plan)} as finished (every row was ticked); its Done when check was not run at that moment.`;
+    }
+    catch (error) {
+        if (!(error instanceof Error))
+            throw error;
+    }
+    return null;
 }
 /**
  * A typed start-work in a session that does not own the project's run: the takeover of a run idle for 2 hours, or one

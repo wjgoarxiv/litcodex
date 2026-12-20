@@ -117,14 +117,14 @@ task calls for.
 A bounded run still gets one native-goal question. At the run's first activation, when the prompt names
 an objective and the project has a test command (`npm test`, `pytest`, `cargo test`, `go test ./...`),
 the prompt hook shows the user `Set goal for this lit-loop: /goal <cond>? (yes / no)` itself; do not ask
-it again. Without a detected command, once a failing check proves the objective (after the RED step), run
+it again. Without a detected command, run your own RED check first, as ordinary work, then run
 `node <plugin-root>/components/lit-loop/dist/cli.js goal propose --loop --check "<check>" <objective>`
-and end the reply with the question it prints and the answer guide under it (the hook's own question shows
-the same guide as plain lines). Run it right after the RED check, then carry on:
+(it runs nothing itself) and end the reply with the question it prints and the answer guide under it (the hook's
+own question shows the same guide as plain lines). Then carry on:
 the question never replaces the work, and a one-shot run gets no `yes`, so finish the work in the same turn and
-put the question at the end of the final reply. Only a check the project already has counts: never write a file or a check to set a goal, and a read-only request gets none. The question line and
+put the question at the end of the final reply. Work that is already finished asks no goal question. Only a check the project already has counts: never write a file or a check to set a goal, and a read-only request gets none. The question line and
 the answer words stay exactly as printed; write the
-guide's explanations in the user's language. A check that already passes, cannot run or is not an
+guide's explanations in the user's language. A check that is not an
 allowlisted test command prints `No goal set: <reason>` and records nothing. Only the user's exact `yes`
 on a later prompt arms it: the hook then tells you to call `get_goal` and `create_goal`, and starts no
 start-work run. `no` or any other prompt drops the question. Never call `create_goal` or type `/goal`

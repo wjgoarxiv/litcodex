@@ -7,7 +7,7 @@
 // `litcodex hud` does (hud.ts), and reads the same card (card-status.ts) without opening a Codex rollout.
 // Stdin is capped at 64 KiB and read for at most 200 ms. Nothing is written but the line; any problem
 // prints an empty line, and the exit code is always 0.
-import { clock } from "./card-status.js";
+import { clock, spokenMap } from "./card-status.js";
 import { colorChoice } from "./color-depth.js";
 import { cleanStatus, fit, LIGHT_INK, listSessions, readHud } from "./hud.js";
 import { in256 } from "./hud-paint.js";
@@ -93,7 +93,8 @@ export function statuslineText(status, options) {
     const look = card.look;
     const suffix = look === "turn" ? " · your turn" : look === "done" || card.state === "complete" ? " · done ✓" : "";
     const route = `🔥 LIT · ${card.mode ?? "lit"}${suffix}`;
-    const parts = [card.map === null ? null : workflowMapText(card.map)];
+    const spoken = spokenMap(card);
+    const parts = [spoken === null ? null : workflowMapText(spoken)];
     if (card.step !== null)
         parts.push(`· ${card.step.tool} ${clock(card.now - card.step.startedAt)}`);
     if (card.autoloop) {

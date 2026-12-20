@@ -107,7 +107,8 @@ describe("X28: read-only evidence view (/lit-evidence)", () => {
 		expect(readFileSync(join(dir, "goals.json"), "utf8")).toContain("Env session criterion");
 	});
 
-	it("lane names print with control bytes removed", () => {
+	// Windows cannot name a file with a control byte, so the hand-written record cannot be made there.
+	it.skipIf(process.platform === "win32")("lane names print with control bytes removed", () => {
 		const root = mkdtempSync(join(tmpdir(), "litcodex-evidence-lane-"));
 		roots.push(root);
 		const t0 = 1_700_000_000_000;

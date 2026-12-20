@@ -1090,7 +1090,8 @@ export function openPlanNames(root) {
     })
         .sort();
 }
-function selectedPlan(root, sessionId, selector) {
+/** The plan file (`.litcodex/plans/<name>.md`) a typed start-work selects, or null when none exists or none is chosen. */
+export function selectedPlan(root, sessionId, selector) {
     let names;
     try {
         names = readdirSync(join(root, ".litcodex", "plans"))
@@ -1117,9 +1118,12 @@ function runCheck(run, state, turn, work, env) {
     if (command === null)
         return { outcome: "pass", command: null };
     const argv = checkArgv(command);
-    if (argv === null)
+    if (argv === null) {
+        // A line LitCodex will not run is a check that did not pass: the run stays open for a later typed start.
+        save(run, (current) => ({ ...current, check: { state, turn, outcome: "fail" } }));
         return { outcome: "refused", command, detail: "is not an allowlisted check" };
-    if (work.check !== null && work.check.state === state && work.check.turn === turn) {
+    }
+    if (work.check?.outcome === "timeout" && work.check.state === state && work.check.turn === turn) {
         return { outcome: "timeout", command, detail: "timed out" };
     }
     const cap = Math.min(CHECK_CAP_MS, positive(env["LITCODEX_START_WORK_CHECK_TIMEOUT_MS"]) ?? CHECK_CAP_MS);
@@ -1140,11 +1144,19 @@ function runCheck(run, state, turn, work, env) {
         save(run, (current) => ({ ...current, check: { state, turn, outcome: "timeout" } }));
         return { outcome: "timeout", command, detail: "timed out" };
     }
+    const failed = (detail) => {
+        // A check that did not pass stays on record, so a later typed start knows the run is not finished.
+        save(run, (current) => ({ ...current, check: { state, turn, outcome: "fail" } }));
+        return { outcome: "fail", command, detail };
+    };
     if (child.error !== undefined)
-        return { outcome: "fail", command, detail: `could not start (${child.error.message})` };
-    if (child.status === 0)
+        return failed(`could not start (${child.error.message})`);
+    if (child.status === 0) {
+        if (work.check !== null)
+            save(run, (current) => ({ ...current, check: null }));
         return { outcome: "pass", command };
-    return { outcome: "fail", command, detail: `exited ${child.status ?? `on ${child.signal ?? "a signal"}`}` };
+    }
+    return failed(`exited ${child.status ?? `on ${child.signal ?? "a signal"}`}`);
 }
 /** One program from the allowlist with plain arguments, or null. No shell ever runs a check. */
 export function checkArgv(command) {
@@ -1179,6 +1191,22 @@ export function planState(facts, work, stuck, boundaries = []) {
     ]);
     const steps = work.steps.map((step) => step.id).sort();
     return digest(JSON.stringify({ rows, steps, stuck: [...stuck].sort(), boundaries: [...boundaries].sort() }));
+}
+/**
+ * Why a run whose rows are all ticked is still live: a lane of its session is at work (or has not reported for a
+ * while), or its last Done-when check failed or timed out. Null when nothing says so.
+ */
+export function finishedRunBlocker(root, cwd, work, now = Date.now()) {
+    const owner = work.session_ids.find((id) => id.startsWith("codex:"));
+    if (owner === undefined)
+        return "no owner";
+    const sessionId = owner.slice("codex:".length);
+    const lanes = readLaneStates(root, cwd, sessionId, now);
+    if (lanes.running.length > 0 || lanes.stuck.length > 0)
+        return "a lane is still at work";
+    if (workOf(readAutopilot(root), work.work_id, owner).check !== null)
+        return "its Done-when check did not pass";
+    return null;
 }
 function readLaneStates(root, cwd, sessionId, now) {
     const running = [];

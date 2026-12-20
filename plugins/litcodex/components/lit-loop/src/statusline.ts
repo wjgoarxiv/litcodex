@@ -8,7 +8,7 @@
 // Stdin is capped at 64 KiB and read for at most 200 ms. Nothing is written but the line; any problem
 // prints an empty line, and the exit code is always 0.
 
-import { type CardStatus, clock } from "./card-status.js";
+import { type CardStatus, clock, spokenMap } from "./card-status.js";
 import { colorChoice } from "./color-depth.js";
 import { cleanStatus, fit, LIGHT_INK, listSessions, readHud } from "./hud.js";
 import { in256 } from "./hud-paint.js";
@@ -113,7 +113,8 @@ export function statuslineText(
 	const look = card.look;
 	const suffix = look === "turn" ? " · your turn" : look === "done" || card.state === "complete" ? " · done ✓" : "";
 	const route = `🔥 LIT · ${card.mode ?? "lit"}${suffix}`;
-	const parts: (string | null)[] = [card.map === null ? null : workflowMapText(card.map)];
+	const spoken = spokenMap(card);
+	const parts: (string | null)[] = [spoken === null ? null : workflowMapText(spoken)];
 	if (card.step !== null) parts.push(`· ${card.step.tool} ${clock(card.now - card.step.startedAt)}`);
 	if (card.autoloop) {
 		const left = card.autoloop.minutesLeft === null ? "" : ` · ${card.autoloop.minutesLeft}m left`;

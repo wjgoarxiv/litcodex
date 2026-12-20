@@ -114,6 +114,11 @@ describe("lane payload parser", () => {
 		expect(JSON.stringify(events)).not.toContain("child-step");
 	});
 
+	it("counts one file edit as one tool", () => {
+		const edit = childTool("/w", "apply_patch", { tool_input: { command: "*** Begin Patch\n*** End Patch" } });
+		expect(toolLaneEvents(edit)).toEqual([{ type: "tool", agentId: CHILD }]);
+	});
+
 	it("turns an update_plan list into done and total, for a child or for the main thread", () => {
 		const plan = {
 			plan: [

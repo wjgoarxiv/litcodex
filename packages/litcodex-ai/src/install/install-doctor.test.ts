@@ -1,4 +1,5 @@
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,6 +7,8 @@ import { codexBin, doctorDeps, sentinelPath } from "../../test/install-doctor-fi
 import { probeMarketplaceRegistered, probeMarketplaceRegistration, probePluginInstalled } from "./codex.js";
 import { doctorScopeFor, renderDoctorText, runDoctor } from "./doctor.js";
 import { runDoctorCli } from "./index.js";
+
+const PACKAGE_VERSION = (createRequire(import.meta.url)("../../package.json") as { version: string }).version;
 
 describe("doctor — agentsInstalled probe", () => {
 	it("agentsInstalled is true when the complete desired agent bundle is present", () => {
@@ -82,7 +85,7 @@ describe("doctor — agentsInstalled probe", () => {
 				[codexBin, sentinelPath],
 				"model_context_window = 372000\nmodel_auto_compact_token_limit = 334800\n",
 				undefined,
-				"1.1.10",
+				"1.1.11",
 				"0.145.0",
 			),
 		);
@@ -171,6 +174,21 @@ describe("doctor — agentsInstalled probe", () => {
 		};
 
 		it("says an installed update takes effect in the next Codex session", () => {
+			const installed = PACKAGE_VERSION;
+			const report = doctorWithReceipt({
+				status: "updated",
+				currentVersion: "1.0.24",
+				latestVersion: installed,
+				finishedAt: "2026-10-17T10:00:00.000Z",
+			});
+			const text = renderDoctorText(report);
+			expect(text).toContain(`updated; 1.0.24 → ${installed} at 2026-10-17T10:00:00.000Z`);
+			expect(text).toContain("takes effect in the next Codex session");
+			expect(text).toContain(`Start a new Codex session to use ${installed}`);
+			expect(text).toContain("cannot see which version an open Codex session runs");
+		});
+
+		it("never advises a version older than the one installed (9.213)", () => {
 			const report = doctorWithReceipt({
 				status: "updated",
 				currentVersion: "1.0.24",
@@ -178,9 +196,11 @@ describe("doctor — agentsInstalled probe", () => {
 				finishedAt: "2026-10-17T10:00:00.000Z",
 			});
 			const text = renderDoctorText(report);
-			expect(text).toContain("updated; 1.0.24 → 1.0.25 at 2026-10-17T10:00:00.000Z");
-			expect(text).toContain("takes effect in the next Codex session");
-			expect(text).toContain("cannot see which version an open Codex session runs");
+			expect(text).not.toContain("Start a new Codex session to use 1.0.25");
+			expect(text).not.toContain("takes effect in the next Codex session");
+			expect(report.autoUpdate?.status).toBe("resolved");
+			expect(report.autoUpdate?.detail).toContain(`${PACKAGE_VERSION} is installed now`);
+			expect(report.autoUpdate?.remedy).toBeUndefined();
 		});
 
 		it.each([
@@ -320,7 +340,7 @@ describe("doctor — agentsInstalled probe", () => {
 					[codexBin, sentinelPath],
 					"model_context_window = 372000\nmodel_auto_compact_token_limit = 334800\n",
 					undefined,
-					"1.1.10",
+					"1.1.11",
 					"0.145.0",
 				);
 				return runDoctor({ ...deps, env: { ...deps.env, LITCODEX_AUTO_UPDATE_STATE_ROOT: stateRoot } });
@@ -339,13 +359,13 @@ describe("doctor — agentsInstalled probe", () => {
 		});
 
 		it("also stops warning when the target equals the installed version", () => {
-			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.0.18", latestVersion: "1.1.10" });
+			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.0.18", latestVersion: "1.1.11" });
 			expect(report.issues).toEqual([]);
 			expect(report.autoUpdate?.status).toBe("resolved");
 		});
 
 		it("keeps warning when the receipt targets a version newer than the installed one", () => {
-			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.1.10", latestVersion: "999.0.0" });
+			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.1.11", latestVersion: "999.0.0" });
 			expect(report.ok).toBe(false);
 			expect(report.autoUpdate?.status).toBe("unknown-state");
 			expect(report.issues).toContainEqual(expect.stringContaining("installation state is unknown"));
@@ -434,7 +454,7 @@ describe("Codex list probes — a slow first listing is not read as absent", () 
 	it("plugin list: asks only for the litcodex marketplace, so a slow remote catalog does not matter", () => {
 		const spawn = (_cmd: string, args: readonly string[]) =>
 			args.join(" ") === "plugin list -m litcodex"
-				? { status: 0, stdout: "litcodex@litcodex  installed, enabled  1.1.10  /path\n" }
+				? { status: 0, stdout: "litcodex@litcodex  installed, enabled  1.1.11  /path\n" }
 				: timedOut;
 		expect(probePluginInstalled("/fake/codex", spawn)).toBe(true);
 	});
@@ -443,7 +463,7 @@ describe("Codex list probes — a slow first listing is not read as absent", () 
 		const spawn = (_cmd: string, args: readonly string[]) =>
 			args.includes("-m")
 				? { status: 2, stdout: "", stderr: "error: unexpected argument '-m' found" }
-				: { status: 0, stdout: "litcodex@litcodex  installed, enabled  1.1.10  /path\n" };
+				: { status: 0, stdout: "litcodex@litcodex  installed, enabled  1.1.11  /path\n" };
 		expect(probePluginInstalled("/fake/codex", spawn)).toBe(true);
 	});
 

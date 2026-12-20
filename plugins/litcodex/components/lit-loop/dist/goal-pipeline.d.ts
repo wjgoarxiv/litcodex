@@ -2,7 +2,6 @@ import { type GoalQuestion } from "./goal-guide.js";
 export declare const GOAL_DIR = ".litcodex/goal";
 export declare const GOAL_MAX_CHARS = 500;
 export declare const CONSENT_TTL_MS: number;
-export declare const FALSIFY_TIMEOUT_MS = 120000;
 /** Fixed status lines, one per outcome. The CLI and the hook print these and nothing else. */
 export declare const GOAL_STATUS: Readonly<{
     asked: (condition: string) => string;
@@ -52,23 +51,6 @@ export declare function planRows(planText: string): {
     readonly total: number;
     readonly open: number;
 };
-export interface CheckResult {
-    readonly status: number | null;
-    readonly signal?: NodeJS.Signals | null;
-    readonly error?: {
-        readonly code?: string;
-    } | undefined;
-}
-export type CheckRunner = (cmd: string, args: readonly string[], cwd: string, timeoutMs: number) => CheckResult;
-/** A lit-loop has no unticked rows to keep its goal false, so its check must fail right now. */
-export declare function falsifyLoop(args: {
-    readonly cwd: string;
-    readonly check: string;
-    readonly timeoutMs?: number;
-    readonly run?: CheckRunner;
-}): Outcome<{
-    readonly exit: number | null;
-}>;
 export interface GoalConsent {
     readonly version: 1;
     /** `"loop"` for a lit-loop question (no plan, no start-work); absent for a plan question. */
@@ -106,8 +88,8 @@ export declare function normalizeGoalObjective(value: string): string;
 export declare function detectCheck(cwd: string): string | null;
 /**
  * `goal propose --loop --check "<cmd>" <objective>`: a lit-loop's question. With no settable goal it records
- * nothing and returns only `No goal set: <reason>`. `falsifyNow: false` skips the dry run (the prompt hook cannot
- * wait on a test run); the objective clause still keeps such a goal false until the work is done.
+ * nothing and returns only `No goal set: <reason>`. It runs nothing from the project, like the plan form; the
+ * objective clause keeps the goal false until the work is done.
  */
 export declare function proposeLoopGoal(args: {
     readonly cwd: string;
@@ -115,9 +97,6 @@ export declare function proposeLoopGoal(args: {
     readonly objective: string | undefined;
     readonly sessionId?: string | null;
     readonly now?: number;
-    readonly timeoutMs?: number;
-    readonly run?: CheckRunner;
-    readonly falsifyNow?: boolean;
 }): {
     readonly line: string;
     readonly consent?: GoalConsent;

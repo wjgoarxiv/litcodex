@@ -100,13 +100,18 @@ export function matchLitTrigger(prompt) {
         return { token: START_WORK, raw: explicitStartWork, index: 0 };
     }
     const searchable = maskProductMentions(maskRelayedText(prompt));
-    const scan = /(?:^|[^\p{L}\p{N}_])(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|lit-rewind|lit-adhd|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit)(?![\p{L}\p{N}_-])/giu;
+    // `recap` also takes a Korean verb or particle right after it (`recap해줘`), as the other Korean-friendly route words do.
+    const scan = /(?:^|[^\p{L}\p{N}_])(?:(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|lit-rewind|lit-adhd|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit)(?![\p{L}\p{N}_-])|(recap)(?=해|을|를|좀|보여))/giu;
     for (const m of searchable.matchAll(scan)) {
-        const raw = m[1];
+        const raw = m[1] ?? m[2];
         if (raw === undefined) {
             continue;
         }
         const index = (m.index ?? 0) + m[0].length - raw.length;
+        // A route word inside a file name, URL or hyphen, underscore or dot-joined name is part of that name.
+        if (isJoinedName(searchable, index, index + raw.length)) {
+            continue;
+        }
         const lowered = raw.toLowerCase();
         // Canonicalize routing aliases: litrecap / recap / 리캡 / lit-recap → lit-adhd; comprehend → lit-comprehend.
         const token = lowered === "litrecap" || lowered === "recap" || lowered === "리캡" || lowered === "lit-recap"
@@ -204,8 +209,14 @@ function naturalPhraseAfterLit(prompt, searchable, index, rawLength) {
     if (forced?.[1] !== undefined && forced[2] !== undefined) {
         return { ...REVIEW_PLAN, raw: prompt.slice(index, start + forced[1].length + forced[2].length), index };
     }
-    const m = /^(\s+)(start\s+work|deep\s+interview|lit-brainstorm|lit-schematic|lit-hijack|lit-adhd|lit-rewind|lit-crucible|crucible|lit-init|hyperplan|init-deep|comprehend|brainstorming|brainstorm|ideation|ideate|ideas?|schematic|hijacking|hijack|adhd|rewind|plan|review|research|goal|recap)(?![\p{L}\p{N}_-])/iu.exec(rest);
+    const m = /^(\s+)((?:start\s+work|deep\s+interview|lit-brainstorm|lit-schematic|lit-hijack|lit-adhd|lit-rewind|lit-crucible|crucible|lit-init|hyperplan|init-deep|comprehend|brainstorming|brainstorm|ideation|ideate|ideas?|schematic|hijacking|hijack|adhd|rewind|plan|review|research|goal)(?![\p{L}\p{N}_-])|recap(?:(?![\p{L}\p{N}_-])|(?=해|을|를|좀|보여)))/iu.exec(rest);
     if (m === null || m[1] === undefined || m[2] === undefined) {
+        return null;
+    }
+    // `lit review.md`, `lit plan/` and the like name a file or folder, not a route. The one exception is a slash token
+    // right after `lit` that begins with the route word (`lit review/fix this`): see `isSlashRoute`.
+    const wordEnd = start + m[1].length + m[2].length;
+    if (searchable[wordEnd] === "/" ? !isSlashRoute(searchable, wordEnd) : isJoinedName(searchable, wordEnd, wordEnd)) {
         return null;
     }
     // `crucible` is also a file or folder name (`crucible.test.ts`, `crucible/`); those stay plain `lit`.
@@ -250,6 +261,85 @@ function naturalPhraseAfterLit(prompt, searchable, index, rawLength) {
     }
     const rawLengthWithPhrase = rawLength + m[1].length + m[2].length;
     return { token, raw: prompt.slice(index, index + rawLengthWithPhrase), index };
+}
+/**
+ * The token directly after `lit` starts with the route word and goes on after a `/` (`review/fix`, `plan/design`): the
+ * route of that first word stands, unless the token is a path (an extension, `://`, a backslash or an empty part).
+ */
+function isSlashRoute(text, slash) {
+    let from = slash;
+    while (from > 0 && !/\s/u.test(text[from - 1] ?? " "))
+        from -= 1;
+    let to = slash;
+    while (to < text.length && !/\s/u.test(text[to] ?? " "))
+        to += 1;
+    const token = text.slice(from, to);
+    if (token.includes("://") || token.includes("\\"))
+        return false;
+    const parts = token.split("/");
+    return parts.every((part) => part !== "" && !/\.[A-Za-z0-9_-]/u.test(part));
+}
+const WORD_CHAR = /[\p{L}\p{N}_]/u;
+const ROUTE_WORDS = new Set([
+    "lit",
+    "plan",
+    "review",
+    "research",
+    "goal",
+    "recap",
+    "adhd",
+    "rewind",
+    "crucible",
+    "hijack",
+    "schematic",
+    "brainstorm",
+    "comprehend",
+    "idea",
+    "ideas",
+]);
+/** `plan/review`, `리뷰/수정`: running-text alternatives, not a path. No extension, and every part is a route word or Hangul. */
+function isAlternatives(run) {
+    const parts = run.split("/");
+    return (parts.length > 1 &&
+        parts.every((part) => /^\p{Script=Hangul}+$/u.test(part) || ROUTE_WORDS.has(part.toLowerCase())));
+}
+/** What a dot, hyphen or underscore must be followed by to join a name: an ASCII letter, digit, `_` or `-`. */
+const JOINS = /[A-Za-z0-9_-]/u;
+/** The whitespace-delimited token around `[start, end)`. */
+function tokenAround(text, start, end) {
+    let from = start;
+    while (from > 0 && !/\s/u.test(text[from - 1] ?? " "))
+        from -= 1;
+    let to = end;
+    while (to < text.length && !/\s/u.test(text[to] ?? " "))
+        to += 1;
+    return text.slice(from, to);
+}
+/**
+ * True when the route word at `[start, end)` is part of a name rather than a word of its own. Joined on the left by a
+ * dot, backslash or `@` to a word (`foo.recap`), or by a hyphen: a hyphen alone makes an ordinary compound
+ * (`post-merge-review-work`) that keeps its route, except for `recap`, and a token that also has an extension, a
+ * slash or an underscore is a name. On the right: a path separator, or a dot that goes on with an ASCII letter, digit,
+ * `_` or `-` (`recap/notes`, `recap.md`; `review.고쳐줘` and a sentence-final `recap.` stay words). Slash-joined
+ * alternatives (`plan/review this`, see `isAlternatives`) stay words. For the phrase check `start === end` and only
+ * the right side is read.
+ */
+function isJoinedName(text, start, end) {
+    const before = text[start - 1];
+    if (start < end && before !== undefined && WORD_CHAR.test(text[start - 2] ?? "")) {
+        if ((before === "." && JOINS.test(text[start] ?? "")) || before === "\\" || before === "@")
+            return true;
+        if (before === "-") {
+            if (/^(?:recap|리캡)$/iu.test(text.slice(start, end)))
+                return true;
+            if (/[_\\@]|\/|\.[A-Za-z0-9_-]/u.test(tokenAround(text, start, end)))
+                return true;
+        }
+    }
+    const after = text[end];
+    if (after === "/")
+        return !isAlternatives(tokenAround(text, start, end));
+    return after === "\\" || (after === "." && JOINS.test(text[end + 1] ?? ""));
 }
 function isSlashCommandOrPathToken(prompt, tokenIndex, token) {
     const prev = prompt[tokenIndex - 1];

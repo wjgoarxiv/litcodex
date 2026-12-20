@@ -157,6 +157,8 @@ export interface AutoUpdatePlanOptions {
 	readonly lastCheckedAt?: number | undefined;
 	readonly lastAttemptedAt?: number | undefined;
 	readonly lastStatus?: "success" | "failed" | "started" | undefined;
+	/** The user typed `litcodex update`: only the background check is throttled, never this. */
+	readonly typed?: boolean | undefined;
 }
 
 export interface AutoUpdatePlan {
@@ -386,7 +388,12 @@ export function resolveAutoUpdatePlan(options: AutoUpdatePlanOptions): AutoUpdat
 	if (options.installFlow === "marketplace") return { shouldRun: false, reason: "marketplace-flow", source };
 	const successInterval = positiveInteger(env["LITCODEX_AUTO_UPDATE_INTERVAL_MS"], DEFAULT_AUTO_UPDATE_INTERVAL_MS);
 	const sinceLastCheck = elapsed(now, options.lastCheckedAt);
-	if (options.lastStatus !== "failed" && sinceLastCheck !== null && sinceLastCheck < successInterval) {
+	if (
+		options.typed !== true &&
+		options.lastStatus !== "failed" &&
+		sinceLastCheck !== null &&
+		sinceLastCheck < successInterval
+	) {
 		return { shouldRun: false, reason: "throttled", source };
 	}
 	const retryInterval = positiveInteger(
@@ -394,7 +401,12 @@ export function resolveAutoUpdatePlan(options: AutoUpdatePlanOptions): AutoUpdat
 		DEFAULT_AUTO_UPDATE_RETRY_INTERVAL_MS,
 	);
 	const sinceLastAttempt = elapsed(now, options.lastAttemptedAt);
-	if (options.lastStatus === "failed" && sinceLastAttempt !== null && sinceLastAttempt < retryInterval) {
+	if (
+		options.typed !== true &&
+		options.lastStatus === "failed" &&
+		sinceLastAttempt !== null &&
+		sinceLastAttempt < retryInterval
+	) {
 		return { shouldRun: false, reason: "retry-throttled", source };
 	}
 	const currentVersion = options.currentVersion ?? env["LITCODEX_CURRENT_VERSION"];

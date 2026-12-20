@@ -36,6 +36,21 @@ function capture(): { stream: NodeJS.WritableStream; text: () => string } {
 	};
 }
 
+describe("a typed update is named to the updater, which never throttles it (9.213)", () => {
+	it("passes the command name as the first argument", async () => {
+		const seen = helper({ status: "updated", latestVersion: "9.9.9" });
+		await updateCommand([], {
+			stdout: capture().stream,
+			stderr: capture().stream,
+			env: {},
+			current: "1.0.0",
+			helperPath: seen.path,
+		});
+		const argv = seen.args().find((arg) => arg.startsWith("--argv-json="));
+		expect(JSON.parse(argv?.slice("--argv-json=".length) ?? "[]")).toEqual(["update"]);
+	});
+});
+
 describe("update ends with the extension pack offer", () => {
 	const run = (receipt: object, calls: string[]): number | Promise<number> =>
 		updateCommand([], {

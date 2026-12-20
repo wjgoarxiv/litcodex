@@ -7,7 +7,7 @@
 // brand pill, the warm path, the current stage in a pill, and a horizon with a low sun under them. Record-derived
 // text is stripped of control characters and every row is cut to the width given.
 import { lookOf } from "./card-looks.js";
-import { completion } from "./card-status.js";
+import { completion, finishedMap, spokenMap } from "./card-status.js";
 import { clean, displayWidth, fit, wrapped } from "./hud.js";
 import { ACCENT, along, BLANK, brandPill, cut, in256, pill, rowText, SUNSET, words, } from "./hud-paint.js";
 import { AMBER, DUSK } from "./hud-sunset.js";
@@ -192,18 +192,23 @@ note, options) {
     const counted = checklist.length > 0 || map?.cells.some((item) => item.progress !== null || item.state === "done");
     const shown = options.quietMap === true && counted !== true ? null : map;
     const own = lookOf(mode);
-    const done = options.ended === true && own !== "rewind" && completion(map, signals) !== null;
+    const completed = options.ended === true && own !== "rewind" ? completion(map, signals) : null;
+    const done = completed !== null;
     const look = options.waiting === true ? "turn" : done ? "done" : own;
+    // A turn that ended with nothing open says what the footer says: the stages are ticked, none is at work.
+    const settled = map !== null && done && options.waiting !== true
+        ? spokenMap({ map: completed === "nothing open" ? finishedMap(map) : map, state: "complete" })
+        : map;
     const seen = options.repeats !== undefined &&
         sessionId !== null &&
-        rememberShown(repoRoot, sessionId, JSON.stringify([map, checklist, stack, look])) &&
+        rememberShown(repoRoot, sessionId, JSON.stringify([settled, checklist, stack, look])) &&
         options.repeats === "omit";
     const named = aside || (!seen && checklist.some((item) => item.state === "current"));
     const input = {
         mode,
         note: typeof note === "function" ? note(!named) : note,
         look,
-        map: seen ? null : shown,
+        map: seen ? null : shown === null ? null : settled,
         checklist: seen ? [] : checklist,
         stack,
     };

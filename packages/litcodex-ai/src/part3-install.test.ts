@@ -234,7 +234,8 @@ describe("X46 path and run", () => {
 			https_proxy: "",
 		});
 		expect(result.code).toBe(0);
-		expect(result.stdout).toContain("codex --version");
+		// The plan names the resolved program: `codex` here, `...\\codex.cmd` where the shim is a command file.
+		expect(result.stdout).toMatch(/codex(?:\.cmd)? --version/u);
 	});
 });
 

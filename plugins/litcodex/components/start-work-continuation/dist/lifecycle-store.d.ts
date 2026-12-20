@@ -209,6 +209,26 @@ export declare function inspectLifecycleState(cwd: string): {
 export declare function selectWorkForSession(state: LifecycleState, sessionId: string, statuses: readonly WorkStatus[]): WorkStateEntry | null;
 export declare function resolveCanonicalPlan(cwd: string, activePlan: string, allowHistoricalAbsolute?: boolean): CanonicalPlan;
 export declare function initializeWork(cwd: string, request: InitRequest, options?: StoreOptions): InitResult;
+export type SettleResult = {
+    readonly outcome: "nothing";
+} | {
+    readonly outcome: "settled";
+    readonly workId: string;
+    readonly plan: string;
+};
+/**
+ * A typed start-work for another plan, while the project's run has every row ticked: the run is recorded as
+ * `completed` under the state lock, so the start meets no open run. Nothing is closed unless the run is exactly
+ * that: schema 3, one nonterminal and active run with an owning Codex session, no pending or parked boundary, a
+ * readable plan with rows that are all ticked, a plan other than `nextPlan`, and `blocked` (lanes at work, a Done-when
+ * check that did not pass) saying nothing. The Done-when check is not run here.
+ */
+export declare function settleFinishedWork(cwd: string, request: {
+    readonly turnId: string;
+    /** The plan the user starts, as `init` takes it: `.litcodex/plans/two.md`. */
+    readonly nextPlan: string;
+    readonly blocked: (work: WorkStateEntry) => boolean;
+}, options?: StoreOptions): SettleResult;
 export declare function transitionWork(cwd: string, request: TransitionRequest, options?: StoreOptions): TransitionResult;
 /** A run whose owner did nothing for this long no longer limits another session, which may take it over. */
 export declare const START_WORK_STALE_MS: number;

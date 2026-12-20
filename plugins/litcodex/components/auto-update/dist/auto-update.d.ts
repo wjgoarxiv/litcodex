@@ -87,6 +87,8 @@ export interface AutoUpdatePlanOptions {
     readonly lastCheckedAt?: number | undefined;
     readonly lastAttemptedAt?: number | undefined;
     readonly lastStatus?: "success" | "failed" | "started" | undefined;
+    /** The user typed `litcodex update`: only the background check is throttled, never this. */
+    readonly typed?: boolean | undefined;
 }
 export interface AutoUpdatePlan {
     readonly shouldRun: boolean;

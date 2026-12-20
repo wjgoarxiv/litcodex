@@ -201,12 +201,18 @@ export function resolveAutoUpdatePlan(options) {
         return { shouldRun: false, reason: "marketplace-flow", source };
     const successInterval = positiveInteger(env["LITCODEX_AUTO_UPDATE_INTERVAL_MS"], DEFAULT_AUTO_UPDATE_INTERVAL_MS);
     const sinceLastCheck = elapsed(now, options.lastCheckedAt);
-    if (options.lastStatus !== "failed" && sinceLastCheck !== null && sinceLastCheck < successInterval) {
+    if (options.typed !== true &&
+        options.lastStatus !== "failed" &&
+        sinceLastCheck !== null &&
+        sinceLastCheck < successInterval) {
         return { shouldRun: false, reason: "throttled", source };
     }
     const retryInterval = positiveInteger(env["LITCODEX_AUTO_UPDATE_RETRY_INTERVAL_MS"], DEFAULT_AUTO_UPDATE_RETRY_INTERVAL_MS);
     const sinceLastAttempt = elapsed(now, options.lastAttemptedAt);
-    if (options.lastStatus === "failed" && sinceLastAttempt !== null && sinceLastAttempt < retryInterval) {
+    if (options.typed !== true &&
+        options.lastStatus === "failed" &&
+        sinceLastAttempt !== null &&
+        sinceLastAttempt < retryInterval) {
         return { shouldRun: false, reason: "retry-throttled", source };
     }
     const currentVersion = options.currentVersion ?? env["LITCODEX_CURRENT_VERSION"];

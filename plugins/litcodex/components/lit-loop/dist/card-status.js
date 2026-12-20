@@ -394,7 +394,7 @@ function restingThreads(view, working) {
     return { ...view, chain };
 }
 /** The map once the turn has ended with nothing left open: the running stage and the last stage are done. */
-function finishedMap(map) {
+export function finishedMap(map) {
     const lastKey = map.cells.at(-1)?.key;
     return {
         ...map,

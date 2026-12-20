@@ -41,8 +41,7 @@ async function fire(root: string, prompt: string): Promise<string> {
 }
 
 /** The lit-loop goal question, or the goal line the hook adds when it cannot ask it yet. */
-const asksGoal = (out: string): boolean =>
-	/Set goal for this lit-loop|Goal: after the project's own check fails/u.test(out);
+const asksGoal = (out: string): boolean => /Set goal for this lit-loop|Goal: after your RED check/u.test(out);
 
 describe("R08: no goal question for a read-only request", () => {
 	it("`lit fix the bug` still gets the goal question", async () => {

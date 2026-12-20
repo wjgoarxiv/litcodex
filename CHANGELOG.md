@@ -4,6 +4,27 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.11] - 2026-12-20
+
+- A route word that is part of a name no longer starts that route: `my-recap.md`, `docs/recap`, `plan.md` or a link ending
+  in `/review` stay plain text. Words joined by a hyphen (`code-review`) or written as alternatives (`plan/review this`,
+  `리뷰/수정해줘`) keep the route they had, and `recap해줘` opens the recap. A dot joins a name only when a letter, digit, `_` or `-` follows it.
+- `lit adhd recap en`, `ko`, `english`, `korean`, `영어로` or `한국어로` picks the language of the recap and is never taken
+  for a session id; a real session id (also the full form with hyphens) still opens that session, alone or with the
+  language word before or after it. A language word counts only when nothing but language words and one id follow `recap`.
+- Starting the next plan (typing its start line, or answering the plan question with `yes` or `go`) while the last run has every row ticked (the host stopped before its closing Stop) now
+  records that run as finished and starts the new plan, from the same session or a new one. The Done when check is not
+  run at that moment, and the start message says so. A run with an open row, a parked step, a lane still at work or a
+  Done when check that did not pass stays live, and so does one when the plan you named does not exist.
+- The loop goal offer (`goal propose --loop --check`) runs nothing from your project before your yes and no longer says
+  the check was run or failed. Work that is already finished gets no goal question.
+- The Stop card and the status line now show the same finished state after a lit-loop run, instead of one saying done and
+  the other still working.
+- `litcodex update` always checks the registry, even within a day of the last automatic check, and `litcodex doctor` no
+  longer tells you to update to a version older than the one installed.
+- Windows: one `go` note is taken by exactly one hook process, and `lit crucible` reads a plan path with a drive letter
+  or backslashes as one path.
+
 ## [1.1.10] - 2026-12-20
 
 - `lit crucible` can now judge a plan that already exists. Before anything is ticked it runs a premortem: where the plan would likely break, the row each break lands on, the places the run waits for you, and the signs that say to stop. Once work has begun it gives `CONTINUE`, `FIX` or `STOP`, decided by a fresh helper that only reads. Without a plan it still produces the planning packet, if more than one plan is open it asks which, and `lit crucible .litcodex/plans/<name>.md` picks one.

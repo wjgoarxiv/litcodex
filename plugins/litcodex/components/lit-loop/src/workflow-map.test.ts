@@ -16,12 +16,13 @@ import { afterEach, describe, expect, it } from "vitest";
 import { emptyWork, parkStep, updateAutopilot, withWork } from "../../start-work-continuation/src/autopilot-store.js";
 import { runStopHook } from "../../start-work-continuation/src/codex-hook.js";
 import { analyzePlanProgress } from "../../start-work-continuation/src/plan-progress.js";
-import { readCardStatus } from "./card-status.js";
+import { cardStatusText, readCardStatus, spokenMap } from "./card-status.js";
 import { runStopPlanPersistenceHookCli, runUserPromptSubmitHookCli } from "./hook-cli.js";
 import { activationMessage } from "./lit-mark.js";
 import { writeThreadPointer } from "./live-step.js";
 import { readRunEnds } from "./run-end.js";
 import { workflowCard } from "./screen-card.js";
+import { statuslineText } from "./statusline.js";
 import {
 	countPlanRows,
 	progressBar,
@@ -32,6 +33,7 @@ import {
 	safeTitle,
 	workflowMapCells,
 	workflowMapLine,
+	workflowMapText,
 	workflowStopLine,
 } from "./workflow-map.js";
 import { recordStackEvent } from "./workflow-stack.js";
@@ -266,6 +268,13 @@ describe("workflow map", () => {
 		writeGoals(root, ["complete", "in_progress", "pending"]);
 		expect(workflowMapLine(root, "s1", "lit-loop")).toBe("● work 1/3 ── ○ review ── ○ done");
 		expect(workflowMapLine(root, "s2", "lit-loop")).toBe("● work ── ○ review ── ○ done");
+	});
+
+	it("stays on the last reached stage after the last goal passes and before the run is closed", () => {
+		const root = repo();
+		writeGoals(root, ["complete", "complete"]);
+		expect(workflowMapLine(root, "s1", "lit-loop")).toBe("● work 2/2 ── ○ review ── ○ done");
+		expect(workflowMapLine(root, "s1", null)).toBe("● work 2/2 ── ○ review ── ○ done");
 	});
 
 	it("uses unscoped goals only while one is still open", () => {
@@ -813,6 +822,30 @@ describe("hook surfaces", () => {
 		writeThreadPointer(env, "s1", root, Date.now());
 		expect(await stopped(root, { last_assistant_message: said })).toContain(note);
 		expect(readCardStatus("s1", env)).toMatchObject({ look, state });
+	});
+
+	it("tells one story on the Stop card and the footer after a finished lit-loop (9.208)", async () => {
+		const root = repo();
+		const env = { CODEX_HOME: join(root, ".home") };
+		await submit(root, "lit fix the parser");
+		writeGoals(root, ["complete", "complete"]);
+		writeThreadPointer(env, "s1", root, Date.now());
+		const card = await stopped(root, { last_assistant_message: "All done." });
+		const footer = readCardStatus("s1", env);
+		expect(footer).toMatchObject({ state: "complete" });
+		const map = workflowMapText(spokenMap(footer) ?? { family: "main", cells: [], next: null });
+		expect(map).toContain("✓ done");
+		expect(card).toContain(map);
+		expect(card).not.toContain("● work");
+		expect(card).not.toContain("○ done");
+		// The terminal status line and the plain card tell it too, and nothing on them says the run is going.
+		const line = statuslineText(footer, { width: 400, color: false });
+		const plain = cardStatusText(footer);
+		expect(line).toContain(map);
+		expect(plain).toContain(map);
+		expect(footer.working).toBe(false);
+		for (const surface of [line, plain, card]) expect(surface).not.toMatch(/running|working|ignited/iu);
+		expect(line).toContain("done ✓");
 	});
 
 	it("is not your turn while start-work carries the turn on", async () => {

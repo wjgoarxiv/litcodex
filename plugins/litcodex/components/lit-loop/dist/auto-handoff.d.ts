@@ -79,6 +79,11 @@ export interface ReloadClaim {
  * the text into its hook output calls `release` so the next prompt can try again.
  */
 export declare function claimReloadContext(repoRoot: string, sessionId: string, env: NodeJS.ProcessEnv, allowFired: boolean, runActive?: boolean): ReloadClaim | null;
+/**
+ * Exclusive create of `<record>.reload` (or `<record><suffix>`): its remover for the one caller that made it, null for
+ * everyone else. Another one-shot, the `go` note, takes its claim the same way.
+ */
+export declare function lockReload(path: string, suffix?: string): (() => void) | null;
 /** The reload text, claimed for good. Use `claimReloadContext` when the text might not reach the output. */
 export declare function takeReloadContext(repoRoot: string, sessionId: string, env: NodeJS.ProcessEnv, allowFired: boolean, runActive?: boolean): string | null;
 /** Mirror of the rendered state for the doctor: what this session's record says. */

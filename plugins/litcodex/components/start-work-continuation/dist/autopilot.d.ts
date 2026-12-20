@@ -187,10 +187,17 @@ export declare function recordStartConsent(root: string, sessionId: string, at: 
 } | null;
 /** Plan files in `.litcodex/plans/` with at least one unticked row, sorted by name; [] when there is no folder. */
 export declare function openPlanNames(root: string): string[];
+/** The plan file (`.litcodex/plans/<name>.md`) a typed start-work selects, or null when none exists or none is chosen. */
+export declare function selectedPlan(root: string, sessionId: string, selector: string | null): string | null;
 /** One program from the allowlist with plain arguments, or null. No shell ever runs a check. */
 export declare function checkArgv(command: string): string[] | null;
 /** What counts as progress: row ticks and notes, parked steps, parked path boundaries and stuck lanes. */
 export declare function planState(facts: PlanFacts, work: WorkAutopilot, stuck: readonly string[], boundaries?: readonly string[]): string;
+/**
+ * Why a run whose rows are all ticked is still live: a lane of its session is at work (or has not reported for a
+ * while), or its last Done-when check failed or timed out. Null when nothing says so.
+ */
+export declare function finishedRunBlocker(root: string, cwd: string, work: WorkStateEntry, now?: number): string | null;
 /**
  * Close one helper lane that lost its stop event: only for the session that owns the active run in `cwd`, and only a
  * lane recorded for that session (by its file id or its display name). The lane record is removed, as its stop would.

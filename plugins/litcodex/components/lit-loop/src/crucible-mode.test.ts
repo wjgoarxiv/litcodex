@@ -251,6 +251,14 @@ describe("a plan path counts however it is written", () => {
 		])
 			expect(judged(prompt, cwd), prompt).toMatchObject({ mode: "missing" });
 	});
+	it("reads a Windows path (drive letter, backslashes, or both with `/`) as one path, not as its last folders", () => {
+		const cwd = project({ "a.md": FRESH });
+		for (const written of [
+			"C:\\Users\\me\\app\\.litcodex\\plans\\a.md",
+			"C:\\Users\\RUNNER~1\\app/.litcodex/plans/a.md",
+		])
+			expect(judged(`lit crucible ${written}`, cwd), written).toMatchObject({ mode: "missing", plan: written });
+	});
 	it("falls back to .litcodex/plans only for a path typed exactly as plans/<name>.md", () => {
 		const cwd = project({ "a.md": FRESH });
 		expect(judged("lit crucible plans/a.md", cwd)).toMatchObject({ plan: PLAN });

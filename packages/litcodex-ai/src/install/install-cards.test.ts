@@ -93,6 +93,8 @@ interface Setup {
 	readonly columns?: number;
 	readonly rows?: number;
 	readonly depth?: number;
+	/** How long a card holds back before it draws and listens; a slow machine takes longer than the default. */
+	readonly settleMs?: number;
 }
 
 function setup(options: Setup = {}) {
@@ -107,11 +109,18 @@ function setup(options: Setup = {}) {
 		proc,
 		env: options.env ?? UTF8,
 		now: () => time,
-		settleMs: 1,
+		settleMs: options.settleMs ?? 1,
 	} as unknown as CardTerminal;
 	const cards = new InstallCards(terminal);
+	// A card draws and starts listening for keys only after it settled; keys sent earlier are lost. So wait until a
+	// card listens, however long this machine takes, and give up loudly when none ever does.
 	const ready = async (): Promise<void> => {
-		await new Promise((resolve) => setTimeout(resolve, 8));
+		const deadline = Date.now() + 20_000;
+		do {
+			// One turn of the event loop first: a card that just answered removes its own listener in a microtask.
+			await new Promise((resolve) => setImmediate(resolve));
+		} while (input.listenerCount("keypress") === 0 && Date.now() < deadline);
+		expect(input.listenerCount("keypress"), "no card is listening for keys").toBeGreaterThan(0);
 	};
 	return { input, output, proc, cards, ready, later: (ms: number) => (time += ms) };
 }
@@ -642,6 +651,17 @@ describe("the installer's own questions", () => {
 			subagentEffort: last?.effort,
 		});
 	}, 60_000);
+
+	it("answers both model questions on a slow machine, where a card takes longer than 8 ms to listen", async () => {
+		const fake = setup({ settleMs: 60 });
+		const pending = chooseModelRoute(fake.cards);
+		await fake.ready();
+		fake.input.key("\r");
+		await fake.ready();
+		fake.input.key("\r");
+		const answers = await pending;
+		expect(answers.leadModel).toBe("gpt-6.3-astra");
+	}, 10_000);
 
 	it("starts the install only on Enter, after showing the route", async () => {
 		const route = {

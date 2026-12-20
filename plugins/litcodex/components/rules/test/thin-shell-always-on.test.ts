@@ -42,8 +42,15 @@ const contextOf = (stdout: string): string =>
 		: ((JSON.parse(stdout) as { hookSpecificOutput?: { additionalContext?: string } }).hookSpecificOutput
 				?.additionalContext ?? "");
 
+// The short text joins an installed root and the rest of a path with `/`, so compare with every separator as `/`.
+const slashed = (text: string): string => text.replaceAll("\\", "/");
+
 const sized = (text: string): number =>
-	Buffer.byteLength(text.replaceAll(PLUGIN_ROOT, "/<plugin>/").replaceAll(RULES_ROOT, "/<plugin>/components/rules/"));
+	Buffer.byteLength(
+		slashed(text)
+			.replaceAll(slashed(PLUGIN_ROOT), "/<plugin>/")
+			.replaceAll(slashed(RULES_ROOT), "/<plugin>/components/rules/"),
+	);
 
 beforeAll(async () => {
 	const project = temp("litcodex-thin-project-");
@@ -169,7 +176,7 @@ describe("every moved block points to a shipped file that holds its text", () =>
 		({ surface, file, pointer, sentences }) => {
 			const text = surface();
 			expect(text).toContain(pointer);
-			expect(text).toContain(file);
+			expect(slashed(text)).toContain(slashed(file));
 			expect(existsSync(file), file).toBe(true);
 			const body = normalized(readFileSync(file, "utf8"));
 			for (const sentence of sentences) {

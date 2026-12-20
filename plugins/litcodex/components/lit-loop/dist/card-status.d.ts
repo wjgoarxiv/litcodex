@@ -112,6 +112,8 @@ export declare function createUsageReader(env: NodeJS.ProcessEnv, read?: typeof 
 export declare function readBranch(cwd: string): string | null;
 /** A tool name as the card shows it: an MCP tool reads `server · tool` rather than its joined id. */
 export declare function toolDisplayName(tool: string): string;
+/** The map once the turn has ended with nothing left open: the running stage and the last stage are done. */
+export declare function finishedMap(map: WorkflowMap): WorkflowMap;
 /** Whether the records say the work is done, or a turn that ends now leaves no task or goal open; null for neither. */
 export declare function completion(map: WorkflowMap | null, signals: Pick<WorkflowSignals, "work" | "goals">): "recorded" | "nothing open" | null;
 /** The card for one thread. `rollout: false` keeps every Codex rollout file unread; the usage row then stays empty. */

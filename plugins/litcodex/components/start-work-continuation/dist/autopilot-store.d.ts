@@ -71,10 +71,11 @@ export interface WorkAutopilot {
     readonly snapshot: Snapshot | null;
     readonly budget: Budget | null;
     readonly paused: boolean;
+    /** The last Done-when check that did not pass: it timed out (`timeout`) or exited non-zero (`fail`). */
     readonly check: {
         readonly state: string;
         readonly turn: string;
-        readonly outcome: "timeout";
+        readonly outcome: "timeout" | "fail";
     } | null;
     readonly overflow: number;
     /** How many parked steps expired unanswered after `PARKED_STEP_TTL_MS`. */
