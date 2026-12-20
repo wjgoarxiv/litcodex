@@ -131,7 +131,8 @@ export function settingRows(ctx: { codexHome: string; env: NodeJS.ProcessEnv; cw
 		{
 			key: "auto-handoff",
 			current: handoff.active && handoff.percent !== null ? `on ${handoff.percent}%` : "off",
-			choices: '(this project; type "lit-handoff auto on N", "on N compact" or "off" in Codex)',
+			choices:
+				'(all projects: litcodex config auto-handoff <percent|off>; one project: type "lit-handoff auto on N" or "off" in Codex)',
 		},
 	];
 }

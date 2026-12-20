@@ -24,6 +24,7 @@ import {
 	AUTO_HANDOFF_DIR,
 	type AutoHandoffState,
 	hostCompactsAt,
+	inheritedSource,
 	loadAutoHandoffState,
 	readSmallFile,
 	writeSmallFile,
@@ -260,7 +261,7 @@ export function evaluateAutoHandoffStop(input: AutoHandoffStopInput): AutoHandof
 		if (reading.percent < state.percent) {
 			if (session.phase === "idle" || session.phase === "compacted") {
 				// On the default alone nothing is written below the percent, so a project that never gets there stays untouched.
-				if (session.lastPercent !== seen.lastPercent && state.source !== "default") {
+				if (session.lastPercent !== seen.lastPercent && !inheritedSource(state.source)) {
 					writeSession(input.repoRoot, path, seen);
 				}
 				return PASS;
@@ -283,7 +284,7 @@ export function evaluateAutoHandoffStop(input: AutoHandoffStopInput): AutoHandof
 				reading.percent,
 				state.percent,
 				hostCompactsAt(input.repoRoot, state.percent, input.env),
-				state.source === "default",
+				inheritedSource(state.source),
 				runActive,
 			),
 		};

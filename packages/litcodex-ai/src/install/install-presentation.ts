@@ -63,6 +63,8 @@ interface ReceiptOptions {
 	readonly effort: import("../config-migration/gpt56-policy.js").ReasoningEffort;
 	readonly subagentModel?: string;
 	readonly subagentEffort?: string;
+	/** What the install did about the automatic handoff default, as the plan showed it (`80%`, `off`). */
+	readonly autoHandoff?: string;
 }
 
 interface ReceiptRow {
@@ -103,6 +105,9 @@ function receiptRows(result: InstallResult, opts: ReceiptOptions): readonly Rece
 		{ group: "models", label: "Spawn override", value: routing.spawnOverride },
 		{ group: "models", label: "Effective child", value: routing.effectiveChild },
 		{ group: "installed", label: "Config", value: config },
+		...(opts.autoHandoff === undefined
+			? []
+			: [{ group: "installed", label: "Auto handoff", value: opts.autoHandoff } as const]),
 		{
 			group: "host",
 			label: "Concurrency",
@@ -469,6 +474,7 @@ const PLAN_LABELS = [
 	"Restore",
 	"Footer",
 	"Round ends",
+	"Auto handoff",
 	"AGENTS.md",
 	"Safety",
 ];

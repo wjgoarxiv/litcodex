@@ -33,6 +33,10 @@ const DIGIT_MS = 1000;
 /** The cells of a button's label. */
 const BUTTON = 15;
 const ESC = "\x1b[";
+/** The dial's stops: off, then these; ←/→ step from one to the next, ↑/↓ move a point. */
+const DIAL_STOPS = Array.from({ length: 18 }, (_, index) => 10 + 5 * index);
+/** The track is at most this many cells; the knob's column maps 10..95 onto it. */
+const DIAL_TRACK = 33;
 
 type Listener = (...args: never[]) => void;
 
@@ -204,6 +208,7 @@ const UNICODE = {
 	sides: "← →",
 	frames: "⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏",
 	marks: { done: "✓", warn: "!", fail: "✗", note: "·" },
+	dial: { fill: "━", rest: "─", knob: "●", left: "◂", right: "▸" },
 } as const;
 
 const ASCII = {
@@ -219,6 +224,7 @@ const ASCII = {
 	sides: "Left Right",
 	frames: "-\\|/",
 	marks: { done: "ok", warn: "!", fail: "x", note: "-" },
+	dial: { fill: "=", rest: "-", knob: "O", left: "<", right: ">" },
 } as const;
 
 const ASCII_WORDS: Readonly<Record<string, string>> = { "·": "-", "—": "-", "…": "...", "→": "->", 한국어: "Korean" };
@@ -357,6 +363,54 @@ export class InstallCards {
 				}
 				if (name === "left" || name === "right" || name === "tab") yes = !yes;
 				return undefined;
+			},
+		});
+	}
+
+	/**
+	 * A dial: one number from `min` to `max`, or off (null). ←/→ go to the next stop of 5, ↑/↓ move a point, digits
+	 * set a number, `o` turns it off, Enter takes it. Nothing wraps. `host` is where Codex itself compacts, when known.
+	 */
+	dial(question: {
+		readonly title: string;
+		readonly note: string;
+		readonly info: string;
+		readonly initial: number | null;
+		readonly suggest: number;
+		readonly min: number;
+		readonly max: number;
+		readonly host?: number | null;
+	}): Promise<number | null> {
+		const tag = this.nextTag();
+		let value = question.initial;
+		let moved = false;
+		let typed = "";
+		let typedAt = Number.NEGATIVE_INFINITY;
+		const set = (to: number | null): undefined => {
+			value = to === null ? null : Math.max(question.min, Math.min(question.max, to));
+			moved = value !== question.initial;
+			return undefined;
+		};
+		return this.ask({
+			title: question.title,
+			view: () => this.dialRows(tag, question, value, moved),
+			fold: (answer) => (answer === null ? "off" : `${answer}%`),
+			onKey: (text, name) => {
+				if (name === "return" || name === "enter") return { value };
+				const now = value;
+				if (name === "left")
+					return set(now === null ? null : (DIAL_STOPS.filter((stop) => stop < now).at(-1) ?? null));
+				if (name === "right")
+					return set(now === null ? (DIAL_STOPS[0] ?? null) : (DIAL_STOPS.find((stop) => stop > now) ?? now));
+				if (name === "up") return set(now === null ? (DIAL_STOPS[0] ?? null) : now + 1);
+				if (name === "down") return set(now === null ? null : now - 1);
+				if (text === "o" || text === "O") return set(null);
+				if (text === undefined || !/^\d$/u.test(text)) return undefined;
+				// Digits typed together make one number: `8` then `0` goes to 8, then to 80.
+				const joined = this.now() - typedAt < DIGIT_MS ? typed + text : text;
+				typed = Number(joined) >= question.min && Number(joined) <= question.max ? joined : text;
+				typedAt = this.now();
+				return Number(typed) >= question.min ? set(Number(typed)) : undefined;
 			},
 		});
 	}
@@ -777,6 +831,76 @@ export class InstallCards {
 			["", ...note, "", ...roomy, "", ...hints],
 			[...note, ...roomy, ...hints],
 			[...note, ...pair(false), ...short],
+		]);
+	}
+
+	private dialRows(
+		tag: string,
+		question: {
+			readonly title: string;
+			readonly note: string;
+			readonly info: string;
+			readonly suggest: number;
+			readonly min: number;
+			readonly max: number;
+			readonly host?: number | null;
+		},
+		value: number | null,
+		moved: boolean,
+	): string[] {
+		const inner = this.inner();
+		const note = this.wrapped(question.note, inner);
+		const { fill, rest, knob, left, right } = this.glyph.dial;
+		const track = Math.max(10, Math.min(DIAL_TRACK, inner - 15));
+		const first = DIAL_STOPS[0] ?? 10;
+		const last = DIAL_STOPS.at(-1) ?? 95;
+		const at =
+			value === null
+				? 0
+				: 1 + Math.round(((Math.max(first, Math.min(last, value)) - first) / (last - first)) * (track - 2));
+		const lead = `${left}  off `;
+		const indent = " ".repeat(
+			Math.max(0, Math.floor((inner - (cells(lead) + track + 3 + String(last).length + 3)) / 2)),
+		);
+		const bar =
+			this.paint(fill.repeat(at), { fg: MINT }) +
+			this.paint(knob, { fg: ORANGE, bold: true }) +
+			this.quiet(rest.repeat(track - at - 1));
+		const ends = (text: string, on: boolean): string => (on ? this.paint(text, { bold: true }) : this.quiet(text));
+		const dial = `${indent}${this.quiet(left)}  ${ends("off", value === null)} ${bar} ${this.quiet(String(last))}  ${this.quiet(right)}`;
+		const big = value === null ? "off" : `${value}%`;
+		const column = Math.max(
+			0,
+			Math.min(inner - big.length, indent.length + cells(lead) + at - Math.floor(big.length / 2)),
+		);
+		const number = " ".repeat(column) + this.paint(big, { fg: ORANGE, bold: true });
+		const hot = question.host !== undefined && question.host !== null && value !== null && value >= question.host;
+		const warn = hot
+			? this.wrapped(
+					`${this.glyph.marks.warn} Codex compacts on its own at about ${Math.round(question.host ?? 0)}%. A note at or above that can come too late.`,
+					inner,
+				).map((row) => this.paint(row, { fg: AMBER, bold: true }))
+			: [];
+		const info = [
+			...this.wrapped(question.info, inner).map((row) => this.quiet(row)),
+			...(value === null ? [this.quiet(this.text(`Off writes no note. ${question.suggest} is a good start.`))] : []),
+		];
+		const enter = `Enter ${moved ? "takes" : "keeps"} this`;
+		const keys = [
+			`${this.glyph.sides} 5 points`,
+			`${this.glyph.updown} 1 point`,
+			"type a number",
+			"o off",
+			enter,
+			"Ctrl+C stop",
+		];
+		const hints = this.hints(keys, inner);
+		const short = this.hints([`${this.glyph.sides} ${this.glyph.updown}`, "o off", "Enter", "Ctrl+C stop"], inner);
+		return this.fitted(tag, question.title, [
+			["", ...note, "", dial, number, "", ...info, ...warn, "", ...hints],
+			[...note, dial, number, ...info, ...warn, ...hints],
+			[...note, dial, number, ...warn, ...hints],
+			[dial, number, ...warn, ...short],
 		]);
 	}
 

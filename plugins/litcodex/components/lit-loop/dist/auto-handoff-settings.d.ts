@@ -10,7 +10,10 @@ export interface StoredAutoHandoff {
     readonly enabled: boolean;
     readonly percent: number | null;
 }
-export type AutoHandoffSource = "default" | "command" | "environment";
+/** `user` is the default chosen at install; it holds in every project that has no setting of its own. */
+export type AutoHandoffSource = "default" | "user" | "command" | "environment";
+/** The sources nobody typed into this project: a project that only has them is left untouched. */
+export declare const inheritedSource: (source: AutoHandoffSource) => boolean;
 export interface AutoHandoffState {
     /** True only when the feature is on AND has a valid percent. */
     readonly active: boolean;
@@ -21,26 +24,55 @@ export interface AutoHandoffState {
     /** Plain-language problems the doctor and `status` show. */
     readonly warnings: readonly string[];
 }
+/** The user-level default: on at a percent, or off for every project. */
+export interface UserAutoHandoff {
+    readonly enabled: boolean;
+    readonly percent: number | null;
+}
 /** A whole number from 1 to 99 written as plain digits, else null. */
 export declare function parsePercent(raw: string | undefined): number | null;
 export declare function settingsPath(repoRoot: string): string;
 /** Read a small regular file; null when missing, a symlink, too large, or unreadable. */
 export declare function readSmallFile(path: string): string | null;
-/** The stored choice; a missing file reads as the default (on), a malformed or hand-edited one as "off, no percent". */
+/**
+ * The stored choice; a missing file reads as the default (on), a malformed or hand-edited one as "off, no percent".
+ * `present` is false only when there is no file, which is the one case the user default can fill in.
+ */
 export declare function readStoredAutoHandoff(repoRoot: string): {
     stored: StoredAutoHandoff;
     warning: string | null;
+    present: boolean;
 };
 /**
- * Combine the environment with the stored choice. The environment wins when it is set: `=1` turns the
- * feature on and `=0` turns it off. The percent comes from its variable first, then from the stored
- * value, then from the default. An invalid percent variable keeps the feature off.
+ * Combine the environment, the project's stored choice and the user default. The environment wins when it is
+ * set: `=1` turns the feature on and `=0` turns it off. A project file wins over the user default, an explicit
+ * off included; without one the user default decides. The percent comes from the environment variable first, then
+ * the project value, then the user default, then the product default. An invalid percent variable keeps the
+ * feature off.
  */
-export declare function resolveAutoHandoff(env: NodeJS.ProcessEnv, stored: StoredAutoHandoff, storedWarning?: string | null): AutoHandoffState;
+export declare function resolveAutoHandoff(env: NodeJS.ProcessEnv, stored: StoredAutoHandoff, storedWarning?: string | null, layers?: {
+    readonly projectFile?: boolean;
+    readonly user?: UserAutoHandoff | null;
+}): AutoHandoffState;
 export declare function loadAutoHandoffState(repoRoot: string, env: NodeJS.ProcessEnv): AutoHandoffState;
 /** Atomic write that refuses to go through a symlink (in any component below `root`) or replace anything but a regular file. */
 export declare function writeSmallFile(path: string, text: string, root: string): boolean;
 export declare function writeStoredAutoHandoff(repoRoot: string, stored: StoredAutoHandoff): boolean;
+/** `<CODEX_HOME>/litcodex/auto-handoff.json`: the default percent for every project. */
+export declare function userSettingsPath(env: NodeJS.ProcessEnv): string;
+/**
+ * The saved user default. A missing file is `{ user: null }` with no warning. A file that is a link, sits behind a
+ * link, is too large, is not JSON or does not have the exact shape is ignored with one warning, so the product
+ * default applies.
+ */
+export declare function readUserAutoHandoff(env: NodeJS.ProcessEnv): {
+    user: UserAutoHandoff | null;
+    warning: string | null;
+};
+/** Save the user default atomically. False, with nothing written, when a link or a folder is in the way. */
+export declare function writeUserAutoHandoff(env: NodeJS.ProcessEnv, user: UserAutoHandoff): boolean;
+/** Forget the user default; a link, a folder or a missing file stays as it is. Never throws. */
+export declare function removeUserAutoHandoff(env: NodeJS.ProcessEnv): void;
 export declare function projectConfigPath(repoRoot: string): string;
 export type ProjectCompaction = {
     readonly kind: "managed";

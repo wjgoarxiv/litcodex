@@ -82,7 +82,7 @@ describe("doctor — agentsInstalled probe", () => {
 				[codexBin, sentinelPath],
 				"model_context_window = 372000\nmodel_auto_compact_token_limit = 334800\n",
 				undefined,
-				"1.1.7",
+				"1.1.8",
 				"0.145.0",
 			),
 		);
@@ -320,7 +320,7 @@ describe("doctor — agentsInstalled probe", () => {
 					[codexBin, sentinelPath],
 					"model_context_window = 372000\nmodel_auto_compact_token_limit = 334800\n",
 					undefined,
-					"1.1.7",
+					"1.1.8",
 					"0.145.0",
 				);
 				return runDoctor({ ...deps, env: { ...deps.env, LITCODEX_AUTO_UPDATE_STATE_ROOT: stateRoot } });
@@ -339,13 +339,13 @@ describe("doctor — agentsInstalled probe", () => {
 		});
 
 		it("also stops warning when the target equals the installed version", () => {
-			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.0.18", latestVersion: "1.1.7" });
+			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.0.18", latestVersion: "1.1.8" });
 			expect(report.issues).toEqual([]);
 			expect(report.autoUpdate?.status).toBe("resolved");
 		});
 
 		it("keeps warning when the receipt targets a version newer than the installed one", () => {
-			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.1.7", latestVersion: "999.0.0" });
+			const report = doctorWithReceipt({ ...staleReceipt, currentVersion: "1.1.8", latestVersion: "999.0.0" });
 			expect(report.ok).toBe(false);
 			expect(report.autoUpdate?.status).toBe("unknown-state");
 			expect(report.issues).toContainEqual(expect.stringContaining("installation state is unknown"));
@@ -434,7 +434,7 @@ describe("Codex list probes — a slow first listing is not read as absent", () 
 	it("plugin list: asks only for the litcodex marketplace, so a slow remote catalog does not matter", () => {
 		const spawn = (_cmd: string, args: readonly string[]) =>
 			args.join(" ") === "plugin list -m litcodex"
-				? { status: 0, stdout: "litcodex@litcodex  installed, enabled  1.1.7  /path\n" }
+				? { status: 0, stdout: "litcodex@litcodex  installed, enabled  1.1.8  /path\n" }
 				: timedOut;
 		expect(probePluginInstalled("/fake/codex", spawn)).toBe(true);
 	});
@@ -443,7 +443,7 @@ describe("Codex list probes — a slow first listing is not read as absent", () 
 		const spawn = (_cmd: string, args: readonly string[]) =>
 			args.includes("-m")
 				? { status: 2, stdout: "", stderr: "error: unexpected argument '-m' found" }
-				: { status: 0, stdout: "litcodex@litcodex  installed, enabled  1.1.7  /path\n" };
+				: { status: 0, stdout: "litcodex@litcodex  installed, enabled  1.1.8  /path\n" };
 		expect(probePluginInstalled("/fake/codex", spawn)).toBe(true);
 	});
 

@@ -182,7 +182,7 @@ export function turnUsageFromRollout(text: string): TurnUsage | null {
 export function handoffBadge(cwd: string, env: NodeJS.ProcessEnv): string | null {
 	const state = loadAutoHandoffState(cwd, env);
 	if (state.warnings.length > 0) return "handoff ⚠";
-	// The unset default (80) is not a host-sent threshold, so the mark stays hidden.
+	// The unset default (80) is not a host-sent threshold, so the mark stays hidden; a default the user chose shows.
 	if (state.source === "default") return null;
 	if (state.active && state.percent !== null) return `handoff@${state.percent}%`;
 	return null;

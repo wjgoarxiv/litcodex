@@ -23,22 +23,23 @@ LitCodex가 있으면 같은 요청에 `lit`만 붙이면 됩니다. Codex는 �
 
 [설치](#설치) · [빠른 시작](#빠른-시작) · [화면 보기](#이런-화면을-봅니다) · [스킬](./docs/skills-Ko-KR.md) · [참고 문서](./docs/reference-Ko-KR.md) · [English](./README.md)
 
-<p><img src="./docs/assets/demo-ko.webp" width="960" alt="아래 창에서 `litcodex hud`를 연 채 Codex CLI 세션을 보여 주는 무음 반복 영상입니다. 프롬프트 &quot;lit add a --shout flag that prints the greeting in capitals, with a test&quot;를 보내면 훅이 LIT 마크, LIT IGNITED · lit-loop, 첫 지도 줄을 찍습니다. 둥근 hud 카드가 Read, Edit, Bash와 그 시계를 따라가고, npm test가 실패하다 통과하는 동안 Aquinas와 Lagrange 두 레인이 지도 아래에서 돕니다. 카드는 2초짜리 버스트와 함께 DONE으로 끝나고 노을 아래에서 쉽니다." /></p> <!-- demo-gif -->
+<p><img src="./docs/assets/demo-ko.webp" width="960" alt="Codex CLI에서 LitCodex로 요청 하나를 처리하는 무음 반복 영상이며, 일곱 단계마다 자막이 붙습니다. 프롬프트 &quot;lit --shout 플래그가 대문자로 출력되게 고치고, 테스트도 같이 만들어 줘&quot;를 보내면 훅이 LIT 마크와 LIT IGNITED · lit-loop를 찍고, 입력창 아래의 LIT 푸터가 work, review, done 지도를 시작합니다. litcodex loop create가 확인할 기준 하나를 정하면 푸터가 work 0/1로 셉니다. 새 npm test가 먼저 실패하고 고친 뒤에 통과하며, node greet.js --shout Ada가 HELLO, ADA!를 출력합니다. 증거와 체크포인트를 남기면 작은 노을 옆의 푸터가 초록색 lit-loop done ✓로 바뀝니다." /></p> <!-- demo-gif -->
 
-위 영상은 작은 수정 하나가 끝나기까지의 한 판입니다. `lit`과 요청을 입력하면 훅이 경로를 알려 주고, 아래 창의 카드가
-도구를 하나씩 따라갑니다. 첫 테스트는 실패하고, 고친 뒤에는 통과하며, 카드는 DONE으로 끝납니다.
+위 영상은 작은 수정 하나가 끝나기까지의 한 판입니다. `lit`과 요청을 입력하면 훅이 경로를 알려 주고, 입력창 아래의 LIT 푸터가
+작업을 따라갑니다. 첫 테스트는 실패하고, 고친 뒤에는 통과하며, 푸터는 `done ✓`로 끝납니다. 푸터는 설치할 때 `--sunset-footer`로 켭니다.
 
-*hud 카드와 훅이 찍는 글은 LitCodex가 직접 만든 출력이고, 그 주변의 Codex 채팅 화면은 다시 그린 것입니다.*
+*푸터와 훅이 찍는 글은 LitCodex가 직접 만든 출력이고, 그 주변의 Codex 채팅 화면은 다시 그린 것입니다.*
 
 ## 설치
 
 Node.js 22 이상과 Codex CLI가 필요합니다. 아무 폴더에서나 한 번만 실행하세요.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
 ```
 
-설치기는 작업을 이끌 모델, 거들 모델, 답변 스타일을 묻고, 무엇을 쓸지 보여 준 뒤 Enter를 기다립니다. 그다음 짧은 질문이 세 개
+설치기는 작업을 이끌 모델, 거들 모델, 답변 스타일, 핸드오프를 남길 컨텍스트 퍼센트를 묻고, 무엇을 쓸지 보여 준 뒤 Enter를
+기다립니다. 그다음 짧은 질문이 세 개
 더 나옵니다. 전역 `AGENTS.md`에 넣을 LitFamily 블록, 커밋에 AI 표기를 넣지 말라는 한 줄, 노을 푸터입니다. 마지막에는 확장 묶음을
 한 번 권합니다. Enter를 누르면 표시된 답으로 넘어갑니다([설치 화면 모두 보기](./docs/install-Ko-KR.md)).
 
@@ -47,7 +48,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
 먼저 보고 싶다면 이렇게 실행하세요. 모든 단계를 보여 주고 아무것도 쓰지 않습니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex --dry-run install
 ```
 
 짧게 `litcodex`로 부르고 싶다면 `npm install -g @litfamily/litcodex`를 실행한 다음 `litcodex install`을 실행하세요.
@@ -74,6 +75,8 @@ npx --yes @litfamily/litcodex@latest install --agent 로도 볼 수 있어.
      다른 답: --subagent-model <id> --subagent-effort <effort>.
    - 출력 스타일: 답변을 어떤 말투로 쓸까? 기본값: 지금 스타일 그대로.
      다른 답: --style off|asd-ste100|asd-ste100-ko|eli5|eli5-ko.
+   - 자동 핸드오프: 컨텍스트가 몇 퍼센트 찼을 때 LIT이 핸드오프 노트를 쓸까? 기본값: 80.
+     다른 답: --auto-handoff <percent|off>. 모든 프로젝트에 적용돼.
    - 설치를 시작할까? 기본값: 예. 3번에서 내가 하는 허락이 이 답이야.
    - LitFamily 블록: 전역 AGENTS.md에 짧은 블록을 넣을까? 기본값: 예. 다른 답: --no-agent-file.
      이 플래그는 한 번만 통하니 미리 보기와 아래 모든 설치 명령에 계속 붙여 줘.
@@ -205,9 +208,9 @@ Codex 앱이나 터미널 `codex`에서 실행하세요.
 ## 점검, 업데이트, 제거
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex doctor      # 모두 제자리에 있는지 확인
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex update      # 최신 버전을 지금 받기
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex uninstall   # LitCodex가 넣은 것 빼기
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex doctor      # 모두 제자리에 있는지 확인
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex update      # 최신 버전을 지금 받기
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex uninstall   # LitCodex가 넣은 것 빼기
 ```
 
 문제가 없으면 `litcodex doctor`가 `All checks passed.`로 끝납니다. 새 버전은 다음 Codex 세션부터 적용됩니다. 이상한 점이 있으면

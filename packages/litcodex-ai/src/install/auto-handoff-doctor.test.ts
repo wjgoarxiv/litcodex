@@ -280,3 +280,61 @@ describe("doctor: automatic handoff", () => {
 		expect(hook).toContain("because Codex hooks cannot send a prompt or ask Codex to compact.");
 	});
 });
+
+describe("doctor: the default chosen at install", () => {
+	const userFile = (value: unknown): Record<string, string> => ({
+		[join(codexHome, "litcodex", "auto-handoff.json")]: typeof value === "string" ? value : JSON.stringify(value),
+	});
+
+	it("reads the percent and says where it comes from", () => {
+		const report = inspectAutoHandoff(
+			fsOf(userFile({ version: 1, enabled: true, percent: 65 })),
+			{},
+			PROJECT,
+			codexHome,
+		);
+		expect(report).toMatchObject({ state: "on", percent: 65, source: "user", warnings: [] });
+		expect(autoHandoffLine(report)).toBe(
+			"on at 65% (your default; you run /compact after the handoff, or send `lit-handoff auto on compact` so Codex does it)",
+		);
+		const off = inspectAutoHandoff(
+			fsOf(userFile({ version: 1, enabled: false, percent: null })),
+			{},
+			PROJECT,
+			codexHome,
+		);
+		expect(off).toMatchObject({ state: "off", source: "user" });
+	});
+
+	it("gives way to a project setting, an explicit off included, and to the environment", () => {
+		const user = userFile({ version: 1, enabled: true, percent: 65 });
+		const project = inspectAutoHandoff(
+			fsOf({ ...user, ...settings({ version: 1, enabled: false, percent: null }) }),
+			{},
+			PROJECT,
+			codexHome,
+		);
+		expect(project).toMatchObject({ state: "off", source: "command" });
+		const own = inspectAutoHandoff(
+			fsOf({ ...user, ...settings({ version: 1, enabled: true, percent: 50 }) }),
+			{},
+			PROJECT,
+			codexHome,
+		);
+		expect(own).toMatchObject({ state: "on", percent: 50, source: "command" });
+		expect(inspectAutoHandoff(fsOf(user), ON_55, PROJECT, codexHome)).toMatchObject({
+			percent: 55,
+			source: "environment",
+		});
+	});
+
+	it.each([
+		["not JSON", "{nope"],
+		["another version", { version: 2, enabled: true, percent: 50 }],
+		["a percent out of range", { version: 1, enabled: true, percent: 100 }],
+	])("ignores a file that is %s, with a warning", (_name, value) => {
+		const report = inspectAutoHandoff(fsOf(userFile(value)), {}, PROJECT, codexHome);
+		expect(report).toMatchObject({ state: "on", percent: 80, source: "default" });
+		expect(report.warnings.join(" ")).toContain("litcodex/auto-handoff.json");
+	});
+});

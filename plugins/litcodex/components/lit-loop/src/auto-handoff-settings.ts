@@ -8,6 +8,11 @@
 // else the default. A percent that is not a whole number from 1 to 99 keeps the feature off and is reported,
 // and so does a settings file that cannot be read: the user's choice is unknown, so nothing is assumed.
 //
+// A user-level default, chosen at install, lives in `<CODEX_HOME>/litcodex/auto-handoff.json` and holds in every
+// project. Precedence: environment, then the project setting typed with `lit-handoff auto ...` (an explicit `off`
+// included), then that user default, then the product default. A user file that is malformed, too large, a link or
+// from another format is ignored with a warning.
+//
 // Command-set values live in `.litcodex/auto-handoff/settings.json` under the project folder. Plain `on` only
 // saves the handoff and reminds the user to compact. When the feature is turned on with `compact`, the same
 // percent is written to the PROJECT `.codex/config.toml` as
@@ -51,7 +56,11 @@ export interface StoredAutoHandoff {
 	readonly percent: number | null;
 }
 
-export type AutoHandoffSource = "default" | "command" | "environment";
+/** `user` is the default chosen at install; it holds in every project that has no setting of its own. */
+export type AutoHandoffSource = "default" | "user" | "command" | "environment";
+
+/** The sources nobody typed into this project: a project that only has them is left untouched. */
+export const inheritedSource = (source: AutoHandoffSource): boolean => source === "default" || source === "user";
 
 export interface AutoHandoffState {
 	/** True only when the feature is on AND has a valid percent. */
@@ -62,6 +71,12 @@ export interface AutoHandoffState {
 	readonly source: AutoHandoffSource;
 	/** Plain-language problems the doctor and `status` show. */
 	readonly warnings: readonly string[];
+}
+
+/** The user-level default: on at a percent, or off for every project. */
+export interface UserAutoHandoff {
+	readonly enabled: boolean;
+	readonly percent: number | null;
 }
 
 /** No settings file: the product default. */
@@ -104,11 +119,18 @@ export function readSmallFile(path: string): string | null {
 	}
 }
 
-/** The stored choice; a missing file reads as the default (on), a malformed or hand-edited one as "off, no percent". */
-export function readStoredAutoHandoff(repoRoot: string): { stored: StoredAutoHandoff; warning: string | null } {
-	if (!isAbsolute(repoRoot)) return { stored: DEFAULT_STORED, warning: null };
+/**
+ * The stored choice; a missing file reads as the default (on), a malformed or hand-edited one as "off, no percent".
+ * `present` is false only when there is no file, which is the one case the user default can fill in.
+ */
+export function readStoredAutoHandoff(repoRoot: string): {
+	stored: StoredAutoHandoff;
+	warning: string | null;
+	present: boolean;
+} {
+	if (!isAbsolute(repoRoot)) return { stored: DEFAULT_STORED, warning: null, present: false };
 	const raw = readSmallFile(settingsPath(repoRoot));
-	if (raw === null) return { stored: DEFAULT_STORED, warning: null };
+	if (raw === null) return { stored: DEFAULT_STORED, warning: null, present: false };
 	try {
 		const parsed: unknown = JSON.parse(raw);
 		if (!isRecord(parsed)) throw new Error("not an object");
@@ -117,11 +139,12 @@ export function readStoredAutoHandoff(repoRoot: string): { stored: StoredAutoHan
 			parsed["percent"] !== null && percent === null
 				? "The stored percent is not a whole number from 1 to 99 and was ignored."
 				: null;
-		return { stored: { enabled: parsed["enabled"] === true, percent }, warning };
+		return { stored: { enabled: parsed["enabled"] === true, percent }, warning, present: true };
 	} catch {
 		return {
 			stored: UNREADABLE_STORED,
 			warning: `${AUTO_HANDOFF_DIR}/${AUTO_HANDOFF_SETTINGS_FILE} could not be read, so automatic handoff stays off.`,
+			present: true,
 		};
 	}
 }
@@ -132,15 +155,20 @@ function shown(raw: string): string {
 }
 
 /**
- * Combine the environment with the stored choice. The environment wins when it is set: `=1` turns the
- * feature on and `=0` turns it off. The percent comes from its variable first, then from the stored
- * value, then from the default. An invalid percent variable keeps the feature off.
+ * Combine the environment, the project's stored choice and the user default. The environment wins when it is
+ * set: `=1` turns the feature on and `=0` turns it off. A project file wins over the user default, an explicit
+ * off included; without one the user default decides. The percent comes from the environment variable first, then
+ * the project value, then the user default, then the product default. An invalid percent variable keeps the
+ * feature off.
  */
 export function resolveAutoHandoff(
 	env: NodeJS.ProcessEnv,
 	stored: StoredAutoHandoff,
 	storedWarning: string | null = null,
+	layers: { readonly projectFile?: boolean; readonly user?: UserAutoHandoff | null } = {},
 ): AutoHandoffState {
+	const projectFile = layers.projectFile ?? true;
+	const user = layers.user ?? null;
 	const warnings: string[] = [];
 	if (storedWarning !== null) warnings.push(storedWarning);
 	const flag = env[AUTO_HANDOFF_FLAG_ENV]?.trim() ?? "";
@@ -148,7 +176,7 @@ export function resolveAutoHandoff(
 		warnings.push(`${AUTO_HANDOFF_FLAG_ENV}=${shown(flag)} is not 1 or 0 and was ignored.`);
 	}
 	const envDecision = flag === "1" ? true : flag === "0" ? false : null;
-	const enabled = envDecision ?? stored.enabled;
+	const enabled = envDecision ?? (projectFile || user === null ? stored.enabled : user.enabled);
 
 	const rawPercent = env[AUTO_HANDOFF_PERCENT_ENV]?.trim() ?? "";
 	const envPercent = rawPercent === "" ? null : parsePercent(rawPercent);
@@ -158,17 +186,21 @@ export function resolveAutoHandoff(
 			`${AUTO_HANDOFF_PERCENT_ENV}=${shown(rawPercent)} is not a whole number from 1 to 99, so automatic handoff stays off.`,
 		);
 	}
-	const fallback = enabled ? DEFAULT_AUTO_HANDOFF_PERCENT : null;
+	const userPercent = user?.enabled === true ? user.percent : null;
+	const fallback = enabled ? (userPercent ?? DEFAULT_AUTO_HANDOFF_PERCENT) : null;
 	const percent = envPercentInvalid ? null : (envPercent ?? stored.percent ?? fallback);
 	let source: AutoHandoffSource = "command";
 	if (envDecision !== null || envPercent !== null) source = "environment";
-	else if (enabled && stored.percent === null) source = "default";
+	else if (!projectFile) source = user === null ? "default" : "user";
+	else if (enabled && stored.percent === null) source = userPercent === null ? "default" : "user";
 	return { active: enabled && percent !== null, percent, source, warnings };
 }
 
 export function loadAutoHandoffState(repoRoot: string, env: NodeJS.ProcessEnv): AutoHandoffState {
-	const { stored, warning } = readStoredAutoHandoff(repoRoot);
-	return resolveAutoHandoff(env, stored, warning);
+	const { stored, warning, present } = readStoredAutoHandoff(repoRoot);
+	const { user, warning: userWarning } = readUserAutoHandoff(env);
+	const state = resolveAutoHandoff(env, stored, warning, { projectFile: present, user });
+	return userWarning === null ? state : { ...state, warnings: [...state.warnings, userWarning] };
 }
 
 // ── Safe small-file writes ───────────────────────────────────────────────────
@@ -234,6 +266,69 @@ export function writeSmallFile(path: string, text: string, root: string): boolea
 
 export function writeStoredAutoHandoff(repoRoot: string, stored: StoredAutoHandoff): boolean {
 	return writeSmallFile(settingsPath(repoRoot), `${JSON.stringify({ version: 1, ...stored })}\n`, repoRoot);
+}
+
+// ── The user-level default ───────────────────────────────────────────────────
+
+const USER_FILE = join("litcodex", "auto-handoff.json");
+
+/** `<CODEX_HOME>/litcodex/auto-handoff.json`: the default percent for every project. */
+export function userSettingsPath(env: NodeJS.ProcessEnv): string {
+	return join(codexHomeDir(env), USER_FILE);
+}
+
+/**
+ * The saved user default. A missing file is `{ user: null }` with no warning. A file that is a link, sits behind a
+ * link, is too large, is not JSON or does not have the exact shape is ignored with one warning, so the product
+ * default applies.
+ */
+export function readUserAutoHandoff(env: NodeJS.ProcessEnv): { user: UserAutoHandoff | null; warning: string | null } {
+	const path = userSettingsPath(env);
+	let present: boolean;
+	try {
+		present = lstatSync(path, { throwIfNoEntry: false }) !== undefined;
+	} catch {
+		present = true;
+	}
+	if (!present) return { user: null, warning: null };
+	const ignored = {
+		user: null,
+		warning: `${USER_FILE.replace(sep, "/")} in your Codex home could not be read and was ignored, so the default applies.`,
+	};
+	const raw = clearOfSymlinks(codexHomeDir(env), path) ? readSmallFile(path) : null;
+	if (raw === null) return ignored;
+	try {
+		const parsed: unknown = JSON.parse(raw);
+		if (!isRecord(parsed) || parsed["version"] !== 1 || typeof parsed["enabled"] !== "boolean") return ignored;
+		const percent = parsed["percent"];
+		if (percent === null) return { user: { enabled: parsed["enabled"], percent: null }, warning: null };
+		const valid = typeof percent === "number" ? parsePercent(String(percent)) : null;
+		return valid === null ? ignored : { user: { enabled: parsed["enabled"], percent: valid }, warning: null };
+	} catch {
+		return ignored;
+	}
+}
+
+/** Save the user default atomically. False, with nothing written, when a link or a folder is in the way. */
+export function writeUserAutoHandoff(env: NodeJS.ProcessEnv, user: UserAutoHandoff): boolean {
+	const percent = user.enabled ? user.percent : null;
+	return writeSmallFile(
+		userSettingsPath(env),
+		`${JSON.stringify({ version: 1, enabled: user.enabled, percent })}\n`,
+		codexHomeDir(env),
+	);
+}
+
+/** Forget the user default; a link, a folder or a missing file stays as it is. Never throws. */
+export function removeUserAutoHandoff(env: NodeJS.ProcessEnv): void {
+	const path = userSettingsPath(env);
+	try {
+		if (clearOfSymlinks(codexHomeDir(env), path) && lstatSync(path, { throwIfNoEntry: false })?.isFile() === true) {
+			unlinkSync(path);
+		}
+	} catch {
+		// nothing was saved
+	}
 }
 
 // ── Project config: Codex compacts after the handoff turn ────────────────────
@@ -370,7 +465,7 @@ export function clearManagedCompactionWhenOff(repoRoot: string, env: NodeJS.Proc
 	try {
 		if (!isAbsolute(repoRoot)) return "nothing-to-remove";
 		const state = loadAutoHandoffState(repoRoot, env);
-		if (state.active && state.source !== "default") return "nothing-to-remove";
+		if (state.active && !inheritedSource(state.source)) return "nothing-to-remove";
 		return removeProjectCompaction(repoRoot);
 	} catch {
 		return "failed";
@@ -418,21 +513,24 @@ function compactionSentence(repoRoot: string, percent: number, env: NodeJS.Proce
 export const RUN_RESUME_NOTE =
 	"During a start-work run or lit-loop goal the handoff turn goes on with the work; when Codex compacts inside that turn the run reloads the handoff and continues by itself, but after a compaction between turns (/compact) it waits for your next prompt, because Codex hooks cannot send a prompt or ask Codex to compact.";
 
+const SOURCE_WORDS: Readonly<Record<AutoHandoffSource, string>> = {
+	environment: "set by environment variables",
+	default: "default",
+	user: "your default for every project",
+	command: "set by command",
+};
+
 export function describeAutoHandoff(repoRoot: string, state: AutoHandoffState, env: NodeJS.ProcessEnv): string {
 	const lines: string[] = [];
 	if (state.active && state.percent !== null) {
-		const origin =
-			state.source === "environment"
-				? "set by environment variables"
-				: state.source === "default"
-					? "default"
-					: "set by command";
-		lines.push(`Automatic handoff is ON at ${state.percent}% (${origin}).`);
-		if (state.source === "default") lines.push('Run "lit-handoff auto off" to turn it off.');
+		lines.push(`Automatic handoff is ON at ${state.percent}% (${SOURCE_WORDS[state.source]}).`);
+		if (inheritedSource(state.source)) lines.push('Run "lit-handoff auto off" to turn it off in this project.');
 		lines.push(compactionSentence(repoRoot, state.percent, env));
 		lines.push(RUN_RESUME_NOTE);
 	} else {
-		lines.push("Automatic handoff is OFF.");
+		lines.push(
+			state.source === "user" ? `Automatic handoff is OFF (${SOURCE_WORDS.user}).` : "Automatic handoff is OFF.",
+		);
 		if (state.percent !== null)
 			lines.push(`Your last percent is ${state.percent}%; "lit-handoff auto on" turns it back on with that value.`);
 	}
@@ -462,7 +560,9 @@ export function applyAutoHandoffRoute(repoRoot: string, env: NodeJS.ProcessEnv, 
 			return `Automatic handoff is OFF.${kept}${envNote}`;
 		}
 		const percent =
-			route.argument === null ? (stored.percent ?? DEFAULT_AUTO_HANDOFF_PERCENT) : parsePercent(route.argument);
+			route.argument === null
+				? (stored.percent ?? readUserAutoHandoff(env).user?.percent ?? DEFAULT_AUTO_HANDOFF_PERCENT)
+				: parsePercent(route.argument);
 		if (percent === null)
 			return `"${shown(route.argument ?? "")}" is not a whole number from 1 to 99. Nothing changed.`;
 		if (!writeStoredAutoHandoff(repoRoot, { enabled: true, percent })) {

@@ -19,7 +19,7 @@
 // is that nothing happens.
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, unlinkSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
-import { AUTO_HANDOFF_DIR, hostCompactsAt, loadAutoHandoffState, readSmallFile, writeSmallFile, } from "./auto-handoff-settings.js";
+import { AUTO_HANDOFF_DIR, hostCompactsAt, inheritedSource, loadAutoHandoffState, readSmallFile, writeSmallFile, } from "./auto-handoff-settings.js";
 import { resolveSkillPath } from "./modes.js";
 import { normalizeSessionId } from "./state-paths.js";
 export const HANDOFF_MARKER_LABEL = "Auto-handoff session:";
@@ -207,7 +207,7 @@ export function evaluateAutoHandoffStop(input) {
         if (reading.percent < state.percent) {
             if (session.phase === "idle" || session.phase === "compacted") {
                 // On the default alone nothing is written below the percent, so a project that never gets there stays untouched.
-                if (session.lastPercent !== seen.lastPercent && state.source !== "default") {
+                if (session.lastPercent !== seen.lastPercent && !inheritedSource(state.source)) {
                     writeSession(input.repoRoot, path, seen);
                 }
                 return PASS;
@@ -227,7 +227,7 @@ export function evaluateAutoHandoffStop(input) {
             return PASS;
         return {
             decision: "block",
-            reason: buildHandoffInstruction(input.sessionId, reading.percent, state.percent, hostCompactsAt(input.repoRoot, state.percent, input.env), state.source === "default", runActive),
+            reason: buildHandoffInstruction(input.sessionId, reading.percent, state.percent, hostCompactsAt(input.repoRoot, state.percent, input.env), inheritedSource(state.source), runActive),
         };
     }
     catch {

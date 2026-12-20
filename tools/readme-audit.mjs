@@ -70,6 +70,7 @@ export const CONFIG_SUBCOMMANDS = Object.freeze([
 	"attribution",
 	"autonomy",
 	"park-notice",
+	"auto-handoff",
 	"receipt-gate",
 	"verify-nudge",
 	"mark",

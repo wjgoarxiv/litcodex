@@ -4,7 +4,15 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.8] - 2026-12-20
+
+- **Choose the automatic handoff percent when you install.** The installer has one more card, a dial that sets at what
+  percent of the context window LIT saves a handoff: ←/→ move five points, ↑/↓ one point, a typed number sets it and `o`
+  turns it off. The answer is your default for every project, saved in `~/.codex/litcodex/auto-handoff.json`. A percent
+  typed in a project with `lit-handoff auto` and the environment variables still win, and the doctor, `lit-handoff auto
+  status` and the HUD colours all follow that order. For scripts there is `litcodex install --auto-handoff <percent|off>`
+  and, later, `litcodex config auto-handoff <percent|off|status>`. `litcodex uninstall` removes the file.
+- The demo film in the README is new, in English and Korean: one real request from the first word to the finished card.
 
 ## [1.1.7] - 2026-12-20
 

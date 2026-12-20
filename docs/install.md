@@ -9,7 +9,7 @@ This page has the whole install story: the variants, what a global install print
 You need Node.js 22 or later and Codex CLI. Then run:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
 ```
 
 The installer sets LitCodex up inside Codex. It registers the plugin, its hooks and its agents, and
@@ -27,8 +27,8 @@ Codex sign-in and model access once real model work starts.
 
 Two variants are worth knowing:
 
-- If you want to see what would change before anything does, run `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex --dry-run install`.
-- If you are setting up a machine without anyone at the keyboard, run `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install --yes`. A `--style <id>` you pass is still used.
+- If you want to see what would change before anything does, run `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex --dry-run install`.
+- If you are setting up a machine without anyone at the keyboard, run `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install --yes`. A `--style <id>` you pass is still used.
 
 Want to see what the installer prints before you run it? [What you will see on screen](#what-you-will-see-on-screen) shows the questions, the receipt and the doctor check.
 
@@ -48,7 +48,7 @@ and nothing else, downloads nothing and sets nothing up. npm hides postinstall o
 appear; `--foreground-scripts` shows it. `LITCODEX_POSTINSTALL_SKIP=1` (or `LITCODEX_AUTO_INSTALL=0`) prints nothing, and
 `--ignore-scripts` leaves the script out.
 
-> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex <command>`, such as `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex doctor`.
+> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex <command>`, such as `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex doctor`.
 
 ### Trying it apart from your setup
 
@@ -90,10 +90,11 @@ Five pictures show what LitCodex prints, from the first install to your first ta
 real program in a temporary home, and each caption says which lines were cut to keep the picture short. They come
 from Codex CLI 0.162 and 0.163; other Codex versions may word or place hook lines a little differently.
 
-Run interactively, the installer asks three questions: which model leads, which model helps, and which output style
-you like. Each one is a card. Move with the arrow keys, or type a row's number, and press Enter; Enter alone keeps the
+Run interactively, the installer asks four questions: which model leads, which model helps, which output style
+you like, and at what percent of the context window LIT saves a handoff (a dial; see
+[automatic handoff](./auto-handoff.md#choose-the-default-when-you-install)). Each one is a card. Move with the arrow keys, or type a row's number, and press Enter; Enter alone keeps the
 highlighted default: the recommended models and your current output style. Answered cards fold to one line each. The
-fourth card lists the route the installer is about to write, and nothing is written until you press Enter there. After
+last card lists the route the installer is about to write, and nothing is written until you press Enter there. After
 the steps it asks about the short LitFamily block for the global `~/.codex/AGENTS.md`, with `y` and `n` or the arrow
 keys. Ctrl+C stops at any card, and Esc never answers one.
 

@@ -93,6 +93,7 @@ export function renderHelperModelMenu(): string {
 export function renderModelRouteSummary(
 	route: Pick<ModelRouteSelection, "leadModel" | "effort" | "subagentModel" | "subagentEffort">,
 	codexHome: string,
+	autoHandoff?: string,
 ): string {
 	return [
 		"",
@@ -101,6 +102,7 @@ export function renderModelRouteSummary(
 		`  │ Lead       ${route.leadModel} · ${route.effort}`,
 		`  │ Helpers    ${route.subagentModel} · ${route.subagentEffort}`,
 		`  │ Writes     ${codexHome}/config.toml  (managed keys only)`,
+		...(autoHandoff === undefined ? [] : [`  │ Handoff    ${autoHandoff}`]),
 		"  ╰─ Enter to continue · Ctrl-C to abort (nothing written yet)",
 		"",
 	].join("\n");
@@ -177,6 +179,7 @@ export function confirmModelRoute(
 	cards: InstallCards,
 	route: Pick<ModelRouteSelection, "leadModel" | "effort" | "subagentModel" | "subagentEffort">,
 	codexHome: string,
+	autoHandoff?: string,
 ): Promise<void> {
 	return cards.proceed({
 		title: "Ready to install",
@@ -186,6 +189,7 @@ export function confirmModelRoute(
 			{ mark: "note", label: "Lead", value: `${route.leadModel} · ${route.effort}` },
 			{ mark: "note", label: "Helpers", value: `${route.subagentModel} · ${route.subagentEffort}` },
 			{ mark: "note", label: "Writes", value: `${codexHome}/config.toml (managed keys only)` },
+			...(autoHandoff === undefined ? [] : [{ mark: "note", label: "Auto handoff", value: autoHandoff } as const]),
 		],
 		button: "Install",
 		answer: "yes",

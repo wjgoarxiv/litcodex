@@ -9,7 +9,7 @@
 Node.js 22 이상과 Codex CLI가 있으면 아래 명령 하나로 설치합니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
 ```
 
 설치기는 Codex 안에 LitCodex 자리를 만듭니다. 플러그인과 훅, 에이전트를 등록하고,
@@ -25,8 +25,8 @@ Codex 로그인과 모델 사용 권한은 실제 모델 작업을 시작할 때
 
 알아 두면 좋은 변형이 두 가지 있습니다.
 
-- 설치 전에 무엇이 바뀌는지 먼저 보고 싶다면 `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex --dry-run install`을 실행하세요.
-- 사람이 지켜보지 않는 환경에서 한 번에 설치하려면 `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install --yes`를 실행하세요. 직접 넘긴 `--style <id>`는 그대로 반영됩니다.
+- 설치 전에 무엇이 바뀌는지 먼저 보고 싶다면 `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex --dry-run install`을 실행하세요.
+- 사람이 지켜보지 않는 환경에서 한 번에 설치하려면 `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install --yes`를 실행하세요. 직접 넘긴 `--style <id>`는 그대로 반영됩니다.
 
 실행하기 전에 설치기가 무엇을 출력하는지 보고 싶다면 [설치부터 첫 작업까지 보이는 화면](#설치부터-첫-작업까지-보이는-화면)에 질문 화면과 영수증, doctor 검사가 있습니다.
 
@@ -46,7 +46,7 @@ litcodex install
 있고, `--foreground-scripts`를 붙이면 보입니다. `LITCODEX_POSTINSTALL_SKIP=1`(또는 `LITCODEX_AUTO_INSTALL=0`)이면 아무것도
 출력하지 않고, `--ignore-scripts`는 스크립트를 아예 빼 줍니다.
 
-> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex <command>` 형식을 사용하세요. 예: `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex doctor`.
+> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex <command>` 형식을 사용하세요. 예: `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex doctor`.
 
 ### 기존 설정과 떼어 놓고 써 보기
 
@@ -87,9 +87,10 @@ Windows에서 돌 수 없어서 `BLOCKED_UNSUPPORTED_PYTHON_POSIX_RUNTIME`으로
 사진을 짧게 하려고 뺀 줄은 사진마다 설명에 적었습니다. 사진은 Codex CLI 0.162와 0.163에서 만들었으며, Codex 버전에 따라 훅 줄의 표현이나
 위치가 조금 다를 수 있습니다.
 
-대화형으로 실행하면 설치기가 세 가지를 묻습니다. 어떤 모델이 이끌지, 어떤 모델이 거들지, 답변을 어떤 스타일로 받을지입니다.
+대화형으로 실행하면 설치기가 네 가지를 묻습니다. 어떤 모델이 이끌지, 어떤 모델이 거들지, 답변을 어떤 스타일로 받을지,
+컨텍스트 창의 몇 퍼센트에서 LIT이 핸드오프를 남길지입니다. 마지막은 다이얼이며 [자동 핸드오프](./auto-handoff-Ko-KR.md#설치할-때-기본값-고르기)에 있습니다.
 질문마다 카드가 하나씩 나옵니다. 방향키로 옮기거나 줄 번호를 치고 Enter를 누르세요. Enter만 누르면 강조된 기본값이
-골라집니다. 권장 모델과 현재 출력 스타일입니다. 답한 카드는 한 줄로 접힙니다. 네 번째 카드는 설치기가 쓰려는 경로를
+골라집니다. 권장 모델과 현재 출력 스타일입니다. 답한 카드는 한 줄로 접힙니다. 마지막 카드는 설치기가 쓰려는 경로를
 보여 주고, 거기서 Enter를 누르기 전까지는 아무것도 쓰지 않습니다. 설치 단계가 끝나면 전역 `~/.codex/AGENTS.md`에 짧은
 LitFamily 블록을 넣을지 묻고, `y`와 `n`이나 방향키로 답합니다. 어느 카드에서든 Ctrl+C로 멈출 수 있고, Esc는 답으로 치지 않습니다.
 

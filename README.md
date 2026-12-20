@@ -23,23 +23,24 @@ test that fails, makes it pass, and ends by telling you what it checked and what
 
 [Install](#install) · [Quick start](#quick-start) · [What you see](#what-you-see) · [Skills](./docs/skills.md) · [Reference](./docs/reference.md) · [한국어](./README-Ko-KR.md)
 
-<p><img src="./docs/assets/demo.webp" width="960" alt="A silent loop of a Codex CLI session with `litcodex hud` open in a pane below it. The prompt &quot;lit add a --shout flag that prints the greeting in capitals, with a test&quot; makes the hook print the LIT mark, LIT IGNITED · lit-loop and a first map row. The rounded hud card follows each tool, Read, Edit and Bash, with its clock; two lanes, Aquinas and Lagrange, run under the map while npm test fails and then passes. The card ends on DONE with a two-second burst, then rests under a sunset." /></p> <!-- demo-gif -->
+<p><img src="./docs/assets/demo.webp" width="960" alt="A silent loop of one LitCodex request in Codex CLI, in seven captioned steps. The prompt &quot;lit fix the --shout flag so it prints capitals, with a test&quot; makes the hook print the LIT mark and LIT IGNITED · lit-loop, and the LIT footer under the prompt starts its map: work, review, done. litcodex loop create pins one check and the footer counts work 0/1. The new npm test fails first and passes after the fix, node greet.js --shout Ada prints HELLO, ADA!, the evidence and the checkpoint are recorded, and the footer turns green with lit-loop done ✓ beside a small sunset." /></p> <!-- demo-gif -->
 
-The loop above is one small fix from start to finish. You type `lit` and a request, a hook names the route, and the card
-in the lower pane follows each tool. The first test run fails, the next one passes, and the card ends on DONE.
+The loop above is one small fix from start to finish. You type `lit` and a request, a hook names the route, and the LIT
+footer under the prompt follows the work. The first test run fails, the next one passes, and the footer ends on `done ✓`.
+The footer comes on with `--sunset-footer` when you install.
 
-*The hud card and the hook text are LitCodex's own output; the Codex chat around them is redrawn.*
+*The footer and the hook text are LitCodex's own output; the Codex chat around them is redrawn.*
 
 ## Install
 
 You need Node.js 22 or later and Codex CLI. Run this once, from any folder:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
 ```
 
-The installer asks which model leads, which one helps and how replies should read, then shows what it will write and waits
-for your Enter. After that come three short questions: a LitFamily block in your global `AGENTS.md`, a line that asks for
+The installer asks which model leads, which one helps, how replies should read and at what context percent LIT saves a
+handoff, then shows what it will write and waits for your Enter. After that come three short questions: a LitFamily block in your global `AGENTS.md`, a line that asks for
 no AI attribution in commits, and the sunset footer. At the end it offers the extension pack once. Enter takes the marked
 answer each time ([every screen](./docs/install.md)).
 
@@ -48,7 +49,7 @@ answer each time ([every screen](./docs/install.md)).
 Want to look first? This prints every step and writes nothing:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex --dry-run install
 ```
 
 For a short `litcodex` command, run `npm install -g @litfamily/litcodex`, then `litcodex install`. The reference lists
@@ -77,6 +78,8 @@ If either is missing, stop and tell me what to install.
      Another answer: --subagent-model <id> --subagent-effort <effort>.
    - Output style: how should replies be worded? Default: the current style stays.
      Another answer: --style off|asd-ste100|asd-ste100-ko|eli5|eli5-ko.
+   - Auto handoff: at what percent of the context should LIT write a handoff note? Default: 80.
+     Another answer: --auto-handoff <percent|off>; it holds for every project.
    - Ready to install? Default: yes. I answer this with my yes in step 3.
    - LitFamily block: add the short block to the global AGENTS.md? Default: yes. Another answer:
      --no-agent-file; it holds for one run, so keep it in the preview and in every install line below.
@@ -212,9 +215,9 @@ Codex asks once whether to install the skill, and after your `y` it installs it 
 ## Check, update, remove
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex doctor      # is everything in place?
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex update      # get the newest release now
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex uninstall   # take out what LitCodex added
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex doctor      # is everything in place?
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex update      # get the newest release now
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex uninstall   # take out what LitCodex added
 ```
 
 A healthy `litcodex doctor` ends in `All checks passed.` A new version takes effect in the next Codex session. If something

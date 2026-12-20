@@ -108,7 +108,7 @@ describe("what binds the guide, the parser, the questions and the READMEs", () =
 		const cards = [...source("index.ts").matchAll(/title: "([^"]+)"/gu)].map((found) => found[1]);
 		const titles = INSTALL_QUESTIONS.map(({ title }) => title);
 		expect([...titles].sort()).toEqual([...models, ...ready, ...cards].sort());
-		expect(titles.slice(0, 4)).toEqual([...models, "Output style", ...ready]);
+		expect(titles.slice(0, 5)).toEqual([...models, "Output style", "Auto handoff", ...ready]);
 		for (const { title, line } of INSTALL_QUESTIONS) {
 			expect(line.startsWith(`${title}`), title).toBe(true);
 			expect(AGENT_GUIDE).toContain(`- ${line}\n`);

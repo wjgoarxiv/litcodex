@@ -11,6 +11,31 @@
 Codex가 스스로, 또는 사용자가 `/compact`로 대화를 압축하고, 다음 컨텍스트는 방금 저장한 핸드오프를 들고
 시작합니다. 그 지점까지 가지 않는 프로젝트에는 아무것도 쓰지 않습니다.
 
+## 설치할 때 기본값 고르기
+
+설치기가 컨텍스트 창의 몇 퍼센트에서 LIT이 핸드오프 노트를 쓸지 묻습니다. 다이얼 모양입니다. ←/→는 5포인트, ↑/↓는 1포인트씩
+움직이고, 숫자를 치면 그 값이 되며, `o`는 끄고, Enter는 지금 값을 받아들입니다. 건드리지 않은 카드에서 Enter를 누르면 아무것도
+바뀌지 않습니다. 답은 프로젝트가 아니라 `~/.codex/litcodex/auto-handoff.json`에 모든 프로젝트의 기본값으로 저장됩니다.
+
+스크립트나 에이전트는 같은 답을 플래그로 주며, 그러면 카드는 나오지 않습니다.
+
+```sh
+litcodex install --auto-handoff 70
+litcodex install --auto-handoff off
+```
+
+`litcodex config auto-handoff 70`은 다시 설치하지 않고 나중에 바꾸고, `litcodex config auto-handoff status`는 지금 값을
+알려 줍니다. `--yes`, `--json`, `--dry-run`, CI, 파이프에서는 묻지 않고 이 값도 바꾸지 않습니다.
+
+퍼센트는 네 곳에서 정해질 수 있고 먼저 말한 쪽이 이깁니다. 환경 변수, 그다음 프로젝트에서 직접 입력한
+`lit-handoff auto on 60`이나 `lit-handoff auto off`, 그다음 이 기본값, 마지막으로 80입니다. 한 프로젝트에서 입력한 `off`는 그
+프로젝트에서 기본값을 이깁니다. `lit-handoff auto status`, `litcodex doctor`, HUD의 `ctx` 숫자 색이 모두 이 순서를 따르고,
+status 답장은 "your default for every project"로 출처를 알려 줍니다.
+
+기본값은 노트를 저장하고 `/compact`를 직접 실행하라고 알려 줍니다. Codex의 압축 키는 신뢰한 프로젝트 하나에 속하므로 쓰지
+않습니다. Codex가 스스로 압축하길 원하는 프로젝트에서는 그 프로젝트 안에서 `lit-handoff auto on 70 compact`를 입력하세요.
+다이얼은 고른 퍼센트가 Codex가 스스로 압축하는 지점과 같거나 그 위이면 경고합니다.
+
 ## 다른 퍼센트로 바꾸기
 
 아래 문장을 프롬프트 전체로 보내세요. 60은 예시이며 1에서 99 사이의 정수면 됩니다.
@@ -47,7 +72,7 @@ until then you will be asked to run /compact yourself." 프로젝트 파일에 �
 
 ## 상태 보기와 끄기
 
-`lit-handoff auto status`는 지금 설정, 그 설정이 어디서 왔는지(기본값, 명령, 환경 변수), 압축이 어떻게 일어날지를
+`lit-handoff auto status`는 지금 설정, 그 설정이 어디서 왔는지(기본값, 내 기본값, 명령, 환경 변수), 압축이 어떻게 일어날지를
 알려 줍니다. `lit-handoff auto off`는 기능을 끄고 숫자는 다음을 위해 남겨 둡니다. 나중에 숫자 없이
 `lit-handoff auto on`을 보내면 그 숫자로, 숫자를 고른 적이 없다면 80으로 다시 켜집니다.
 

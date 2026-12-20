@@ -11,8 +11,9 @@ export const NEXT_STEPS = [
 	"Approve the LitCodex hooks when Codex asks to review them.",
 ] as const;
 
-export function renderPlainInstallResult(result: InstallResult): string {
+export function renderPlainInstallResult(result: InstallResult, autoHandoff?: string): string {
 	const lines = result.steps.map((step) => `${step.status} ${step.kind}: ${step.detail}`);
+	if (autoHandoff !== undefined) lines.push(`auto handoff: ${autoHandoff}`);
 	if (result.capabilities !== undefined) {
 		lines.push(`capability concurrency: ${renderCapability(result.capabilities.concurrency)}`);
 		lines.push(

@@ -74,6 +74,7 @@ export function uninstallPlanSteps(codexHome: string): readonly string[] {
 		`Give back the model settings and the multi-agent settings LitCodex wrote to ${join(codexHome, "config.toml")}, from the newest backup taken before LitCodex changed them; settings you changed since stay`,
 		`Remove the LIT sunset footer from ${join(codexHome, "config.toml")} when it is on`,
 		`Remove the icon font files LitCodex added, while they are unchanged, and the saved pill ends in ${join(codexHome, "litcodex", "glyphs.json")}; other products on this machine may then draw square ends`,
+		`Remove the automatic handoff default in ${join(codexHome, "litcodex", "auto-handoff.json")}; a project's own \`lit-handoff auto\` setting stays`,
 		`Remove the LitFamily block from ${join(codexHome, "AGENTS.md")} (your own text stays; a file the block alone created is deleted)`,
 		`If the marketplace root or config.toml is a symlink or otherwise unsafe, uninstall refuses to change anything`,
 	];

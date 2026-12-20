@@ -11,6 +11,32 @@ conversation reaches the percent in force, the Stop hook has the model save a ha
 that turn. The conversation is then compacted, by Codex itself or by you with `/compact`, and the next context
 opens with the handoff that was just saved. In a project that never gets that far, nothing is written.
 
+## Choose the default when you install
+
+The installer asks at what percent of the context window LIT writes a handoff note. It is a dial: ←/→ move five
+points, ↑/↓ one point, a typed number sets the value, `o` turns it off and Enter takes it. Enter on a card you did not
+touch changes nothing. The answer is saved as your default for every project in
+`~/.codex/litcodex/auto-handoff.json`, not in a project.
+
+A script or an agent gives the same answer with a flag, and the card is then skipped:
+
+```sh
+litcodex install --auto-handoff 70
+litcodex install --auto-handoff off
+```
+
+`litcodex config auto-handoff 70` changes it later without installing again, and `litcodex config auto-handoff status`
+says what is set. `--yes`, `--json`, `--dry-run`, CI and a pipe never ask and never change it.
+
+Four things can set the percent, and the first one that speaks wins: the environment variables, then a project's own
+`lit-handoff auto on 60` or `lit-handoff auto off`, then your default, then 80. An `off` typed in one project beats your
+default there. `lit-handoff auto status`, `litcodex doctor` and the colours of the `ctx` figure in the HUD all follow
+that order, and the status reply names it with "your default for every project".
+
+Your default saves the note and asks you to run `/compact`. It does not write the Codex compaction key, because that key
+belongs to one trusted project. Where you want Codex to compact by itself, type `lit-handoff auto on 70 compact` in that
+project. The dial warns when your percent is at or above the point where Codex compacts on its own.
+
 ## Choose another percent
 
 Send this as your whole prompt. 60 is only an example; any whole number from 1 to 99 works:
@@ -49,7 +75,7 @@ When the project file already sets that key by hand, LitCodex leaves your line a
 
 ## Check it and turn it off
 
-`lit-handoff auto status` tells you what is set, where the setting came from (the default, your command or the
+`lit-handoff auto status` tells you what is set, where the setting came from (the default, your default, your command or the
 environment) and how the compaction will happen. `lit-handoff auto off` turns the feature off and keeps your number
 for next time; sending `lit-handoff auto on` with no number later brings that number back, or 80 when you never
 chose one.

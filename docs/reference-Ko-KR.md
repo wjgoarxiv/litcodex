@@ -84,7 +84,7 @@ Codex가 목표를 정하고, 실패하는 테스트를 쓰고, 버그를 고치
 (자세한 내용은 [설치](#설치)에 있습니다).
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
 ```
 
 ## 설치
@@ -92,7 +92,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
 Node.js 22 이상과 Codex CLI가 필요합니다. 아무 폴더에서나 실행하세요.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex install
 ```
 
 설치기는 어떤 모델이 작업을 이끌지, 어떤 모델이 거들지, 답변을 어떤 스타일로 받을지 묻습니다. Enter만 누르면 권장
@@ -113,7 +113,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
 
 | 원하는 것 | 실행 | 바뀌는 것 |
 | --- | --- | --- |
-| 계획부터 보기 | `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex --dry-run install` | 모든 단계를 출력하고 아무것도 쓰지 않음 |
+| 계획부터 보기 | `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex --dry-run install` | 모든 단계를 출력하고 아무것도 쓰지 않음 |
 | 묻지 않고 기본값으로 | `install` 뒤에 `--yes` 추가 | 묻는 단계 없이 기본값으로 설치 |
 | `PATH`에서 `litcodex` 부르기 | `npm install -g @litfamily/litcodex` 다음 `litcodex install` | 설치 명령 한 줄을 출력하고 아무것도 내려받지 않음 |
 
@@ -121,7 +121,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex install
 보이지 않을 수 있고, `LITCODEX_POSTINSTALL_SKIP=1`로 끌 수 있습니다. 자세한 내용은
 [설치 안내](./install-Ko-KR.md#전역-명령으로-쓰기)에 있습니다.
 
-> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex <command>` 형식을 사용하세요. 예: `npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex doctor`.
+> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex <command>` 형식을 사용하세요. 예: `npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex doctor`.
 
 [설치 안내](./install-Ko-KR.md)에는 기존 설정과 떼어 놓고 써 보는 법, Windows, 설치기가 보여 주는 화면
 사진도 모두 있습니다. 범위 없는 예전 패키지(`litcodex-ai`)로 설치했다면 [기존 설치 이전 안내](./npm-migration.md)가
@@ -969,7 +969,7 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
 | `notify` | `off`, `finish`, `finish+sound` | LIT 작업이 끝나거나 3분 이상 걸린 턴이 끝날 때 대화에 한 줄 |
 | `glyphs` | `auto`, `round`, `square` | `install --glyphs`처럼 알약 끝 모양 |
 | `screen-status`, `sunset` | 같은 이름의 명령과 같음 | 터미널 `codex`의 색 카드와 푸터 노을 |
-| `auto-handoff` | 목록에만 보임. Codex에서 `lit-handoff auto on <percent>`, `on <percent> compact`, `off`를 입력해 정함 | 이 프로젝트에서 컨텍스트가 정해 둔 퍼센트에 이르면 Codex에 핸드오프 저장을 요청할지. [자동 핸드오프 안내](./auto-handoff-Ko-KR.md) 참고 |
+| `auto-handoff` | `litcodex config auto-handoff <percent\|off\|status>`로 모든 프로젝트의 기본값을 정함. Codex에서 `lit-handoff auto on <percent>`, `on <percent> compact`, `off`를 입력하면 그 프로젝트만 정함 | 컨텍스트가 정해 둔 퍼센트에 이르면 Codex에 핸드오프 저장을 요청할지. [자동 핸드오프 안내](./auto-handoff-Ko-KR.md) 참고 |
 
 ## 알아서 쓰는 스킬과 helper
 
@@ -998,7 +998,7 @@ Codex는 `Skills: debugging use`처럼 한 줄로 밝히고 그 단계를 따릅
 ## 설치 확인
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex doctor
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex doctor
 ```
 
 `litcodex doctor`는 등록·훅·설정·호스트 기능을 확인하고, 문제가 없으면 All checks passed로 끝납니다.
@@ -1038,7 +1038,7 @@ LitCodex를 지우려면 아무 폴더에서나 아래 명령을 실행하세요
 설정은 그대로 둡니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.7 -- litcodex uninstall
+npm exec --yes --package @litfamily/litcodex@1.1.8 -- litcodex uninstall
 ```
 
 ## 문제 해결

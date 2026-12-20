@@ -8,6 +8,7 @@ import {
 } from "../config-migration/catalog.js";
 import type { Gpt56Profile, ReasoningEffort } from "../config-migration/gpt56-policy.js";
 import { unsafeEffectiveRoute } from "../config-migration/gpt56-policy.js";
+import { parseHandoffChoice } from "./auto-handoff-setting.js";
 import { resolveCodexHome } from "./codex.js";
 import { InstallError } from "./errors.js";
 import { managedMarketplaceRoot } from "./marketplace.js";
@@ -29,6 +30,7 @@ export const INSTALL_FLAGS: ReadonlySet<string> = new Set([
 	"--style",
 	"--round",
 	"--glyphs",
+	"--auto-handoff",
 	"--permission-mode",
 	"--sunset-footer",
 	"--yes",
@@ -46,6 +48,7 @@ export const VALUE_FLAGS = [
 	"--subagent-effort",
 	"--style",
 	"--glyphs",
+	"--auto-handoff",
 	"--permission-mode",
 ] as const;
 
@@ -73,6 +76,7 @@ export function parseInstallOptions(
 	const codexHome = resolveCodexHome(context.env);
 	const style = styleChoice(args);
 	const glyphs = glyphsChoice(args);
+	const autoHandoff = autoHandoffChoice(args);
 	const permissionMode = permissionModeChoice(args);
 	const lead = modelChoice(args);
 	const effort = effortChoice(args, lead);
@@ -93,6 +97,7 @@ export function parseInstallOptions(
 		subagentEffort,
 		...(style === undefined ? {} : { style }),
 		...(glyphs === undefined ? {} : { glyphs }),
+		...(autoHandoff === undefined ? {} : { autoHandoff }),
 		...(permissionMode === undefined ? {} : { permissionMode }),
 		round: args.includes("--round"),
 		sunsetFooter: args.includes("--sunset-footer"),
@@ -213,6 +218,16 @@ function glyphsChoice(args: readonly string[]): GlyphChoice | undefined {
 	if (index === -1) return undefined;
 	const choice = GLYPH_CHOICES.find((known) => known === args[index + 1]);
 	if (choice === undefined) throw badFlag(`--glyphs requires one of: ${GLYPH_CHOICES.join(", ")}`, "--glyphs");
+	return choice;
+}
+
+function autoHandoffChoice(args: readonly string[]): number | "off" | undefined {
+	const index = args.indexOf("--auto-handoff");
+	if (index === -1) return undefined;
+	const choice = parseHandoffChoice(args[index + 1]);
+	if (choice === null) {
+		throw badFlag("--auto-handoff requires a whole number from 1 to 99, or off", "--auto-handoff");
+	}
 	return choice;
 }
 

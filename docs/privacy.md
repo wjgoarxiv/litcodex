@@ -55,8 +55,12 @@ you or the terminal made it. The automatic update never adds the font.
 ## Automatic handoff
 
 The [automatic handoff](./auto-handoff.md) is on by default and sends nothing anywhere. It
-uses four local files and no network:
+uses five local files and no network:
 
+- `~/.codex/litcodex/auto-handoff.json` (under `CODEX_HOME`) holds the default you chose at install or with
+  `litcodex config auto-handoff`: a format version, whether the option is on, and a percent. It applies to every
+  project that has no setting of its own, and `litcodex uninstall` removes it. LitCodex does not read or write it
+  through a symlink, and it ignores a file it cannot read.
 - `.litcodex/auto-handoff/settings.json` holds your choice once you make one with `lit-handoff auto`: a format
   version, whether the option is on, and the percent you picked. Without it the default (on, 80%) applies.
 - `.litcodex/auto-handoff/<session id>.json` is a per-session record. It holds the session id, which step the

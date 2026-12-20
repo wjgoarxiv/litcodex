@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmdirSync, rmSync, wr
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import readline from "node:readline/promises";
+import { removeUserAutoHandoff, userSettingsPath } from "@litcodex/lit-loop/dist/auto-handoff-settings.js";
 import { glyphsPath, glyphsProblem, removeGlyphs, saveGlyphs } from "@litcodex/lit-loop/dist/glyph-choice.js";
 import { migrateCodexConfig, readLitCodexOutputStyleId } from "../config-migration/index.js";
 import { type SunsetIo, sunsetQuestion, sunsetSurface, turnSunsetOff, turnSunsetOn } from "../sunset.js";
@@ -35,6 +36,15 @@ import {
 	runInstallAgentFile,
 } from "./agent-file/cli.js";
 import { AGENT_GUIDE, AGENT_POINTER, AGENT_STOP, inCodexAgent } from "./agent-guide.js";
+import { hostCompactPercent } from "./auto-handoff-doctor.js";
+import {
+	type HandoffChoice,
+	handoffChoiceLine,
+	handoffInForce,
+	handoffProblem,
+	parseHandoffChoice,
+	saveHandoffChoice,
+} from "./auto-handoff-setting.js";
 import { codexSpawnInvocation, type ReadonlyFsLike, resolveCodexHome, type SpawnLike } from "./codex.js";
 import { doctorScopeFor, renderDoctorText, runDoctor } from "./doctor.js";
 import { exitCodeForInstallError, InstallError, toErrorJson } from "./errors.js";
@@ -220,11 +230,12 @@ function installCards(opts: InstallOptions, io: RouteIo): InstallCards | undefin
 }
 
 /** The questions this install may ask, for the cards' step count. */
-function questionCount(args: readonly string[], opts: InstallOptions, io: RouteIo): number {
+export function questionCount(args: readonly string[], opts: InstallOptions, io: RouteIo): number {
 	const { codexHome, noAgentFile } = opts;
 	return (
 		(hasExplicitModelRouteFlags(args) ? 0 : 3) +
 		(opts.style === undefined ? 1 : 0) +
+		(opts.autoHandoff === undefined ? 1 : 0) +
 		agentFileQuestionCount({ env: io.env, codexHome, version: PACKAGE_VERSION, noAgentFile }) +
 		(opts.sunsetFooter !== true && sunsetQuestion(sunsetIo(opts, io)) ? 1 : 0)
 	);
@@ -274,6 +285,13 @@ function choiceDryRunLines(opts: InstallOptions, io: RouteIo): readonly string[]
 		...(opts.sunsetFooter === true ? [footer[sunsetSurface(env)]] : []),
 		...(opts.round === true ? [iconFontPlanLine({ env, codexHome: opts.codexHome })] : []),
 		...(opts.permissionMode === undefined ? [] : [permissionModeLine(opts.permissionMode)]),
+		...(opts.autoHandoff === undefined
+			? []
+			: [
+					handoffProblem(env) === null
+						? `Would save auto handoff ${handoffChoiceLine(opts.autoHandoff)} for every project in ${userSettingsPath(env)}`
+						: `Would stop: the auto handoff default cannot be saved (${handoffProblem(env)})`,
+				]),
 		...(opts.glyphs === undefined
 			? []
 			: [
@@ -360,15 +378,22 @@ async function promptModelRouteIfNeeded(
 	};
 }
 
+/** The auto handoff line the plan shows: the flag's value or the answer, nothing when neither was given. */
+function handoffLine(opts: InstallOptions, answer: HandoffAnswer | undefined): string | undefined {
+	const choice = opts.autoHandoff ?? answer?.choice;
+	return choice === undefined ? undefined : handoffChoiceLine(choice);
+}
+
 /** Contract §Summary card: print the route and wait for Enter before the first write. */
 async function confirmModelRouteSummary(
 	opts: InstallOptions,
 	io: RouteIo,
 	color: boolean,
 	cards: InstallCards | undefined,
+	autoHandoff?: string,
 ): Promise<void> {
-	if (cards !== undefined) return confirmModelRoute(cards, opts, opts.codexHome);
-	io.stdout.write(renderModelRouteSummary(opts, opts.codexHome));
+	if (cards !== undefined) return confirmModelRoute(cards, opts, opts.codexHome, autoHandoff);
+	io.stdout.write(renderModelRouteSummary(opts, opts.codexHome, autoHandoff));
 	await askPlain(opts, io, (rl) => waitForModelRouteConfirmation(rl, color));
 }
 
@@ -406,6 +431,75 @@ async function promptOutputStyleIfNeeded(
 					initialTag: defaultIndex === 0 ? "default" : "current",
 				});
 	return STYLE_MENU[index]?.styleId ?? "off";
+}
+
+const HANDOFF_NOTE = "When the chat fills up, LIT writes a handoff note so nothing is lost. At how much context?";
+const HANDOFF_INFO =
+	"Holds in every project. LIT saves the note and asks you to run /compact; Codex compacts by itself only in a project where you type lit-handoff auto on <percent> compact.";
+
+/** What the auto handoff question settled: the value, and whether it differs from what is in force now. */
+interface HandoffAnswer {
+	readonly choice: HandoffChoice;
+	readonly changed: boolean;
+}
+
+/**
+ * The dial (or its plain question), asked before the plan. Never asked for --yes, --json, --dry-run, CI, a pipe or
+ * a given --auto-handoff; an answer that is what is in force already changes nothing.
+ */
+async function promptAutoHandoffIfNeeded(
+	opts: InstallOptions,
+	io: RouteIo,
+	cards: InstallCards | undefined,
+): Promise<HandoffAnswer | undefined> {
+	if (opts.autoHandoff !== undefined || !interactiveInstall(opts, io)) return undefined;
+	const start = handoffInForce(homeEnv(io, opts.codexHome)).percent;
+	const host = hostCompactPercent(realFs, opts.codexHome);
+	const percent =
+		cards === undefined
+			? await askPlain(opts, io, async (rl) => {
+					const shown = start === null ? "off" : String(start);
+					const text = (
+						await rl.question(
+							`Auto handoff: write a handoff note at what percent of the context? (1-99 or off) [${shown}]: `,
+						)
+					).trim();
+					if (text === "") return start;
+					const choice = parseHandoffChoice(text);
+					if (choice === null) {
+						throw new InstallError("LITCODEX_INSTALL_BAD_FLAG", `Invalid auto handoff answer: ${text}`, {
+							flag: "--auto-handoff",
+						});
+					}
+					if (choice !== "off" && host !== null && choice >= host) {
+						io.stdout.write(
+							`Codex compacts on its own at about ${Math.round(host)}%, so a note at ${choice}% can come too late.\n`,
+						);
+					}
+					return choice === "off" ? null : choice;
+				})
+			: await cards.dial({
+					title: "Auto handoff",
+					note: HANDOFF_NOTE,
+					info: HANDOFF_INFO,
+					initial: start,
+					suggest: 80,
+					min: 1,
+					max: 99,
+					host,
+				});
+	return { choice: percent === null ? "off" : percent, changed: percent !== start };
+}
+
+/** Saves the default this run chose; the line says what happened. A choice that is in force already writes nothing. */
+function applyAutoHandoff(opts: InstallOptions, io: RouteIo, answer: HandoffAnswer | undefined): string | undefined {
+	const choice = opts.autoHandoff ?? answer?.choice;
+	if (choice === undefined) return undefined;
+	const line = handoffChoiceLine(choice);
+	if (opts.autoHandoff === undefined && answer?.changed !== true) return line;
+	return saveHandoffChoice(homeEnv(io, opts.codexHome), choice)
+		? line
+		: `${line} (could not be saved, so it stays as it was)`;
 }
 
 const STEP_MARKS = { ok: "done", skipped: "done", failed: "fail" } as const;
@@ -469,6 +563,17 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 		noTui: opts.noTui,
 		json: opts.json,
 	});
+	const handoffUnsaved =
+		opts.autoHandoff === undefined || opts.dryRun ? null : handoffProblem(homeEnv(io, opts.codexHome));
+	if (handoffUnsaved !== null)
+		return emitError(
+			io,
+			new InstallError(
+				"LITCODEX_INSTALL_CONFIG_WRITE_FAILED",
+				`--auto-handoff could not be saved (${handoffUnsaved}); nothing was changed.`,
+				{ flag: "--auto-handoff" },
+			),
+		);
 	const cards = installCards(opts, io);
 	const banner =
 		!opts.json && !opts.noTui && cards === undefined
@@ -492,12 +597,14 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 
 	let prompted = false;
 	let effectiveStyle: OutputStyleId | undefined;
+	let handoffAnswer: HandoffAnswer | undefined;
 	try {
 		const routePrompt = await promptModelRouteIfNeeded(args, opts, io, cards);
 		opts = routePrompt.opts;
 		prompted = routePrompt.prompted;
 		effectiveStyle = await promptOutputStyleIfNeeded(opts, io, cards);
-		if (prompted) await confirmModelRouteSummary(opts, io, decorate, cards);
+		handoffAnswer = await promptAutoHandoffIfNeeded(opts, io, cards);
+		if (prompted) await confirmModelRouteSummary(opts, io, decorate, cards, handoffLine(opts, handoffAnswer));
 	} catch (err) {
 		stopOnInterrupt(err, decorate);
 		return emitError(io, err instanceof Error ? err : new Error(String(err)));
@@ -690,6 +797,7 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 	}
 
 	const { font, glyphs } = result.ok ? await applyRoundEnds(opts, io) : {};
+	const autoHandoff = result.ok ? applyAutoHandoff(opts, io, handoffAnswer) : undefined;
 	const ends = !result.ok
 		? undefined
 		: roundEndsLine({
@@ -705,6 +813,7 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 			...(sunsetLine === undefined ? {} : { sunsetFooter: sunsetLine }),
 			...(font === undefined ? {} : { iconFont: font.line }),
 			...(glyphs === undefined ? {} : { glyphs }),
+			...(autoHandoff === undefined ? {} : { autoHandoff }),
 			...(opts.permissionMode === undefined ? {} : { permissions: permissionModeLine(opts.permissionMode) }),
 			nextSteps: result.ok ? NEXT_STEPS : [],
 			...(ends === undefined ? {} : { roundEnds: ends }),
@@ -720,6 +829,7 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 				subagentEffort: opts.subagentEffort,
 				agentFile: agentFileLine,
 				warnings,
+				...(autoHandoff === undefined ? {} : { autoHandoff }),
 			}),
 		);
 	} else if (decorate) {
@@ -730,9 +840,10 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 				subagentModel: opts.subagentModel,
 				subagentEffort: opts.subagentEffort,
 				color: true,
+				...(autoHandoff === undefined ? {} : { autoHandoff }),
 			}),
 		);
-	} else io.stdout.write(renderPlainInstallResult(result));
+	} else io.stdout.write(renderPlainInstallResult(result, autoHandoff));
 	if (sunsetLine !== undefined && !opts.json)
 		io.stdout.write(cards === undefined ? `${sunsetLine}\n` : cards.notice(`${sunsetLine}\n`));
 	if (result.ok) {
@@ -890,6 +1001,7 @@ export function runUninstallCli(args: readonly string[], io: RouteIo = defaultIo
 		const own = homeEnv(io, codexHome);
 		fontRemoval = removeIconFont({ env: own, codexHome });
 		removeGlyphs(own);
+		removeUserAutoHandoff(own);
 	}
 
 	if (json) {

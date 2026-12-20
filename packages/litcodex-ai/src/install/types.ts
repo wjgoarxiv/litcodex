@@ -26,6 +26,8 @@ export interface InstallOptions {
 	readonly glyphs?: import("@litcodex/lit-loop/dist/glyph-choice.js").GlyphChoice;
 	/** Turn the LIT sunset footer on without asking. */
 	readonly sunsetFooter?: boolean;
+	/** The default percent of the context window for the automatic handoff, or off, for every project. */
+	readonly autoHandoff?: number | "off";
 	/** The permission mode the user named; never set for them. LitCodex prints its Codex flags and writes nothing. */
 	readonly permissionMode?: import("./permission-modes.js").PermissionMode;
 	readonly reconfigure: boolean;
@@ -149,7 +151,7 @@ export interface TuiSuggestion {
 export interface AutoHandoffDoctorReport {
 	readonly state: "on" | "off";
 	readonly percent: number | null;
-	readonly source: "default" | "command" | "environment";
+	readonly source: "default" | "user" | "command" | "environment";
 	/** Who compacts once the handoff is saved; null while off. */
 	readonly compaction: "codex-after-handoff-turn" | "run-compact" | null;
 	readonly warnings: readonly string[];

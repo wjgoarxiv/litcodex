@@ -211,6 +211,134 @@ describe("choosing from a list", () => {
 	});
 });
 
+const DIAL = {
+	title: "Auto handoff",
+	note: "When the chat fills up, LIT writes a handoff note so nothing is lost. At how much context?",
+	info: "This is your default for every project. It saves the note and asks you to run /compact.",
+	initial: 80 as number | null,
+	suggest: 80,
+	min: 1,
+	max: 99,
+};
+
+describe("the auto handoff dial", () => {
+	const take = async (keys: readonly string[], initial: number | null = 80, extra: object = {}, options?: Setup) =>
+		(await answer((cards) => cards.dial({ ...DIAL, initial, ...extra }), keys, options)).value;
+
+	it.each([
+		[["\r"], 80],
+		[[RIGHT, "\r"], 85],
+		[[LEFT, "\r"], 75],
+		[[UP, "\r"], 81],
+		[[DOWN, "\r"], 79],
+		[[UP, UP, DOWN, "\r"], 81],
+		[["o", "\r"], null],
+		[["6", "5", "\r"], 65],
+		[["7", "\r"], 7],
+		[["0", "\r"], 80],
+		[["9", "9", "\r"], 99],
+		[["2", "5", "7", "\r"], 7],
+		[[RIGHT, RIGHT, RIGHT, RIGHT, "\r"], 95],
+		[[LEFT, LEFT, LEFT, LEFT, LEFT, LEFT, LEFT, LEFT, LEFT, LEFT, LEFT, LEFT, LEFT, LEFT, "\r"], 10],
+		[["q", "\r"], 80],
+	])("keys %j end on %s", async (keys, value) => {
+		expect(await take(keys)).toBe(value);
+	});
+
+	it("snaps to the stops with the arrows and clamps at both ends without wrapping", async () => {
+		expect(await take([RIGHT, "\r"], 83)).toBe(85);
+		expect(await take([LEFT, "\r"], 83)).toBe(80);
+		expect(await take([RIGHT, RIGHT, "\r"], 97)).toBe(97);
+		expect(await take([UP, UP, UP, "\r"], 98)).toBe(99);
+		expect(await take([DOWN, DOWN, "\r"], 2)).toBe(1);
+		expect(await take([LEFT, "\r"], 10)).toBeNull();
+		expect(await take([LEFT, LEFT, "\r"], 10)).toBeNull();
+		expect(await take([RIGHT, "\r"], null)).toBe(10);
+		expect(await take([UP, "\r"], null)).toBe(10);
+		expect(await take([DOWN, "\r"], null)).toBeNull();
+		expect(await take([LEFT, "\r"], null)).toBeNull();
+	});
+
+	it("reads digits typed together as one number and starts over after a pause", async () => {
+		const fake = setup();
+		const pending = fake.cards.dial(DIAL);
+		await fake.ready();
+		fake.input.key("6");
+		fake.later(1500);
+		fake.input.key("5");
+		fake.input.key("\r");
+		expect(await pending).toBe(5);
+	});
+
+	it("Ctrl+C stops the card with the same abort as the others", async () => {
+		const fake = setup();
+		const pending = fake.cards.dial(DIAL);
+		pending.catch(() => undefined);
+		await fake.ready();
+		fake.input.key("\x03");
+		await expect(pending).rejects.toBeInstanceOf(CardAbort);
+		expect(fake.output.screen).toContain("Auto handoff");
+		expect(fake.output.screen).toContain("stopped");
+	});
+
+	it("draws the knob, the large value, the key hints and the honest line, and moves the knob", async () => {
+		const { frames, output } = await answer((cards) => cards.dial(DIAL), [RIGHT, "o", "\r"]);
+		expect(frames[0]).toContain("Auto handoff");
+		expect(frames[0]).toMatch(/◂ {2}off ━+●─+ 95 {2}▸/u);
+		expect(frames[0]).toContain("80%");
+		expect(frames[0]).toContain("5 points");
+		expect(frames[0]).toContain("1 point");
+		expect(frames[0]).toContain("type a number");
+		expect(frames[0]).toContain("o off");
+		expect(frames[0]).toContain("Enter keeps this");
+		expect(frames[0]).toContain("your default for every project");
+		const filled = (frame: string): number => /━+/u.exec(frame)?.[0].length ?? 0;
+		expect(filled(frames[1] ?? "")).toBeGreaterThan(filled(frames[0] ?? ""));
+		expect(frames[1]).toContain("Enter takes this");
+		expect(frames[2]).toMatch(/◂ {2}off ●─+ 95/u);
+		expect(frames[2]).toContain("Off writes no note. 80 is a good start.");
+		expect(output.screen.trim()).toMatch(/^✓ Auto handoff {2,}off$/u);
+	});
+
+	it("folds to the value, and starts at off with the hint when nothing is on", async () => {
+		const on = await answer((cards) => cards.dial(DIAL), ["\r"]);
+		expect(on.output.screen.trim()).toMatch(/^✓ Auto handoff {2,}80%$/u);
+		const off = await answer((cards) => cards.dial({ ...DIAL, initial: null }), ["\r"]);
+		expect(off.frames[0]).toContain("80 is a good start");
+		expect(off.output.screen.trim()).toMatch(/^✓ Auto handoff {2,}off$/u);
+	});
+
+	it("warns once the dial is at or above where Codex itself compacts", async () => {
+		const { frames } = await answer((cards) => cards.dial({ ...DIAL, initial: 65, host: 70 }), [RIGHT, "\r"]);
+		expect(frames[0]).not.toContain("Codex compacts on its own");
+		expect(frames[1]).toContain("Codex compacts on its own at about 70%");
+	});
+
+	it.each([
+		["40 columns", { columns: 40, rows: 24 }, UTF8],
+		["the smallest window", { columns: 40, rows: 12 }, UTF8],
+		["no colour", { columns: 80, rows: 24 }, { ...UTF8, NO_COLOR: "1" }],
+		["ASCII", { columns: 60, rows: 24 }, { LC_ALL: "C" }],
+		["round ends", { columns: 100, rows: 40 }, ROUND],
+	])("fits %s and never goes wider or taller than the window", async (_name, size, env) => {
+		const fake = setup({ ...size, env });
+		const asked = fake.cards.dial({ ...DIAL, host: 70 });
+		await fake.ready();
+		const shown = fake.output.screen;
+		expect(shown).toMatch(/80%/u);
+		expect(fake.output.widest).toBeLessThanOrEqual(size.columns);
+		expect(shown.split("\n").length).toBeLessThanOrEqual(size.rows);
+		if (env === UTF8 || env === ROUND) expect(shown).toMatch(/●/u);
+		if (env.LC_ALL === "C") {
+			expect(shown).toMatch(/<\s+off =+O-+ 95\s+>/u);
+			expect(shown).not.toMatch(/[^\x00-\x7f]/u);
+		}
+		if ("NO_COLOR" in env) expect(fake.output.raw).not.toMatch(/\x1b\[[0-9;]*m/u);
+		fake.input.key("\r");
+		expect(await asked).toBe(80);
+	});
+});
+
 describe("yes or no", () => {
 	it.each([
 		[true, ["\r"], true],
@@ -793,12 +921,14 @@ describe("uninstall on a card", () => {
 			"Config",
 			"Footer",
 			"Round ends",
+			"Auto handoff",
 			"AGENTS.md",
 			"Safety",
 		])
 			expect(text).toMatch(new RegExp(`│ +\\S+ +${label} +\\S`, "u"));
 		expect(text).toMatch(/AGENTS\.md +Remove the LitFamily block/u);
 		expect(text).toMatch(/Round ends +Remove the icon font files/u);
+		expect(text).toMatch(/Auto handoff +Remove the automatic handoff default/u);
 		expect(text).toContain("Nothing was changed");
 	});
 });

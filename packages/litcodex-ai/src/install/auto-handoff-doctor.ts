@@ -1,9 +1,10 @@
 // Doctor view of the automatic handoff, which is on by default. The hook side lives in the lit-loop component
-// (`auto-handoff-settings.ts`); this file reads the same environment variables and the same
-// `.litcodex/auto-handoff/settings.json`, and mirrors its rules (and its default percent) so the installer never
-// imports hook code.
+// (`auto-handoff-settings.ts`); this file reads the same environment variables, the same
+// `.litcodex/auto-handoff/settings.json` and the same user default (`<CODEX_HOME>/litcodex/auto-handoff.json`), and
+// mirrors its rules (and its default percent) so the installer never imports hook code.
 
-import { join } from "node:path";
+import { lstatSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { readRootSettings } from "../config-migration/root-settings.js";
 import type { ReadonlyFsLike } from "./codex.js";
 import type { AutoHandoffDoctorReport } from "./types.js";
@@ -16,6 +17,45 @@ const HOST_KEY = "model_post_turn_compact_threshold_percent";
 const KEY_LINE = new RegExp(`^\\s*${HOST_KEY}\\s*=\\s*(\\d+)\\s*(?:#.*)?$`, "mu");
 /** The marker line `lit-handoff auto on` writes directly above the key; only a key under it is managed. */
 const MANAGED_BEGIN = "# litcodex automatic handoff (managed by `lit-handoff auto`; `lit-handoff auto off` removes it)";
+
+const USER_FILE_BYTES = 256 * 1024;
+
+/** True when the file or its folder is a link, or the file is too large: the hook ignores it, so the doctor does too. */
+function untrusted(path: string, raw: string): boolean {
+	if (raw.length > USER_FILE_BYTES) return true;
+	try {
+		return lstatSync(path).isSymbolicLink() || lstatSync(dirname(path)).isSymbolicLink();
+	} catch {
+		return false;
+	}
+}
+
+/** The user default chosen at install: null when absent or ignored (then `warning` says why). */
+function readUserDefault(
+	fs: ReadonlyFsLike,
+	codexHome: string | null,
+): { user: { enabled: boolean; percent: number | null } | null; warning: string | null } {
+	if (codexHome === null) return { user: null, warning: null };
+	const path = join(codexHome, "litcodex", "auto-handoff.json");
+	const raw = readIfPresent(fs, path);
+	if (raw === null && !fs.existsSync(path)) return { user: null, warning: null };
+	const ignored = {
+		user: null,
+		warning:
+			"litcodex/auto-handoff.json in your Codex home could not be read and was ignored, so the default applies.",
+	};
+	if (raw === null || untrusted(path, raw)) return ignored;
+	try {
+		const parsed = JSON.parse(raw) as { version?: unknown; enabled?: unknown; percent?: unknown } | null;
+		if (parsed === null || typeof parsed !== "object" || Array.isArray(parsed)) return ignored;
+		if (parsed.version !== 1 || typeof parsed.enabled !== "boolean") return ignored;
+		if (parsed.percent === null) return { user: { enabled: parsed.enabled, percent: null }, warning: null };
+		const percent = typeof parsed.percent === "number" ? percentOf(String(parsed.percent)) : null;
+		return percent === null ? ignored : { user: { enabled: parsed.enabled, percent }, warning: null };
+	} catch {
+		return ignored;
+	}
+}
 
 function percentOf(raw: string): number | null {
 	if (!/^\d{1,2}$/u.test(raw)) return null;
@@ -67,6 +107,16 @@ function readIfPresent(fs: ReadonlyFsLike, path: string): string | null {
 	}
 }
 
+/** Where Codex itself compacts, as a percent of the context window, when `config.toml` sets both numbers; else null. */
+export function hostCompactPercent(fs: ReadonlyFsLike, codexHome: string | null): number | null {
+	const userConfig = codexHome === null ? null : readIfPresent(fs, join(codexHome, "config.toml"));
+	if (userConfig === null) return null;
+	const root = readRootSettings(userConfig);
+	const limit = root.model_auto_compact_token_limit;
+	const window = root.model_context_window;
+	return typeof limit === "number" && typeof window === "number" && window > 0 ? (limit / window) * 100 : null;
+}
+
 export function inspectAutoHandoff(
 	fs: ReadonlyFsLike,
 	env: NodeJS.ProcessEnv,
@@ -77,6 +127,9 @@ export function inspectAutoHandoff(
 	let storedEnabled = true;
 	let storedPercent: number | null = null;
 	const rawSettings = readIfPresent(fs, join(projectRoot, ".litcodex", "auto-handoff", "settings.json"));
+	const { user, warning: userWarning } = readUserDefault(fs, codexHome);
+	if (userWarning !== null) warnings.push(userWarning);
+	if (rawSettings === null && user !== null) storedEnabled = user.enabled;
 	if (rawSettings !== null) {
 		try {
 			const parsed = JSON.parse(rawSettings) as { enabled?: unknown; percent?: unknown } | null;
@@ -106,10 +159,14 @@ export function inspectAutoHandoff(
 			`${PERCENT_ENV}=${shown(rawPercent)} is not a whole number from 1 to 99, so automatic handoff stays off.`,
 		);
 	}
-	const percent = envInvalid ? null : (envPercent ?? storedPercent ?? (enabled ? DEFAULT_PERCENT : null));
+	const userPercent = user?.enabled === true ? user.percent : null;
+	const percent = envInvalid
+		? null
+		: (envPercent ?? storedPercent ?? (enabled ? (userPercent ?? DEFAULT_PERCENT) : null));
 	let source: AutoHandoffDoctorReport["source"] = "command";
 	if (flag === "1" || flag === "0" || envPercent !== null) source = "environment";
-	else if (enabled && storedPercent === null) source = "default";
+	else if (rawSettings === null) source = user === null ? "default" : "user";
+	else if (enabled && storedPercent === null) source = userPercent === null ? "default" : "user";
 	const active = enabled && percent !== null;
 	const projectConfig = readIfPresent(fs, join(projectRoot, ".codex", "config.toml"));
 	if (!active || percent === null) {
@@ -137,16 +194,11 @@ export function inspectAutoHandoff(
 			`Your project .codex/config.toml compacts at ${projectPercent}%, below the ${percent}% chosen for automatic handoff, so Codex compacts before the handoff is saved.`,
 		);
 	}
-	const userConfig = codexHome === null ? null : readIfPresent(fs, join(codexHome, "config.toml"));
-	if (userConfig !== null) {
-		const root = readRootSettings(userConfig);
-		const limit = root.model_auto_compact_token_limit;
-		const window = root.model_context_window;
-		if (typeof limit === "number" && typeof window === "number" && window > 0 && percent >= (limit / window) * 100) {
-			warnings.push(
-				`Automatic handoff at ${percent}% is at or above Codex's own automatic compaction point (${Math.round((limit / window) * 100)}% of the context window), so Codex can compact before the handoff is saved. Choose a lower percent.`,
-			);
-		}
+	const hostPercent = hostCompactPercent(fs, codexHome);
+	if (hostPercent !== null && percent >= hostPercent) {
+		warnings.push(
+			`Automatic handoff at ${percent}% is at or above Codex's own automatic compaction point (${Math.round(hostPercent)}% of the context window), so Codex can compact before the handoff is saved. Choose a lower percent.`,
+		);
 	}
 	return { state: "on", percent, source, compaction, warnings };
 }
@@ -169,8 +221,8 @@ export function autoHandoffLine(report: AutoHandoffDoctorReport): string {
 	const how =
 		report.compaction === "codex-after-handoff-turn"
 			? "Codex compacts after the handoff turn"
-			: report.source === "default"
+			: report.source === "default" || report.source === "user"
 				? "you run /compact after the handoff, or send `lit-handoff auto on compact` so Codex does it"
 				: "you run /compact after the handoff";
-	return `on at ${report.percent}% (${report.source}; ${how})`;
+	return `on at ${report.percent}% (${report.source === "user" ? "your default" : report.source}; ${how})`;
 }

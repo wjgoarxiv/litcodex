@@ -18,6 +18,7 @@ import { acceptedModelIds, FALLBACK_CATALOG } from "./config-migration/catalog.j
 import { runConfigMigrateCli } from "./config-migration/cli.js";
 import { runAgentFileProjectCli, runConfigAgentFileCli, runConfigAttributionCli } from "./install/agent-file/cli.js";
 import { AGENT_GUIDE, RUN } from "./install/agent-guide.js";
+import { parseHandoffChoice, runConfigAutoHandoffCli } from "./install/auto-handoff-setting.js";
 import { runConfigAutonomyCli } from "./install/autonomy-setting.js";
 import { resolveCodexHome } from "./install/codex.js";
 import { managedPluginVersion } from "./install/doctor.js";
@@ -163,6 +164,13 @@ function configRouteHandler(rest: readonly string[]): DispatchResult {
 		return ok("");
 	}
 	if (
+		rest[0] === "auto-handoff" &&
+		rest.length === 2 &&
+		(rest[1] === "status" || parseHandoffChoice(rest[1]) !== null)
+	) {
+		return ok("");
+	}
+	if (
 		rest[0] === "receipt-gate" &&
 		rest.length === 2 &&
 		["off", "shadow", "enforce", "status"].includes(rest[1] ?? "")
@@ -223,6 +231,7 @@ function renderHelp(): string {
 		"  litcodex config agentFile on|off        Add or remove the LitFamily block in the global AGENTS.md",
 		"  litcodex config attribution keep|off    Ask the model not to add AI attribution to commits and PRs (a request, not a guarantee)",
 		"  litcodex config autonomy zero-touch|ask|status  How start-work runs: every local step on its own, or park outward steps for `lit approve`",
+		"  litcodex config auto-handoff <percent|off|status>  Default percent of the context window for the automatic handoff, in every project (80 unless set)",
 		"  litcodex config park-notice on|off|status  Show one line in the thread for each step a start-work run parks (on by default)",
 		"  litcodex config receipt-gate off|shadow|enforce|status  Warn (shadow, the default) or hold the turn (enforce) when lit code changed after the last passing check",
 		"  litcodex config verify-nudge on|off|status  Hold a turn once after a code edit with no check since (off by default)",
@@ -252,6 +261,7 @@ function renderHelp(): string {
 		"  --round                                  Add the icon font for round pill ends when none is here",
 		`  --glyphs <${GLYPH_CHOICES.join("|")}>            Save how pills end (auto: by the terminal and the fonts)`,
 		"  --permission-mode <safe|balanced|yolo>   Print the Codex flags for that mode; LitCodex writes no permission setting",
+		"  --auto-handoff <percent|off>             Save the default percent of the context window for the automatic handoff (1-99)",
 		"  --sunset-footer                          Turn on the LIT sunset in the Codex footer (Codex 0.172 or later)",
 		"  --agent                                  Print the install guide for coding agents and stop",
 		"  --reconfigure                           Explicitly apply the choice to the root model/effort",
@@ -571,6 +581,19 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 				]);
 			}
 			return runConfigQualityGateCli(key, rest.slice(2), {
+				out: process.stdout,
+				err: process.stderr,
+				codexHome: resolveCodexHome(process.env),
+			});
+		}
+
+		if (head === "config" && rest[1] === "auto-handoff") {
+			if (dryRun && rest[2] !== "status") {
+				return writeDryRun(`litcodex config auto-handoff ${rest[2] ?? ""}`.trimEnd(), [
+					`Write ${resolveCodexHome(process.env)}/litcodex/auto-handoff.json with the default ${rest[2] ?? ""}`.trimEnd(),
+				]);
+			}
+			return runConfigAutoHandoffCli(rest.slice(2), {
 				out: process.stdout,
 				err: process.stderr,
 				codexHome: resolveCodexHome(process.env),
