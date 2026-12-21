@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [1.1.12] - 2026-12-21
 
 - Round pill ends are the default. `litcodex install` and `litcodex update` add the pinned icon font on macOS and Linux
   with no question, when no icon font is here. A failed or offline download prints one `ICON_FONT:` line and the install
