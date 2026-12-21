@@ -11,7 +11,8 @@ import { createRequire } from "node:module";
 import { join } from "node:path";
 import readline from "node:readline/promises";
 import { removeUserAutoHandoff, userSettingsPath } from "@litcodex/lit-loop/dist/auto-handoff-settings.js";
-import { glyphsPath, glyphsProblem, removeGlyphs, saveGlyphs } from "@litcodex/lit-loop/dist/glyph-choice.js";
+import { removeGlyphs } from "@litcodex/lit-loop/dist/glyph-choice.js";
+import { forgetFontTry } from "@litcodex/lit-loop/dist/icon-font-start.js";
 import { migrateCodexConfig, readLitCodexOutputStyleId } from "../config-migration/index.js";
 import { type SunsetIo, sunsetQuestion, sunsetSurface, turnSunsetOff, turnSunsetOn } from "../sunset.js";
 import {
@@ -88,7 +89,7 @@ import { type MarketplaceSource, resolveBundledMarketplaceSource } from "./packa
 import { permissionModeLine } from "./permission-modes.js";
 import { buildInstallPlan } from "./plan.js";
 import { renderInstallPlan } from "./render-plan.js";
-import { roundEndsLine, saveTerminalRound } from "./round-ends.js";
+import { roundEndsLine } from "./round-ends.js";
 import { createBlockingSpinnerMotion } from "./spinner-motion.js";
 import type { InstallOptions, InstallResult } from "./types.js";
 import { runUninstall, uninstallPlanSteps } from "./uninstall.js";
@@ -272,7 +273,10 @@ async function offerSunset(
 /** The environment with the Codex home this run works in, for what LIT's own surfaces read. */
 const homeEnv = (io: RouteIo, codexHome: string): NodeJS.ProcessEnv => ({ ...io.env, CODEX_HOME: codexHome });
 
-/** What a dry run says about the choices beyond the plan: the footer, the icon font, the pill ends. */
+/** Whether an install adds the icon font: macOS and Linux, where the terminal does not draw the round ends itself. */
+const addsIconFont = (): boolean => process.platform !== "win32";
+
+/** What a dry run says about the choices beyond the plan: the footer, the icon font. */
 function choiceDryRunLines(opts: InstallOptions, io: RouteIo): readonly string[] {
 	const env = homeEnv(io, opts.codexHome);
 	const footer = {
@@ -280,10 +284,9 @@ function choiceDryRunLines(opts: InstallOptions, io: RouteIo): readonly string[]
 		off: `Would turn on the LIT sunset footer in ${join(opts.codexHome, "config.toml")}`,
 		other: "Would leave your status line as it is: config.toml sets another one",
 	};
-	const problem = glyphsProblem(env);
 	return [
 		...(opts.sunsetFooter === true ? [footer[sunsetSurface(env)]] : []),
-		...(opts.round === true ? [iconFontPlanLine({ env, codexHome: opts.codexHome })] : []),
+		...(addsIconFont() ? [iconFontPlanLine({ env, codexHome: opts.codexHome })] : []),
 		...(opts.permissionMode === undefined ? [] : [permissionModeLine(opts.permissionMode)]),
 		...(opts.autoHandoff === undefined
 			? []
@@ -292,31 +295,12 @@ function choiceDryRunLines(opts: InstallOptions, io: RouteIo): readonly string[]
 						? `Would save auto handoff ${handoffChoiceLine(opts.autoHandoff)} for every project in ${userSettingsPath(env)}`
 						: `Would stop: the auto handoff default cannot be saved (${handoffProblem(env)})`,
 				]),
-		...(opts.glyphs === undefined
-			? []
-			: [
-					problem === null
-						? `Would save ${opts.glyphs} pill ends in ${glyphsPath(env) ?? ""}`
-						: `Would stop: the pill ends cannot be saved (${problem})`,
-				]),
 	];
 }
 
-/** Adds the icon font and saves the pill ends this run asked for; neither stops the install. */
-async function applyRoundEnds(
-	opts: InstallOptions,
-	io: RouteIo,
-): Promise<{ readonly font?: IconFontResult; readonly glyphs?: string }> {
-	const env = homeEnv(io, opts.codexHome);
-	const font = opts.round === true ? await addIconFont({ env, codexHome: opts.codexHome }) : undefined;
-	let glyphs: string | undefined;
-	if (opts.glyphs !== undefined)
-		glyphs = saveGlyphs(env, opts.glyphs, "user")
-			? `GLYPHS: ${opts.glyphs} pill ends saved`
-			: "GLYPHS: the pill ends could not be saved, so the choice is as it was";
-	else if (opts.round === true && saveTerminalRound(env))
-		glyphs = "GLYPHS: round pill ends saved, this terminal draws them; undo: --glyphs auto";
-	return { ...(font === undefined ? {} : { font }), ...(glyphs === undefined ? {} : { glyphs }) };
+/** Adds the icon font when none is here, with no question; a failure is one line and never stops the install. */
+async function applyIconFont(opts: InstallOptions, io: RouteIo): Promise<IconFontResult | undefined> {
+	return addsIconFont() ? addIconFont({ env: homeEnv(io, opts.codexHome), codexHome: opts.codexHome }) : undefined;
 }
 
 function installReadline(opts: InstallOptions, io: RouteIo): readline.Interface {
@@ -546,17 +530,6 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 	} catch (err) {
 		return emitError(io, err instanceof Error ? err : new Error(String(err)));
 	}
-	const unsaved = opts.glyphs === undefined || opts.dryRun ? null : glyphsProblem(homeEnv(io, opts.codexHome));
-	if (unsaved !== null)
-		return emitError(
-			io,
-			new InstallError(
-				"LITCODEX_INSTALL_CONFIG_WRITE_FAILED",
-				`--glyphs could not be saved (${unsaved}); nothing was changed.`,
-				{ flag: "--glyphs" },
-			),
-		);
-
 	const decorate = shouldDecorate({
 		isTty: Boolean((io.stdout as NodeJS.WriteStream).isTTY),
 		env: io.env,
@@ -796,7 +769,7 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 		return emitError(io, err);
 	}
 
-	const { font, glyphs } = result.ok ? await applyRoundEnds(opts, io) : {};
+	const font = result.ok ? await applyIconFont(opts, io) : undefined;
 	const autoHandoff = result.ok ? applyAutoHandoff(opts, io, handoffAnswer) : undefined;
 	const ends = !result.ok
 		? undefined
@@ -812,7 +785,6 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 			agentFile: agentFileLine,
 			...(sunsetLine === undefined ? {} : { sunsetFooter: sunsetLine }),
 			...(font === undefined ? {} : { iconFont: font.line }),
-			...(glyphs === undefined ? {} : { glyphs }),
 			...(autoHandoff === undefined ? {} : { autoHandoff }),
 			...(opts.permissionMode === undefined ? {} : { permissions: permissionModeLine(opts.permissionMode) }),
 			nextSteps: result.ok ? NEXT_STEPS : [],
@@ -881,7 +853,9 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 		});
 	}
 	if (ends !== undefined && !opts.json) {
-		const lines = [font?.line, glyphs, ends].filter((line) => line !== undefined).join("\n");
+		const lines = [font?.status === "present" ? undefined : font?.line, ends]
+			.filter((line) => line !== undefined)
+			.join("\n");
 		io.stdout.write(cards === undefined ? `${lines}\n` : cards.notice(`Round ends\n${lines}\n`));
 	}
 	if (result.ok && opts.permissionMode !== undefined && !opts.json) {
@@ -1001,6 +975,7 @@ export function runUninstallCli(args: readonly string[], io: RouteIo = defaultIo
 		const own = homeEnv(io, codexHome);
 		fontRemoval = removeIconFont({ env: own, codexHome });
 		removeGlyphs(own);
+		forgetFontTry(own);
 		removeUserAutoHandoff(own);
 	}
 

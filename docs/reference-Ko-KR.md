@@ -585,8 +585,8 @@ LIT 스킬이 있습니다. 아래 테두리에는 컨텍스트 사용량, 5시�
 
 테두리는 창 너비가 40칸 이상, 해는 60칸 이상일 때 나옵니다. 더 좁은 창, 트루컬러가 아닌 터미널, 배경이 밝은 터미널(HUD가
 터미널에 묻거나 `COLORFGBG`를 읽어 압니다), `NO_COLOR`, `--once`에서는 테두리 없는 줄로 나옵니다. 알약과 게이지의 끝은 둥근 모양을 직접 그리는
-터미널이거나 Nerd Font가 설치되어 있으면 둥글게 나옵니다. 어긋나면 `litcodex install --yes --glyphs round`나 `square`로
-HUD와 `litcodex run`, 푸터를 한꺼번에 정하고, `auto`로 되돌리세요.
+터미널이거나 Nerd Font가 설치되어 있으면 둥글게 나옵니다(`litcodex install`과 `litcodex update`가 글꼴을 넣습니다). 둘 다 아니면
+게이지는 칸 수 그대로 두고 둥근 끝과 대괄호를 그리지 않습니다. 네모 글자가 보이면 [문제 해결](#문제-해결)을 보세요.
 
 HUD는 LIT가 남겨 두는 작은 기록을 읽습니다. 테두리 카드의 컨텍스트와 한도 숫자를 위해서는 그 세션의 Codex 로그 끝부분도
 보는데, 5초에 한 번까지만, 그리고 파일이 바뀌었을 때만 읽습니다. 파일은 하나도 쓰지 않고 Codex에 말을 걸지도 않으니 언제
@@ -967,7 +967,6 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
 | `accent`, `appearance` | `sunset`, `amber`, `lime`, `violet`, `rose`. `auto`, `dark`, `light` | 카드 강조 색과 밝은·어두운 글자색 |
 | `band` | `always`, `auto`, `off` | 카드를 항상 보일지, 작업 중에만 보일지, 보이지 않을지 |
 | `notify` | `off`, `finish`, `finish+sound` | LIT 작업이 끝나거나 3분 이상 걸린 턴이 끝날 때 대화에 한 줄 |
-| `glyphs` | `auto`, `round`, `square` | `install --glyphs`처럼 알약 끝 모양 |
 | `screen-status`, `sunset` | 같은 이름의 명령과 같음 | 터미널 `codex`의 색 카드와 푸터 노을 |
 | `auto-handoff` | `litcodex config auto-handoff <percent\|off\|status>`로 모든 프로젝트의 기본값을 정함. Codex에서 `lit-handoff auto on <percent>`, `on <percent> compact`, `off`를 입력하면 그 프로젝트만 정함 | 컨텍스트가 정해 둔 퍼센트에 이르면 Codex에 핸드오프 저장을 요청할지. [자동 핸드오프 안내](./auto-handoff-Ko-KR.md) 참고 |
 
@@ -1057,6 +1056,10 @@ npm exec --yes --package @litfamily/litcodex@1.1.11 -- litcodex uninstall
   `no owner record`)이 나옵니다. 그래도 같은 말이 계속 나오면 그 프로젝트의 Codex 세션을 모두 닫고, 프로젝트
   `.litcodex/` 폴더 아래의 `state.json.lock` 파일을 지운 뒤 `lit cancel`을 다시 입력하세요. 업데이트 확인, 규칙,
   지식 저장소에 쓰는 작은 잠금도 같은 방식으로 풀립니다.
+- **알약 끝이 네모로 보입니다.** 글꼴이 설치된 뒤에 연 터미널에서만 둥글게 나오니, 터미널을 다시 시작하세요. 그래도 네모면
+  온전한 Nerd Font를 터미널 글꼴로 고르거나 Symbols Nerd Font Mono를 대체 글꼴로 더하세요. 둥근 끝을 끄려면 그리는
+  프로세스의 환경에 `LITCODEX_HUD_GLYPHS=square`를 두세요(푸터는 Codex 환경에 두어야 듣습니다). 예전 설치가 저장한 값은
+  읽지 않습니다.
 
 ## 기여하는 분께
 

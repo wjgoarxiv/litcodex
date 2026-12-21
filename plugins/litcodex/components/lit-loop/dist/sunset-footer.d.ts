@@ -52,8 +52,8 @@ export interface FooterOptions {
 export declare function footerTree(snapshot: unknown, options: FooterOptions): UiNode;
 /**
  * Whether the footer's pill ends in round caps. Codex drops the pill's fill where the terminal has no colours for it,
- * and the caps alone would stay as solid discs. Codex hands the server little more than TERM, so TERM decides until
- * the person has chosen.
+ * and the caps alone would stay as solid discs. Codex hands the server little more than TERM, so TERM decides, with the
+ * icon font on this machine; `LITCODEX_HUD_GLYPHS=square` turns the caps off.
  */
 export declare function roundFooter(env: NodeJS.ProcessEnv): boolean;
 /** Whether the terminal has colours for a pill, as far as TERM says. */

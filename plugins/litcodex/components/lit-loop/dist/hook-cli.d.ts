@@ -1,3 +1,4 @@
+import { type FontStartDeps } from "./icon-font-start.js";
 /** Hard cap on stdin to bound memory / ReDoS exposure inside the 5 s Codex hook budget. 8 MB. */
 export declare const MAX_STDIN_BYTES = 8000000;
 /** Machine-readable error envelope emitted to stderr on a NON-zero exit. */
@@ -14,6 +15,8 @@ export declare function runUserPromptSubmitHookCli(stdin: NodeJS.ReadableStream,
 export interface AutoHandoffHookOptions {
     readonly env?: NodeJS.ProcessEnv;
     readonly now?: number;
+    /** Ask for the background icon font install at a session start; only the production entry sets it. */
+    readonly iconFont?: Partial<Omit<FontStartDeps, "env" | "now">>;
 }
 /** The Stop line in plain words; a turn that asked something opens with whose turn it is. */
 export declare function stopNote(line: string, waitReason: string | null): string;

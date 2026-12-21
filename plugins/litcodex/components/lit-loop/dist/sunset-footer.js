@@ -15,7 +15,6 @@ import { basename, isAbsolute } from "node:path";
 import { WriteStream } from "node:tty";
 import { clock, limitLabel, readBranch, readCardStatus, resetTime, spokenMap } from "./card-status.js";
 import { clean, clipped, graphemes } from "./control-chars.js";
-import { chosenGlyphs } from "./glyph-choice.js";
 import { displayWidth, fit, tilde } from "./hud.js";
 import { roundGlyphs } from "./hud-glyphs.js";
 import { BLANK, brandPill } from "./hud-paint.js";
@@ -467,12 +466,11 @@ function stepOpen(step) {
 const row = (children) => ({ type: "row", props: { gap: 0, wrap: "nowrap" }, children });
 /**
  * Whether the footer's pill ends in round caps. Codex drops the pill's fill where the terminal has no colours for it,
- * and the caps alone would stay as solid discs. Codex hands the server little more than TERM, so TERM decides until
- * the person has chosen.
+ * and the caps alone would stay as solid discs. Codex hands the server little more than TERM, so TERM decides, with the
+ * icon font on this machine; `LITCODEX_HUD_GLYPHS=square` turns the caps off.
  */
 export function roundFooter(env) {
-    const chosen = chosenGlyphs(env);
-    return chosen === "auto" ? fillsPills(env) && roundGlyphs(env) : chosen === "round";
+    return fillsPills(env) && roundGlyphs(env);
 }
 /** Whether the terminal has colours for a pill, as far as TERM says. */
 export function fillsPills(env) {
@@ -481,11 +479,8 @@ export function fillsPills(env) {
 }
 const FONT_ANSWER_MS = 60_000;
 let guessed = null;
-/** `roundFooter` once a second: the saved choice at every read, the look through the fonts once a minute. */
+/** `roundFooter` once a second: the look through the fonts once a minute. */
 function footerCaps(env, now) {
-    const chosen = chosenGlyphs(env);
-    if (chosen !== "auto")
-        return chosen === "round";
     if (guessed === null || Math.abs(now - guessed.at) > FONT_ANSWER_MS)
         guessed = { at: now, round: roundFooter(env) };
     return guessed.round;

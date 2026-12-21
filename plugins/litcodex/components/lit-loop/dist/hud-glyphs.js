@@ -1,8 +1,9 @@
 // src/hud-glyphs.ts — whether pills and gauges of the HUD and the installer end in round caps (U+E0B6, U+E0B4).
 //
-// The choice (glyph-choice.ts) is `round` (always), `square` (never) or `auto`: round in a terminal known to draw
-// the caps itself, or when an icon font is installed on this machine, told by font file names alone. Over SSH
-// the fonts here are not the ones on screen, so only the terminal's own word counts; a chosen `round` holds there too.
+// The rule is auto: round in a terminal known to draw the caps itself, or when an icon font is installed on this
+// machine, told by font file names alone. Over SSH the fonts here are not the ones on screen, so only the terminal's
+// own word counts. The one way out is `LITCODEX_HUD_GLYPHS=square` (glyph-choice.ts). With no font and no such
+// terminal nothing is drawn as a cap: the gauge keeps its cells and loses only its round ends.
 import { readdirSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
 import { chosenGlyphs } from "./glyph-choice.js";
@@ -16,9 +17,8 @@ export function drawsRoundCaps(env) {
 }
 /** Whether every pill, gauge and button uses the caps: the one answer for the HUD and the installer. */
 export function roundGlyphs(env, iconFont = () => hasIconFont(env)) {
-    const chosen = chosenGlyphs(env);
-    if (chosen !== "auto")
-        return chosen === "round";
+    if (chosenGlyphs(env) === "square")
+        return false;
     if (terminalDrawsCaps(env))
         return true;
     if ((env["SSH_CONNECTION"] ?? "") !== "")

@@ -55,11 +55,19 @@ litcodex install
 
 ### 둥근 끝
 
-LIT의 알약 끝은 대부분의 글꼴에 없는 기호 두 개로 그립니다. `litcodex install --round`는 아이콘 글꼴이 없을 때 사용자
-글꼴 폴더에 하나를 넣고, `--glyphs round`나 `square`, `auto`는 어느 끝을 그릴지 저장합니다. 어떤 글꼴을 쓸지는 터미널이
-정합니다. 네모 글자가 보이면 온전한 Nerd Font를 터미널 글꼴로 고르거나 Symbols Nerd Font Mono를 대체 글꼴로 더하세요.
-Terminal.app에는 대체 글꼴 설정이 없어서 온전한 Nerd Font가 필요합니다. 설치와 업데이트, doctor는 지금 상태와 바꿀 방법
-하나를 적은 `ROUND_ENDS:` 줄로 끝납니다.
+LIT의 알약 끝은 대부분의 글꼴에 없는 기호 두 개로 그리므로 둥근 끝에는 아이콘 글꼴이 필요합니다. `litcodex install`과
+`litcodex update`는 macOS와 Linux에서 아이콘 글꼴이 없을 때 묻지 않고 사용자 글꼴 폴더에 하나를 넣습니다. 내려받기가
+실패하거나 오프라인이면 `ICON_FONT:` 줄 하나만 출력하고 설치는 그대로 끝납니다. Windows Terminal과 VS Code는 끝을 직접
+그리므로 Windows에는 글꼴을 넣지 않습니다. 글꼴도, 끝을 그리는 터미널도 없으면 게이지는 칸 수를 그대로 두고 둥근 끝만
+뺍니다. 네모 글자를 그리지는 않습니다. 글꼴이 없는 채로 Codex 세션이 시작되면 하루에 한 번까지 백그라운드에서 설치를 한 번
+요청하고, 세션 시작은 이를 기다리지 않습니다.
+
+어떤 글꼴을 쓸지는 터미널이 정합니다. 네모 글자가 보이면 터미널을 다시 시작해 새 글꼴을 불러오게 한 뒤에도 그렇다면 온전한
+Nerd Font를 터미널 글꼴로 고르거나 Symbols Nerd Font Mono를 대체 글꼴로 더하세요. Terminal.app에는 대체 글꼴 설정이 없어서
+온전한 Nerd Font가 필요합니다. 설치와 업데이트, doctor는 지금 상태와 바꿀 방법 하나를 적은 `ROUND_ENDS:` 줄로 끝납니다. 고를 것은
+없습니다. 예전의 `--round`와 `--glyphs round|square`는 없어졌고 `--glyphs auto`는 받아 주되 아무것도 하지 않습니다. 예전 설치가
+저장한 값은 auto로 읽습니다. 네모 글자가 계속 보이는 터미널에서는 그리는 프로세스의 환경에 `LITCODEX_HUD_GLYPHS=square`를 두면
+둥근 끝을 끕니다.
 
 코딩 에이전트는 `litcodex install --agent`로 전체 순서를 볼 수 있습니다.
 
@@ -96,8 +104,7 @@ LitFamily 블록을 넣을지 묻고, `y`와 `n`이나 방향키로 답합니다
 
 카드는 가로 40칸, 세로 12줄 이상인 터미널에서 나옵니다. `NO_COLOR`를 켜면 색 없이 나오고, UTF-8이 아닌 로캘에서는 ASCII로
 그립니다. 파이프, CI, `--yes`, `TERM=dumb`, 더 작은 창에서는 예전처럼 글자로만 묻고 출력합니다. 배경이 어두운 트루컬러
-터미널에서는 알약과 강조된 줄, 버튼의 끝이 HUD와 똑같은 기준으로 둥글게 나옵니다. 어긋나면 `--glyphs round`나
-`--glyphs square`로 정하세요([둥근 끝](#둥근-끝)).
+터미널에서는 알약과 강조된 줄, 버튼의 끝이 HUD와 똑같은 기준으로 둥글게 나옵니다([둥근 끝](#둥근-끝)).
 
 <p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-install-questions-dark.webp" /><img src="./assets/screens/screen-install-questions-light.webp" width="688" alt="터미널 창에서 litcodex install을 실행한 화면입니다. LIT 1/7 &quot;Lead model&quot; 카드에는 &quot;Plans and reviews the work; press Enter to take gpt-6.3-astra · xhigh.&quot;라고 나오고, 57줄 중 첫 열두 줄이 보이며 gpt-6.3-astra · xhigh가 recommended lead이자 default로 강조되어 있습니다. 그 아래 접힌 답 세 줄은 Lead model gpt-6.3-astra · xhigh, Helper model gpt-6-luna · max, Output style ELI5 (English)입니다. LIT 4/7 &quot;Ready to install&quot; 카드에는 Provider openai, Lead, Helpers, Writes ~/.codex/config.toml (managed keys only)와 Install 버튼, &quot;Ctrl+C stop, nothing written yet&quot;가 있습니다." /></picture><br /><sub>임시 홈에서 끝을 둥글게 켜고 실제 litcodex install을 실행해 캡처했습니다. 시작 배너와 두 번째, 세 번째 카드는 뺐습니다. …는 뺀 자리입니다.</sub></p>
 

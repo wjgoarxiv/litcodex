@@ -594,8 +594,8 @@ leaves empty and moves while LIT works; the frame turns amber on your turn and g
 The frame needs a window at least 40 columns wide and the sun 60. Narrower windows, terminals without truecolor, a
 light background (the HUD asks the terminal, or reads `COLORFGBG`), `NO_COLOR` and `--once` get the card as plain lines. Pills
 and gauges end round in terminals known to draw the caps and wherever a Nerd Font is installed;
-`litcodex install --yes --glyphs round` or `square` settles it for the HUD, `litcodex run` and the footer when the guess
-is wrong, and `auto` goes back.
+`litcodex install` and `litcodex update` add one on macOS and Linux. With neither, a gauge keeps its cells and draws no
+round ends and no brackets. If boxes show anyway, see [Troubleshooting](#troubleshooting).
 
 The HUD reads the small records LIT already keeps. For the context and limit figures on the framed card it also looks
 at the end of that session's own Codex log, at most once in five seconds and only when the file has changed. It never
@@ -989,7 +989,6 @@ change the card in the Codex app, which has no editor of its own for them.
 | `accent`, `appearance` | `sunset`, `amber`, `lime`, `violet`, `rose`; `auto`, `dark`, `light` | The card's accent colour and its light or dark ink |
 | `band` | `always`, `auto`, `off` | Whether the card shows always, only while a task is active, or never |
 | `notify` | `off`, `finish`, `finish+sound` | One thread line when LIT work completes or a turn of three minutes or more ends |
-| `glyphs` | `auto`, `round`, `square` | How pills end, as `install --glyphs` sets it |
 | `screen-status`, `sunset` | as the commands of the same names | The colour card in the terminal `codex` and the footer sunset |
 | `auto-handoff` | `litcodex config auto-handoff <percent\|off\|status>` sets your default for every project; typing `lit-handoff auto on <percent>`, `on <percent> compact` or `off` in Codex sets one project | Whether Codex is asked to save a handoff at a context percent; see the [automatic handoff guide](./auto-handoff.md) |
 
@@ -1081,6 +1080,10 @@ npm exec --yes --package @litfamily/litcodex@1.1.11 -- litcodex uninstall
   age, or `no owner record`). If the message keeps coming back, close every Codex session in the project, delete the
   `state.json.lock` file under the project's `.litcodex/` folder and type `lit cancel` again. The smaller locks
   behind update checks, rules and the knowledge store recover the same way.
+- **Pill ends show as boxes.** The icon font loads only in a terminal opened after it was added, so restart the terminal.
+  If boxes stay, set a full Nerd Font as its font, or add Symbols Nerd Font Mono as its fallback font. To turn round ends
+  off, set `LITCODEX_HUD_GLYPHS=square` in the environment of the process that draws (the footer only hears it from
+  Codex's own environment). A choice an older install saved in `glyphs.json` is no longer read.
 
 ## For contributors
 

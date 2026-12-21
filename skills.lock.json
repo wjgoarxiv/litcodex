@@ -413,12 +413,12 @@
 		},
 		"lit-adhd": {
 			"skillMd": {
-				"bytes": 32307,
-				"sha256": "6feefff4d10576b7645303575a1edf3bfe63daece82bce66f53d2bb1f4105e46"
+				"bytes": 32305,
+				"sha256": "eca4b5bac40001565381fb2d633197734e8a09f40e6db09040912032048b1c38"
 			},
 			"files": 5,
-			"bytes": 50408,
-			"sha256": "ed9976f44f073a07754e7495d7b737f427d39fa34f91946d7185500607911266"
+			"bytes": 50390,
+			"sha256": "3cc2c65d26e8a29f455afa33214923266ed13dbdeb80aa2f91aba0a6eb4bd6b6"
 		},
 		"lit-brainstorm": {
 			"skillMd": {
@@ -1243,6 +1243,12 @@
 		"plugins/litcodex/components/lit-loop/dist/hud-sunset.js",
 		"plugins/litcodex/components/lit-loop/dist/hud.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/hud.js",
+		"plugins/litcodex/components/lit-loop/dist/icon-font-cli.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/icon-font-cli.js",
+		"plugins/litcodex/components/lit-loop/dist/icon-font-start.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/icon-font-start.js",
+		"plugins/litcodex/components/lit-loop/dist/icon-font.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/icon-font.js",
 		"plugins/litcodex/components/lit-loop/dist/interface-mode.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/interface-mode.js",
 		"plugins/litcodex/components/lit-loop/dist/invite.d.ts",
@@ -1499,6 +1505,10 @@
 		"plugins/litcodex/components/lit-loop/src/hud-session.test.ts",
 		"plugins/litcodex/components/lit-loop/src/hud-sunset.ts",
 		"plugins/litcodex/components/lit-loop/src/hud.ts",
+		"plugins/litcodex/components/lit-loop/src/icon-font-cli.ts",
+		"plugins/litcodex/components/lit-loop/src/icon-font-start.test.ts",
+		"plugins/litcodex/components/lit-loop/src/icon-font-start.ts",
+		"plugins/litcodex/components/lit-loop/src/icon-font.ts",
 		"plugins/litcodex/components/lit-loop/src/interface-mode.test.ts",
 		"plugins/litcodex/components/lit-loop/src/interface-mode.ts",
 		"plugins/litcodex/components/lit-loop/src/invite.test.ts",

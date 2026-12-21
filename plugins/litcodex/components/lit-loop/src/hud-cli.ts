@@ -53,8 +53,8 @@ Options:
   --once           Print one plain frame and exit.
   --help           Show this help.
 
-LITCODEX_HUD_GLYPHS=auto|round|square sets the ends of pills and gauges (auto looks for an icon font); nerd and basic
-mean round and square. Without it the choice saved by litcodex install --glyphs holds.
+Pills and gauges end round where the terminal draws round ends or an icon font is installed (litcodex install adds one).
+LITCODEX_HUD_GLYPHS=square turns the round ends off for a terminal that shows boxes in their place.
 The card is drawn in 24-bit colour where COLORTERM announces it and in 256 colours where TERM announces those.
 ${COLORS_ENV}=256|truecolor|24bit asks for it at that depth (24bit means truecolor); litcodex doctor says what this shell gets, on its HUD_COLOUR line.
 `;

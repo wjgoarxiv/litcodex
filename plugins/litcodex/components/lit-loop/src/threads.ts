@@ -34,7 +34,7 @@ export interface ThreadRow {
 	readonly kind: ThreadKind;
 	readonly name: string;
 	readonly stage: string | null;
-	/** `[▉▉░░░] 2/5`, only when both counts are real. */
+	/** `▉▉░░░ 2/5`, only when both counts are real. */
 	readonly gauge: string | null;
 	/** What is known in words when there is no gauge: `step 2`, `3 steps`, `starting`, or empty. */
 	readonly note: string;

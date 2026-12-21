@@ -81,11 +81,11 @@ describe("threads as sentences", () => {
 		const view: ThreadView = {
 			...VIEW,
 			chain: [
-				frame("lit-loop", { state: "paused", gauge: "[▉▉░░] 2/4" }),
+				frame("lit-loop", { state: "paused", gauge: "▉▉░░ 2/4" }),
 				frame("lit-brainstorm", { stage: "interview", note: "step 2", active: true }),
 			],
 			lanes: [
-				frame("Aquinas", { kind: "lane", stage: null, gauge: "[▉▉░░░] 2/5" }),
+				frame("Aquinas", { kind: "lane", stage: null, gauge: "▉▉░░░ 2/5" }),
 				frame("Hume", { kind: "lane", stage: null, note: "starting" }),
 				frame("Kant", { kind: "lane", stage: null, note: "3 steps", state: "idle" }),
 			],

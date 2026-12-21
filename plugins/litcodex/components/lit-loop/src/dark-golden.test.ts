@@ -99,7 +99,7 @@ const thread = (over: Partial<ThreadRow>): ThreadRow => ({
 	kind: "lane",
 	name: "Aquinas",
 	stage: null,
-	gauge: "[▉▉░░░] 2/5",
+	gauge: "▉▉░░░ 2/5",
 	note: "",
 	state: "running",
 	active: false,
@@ -262,7 +262,7 @@ function hud(state: State, columns: number, caps: boolean, scene: boolean, truec
 	const at = screen(columns, 38);
 	const clock = { now: NOW };
 	const loop = createHudLoop({
-		env: { LITCODEX_HUD_GLYPHS: caps ? "nerd" : "basic" },
+		env: caps ? { LITCODEX_HUD_GLYPHS: "auto", TERM_PROGRAM: "ghostty" } : { LITCODEX_HUD_GLYPHS: "square" },
 		wanted: null,
 		out: { write: at.write, isTTY: true, columns, rows: 38 },
 		color: true,
@@ -293,7 +293,10 @@ function run(state: State, columns: number, caps: boolean, scene: boolean): stri
 		at.write(panelFrame(renderRunPanel(panel, { width: columns - 1, color: true, now: NOW }), place));
 		return rowsText(at.rows());
 	}
-	const env = { HOME: "/work", LITCODEX_HUD_GLYPHS: caps ? "nerd" : "basic" };
+	const env = {
+		HOME: "/work",
+		...(caps ? { LITCODEX_HUD_GLYPHS: "auto", TERM_PROGRAM: "ghostty" } : { LITCODEX_HUD_GLYPHS: "square" }),
+	};
 	const moving = createRunScene(env, "/work/beta", NOW - 60_000, () => clock.now);
 	moving.read({ rows: height, width: columns - 1 });
 	at.write(panelFrame(moving.rows(), place));

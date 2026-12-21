@@ -1,5 +1,5 @@
 // Install, doctor and uninstall as they are run, against a recording `codex` in a disposable home: the pointer, the next
-// steps, the saved pill ends and the ROUND_ENDS line.
+// steps, the icon font that comes with the install and the ROUND_ENDS line.
 import { spawnSync } from "node:child_process";
 import {
 	chmodSync,
@@ -10,7 +10,6 @@ import {
 	readFileSync,
 	realpathSync,
 	rmSync,
-	symlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -81,23 +80,58 @@ else if (args.includes("doctor")) console.log(JSON.stringify({ checks: { "config
 describe.skipIf(process.platform === "win32")("round ends from install to uninstall", () => {
 	it("points at the guide, says what only the user can do and ends with ROUND_ENDS", () => {
 		const at = box();
-		const install = at.run("install", "--yes", "--round", "--sunset-footer", "--glyphs", "round");
+		const install = at.run("install", "--yes", "--sunset-footer");
 		expect(install.code, install.out + install.err).toBe(0);
 		expect(install.lines[1]).toBe(AGENT_POINTER);
 		expect(install.out).toContain("next: Restart Codex if it is open.\n");
 		expect(install.out).toContain("next: Approve the LitCodex hooks when Codex asks to review them.\n");
-		expect(install.out).toMatch(/^ICON_FONT: (?:not added \(the archive does not match|already here)/mu);
-		expect(install.lines.at(-1)).toBe("ROUND_ENDS: shown");
-		expect(JSON.parse(readFileSync(at.glyphs, "utf8"))).toMatchObject({ glyphs: "round", from: "user" });
+		// no flag, no question: the font installer ran, through the archive seam, and its failure is one line
+		expect(install.out.match(/^ICON_FONT: /gmu)).toHaveLength(1);
+		expect(install.out).toMatch(/^ICON_FONT: not added \(the archive does not match its pinned SHA-256\)$/mu);
+		expect(install.out).not.toMatch(/GLYPHS:|--round|--glyphs/u);
+		expect(install.lines.at(-1)).toMatch(/^ROUND_ENDS: square \(font not installed \(the archive does not match/u);
+		expect(existsSync(at.glyphs)).toBe(false);
 
 		const update = at.run("install", "--yes");
-		expect(update.lines.at(-1)).toBe("ROUND_ENDS: shown");
+		expect(update.code).toBe(0);
+		expect(update.lines.at(-1)).toMatch(/^ROUND_ENDS: square \(font not installed/u);
 		const doctor = at.run("doctor");
-		expect(doctor.lines.at(-1)).toBe("ROUND_ENDS: shown");
+		expect(doctor.lines.at(-1)).toMatch(/^ROUND_ENDS: square \(no icon font;/u);
 		expect(doctor.out).not.toContain(AGENT_POINTER);
-		expect(JSON.parse(at.run("doctor", "--json").out)).toMatchObject({ roundEnds: "ROUND_ENDS: shown" });
+		expect(JSON.parse(at.run("doctor", "--json").out)).toMatchObject({
+			roundEnds: expect.stringMatching(/^ROUND_ENDS: square \(no icon font/u),
+		});
+
+		// the font lands: doctor reads round, with no flag and no saved choice
+		const fonts =
+			process.platform === "darwin" ? join(at.home, "Library", "Fonts") : join(at.home, ".local", "share", "fonts");
+		mkdirSync(fonts, { recursive: true });
+		writeFileSync(join(fonts, "XNerdFont-Regular.ttf"), "");
+		expect(at.run("doctor").lines.at(-1)).toMatch(/^ROUND_ENDS: ready.*\(icon font here;/u);
+		expect(at.run("install", "--yes").out).not.toContain("ICON_FONT:");
 
 		at.run("uninstall");
+		expect(existsSync(at.glyphs)).toBe(false);
+	}, 60_000);
+
+	it("reads a pill-end choice an older install saved as auto, and uninstall removes the file", () => {
+		const at = box();
+		const font = join(
+			at.home,
+			process.platform === "darwin" ? "Library/Fonts" : ".local/share/fonts",
+			"XNerdFont-Regular.ttf",
+		);
+		mkdirSync(join(font, ".."), { recursive: true });
+		writeFileSync(font, "");
+		expect(at.run("install", "--yes", "--sunset-footer").code).toBe(0);
+		const clean = at.run("doctor").lines.at(-1);
+		expect(clean).toMatch(/^ROUND_ENDS: ready/u);
+		for (const glyphs of ["square", "round"]) {
+			mkdirSync(join(at.codexHome, "litcodex"), { recursive: true });
+			writeFileSync(at.glyphs, `{"version":1,"glyphs":"${glyphs}","from":"user"}\n`);
+			expect(at.run("doctor").lines.at(-1), glyphs).toBe(clean);
+		}
+		expect(at.run("uninstall").code).toBe(0);
 		expect(existsSync(at.glyphs)).toBe(false);
 	}, 60_000);
 
@@ -123,7 +157,7 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 
 	it("adds the next steps and ROUND_ENDS to the JSON result and keeps it one line", () => {
 		const at = box();
-		const install = at.run("install", "--yes", "--json", "--round", "--sunset-footer");
+		const install = at.run("install", "--yes", "--json", "--sunset-footer");
 		expect(install.lines).toHaveLength(1);
 		const result = JSON.parse(install.out) as Record<string, unknown>;
 		expect(result).toMatchObject({
@@ -132,7 +166,7 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 			sunsetFooter: "The LIT sunset footer is ON. Start Codex again to see it. Undo: litcodex sunset off",
 		});
 		expect(result["iconFont"]).toMatch(/^ICON_FONT: /u);
-		expect(result["roundEnds"]).toMatch(/^ROUND_ENDS: (?:square|check|ready)/u);
+		expect(result["roundEnds"]).toMatch(/^ROUND_ENDS: (?:square|ready)/u);
 		expect(install.out).not.toContain("Agent?");
 	}, 60_000);
 
@@ -159,14 +193,14 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 		expect(box().run("install", "--dry-run", "--yes").out).not.toContain(AGENT_STOP);
 	}, 60_000);
 
-	it("a dry run names the footer, the font and the file of the choice, and writes nothing", () => {
+	it("a dry run names the footer and the font with no flag for it, and writes nothing", () => {
 		const at = box({ LITCODEX_ICON_FONT_SOURCE: "" });
-		const dry = at.run("install", "--dry-run", "--yes", "--round", "--sunset-footer", "--glyphs", "round");
+		const dry = at.run("install", "--dry-run", "--yes", "--sunset-footer");
 		expect(dry.code).toBe(0);
 		expect(dry.lines[1]).toBe(AGENT_POINTER);
 		expect(dry.out).toContain(`Would turn on the LIT sunset footer in ${join(at.codexHome, "config.toml")}`);
 		expect(dry.out).toMatch(/^Would add (?:the icon font SymbolsNerdFontMono-Regular\.ttf to |no icon font)/mu);
-		expect(dry.out).toContain(`Would save round pill ends in ${at.glyphs}`);
+		expect(dry.out).not.toContain("pill ends");
 		expect(readdirSync(at.codexHome)).toEqual([]);
 		expect(at.calls()).toBe("");
 	}, 60_000);
@@ -211,24 +245,31 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 		60_000,
 	);
 
-	it("refuses a choice it could not save before anything is written", () => {
+	it("takes --glyphs auto quietly, as before, and refuses every other word before anything is written", () => {
+		const plain = box().run("install", "--yes", "--sunset-footer");
 		const at = box();
-		mkdirSync(join(at.codexHome, "litcodex"));
-		symlinkSync(join(at.home, "elsewhere"), at.glyphs);
-		const install = at.run("install", "--yes", "--glyphs", "round");
-		expect(install.code).not.toBe(0);
-		expect(install.err).toContain("is a link");
-		expect(readdirSync(at.codexHome)).toEqual(["litcodex"]);
-		expect(at.calls()).toBe("");
+		const same = at.run("install", "--yes", "--sunset-footer", "--glyphs", "auto");
+		expect(same.code, same.out + same.err).toBe(0);
+		const alike = (text: string): string => text.replaceAll(/litcodex-round-ends-\w+/gu, "box");
+		expect(alike(same.out)).toBe(alike(plain.out));
+		expect(existsSync(at.glyphs)).toBe(false);
+		const fresh = box();
+		for (const args of [["--glyphs"], ["--glyphs", "round"], ["--glyphs", "square"], ["--glyphs", "--yes"]]) {
+			const install = fresh.run("install", ...args);
+			expect(install.code).toBe(1);
+			expect(install.err).toContain("--glyphs takes only auto");
+		}
+		expect(fresh.calls()).toBe("");
+		expect(readdirSync(fresh.codexHome)).toEqual([]);
 	}, 60_000);
 
-	it("takes only the three words for --glyphs", () => {
+	it("keeps --round as a quiet old flag: the font comes anyway, and the help no longer names it", () => {
 		const at = box();
-		for (const args of [["--glyphs"], ["--glyphs", "nerd"], ["--glyphs", "--yes"]]) {
-			const install = at.run("install", ...args);
-			expect(install.code).toBe(1);
-			expect(install.err).toContain("--glyphs requires one of: auto, round, square");
-		}
-		expect(at.calls()).toBe("");
+		const old = at.run("install", "--yes", "--round", "--sunset-footer");
+		expect(old.code, old.out + old.err).toBe(0);
+		expect(old.out.match(/^ICON_FONT: /gmu)).toHaveLength(1);
+		const help = at.run("--help").out;
+		expect(help).not.toMatch(/--round|--glyphs/u);
+		expect(help).toContain("round-ends icon font");
 	}, 60_000);
 });

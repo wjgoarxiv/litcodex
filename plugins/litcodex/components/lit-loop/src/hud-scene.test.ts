@@ -77,7 +77,7 @@ function row(overrides: Partial<ThreadRow> = {}): ThreadRow {
 		kind: "lane",
 		name: "Aquinas",
 		stage: null,
-		gauge: "[▉▉░░░] 2/5",
+		gauge: "▉▉░░░ 2/5",
 		note: "",
 		state: "running",
 		active: true,
@@ -100,7 +100,7 @@ const LANES = view(
 	status({
 		threads: threads(
 			row(),
-			row({ name: "Lagrange", gauge: "[▉░░░░░░░] 1/8" }),
+			row({ name: "Lagrange", gauge: "▉░░░░░░░ 1/8" }),
 			row({ name: "Hume", gauge: null, note: "4 steps" }),
 		),
 	}),
@@ -333,7 +333,7 @@ describe("hud card frame", () => {
 		const stack = {
 			breadcrumb: "lit-loop ‖ > lit-brainstorm",
 			row: "",
-			paused: [{ name: "lit-loop", stage: "GREEN", gauge: "[▉▉░░░] 2/5", note: "" }],
+			paused: [{ name: "lit-loop", stage: "GREEN", gauge: "▉▉░░░ 2/5", note: "" }],
 			running: { name: "lit-brainstorm", stage: "interview", gauge: null, note: "" },
 		} as unknown as NonNullable<CardStatus["stack"]>;
 		const rows = drawn(view(status({ mode: "lit-brainstorm", stack })));
@@ -673,7 +673,7 @@ describe("hud card pills and gauges", () => {
 
 describe("hud lines in a window too narrow for the card", () => {
 	it("keeps every word of every line where it is", () => {
-		const words = (text: string): string => text.replace(/[▰▱]|\[[▉░]+\]?/gu, (gauge) => "=".repeat(gauge.length));
+		const words = (text: string): string => text.replace(/[▰▱▉░]/gu, (gauge) => "=".repeat(gauge.length));
 		for (const card of [WORKING, WIDE, LANES, WAITING]) {
 			for (let width = 10; width < 39; width++) {
 				const lines = hudLines(card, NOW);
@@ -726,7 +726,7 @@ describe("one form at a time in a window too narrow for the card", () => {
 			for (const card of [WORKING, WIDE, LANES, WAITING]) {
 				for (let width = 10; width < 39; width++) {
 					const text = narrowLines(hudLines(card, NOW), sceneMood(card), { width, caps }).join("\n");
-					expect(strip(text)).not.toMatch(/\[[▉░]/u);
+					expect(strip(text)).not.toMatch(/\[[▉░]|[▉░]\]/u);
 					if (caps) {
 						expect(strip(text)).not.toMatch(/[▰▱▉░]/u);
 						expect((strip(text).match(/\ue0b6/gu) ?? []).length).toBe(
@@ -748,7 +748,7 @@ describe("one form at a time in a window too narrow for the card", () => {
 		};
 		expect(narrow({ LITCODEX_HUD_GLYPHS: "auto", TERM_PROGRAM: "ghostty" })).toMatch(CAPS);
 		expect(narrow({ LITCODEX_HUD_GLYPHS: "auto", TERM_PROGRAM: "WezTerm" })).toMatch(CAPS);
-		expect(narrow({ LITCODEX_HUD_GLYPHS: "basic", WT_SESSION: "1" })).not.toMatch(CAPS);
+		expect(narrow({ LITCODEX_HUD_GLYPHS: "square", WT_SESSION: "1" })).not.toMatch(CAPS);
 	});
 });
 
@@ -776,7 +776,7 @@ function harness(env: NodeJS.ProcessEnv) {
 	const clock = { now: NOW };
 	const out = { write: (text: string) => writes.push(text), isTTY: true, columns: 111, rows: 30 };
 	const loop = createHudLoop({
-		env: { LITCODEX_HUD_GLYPHS: "basic", ...env },
+		env: { LITCODEX_HUD_GLYPHS: "square", ...env },
 		wanted: null,
 		out,
 		color: true,
@@ -830,7 +830,7 @@ describe("hud scene loop", () => {
 		const square = harness(env);
 		square.loop.tick();
 		expect(square.writes.join("")).not.toMatch(CAPS);
-		const round = harness({ ...env, LITCODEX_HUD_GLYPHS: "nerd" });
+		const round = harness({ ...env, LITCODEX_HUD_GLYPHS: "auto", TERM_PROGRAM: "ghostty" });
 		round.loop.tick();
 		expect(round.writes.join("")).toMatch(CAPS);
 	});

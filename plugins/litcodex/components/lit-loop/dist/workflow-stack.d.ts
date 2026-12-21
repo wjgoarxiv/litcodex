@@ -123,7 +123,7 @@ export declare function readOtherStacks(cwd: string, selfId: string, now?: numbe
 /** The frame a bare `lit continue` should resume: the nearest spine below a side frame, else null. */
 export declare function pausedSpine(stack: WorkflowStack): StackFrame | null;
 /**
- * `[▉▉▉░░] 3/5` when both counts are real, otherwise null. A count with no total is never drawn as a
+ * `▉▉▉░░ 3/5` when both counts are real, otherwise null. A count with no total is never drawn as a
  * placeholder gauge: callers say what is known in words (`frameNote`) instead.
  */
 export declare function stackGauge(frame: Pick<StackFrame, "n" | "total">): string | null;
@@ -131,7 +131,7 @@ export declare function stackGauge(frame: Pick<StackFrame, "n" | "total">): stri
 export declare function gaugeBar(done: number, total: number): string;
 /** What a frame knows when it has no real gauge, in words: `step 2`, or an empty string. */
 export declare function frameNote(frame: Pick<StackFrame, "n" | "total">): string;
-/** One frame as a short label: `lit-loop WORK [▉▉░░░] 2/5`, or `lit-loop WORK step 2` without a total. */
+/** One frame as a short label: `lit-loop WORK ▉▉░░░ 2/5`, or `lit-loop WORK step 2` without a total. */
 export declare function frameLabel(frame: StackFrame): string;
 /** `lit-loop ‖ > lit-brainstorm`: paused frames, then the running one after `>`; null for one frame or none. */
 export declare function breadcrumb(stack: WorkflowStack): string | null;

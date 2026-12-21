@@ -428,7 +428,7 @@ function threadRows(status: CardStatus, look: Look, inner: number, caps: boolean
 	if (rows.length === 0) return [];
 	const parsed = new Map(
 		rows.map((row) => {
-			const found = /^\[([▉░]+)\] (\d+\/\d+)$/u.exec(row.gauge ?? "");
+			const found = /^([▉░]+) (\d+\/\d+)$/u.exec(row.gauge ?? "");
 			return [row, found === null ? null : { bar: found[1] ?? "", count: found[2] ?? "" }];
 		}),
 	);

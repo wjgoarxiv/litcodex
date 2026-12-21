@@ -210,7 +210,7 @@ describe("readRunPanel", () => {
 		writeFileSync(join(cwd, ".litcodex/workflow-map", `${NEW}.json`), "{bad");
 		const view = readRunPanel(env, cwd, 5_000, 8_000);
 		expect(view.unreadable).toEqual(["workflow record"]);
-		const scene = createRunScene({ ...env, LITCODEX_HUD_GLYPHS: "basic" }, cwd, 5_000, () => 8_000);
+		const scene = createRunScene({ ...env, LITCODEX_HUD_GLYPHS: "square" }, cwd, 5_000, () => 8_000);
 		scene.read({ rows: 7, width: 79 });
 		expect(scene.rows().join("\n").replace(SGR, "")).toContain("cannot read workflow record");
 	});

@@ -375,14 +375,15 @@ In colour the HUD asks the terminal once for its background (OSC 11), and no ans
 says light. The answer arrives on the keyboard, so the HUD holds the keyboard raw while it runs and gives it back on the
 way out. Ctrl-C, Ctrl-\ and Ctrl-Z work as usual; other keys do nothing. `NO_COLOR`, `--once` and a pipe ask nothing.
 
-`litcodex install --glyphs auto|round|square` saves the ends of pills and gauges. `auto`, the default, draws them round
-in Windows Terminal, VS Code, kitty, WezTerm and Ghostty, or when the name of an installed font says it is a Nerd Font;
-over SSH only the terminal counts. `round` always draws them round, over SSH too, and `square` never. Use `square` if
-boxes appear. One answer holds for the framed card, the truecolor lines of a narrower window, `litcodex run`, the sunset
-footer and the install cards, so round and square ends never mix. The coloured chat card follows a saved `round` and is
-square otherwise, since a hook cannot see the window. `LITCODEX_HUD_GLYPHS` with the same words (or `nerd` and `basic`)
-wins over the saved choice in the HUD, `litcodex run` and the install cards; the footer gets no such variable from Codex.
-`litcodex doctor` ends with a `ROUND_ENDS:` line that says what holds and the one thing that changes it.
+The ends of pills and gauges follow one rule, with nothing to choose. They are round in Windows Terminal, VS Code, kitty,
+WezTerm and Ghostty, or when the name of an installed font says it is a Nerd Font (`litcodex install` and `litcodex update`
+add one on macOS and Linux); over SSH only the terminal counts. Where neither holds, a gauge keeps its cells and draws no
+round ends and no brackets. One answer holds for the framed card, the truecolor lines of a narrower window, `litcodex run`,
+the sunset footer, the coloured chat card and the install cards, so round and square ends never mix. The one way out is
+`LITCODEX_HUD_GLYPHS=square`, for a terminal that shows boxes; it works in the HUD, `litcodex run`, the install cards
+and the hooks, and the footer gets no such variable from Codex unless its environment sets it. A choice an older install
+saved is read as auto. `litcodex doctor` ends with a `ROUND_ENDS:` line that says what holds and the one thing that
+changes it.
 
 The HUD reads the thread pointers under `$CODEX_HOME/litcodex/lit-loop/threads/` and the session's small records under
 `.litcodex/` in its project. For the usage figures on the framed card it also reads the end of that session's own
@@ -400,7 +401,7 @@ rest, newest first in each group. A session whose turn has closed reads `idle`, 
 finished shows `done` for a minute and then leaves. No terminal or pane is named: hooks can run under a Codex process
 shared by every session, so a pane read there would be another session's. Each session's state comes from a small record under `.litcodex/liveness/`, written by the
 PostToolUse and Stop hooks. At most four rows are shown and the rest are counted as
-`+N more`. A row shows a gauge such as `[▉▉░░░] 2/5` only when both numbers are known; otherwise it says what is
+`+N more`. A row shows a gauge such as `▉▉░░░ 2/5` only when both numbers are known; otherwise it says what is
 known in words (`step 4`, `3 steps`, `starting`) and the desktop card adds a moving pulse. The children come from
 the plugin's `SubagentStart` and `SubagentStop` hooks, which
 print nothing and fail open, and from the child's own tool calls. Each child keeps a small file under

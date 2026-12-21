@@ -400,35 +400,35 @@ describe("count chain", () => {
 		]);
 		recordLaneEvent(root, SID, { type: "plan", agentId: null, counts: { done: 1, total: 2 } }, T0 - 5_000);
 		const signals: WorkflowSignals = { ...none, work: { done: 2, total: 6, next: null, status: "active" } };
-		expect(topRow(root, signals).gauge).toBe("[▉▉▉░░░░░░] 3/9");
+		expect(topRow(root, signals).gauge).toBe("▉▉▉░░░░░░ 3/9");
 	});
 
 	it("then the start-work run", () => {
 		const { root } = thread();
 		stack(root, [{ type: "start", skill: "start-work" }]);
 		const signals: WorkflowSignals = { ...none, work: { done: 2, total: 6, next: null, status: "active" } };
-		expect(topRow(root, signals).gauge).toBe("[▉▉░░░░] 2/6");
+		expect(topRow(root, signals).gauge).toBe("▉▉░░░░ 2/6");
 	});
 
 	it("then the checkboxes of the plan the frame carries", () => {
 		const { root } = thread();
 		const rel = plan(root, "p", 1, 4);
 		stack(root, [{ type: "start", skill: "lit-loop", ref: { plan: rel } }]);
-		expect(topRow(root, none).gauge).toBe("[▉░░░] 1/4");
+		expect(topRow(root, none).gauge).toBe("▉░░░ 1/4");
 	});
 
 	it("then the open goal's criteria, for a loop", () => {
 		const { root } = thread();
 		stack(root, [{ type: "start", skill: "lit-loop" }]);
 		const signals: WorkflowSignals = { ...none, goals: { done: 1, total: 3, next: null } };
-		expect(topRow(root, signals).gauge).toBe("[▉░░] 1/3");
+		expect(topRow(root, signals).gauge).toBe("▉░░ 1/3");
 	});
 
 	it("then the main thread's own update_plan list, on the top frame only", () => {
 		const { root } = thread();
 		stack(root, [{ type: "start", skill: "lit-brainstorm" }]);
 		recordLaneEvent(root, SID, { type: "plan", agentId: null, counts: { done: 2, total: 4 } }, T0 - 5_000);
-		expect(topRow(root, none).gauge).toBe("[▉▉░░] 2/4");
+		expect(topRow(root, none).gauge).toBe("▉▉░░ 2/4");
 	});
 
 	it("without a total says what it knows in words and draws no gauge", () => {
@@ -465,7 +465,7 @@ describe("plan hand-off", () => {
 		expect(frames).toHaveLength(1);
 		expect(frames[0]).toMatchObject({ skill: "start-work", ref: { plan: ".litcodex/plans/ship.md" } });
 		lane(root, 1, "Aquinas");
-		expect(readThreads(root, SID, T0, null)?.chain[0]?.gauge).toBe("[▉░░░] 1/4");
+		expect(readThreads(root, SID, T0, null)?.chain[0]?.gauge).toBe("▉░░░ 1/4");
 	});
 
 	it("a lit-loop that follows the plan carries it too", () => {
@@ -554,7 +554,8 @@ describe("no placeholder, stable repaint", () => {
 	it("never draws a bar without both numbers", () => {
 		for (const { name, render } of everyCase()) {
 			for (const line of render().split("\n")) {
-				if (line.includes("[")) expect(line, name).toMatch(/\[[▉░]+\] \d+\/\d+/u);
+				if (/[▉░]/u.test(line)) expect(line, name).toMatch(/[▉░]+ \d+\/\d+/u);
+				expect(line, name).not.toMatch(/\[[▉░]|[▉░]\]/u);
 			}
 		}
 	});

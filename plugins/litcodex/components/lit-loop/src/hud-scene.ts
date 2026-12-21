@@ -50,17 +50,12 @@ export function lightBackground(env: NodeJS.ProcessEnv): boolean {
 	return /;(?:7|15)$/u.test(env["COLORFGBG"] ?? "");
 }
 
-/** Each gauge (`▰▰▱▱▱`, `[▉▉░░░]`, or what a cut left of one) as one bar over exactly the cells it already has. */
+/** Each gauge (`▰▰▱▱▱`, `▉▉░░░`, or what a cut left of one) as one bar over exactly the cells it already has. */
 function drawGauges(row: Cell[], caps: boolean): void {
 	const plain = row.map((cell) => cell.text).map((text) => (text.length === 1 ? text : " "));
-	for (const found of plain.join("").matchAll(/[▰▱]+|\[[▉░]+\]?/gu)) {
+	for (const found of plain.join("").matchAll(/[▰▱]+|[▉░]+/gu)) {
 		const [start, size] = [found.index, found[0].length];
-		const inner = found[0].replace(/[[\]]/gu, "");
-		const lit = [...inner].filter((glyph) => glyph === "▰" || glyph === "▉").length;
-		// A bracket counts as the cell beside it, so a begun gauge lights its first cell and a full one its last.
-		const open = found[0].startsWith("[") && lit > 0 ? 1 : 0;
-		const close = found[0].endsWith("]") && lit === inner.length ? 1 : 0;
-		const filled = lit + open + close;
+		const filled = [...found[0]].filter((glyph) => glyph === "▰" || glyph === "▉").length;
 		if (!caps) {
 			row.splice(start, size, ...bar(size, filled, SUNSET, false));
 			continue;

@@ -4,6 +4,18 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- Round pill ends are the default. `litcodex install` and `litcodex update` add the pinned icon font on macOS and Linux
+  with no question, when no icon font is here. A failed or offline download prints one `ICON_FONT:` line and the install
+  still ends well. A Codex session start with no font asks for one install in the background, at most once a day, and
+  never waits for it. Windows is unchanged.
+- The ends follow the terminal and the fonts and nothing else. `--round` and `--glyphs round|square` are gone (`--glyphs
+  auto` is accepted and does nothing), `litcodex config glyphs` is gone, and a choice an older install saved is read as
+  auto. `LITCODEX_HUD_GLYPHS=square` is the one escape for a terminal that shows boxes.
+- Gauges are drawn without brackets (`▉▉░░░ 2/5`), with the same cells and colours. Where there is no font, no cap glyph is
+  drawn at all.
+
 ## [1.1.11] - 2026-12-20
 
 - A route word that is part of a name no longer starts that route: `my-recap.md`, `docs/recap`, `plan.md` or a link ending

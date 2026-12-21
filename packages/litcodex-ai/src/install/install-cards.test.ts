@@ -22,9 +22,9 @@ const UTF8 = {
 	COLORTERM: "truecolor",
 	LC_ALL: "en_US.UTF-8",
 	HOME: "/home/me",
-	LITCODEX_HUD_GLYPHS: "basic",
+	LITCODEX_HUD_GLYPHS: "square",
 };
-const ROUND = { ...UTF8, LITCODEX_HUD_GLYPHS: "nerd" };
+const ROUND = { ...UTF8, LITCODEX_HUD_GLYPHS: "auto", TERM_PROGRAM: "ghostty" };
 const LEFT_CAP = "\ue0b6";
 const RIGHT_CAP = "\ue0b4";
 

@@ -204,7 +204,7 @@ const turn = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0
 /** `asks`: the turn ended with a question, so the card is the amber "your turn" look. */
 function openHud(env: NodeJS.ProcessEnv, size = { columns: 100, rows: 30 }, asks = false) {
 	const home = temp();
-	const all = { HOME: home, CODEX_HOME: join(home, ".codex"), LITCODEX_HUD_GLYPHS: "basic", ...env };
+	const all = { HOME: home, CODEX_HOME: join(home, ".codex"), LITCODEX_HUD_GLYPHS: "square", ...env };
 	const cwd = join(home, "beta");
 	mkdirSync(cwd, { recursive: true });
 	writeThreadPointer(all, ID, cwd, NOW - 1_000);

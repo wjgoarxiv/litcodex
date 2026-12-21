@@ -525,8 +525,8 @@ describe("LIT card script", () => {
 
 const STACK = {
 	breadcrumb: "lit-loop ‖ > lit-brainstorm",
-	row: "⏸ lit-loop GREEN [▉▉░░░] 2/5 ‖ ▶ lit-brainstorm interview · back: lit continue",
-	paused: [{ name: "lit-loop", stage: "GREEN", gauge: "[▉▉░░░] 2/5", note: "" }],
+	row: "⏸ lit-loop GREEN ▉▉░░░ 2/5 ‖ ▶ lit-brainstorm interview · back: lit continue",
+	paused: [{ name: "lit-loop", stage: "GREEN", gauge: "▉▉░░░ 2/5", note: "" }],
 	running: { name: "lit-brainstorm", stage: "interview", gauge: null, note: "" },
 };
 
@@ -537,7 +537,7 @@ describe("LIT card workflow stack", () => {
 		const row = host.card.querySelector(".stk");
 		expect(row).not.toBeNull();
 		expect(row?.textContent).toContain("lit-loop GREEN");
-		expect(row?.textContent).toContain("[▉▉░░░] 2/5");
+		expect(row?.textContent).toContain("▉▉░░░ 2/5");
 		expect(row?.textContent).toContain("lit-brainstorm");
 		expect(row?.textContent).toContain("lit continue");
 		const order = host.card.children.map((child) => child.className.split(" ")[0]);
@@ -567,11 +567,11 @@ const row = (name: string, extra: Record<string, unknown> = {}): Record<string, 
 
 const THREADS = {
 	chain: [
-		row("lit-loop", { stage: "GREEN", gauge: "[▉▉░░░] 2/5", state: "paused" }),
+		row("lit-loop", { stage: "GREEN", gauge: "▉▉░░░ 2/5", state: "paused" }),
 		row("lit-brainstorm", { stage: "interview" }),
 	],
 	lanes: [
-		row("Aquinas", { kind: "lane", gauge: "[▉▉░░░] 2/5" }),
+		row("Aquinas", { kind: "lane", gauge: "▉▉░░░ 2/5" }),
 		row("Lagrange", { kind: "lane", note: "3 steps" }),
 		row("Hume", { kind: "lane", note: "starting" }),
 	],
@@ -589,7 +589,7 @@ describe("LIT card threads", () => {
 		expect(box).not.toBeNull();
 		const text = box?.textContent ?? "";
 		expect(text).toContain("lit-loop");
-		expect(text).toContain("[▉▉░░░] 2/5");
+		expect(text).toContain("▉▉░░░ 2/5");
 		expect(text).toContain("5 lanes in parallel");
 		expect(text).toContain("Aquinas");
 		expect(text).toContain("3 steps");

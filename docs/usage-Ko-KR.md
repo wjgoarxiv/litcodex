@@ -369,13 +369,13 @@ LIT가 일하는 동안, 그리고 완료가 기록된 뒤 2초 동안만 움직
 18KB쯤 늘어납니다. 더 좁은 창, `COLORFGBG`로 밝은 배경을 알리는 터미널, 트루컬러가 아닌 터미널, `NO_COLOR`, `--once`에서는
 테두리 없는 줄로 나옵니다.
 
-`litcodex install --glyphs auto|round|square`는 알약과 게이지 끝 모양을 저장합니다. 기본값 `auto`는 Windows Terminal,
-VS Code, kitty, WezTerm, Ghostty이거나 설치된 글꼴 이름이 Nerd Font이면 둥글게 그리고, SSH에서는 터미널만 봅니다. `round`는
-SSH에서도 항상 둥글게, `square`는 각지게 그립니다. 네모 글자가 보이면 `square`를 쓰세요. 테두리 카드, 더 좁은 창의 트루컬러 줄,
-`litcodex run`, 노을 푸터, 설치 카드가 모두 이 기준 하나를 따르므로 둥근 끝과 각진 끝이 섞이지 않습니다. 훅은 창을 볼 수 없어서
-색을 켠 채팅 카드는 `round`를 저장했을 때만 둥글고 나머지는 각집니다. 같은 낱말을 쓰는 `LITCODEX_HUD_GLYPHS`(`nerd`와
-`basic`도 됩니다)는 HUD와 `litcodex run`, 설치 카드에서 저장한 값보다 먼저이고, 푸터에는 Codex가 이 변수를 넘기지 않습니다.
-`litcodex doctor` 마지막의 `ROUND_ENDS:` 줄이 지금 상태와 바꿀 방법 하나를 알려 줍니다.
+알약과 게이지 끝은 고를 것 없이 하나의 기준을 따릅니다. Windows Terminal, VS Code, kitty, WezTerm, Ghostty이거나 설치된
+글꼴 이름이 Nerd Font이면 둥글게 그립니다(macOS와 Linux에서는 `litcodex install`과 `litcodex update`가 글꼴을 넣습니다).
+SSH에서는 터미널만 봅니다. 둘 다 아니면 게이지는 칸 수 그대로 두고 둥근 끝도 대괄호도 그리지 않습니다. 테두리 카드, 더 좁은 창의
+트루컬러 줄, `litcodex run`, 노을 푸터, 색을 켠 채팅 카드, 설치 카드가 모두 이 기준 하나를 따르므로 둥근 끝과 각진 끝이 섞이지
+않습니다. 네모 글자가 보이는 터미널을 위한 탈출구는 `LITCODEX_HUD_GLYPHS=square` 하나이고, HUD와 `litcodex run`, 설치 카드,
+훅에서 듣습니다. 푸터는 Codex 환경에 이 변수가 있을 때만 따릅니다. 예전 설치가 저장한 값은 auto로 읽습니다. `litcodex doctor`
+마지막의 `ROUND_ENDS:` 줄이 지금 상태와 바꿀 방법 하나를 알려 줍니다.
 
 테두리 카드의 사용량 숫자를 위해 그 세션의 Codex 로그 끝부분을 5초에 한 번까지만, 파일이 바뀌었을 때만 읽습니다.
 
@@ -406,7 +406,7 @@ HUD가 워크플로 줄 아래에 그 스레드를 나열합니다. 체인의 �
 보이다가 사라집니다. 터미널이나 창 이름은 보여 주지 않습니다. 훅은 모든 세션이 함께 쓰는 Codex 프로세스 아래에서 돌 수
 있어서 거기서 읽은 창은 다른 세션의 것일 수 있기 때문입니다. 세션마다의 상태는 PostToolUse와 Stop 훅이 쓰는
 `.litcodex/liveness/` 아래의 작은 기록에서 옵니다. 최대 네 줄을 보여 주고 나머지는 `+N more`로 셉니다. 두 숫자를 모두 알
-때만 `[▉▉░░░] 2/5` 같은 게이지가 나오고, 그렇지 않으면 알려진 것을 말로(`step 4`, `3 steps`, `starting`) 적으며 데스크톱 카드는
+때만 `▉▉░░░ 2/5` 같은 게이지가 나오고, 그렇지 않으면 알려진 것을 말로(`step 4`, `3 steps`, `starting`) 적으며 데스크톱 카드는
 움직이는 맥박을 더합니다. 자식은 플러그인의 `SubagentStart`와 `SubagentStop` 훅(아무것도 출력하지 않고 실패해도 막지 않음)과
 자식 자신의 도구 호출에서 옵니다. 자식마다 id, 표시 이름, 에이전트 종류, 횟수만 담은 작은 파일이
 `.litcodex/lane-state/<session>/`에 남고, 프롬프트, 명령, 메시지는 저장하지 않으며 하루가 지난 파일은 지웁니다.

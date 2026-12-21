@@ -1,4 +1,5 @@
-// `install --round`: what it adds, what it refuses, and what uninstall takes away. No test touches the network.
+// The icon font that comes with install and update: what it adds, what it refuses, and what uninstall takes away.
+// No test touches the network.
 import { createHash } from "node:crypto";
 import {
 	chmodSync,

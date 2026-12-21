@@ -34,8 +34,8 @@ import { constants as osConstants } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { colorChoice } from "@litcodex/lit-loop/dist/color-depth.js";
-import { cardCaps } from "@litcodex/lit-loop/dist/glyph-choice.js";
 import { createGroundReader } from "@litcodex/lit-loop/dist/ground.js";
+import { roundGlyphs } from "@litcodex/lit-loop/dist/hud-glyphs.js";
 import { lightBackground } from "@litcodex/lit-loop/dist/hud-scene.js";
 import { createScreenFilter } from "@litcodex/lit-loop/dist/run-filter.js";
 import {
@@ -283,7 +283,7 @@ function drive(child: PtyProcess, io: RunIo, size: { rows: number; columns: numb
 	const startedAt = now();
 	const color = colorAllowed(io.env);
 	const depth = colorChoice(io.env).depth === "256" ? 256 : undefined;
-	const caps = cardCaps(io.env);
+	const caps = roundGlyphs(io.env);
 	let light = lightBackground(io.env) || colorChoice(io.env).assumeLight;
 	const sceneOn = (): boolean => color && !light;
 	let { rows, columns } = size;

@@ -100,7 +100,7 @@ describe("no placeholder progress on any surface", () => {
 		const s = scratch();
 		writePlan(s.workspace, 3, 5);
 		const brief = renderBrief(collect(s, fakeGit(s.workspace)));
-		expect(brief).toContain("[▉▉▉░░] 3/5");
+		expect(brief).toContain("▉▉▉░░ 3/5");
 		expect(brief).not.toMatch(PLACEHOLDER);
 	});
 

@@ -36,6 +36,7 @@ import {
 	sweepGoalState,
 } from "./goal-pipeline.js";
 import { wrapped } from "./hud.js";
+import { type FontStartDeps, startIconFontInstall } from "./icon-font-start.js";
 import { auditEditRefusal, recordInterfaceMode } from "./interface-mode.js";
 import { inviteMessage, invitePrompt, recordInvite, SHARE_LINE } from "./invite.js";
 import { laneScope, subagentEvent, toolLaneEvents } from "./lane-events.js";
@@ -424,6 +425,8 @@ export async function runUserPromptSubmitHookCli(
 export interface AutoHandoffHookOptions {
 	readonly env?: NodeJS.ProcessEnv;
 	readonly now?: number;
+	/** Ask for the background icon font install at a session start; only the production entry sets it. */
+	readonly iconFont?: Partial<Omit<FontStartDeps, "env" | "now">>;
 }
 
 /** `lit-handoff auto on|off|status` changes a setting and never reaches the model: the prompt is blocked with one plain reply. */
@@ -925,6 +928,9 @@ export async function runSessionStartHookCli(
 		record !== null &&
 		(record["source"] === "startup" || record["source"] === "resume")
 	) {
+		// The font look is one file read once a day and one detached start; it never waits for the download.
+		if (auto.iconFont !== undefined)
+			startIconFontInstall({ ...auto.iconFont, env: auto.env ?? process.env, now: auto.now ?? Date.now() });
 		const opened = hookSessionScope(record, repoRoot);
 		const offer = opened === null ? null : adhdSuggestion(opened.cwd, opened.sessionId);
 		// The newest open plan, found from a nested folder too, unless this session already runs a plan (X23).

@@ -12,7 +12,7 @@
 import { lstatSync } from "node:fs";
 import { join } from "node:path";
 import { writeSmallFile } from "./auto-handoff-settings.js";
-import { cardCaps } from "./glyph-choice.js";
+import { roundGlyphs } from "./hud-glyphs.js";
 import { codexHomeFrom, readSmallJson } from "./live-step.js";
 
 export const SCREEN_STATUS_ENV = "LITCODEX_SCREEN_STATUS";
@@ -101,7 +101,7 @@ export function screenLook(env: NodeJS.ProcessEnv): ScreenLook & { readonly colo
 	const { light, depth } = readScreenStatus(env);
 	return {
 		color: screenColor(env),
-		...(cardCaps(env) ? { caps: true } : {}),
+		...(roundGlyphs(env) ? { caps: true } : {}),
 		...(light === undefined ? {} : { light }),
 		...(depth === undefined ? {} : { depth }),
 	};

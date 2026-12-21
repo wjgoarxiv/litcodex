@@ -40,7 +40,7 @@ describe("card status stack", () => {
 		const status = readCardStatus("t1", env, 120_000);
 		expect(status.stack).toMatchObject({
 			breadcrumb: "lit-loop ‖ > lit-brainstorm",
-			paused: [{ name: "lit-loop", stage: "GREEN", gauge: "[▉▉░░░] 2/5" }],
+			paused: [{ name: "lit-loop", stage: "GREEN", gauge: "▉▉░░░ 2/5" }],
 			running: { name: "lit-brainstorm" },
 		});
 		expect(cardStatusText(status)).toContain(

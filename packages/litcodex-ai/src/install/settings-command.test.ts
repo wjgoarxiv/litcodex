@@ -67,7 +67,6 @@ describe("C15: one `litcodex config` that shows and changes every setting", () =
 			"band",
 			"notify",
 			"park-notice",
-			"glyphs",
 			"screen-status",
 			"sunset",
 		]) {
@@ -108,24 +107,20 @@ describe("C15: one `litcodex config` that shows and changes every setting", () =
 		expect(routed.stderr).toContain("autonomy");
 	});
 
-	it("club and glyphs change through the same verb, and an autonomy change shows in the list", () => {
+	it("club changes through the verb, and an autonomy change shows in the list", () => {
 		const w = world();
 		expect(set(w, "club", "off").out).toBe("club off (on, off)\n");
-		expect(set(w, "glyphs", "round").code).toBe(0);
-		expect(JSON.parse(readFileSync(join(w.codexHome, "litcodex", "glyphs.json"), "utf8"))).toMatchObject({
-			glyphs: "round",
-		});
 		const out = sink();
 		runConfigAutonomyCli(["ask"], { out: out.stream, err: sink().stream, codexHome: w.codexHome });
 		const text = list(w);
 		expect(text).toMatch(/^club\s+off\s/mu);
-		expect(text).toMatch(/^glyphs\s+round\s/mu);
+		expect(text).not.toMatch(/^glyphs\s/mu);
 		expect(text).toMatch(/^autonomy\s+ask\s+\(zero-touch, ask\)/mu);
 	});
 
 	it("the routes are known, named in --help, and the bare list is read-only", () => {
 		expect(dispatch(["config"]).exitCode).toBe(0);
-		for (const key of ["mark", "club", "glyphs", "screen-status", "sunset"]) {
+		for (const key of ["mark", "club", "screen-status", "sunset"]) {
 			expect(dispatch(["config", key, "--help"]).exitCode).toBe(0);
 		}
 		expect(dispatch(["config", "mark", "on"]).exitCode).toBe(0);
@@ -134,6 +129,7 @@ describe("C15: one `litcodex config` that shows and changes every setting", () =
 		expect(help).toContain("litcodex config                          Show every setting");
 		expect(help).toContain("litcodex config mark on|meta|off");
 		expect(help).toContain("litcodex config club on|off");
-		expect(help).toContain("litcodex config glyphs auto|round|square");
+		expect(help).not.toContain("litcodex config glyphs");
+		expect(dispatch(["config", "glyphs", "round"]).exitCode).toBe(64);
 	});
 });

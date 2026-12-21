@@ -1763,7 +1763,7 @@ export const HUD_SURFACES = [
 	{
 		surface: "panel",
 		host: false,
-		what: "the panel `litcodex run` draws under Codex (run-panel.ts `readRunPanel` and `renderRunPanel`, with the colour and pill ends the product decides itself: `colorChoice` and `cardCaps` on the terminal's own environment, the sunset card or the four plain rows by the size of the pane)",
+		what: "the panel `litcodex run` draws under Codex (run-panel.ts `readRunPanel` and `renderRunPanel`, with the colour and pill ends the product decides itself: `colorChoice` and `roundGlyphs` on the terminal's own environment, the sunset card or the four plain rows by the size of the pane)",
 		fill: true,
 		fields: [/\bLIT\b/u, /lit-loop/u],
 		below: "a 36x10 window (`litcodex run` keeps at least 40x12 and otherwise runs plain Codex)",

@@ -1,4 +1,3 @@
-import { GLYPH_CHOICES, type GlyphChoice } from "@litcodex/lit-loop/dist/glyph-choice.js";
 import {
 	acceptedModelIds,
 	canonicalModelId,
@@ -75,7 +74,7 @@ export function parseInstallOptions(
 	}
 	const codexHome = resolveCodexHome(context.env);
 	const style = styleChoice(args);
-	const glyphs = glyphsChoice(args);
+	checkGlyphsFlag(args);
 	const autoHandoff = autoHandoffChoice(args);
 	const permissionMode = permissionModeChoice(args);
 	const lead = modelChoice(args);
@@ -96,10 +95,8 @@ export function parseInstallOptions(
 		subagentModel: subagent.id,
 		subagentEffort,
 		...(style === undefined ? {} : { style }),
-		...(glyphs === undefined ? {} : { glyphs }),
 		...(autoHandoff === undefined ? {} : { autoHandoff }),
 		...(permissionMode === undefined ? {} : { permissionMode }),
-		round: args.includes("--round"),
 		sunsetFooter: args.includes("--sunset-footer"),
 		reconfigure: args.includes("--reconfigure") || args.includes("--managed-upgrade"),
 		codexHome,
@@ -213,12 +210,10 @@ function styleChoice(args: readonly string[]): OutputStyleId | undefined {
 	return value;
 }
 
-function glyphsChoice(args: readonly string[]): GlyphChoice | undefined {
+/** `--glyphs auto` is the one word left: pill ends are chosen by the terminal and the fonts, and it changes nothing. */
+function checkGlyphsFlag(args: readonly string[]): void {
 	const index = args.indexOf("--glyphs");
-	if (index === -1) return undefined;
-	const choice = GLYPH_CHOICES.find((known) => known === args[index + 1]);
-	if (choice === undefined) throw badFlag(`--glyphs requires one of: ${GLYPH_CHOICES.join(", ")}`, "--glyphs");
-	return choice;
+	if (index !== -1 && args[index + 1] !== "auto") throw badFlag("--glyphs takes only auto", "--glyphs");
 }
 
 function autoHandoffChoice(args: readonly string[]): number | "off" | undefined {

@@ -1,4 +1,4 @@
-// When the HUD's card may draw round caps: the setting first, then the terminal, then an installed icon font.
+// When the HUD's card may draw round caps: the terminal, then an installed icon font; the escape word stops them.
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -49,9 +49,9 @@ describe("roundGlyphs", () => {
 		expect(looked).toBe(0);
 	});
 
-	it("obeys LITCODEX_HUD_GLYPHS, and reads an unknown value as auto", () => {
-		expect(roundGlyphs({ LITCODEX_HUD_GLYPHS: "nerd", SSH_CONNECTION: "a" }, none)).toBe(true);
-		expect(roundGlyphs({ LITCODEX_HUD_GLYPHS: "basic", WT_SESSION: "1" }, some)).toBe(false);
+	it("obeys LITCODEX_HUD_GLYPHS=square, and reads every other value as auto", () => {
+		expect(roundGlyphs({ LITCODEX_HUD_GLYPHS: "nerd", SSH_CONNECTION: "a" }, none)).toBe(false);
+		expect(roundGlyphs({ LITCODEX_HUD_GLYPHS: "square", WT_SESSION: "1" }, some)).toBe(false);
 		expect(roundGlyphs({ LITCODEX_HUD_GLYPHS: "auto" }, some)).toBe(true);
 		expect(roundGlyphs({ LITCODEX_HUD_GLYPHS: "yes" }, none)).toBe(false);
 	});

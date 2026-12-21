@@ -232,7 +232,7 @@ class Keyboard extends EventEmitter {
 function open(env: NodeJS.ProcessEnv = { COLORTERM: "truecolor" }, args: string[] = [], tty = true, now = () => NOW) {
 	const home = realpathSync(mkdtempSync(join(tmpdir(), "litcodex-light-")));
 	roots.push(home);
-	const all = { HOME: home, CODEX_HOME: join(home, ".codex"), LITCODEX_HUD_GLYPHS: "basic", ...env };
+	const all = { HOME: home, CODEX_HOME: join(home, ".codex"), LITCODEX_HUD_GLYPHS: "square", ...env };
 	const cwd = join(home, "beta");
 	mkdirSync(cwd, { recursive: true });
 	writeThreadPointer(all, ID, cwd, NOW - 1_000);

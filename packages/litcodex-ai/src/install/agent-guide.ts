@@ -10,7 +10,7 @@ import { OUTPUT_STYLE_IDS } from "./install-options.js";
 
 /** How an agent runs LitCodex without a global install, in any shell. */
 export const RUN = "npx --yes @litfamily/litcodex@latest";
-const FLAGS = "--yes --round --sunset-footer";
+const FLAGS = "--yes --sunset-footer";
 export const PREVIEW_LINE = `${RUN} install --dry-run ${FLAGS}`;
 export const INSTALL_LINE = `${RUN} install ${FLAGS}`;
 export const AGENT_POINTER = `Agent? See ${RUN} install --agent.`;
@@ -76,7 +76,7 @@ LitCodex is a plugin for Codex CLI. It needs Node.js 22 or later and Codex CLI.
    - Keep every default? Default: yes. Then every command below stays as it is printed.
 ${INSTALL_QUESTIONS.map(({ line }) => `   - ${line}`).join("\n")}
    A config.toml that already names a model keeps it; --reconfigure replaces it with the model picked here.
-   The icon font: ${ICON_FONT_FILE}, into ~/Library/Fonts on a Mac or ~/.local/share/fonts on Linux (XDG_DATA_HOME moves it). --round adds it only when no icon font is here, and on Windows it adds none.
+   The icon font: ${ICON_FONT_FILE}, into ~/Library/Fonts on a Mac or ~/.local/share/fonts on Linux (XDG_DATA_HOME moves it). The install and the update add it with no question, only when no icon font is here; on Windows they add none, because Windows Terminal and VS Code draw the round ends themselves. A failed download prints one ICON_FONT line and the install still ends well.
    On screen: the LIT sunset in the Codex footer is off by default and needs Codex 0.172 or later; --sunset-footer turns it on.
    Permissions: --permission-mode <mode> only prints the Codex flags for that mode; it writes no Codex permission setting.
    Add the flags your user picks to the preview and to every install line below, and keep them there.
@@ -96,11 +96,10 @@ ${INSTALL_QUESTIONS.map(({ line }) => `   - ${line}`).join("\n")}
    If a step fails, show your user the lines and stop.
 
 7. Rounded ends
-   Show your user this and ask if both ends are round:  LIT 
-   - Round: run the install line again with --glyphs round added.
-   - Boxes: run it again with --glyphs square added. For round ends your user can set a full Nerd Font as the terminal's font, or add ${ICON_FONT.family} as its fallback font; Terminal.app has no fallback font setting, so there it takes a full Nerd Font.
+   Show your user this and ask if both ends are round (the install adds the icon font by itself, so there is nothing to choose):  LIT 
+   - Round: nothing more to do.
+   - Boxes: the terminal may have been open before the font was added; your user restarts it. If boxes stay, your user can set a full Nerd Font as the terminal's font, or add ${ICON_FONT.family} as its fallback font; Terminal.app has no fallback font setting, so there it takes a full Nerd Font. To turn round ends off, set LITCODEX_HUD_GLYPHS=square.
    - Over SSH or on a phone: leave it as it is.
-   - Undo: run it again with --glyphs auto added.
 
 8. Only your user can
    - restart Codex, so it loads the plugin and the footer

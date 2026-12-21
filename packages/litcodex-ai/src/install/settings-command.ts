@@ -4,7 +4,6 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { loadAutoHandoffState } from "@litcodex/lit-loop/dist/auto-handoff-settings.js";
-import { GLYPH_CHOICES, type GlyphChoice, savedGlyphs, saveGlyphs } from "@litcodex/lit-loop/dist/glyph-choice.js";
 import { readScreenStatus } from "@litcodex/lit-loop/dist/screen-status.js";
 import { sunsetSurface } from "../sunset.js";
 import { readAttributionMode } from "./agent-file/attribution.js";
@@ -26,7 +25,6 @@ export const SETTING_KEYS = Object.freeze([
 	"appearance",
 	"band",
 	"notify",
-	"glyphs",
 	"screen-status",
 	"sunset",
 	"auto-handoff",
@@ -55,7 +53,6 @@ export const SETTING_VERB_KEYS = Object.freeze([
 	"appearance",
 	"band",
 	"notify",
-	"glyphs",
 ]);
 
 export interface SettingRow {
@@ -121,7 +118,6 @@ export function settingRows(ctx: { codexHome: string; env: NodeJS.ProcessEnv; cw
 		{ key: "appearance", current: ownValue(ctx.codexHome, "appearance"), choices: "(auto, dark, light)" },
 		{ key: "band", current: ownValue(ctx.codexHome, "band"), choices: "(always, auto, off)" },
 		{ key: "notify", current: ownValue(ctx.codexHome, "notify"), choices: "(off, finish, finish+sound)" },
-		{ key: "glyphs", current: savedGlyphs(env)?.glyphs ?? "auto", choices: `(${GLYPH_CHOICES.join(", ")})` },
 		{
 			key: "screen-status",
 			current: `${screen.enabled ? "on" : "off"}${screen.light === true ? " light" : ""}${screen.depth === 256 ? " 256" : ""}`,
@@ -154,12 +150,11 @@ export const unknownSettingMessage = (key: string): string =>
 
 /** Whether `value` is a choice for one of the keys this module changes. */
 export function settingValueKnown(key: string, value: string | undefined): boolean {
-	if (key === "glyphs") return (GLYPH_CHOICES as readonly string[]).includes(value ?? "");
 	if (Object.hasOwn(OWN_KEYS, key)) return (OWN_KEYS[key as OwnKey].values as readonly string[]).includes(value ?? "");
 	return false;
 }
 
-/** `litcodex config mark|club|glyphs <value>`. A wrong value exits 64 and writes nothing. */
+/** `litcodex config mark|club|look|... <value>`. A wrong value exits 64 and writes nothing. */
 export function runConfigSettingCli(
 	key: string,
 	rest: readonly string[],
@@ -170,29 +165,22 @@ export function runConfigSettingCli(
 		deps.err.write(unknownSettingMessage(key));
 		return 64;
 	}
-	const choices = key === "glyphs" ? GLYPH_CHOICES : OWN_KEYS[key as OwnKey].values;
+	const choices = OWN_KEYS[key as OwnKey].values;
 	if (rest.length !== 1 || !settingValueKnown(key, value)) {
 		deps.err.write(
 			`litcodex config ${key}: unknown value "${value ?? "<none>"}". Choices: ${choices.join(", ")}. Nothing was changed.\n`,
 		);
 		return 64;
 	}
-	if (key === "glyphs") {
-		if (!saveGlyphs({ ...deps.env, CODEX_HOME: deps.codexHome }, value as GlyphChoice, "user")) {
-			deps.err.write("litcodex config glyphs: the choice could not be saved, so nothing changed.\n");
-			return 3;
-		}
-	} else {
-		try {
-			const file = settingsFile(deps.codexHome);
-			mkdirSync(join(deps.codexHome, "litcodex"), { recursive: true });
-			const temporary = `${file}.tmp-${process.pid}`;
-			writeFileSync(temporary, `${JSON.stringify({ ...readJson(file), [key]: value })}\n`, "utf8");
-			renameSync(temporary, file);
-		} catch (error) {
-			deps.err.write(`litcodex config ${key}: ${(error as Error).message}\n`);
-			return 3;
-		}
+	try {
+		const file = settingsFile(deps.codexHome);
+		mkdirSync(join(deps.codexHome, "litcodex"), { recursive: true });
+		const temporary = `${file}.tmp-${process.pid}`;
+		writeFileSync(temporary, `${JSON.stringify({ ...readJson(file), [key]: value })}\n`, "utf8");
+		renameSync(temporary, file);
+	} catch (error) {
+		deps.err.write(`litcodex config ${key}: ${(error as Error).message}\n`);
+		return 3;
 	}
 	deps.out.write(`${key} ${value} (${choices.join(", ")})\n`);
 	return 0;

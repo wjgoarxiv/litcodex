@@ -169,7 +169,7 @@ describe("the recommended step is always a real one", () => {
 		);
 		recordStackEvent(s.workspace, idOf(2), { type: "start", skill: "lit-brainstorm" }, new Date(NOW - HOUR));
 		const paused = collect(s, { git: fakeGit(s.workspace) });
-		expect(suggestionOf(paused.sessions, paused.worktrees)).toBe("resume lit-loop RED [▉▉░░░] 2/5 in 00000002 (ws)");
+		expect(suggestionOf(paused.sessions, paused.worktrees)).toBe("resume lit-loop RED ▉▉░░░ 2/5 in 00000002 (ws)");
 	});
 
 	it("with no session or plan it says what to do, never nothing", () => {

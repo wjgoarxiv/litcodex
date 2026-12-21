@@ -34,6 +34,8 @@ const OUTSIDE_THE_GUIDE = [
 	"--json",
 	"--repo",
 	"--no-auto-update",
+	"--round",
+	"--glyphs",
 	"--managed-upgrade",
 ];
 const flagsIn = (text: string): string[] => [...new Set(text.match(/--[a-z][a-z-]*/gu) ?? [])];
@@ -128,7 +130,7 @@ describe("what binds the guide, the parser, the questions and the READMEs", () =
 	});
 
 	it("the commands parse as they are printed", () => {
-		for (const line of [PREVIEW_LINE, INSTALL_LINE, `${INSTALL_LINE} --glyphs round`]) {
+		for (const line of [PREVIEW_LINE, INSTALL_LINE, `${INSTALL_LINE} --glyphs auto`]) {
 			expect(line.startsWith(`${RUN} install `)).toBe(true);
 			const args = line.slice(`${RUN} install `.length).split(" ");
 			expect(() => parseInstallOptions(args, { env: { CODEX_HOME: "/x" }, repoRoot: "/r" })).not.toThrow();
@@ -147,9 +149,7 @@ describe("what binds the guide, the parser, the questions and the READMEs", () =
 		["the Linux folder", "~/.local/share/fonts"],
 		["what doctor says", "All checks passed."],
 		["the result line", "ROUND_ENDS:"],
-		["round", "--glyphs round"],
-		["square", "--glyphs square"],
-		["undo", "--glyphs auto"],
+		["the one escape", "LITCODEX_HUD_GLYPHS=square"],
 		["the one-run flag", "--no-agent-file"],
 		["the attribution command", `${RUN} config attribution off`],
 		["the footer", "--sunset-footer"],
@@ -195,13 +195,13 @@ describe("the command", () => {
 		[["install", "--agent"], { NO_COLOR: "1" }],
 		[["install", "--agent"], { CI: "1" }],
 		[["install", "--agent"], { TERM: "dumb" }],
-		[["install", "--agent", "--yes", "--round", "--json"], {}],
+		[["install", "--agent", "--yes", "--json"], {}],
 		[["install", "--yes", "--agent"], {}],
 		[["--dry-run", "install", "--agent"], {}],
 		[["--agent", "--version"], {}],
 		[["install", "--agent", "--help"], {}],
 		[["--model", "gpt-6-astra", "--agent"], {}],
-		[["--model", "gpt-6-astra", "--effort", "high", "--glyphs", "round", "install", "--agent"], {}],
+		[["--model", "gpt-6-astra", "--effort", "high", "--glyphs", "auto", "install", "--agent"], {}],
 		[["--style", "eli5", "--repo", "doctor", "--agent"], {}],
 		[["--glyphs", "--agent"], {}],
 	] as const)("%j prints the guide and does nothing else %o", (args, env) => {

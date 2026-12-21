@@ -45,12 +45,15 @@ package, or prevent an external tool from making network requests.
 
 ## Icon font
 
-Only `litcodex install --round` can fetch a font, and only when no icon font is on this machine: one pinned archive from
-the official Nerd Fonts release on GitHub, checked by SHA-256, at most 8 MiB and 60 seconds. `LITCODEX_ICON_FONT_SOURCE`
-names a local copy of that archive to use in its place. The font and its licence go into your own font folder, never over
-a file or through a link, and `$CODEX_HOME/litcodex/icon-font.json` records them so `litcodex uninstall` can remove them
-while they are unchanged. `--glyphs` writes `$CODEX_HOME/litcodex/glyphs.json`, a format version, the choice and whether
-you or the terminal made it. The automatic update never adds the font.
+Only `litcodex install`, `litcodex update` and, at most once a day, a Codex session start in an install with no font can
+fetch a font, and only on macOS and Linux and only when no icon font is on this machine: one pinned archive from the
+official Nerd Fonts release on GitHub, checked by SHA-256, at most 8 MiB and 60 seconds. `LITCODEX_ICON_FONT_SOURCE`
+names a local copy of that archive to use in its place. The session start runs it in a detached child and never waits for
+it; `$CODEX_HOME/litcodex/icon-font-try.json` holds the time of the last look so it is not tried again for a day. The font
+and its licence go into your own font folder, never over a file or through a link, and
+`$CODEX_HOME/litcodex/icon-font.json` records them so `litcodex uninstall` can remove them while they are unchanged. An
+older install's `glyphs.json` is no longer read, and uninstall deletes it. The automatic update at a session start does not
+download anything itself.
 
 ## Automatic handoff
 

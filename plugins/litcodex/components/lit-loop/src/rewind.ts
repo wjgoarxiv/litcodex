@@ -1396,7 +1396,7 @@ export function briefHeadline(result: RewindResult): string {
 }
 
 // Markdown words: record text is inert data, so every character that would turn it into markup is neutralised.
-const GAUGE = /\[[▉░]{1,10}\] \d+\/\d+/gu;
+const GAUGE = /[▉░]{1,10} \d+\/\d+/gu;
 const bare = (text: string): string => text.replace(/\s+/gu, " ").trim();
 const escapeMd = (text: string): string =>
 	text

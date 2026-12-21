@@ -284,7 +284,7 @@ A few skills are worth knowing by name:
   most two other things that wait on you, and what it could not read. Only proven finishes count, and a push or
   publish is only ever a question for you. `lit adhd recap` is the recap that used to be `lit recap`: a journey map drawn from your plans, HANDOFF note and Start Work run records (a session id gets that session's cards instead). `lit adhd detail`
   shows the KPI board (done and remaining work in four buckets with ten-cell bars, milestones and up to five
-  reminders) and adds the per-session list with what each was asked, what waits on you, a gauge such as `[▉▉▉░░] 3/5` only when both numbers are real (otherwise the
+  reminders) and adds the per-session list with what each was asked, what waits on you, a gauge such as `▉▉▉░░ 3/5` only when both numbers are real (otherwise the
   known facts in words, such as `12 steps · 4m · last: apply_patch`), paused work, a roadmap of done, now and later
   with dates, and one next step. On the desktop card the look turns rainbow while it runs; the card and the session
   start offer `lit adhd` quietly after a break. Say `go` within 2 hours to run that step. If you started a side discipline in

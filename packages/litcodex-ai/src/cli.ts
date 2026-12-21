@@ -5,7 +5,6 @@
 import { statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
-import { GLYPH_CHOICES } from "@litcodex/lit-loop/dist/glyph-choice.js";
 import { runForegroundAutoUpdate } from "./auto-update.js";
 import {
 	readEffortChoice,
@@ -205,7 +204,7 @@ function renderHelp(): string {
 		`Are you an agent? Run ${RUN} install --agent`,
 		"",
 		"Usage:",
-		"  litcodex install [--dry-run] [options]   Install LitCodex into Codex",
+		"  litcodex install [--dry-run] [options]   Install LitCodex into Codex (adds the round-ends icon font on macOS and Linux)",
 		"  litcodex doctor                          Diagnose the LitCodex install",
 		"  litcodex uninstall                       Remove LitCodex from Codex",
 		"  litcodex update [--dry-run]              Check the registry now and install the newest LitCodex (rolls back on failure)",
@@ -226,7 +225,6 @@ function renderHelp(): string {
 		"  litcodex config appearance auto|dark|light  Card colour appearance (auto by default)",
 		"  litcodex config band always|auto|off     Show the card always, only during active tasks (auto), or never (off)",
 		"  litcodex config notify off|finish|finish+sound  Notify when LIT work completes or a long turn ends (off by default)",
-		"  litcodex config glyphs auto|round|square Save how pills end, as install --glyphs does",
 		"  litcodex config screen-status|sunset <value>  The same as litcodex screen-status or litcodex sunset",
 		"  litcodex config agentFile on|off        Add or remove the LitFamily block in the global AGENTS.md",
 		"  litcodex config attribution keep|off    Ask the model not to add AI attribution to commits and PRs (a request, not a guarantee)",
@@ -258,8 +256,6 @@ function renderHelp(): string {
 		"  --subagent-effort <low|medium|high|xhigh|max|ultra> Select helper effort (catalog validated)",
 		"  --yes                                    Keep defaults; never prompt",
 		"  --no-agent-file                        Skip the global AGENTS.md block for this run",
-		"  --round                                  Add the icon font for round pill ends when none is here",
-		`  --glyphs <${GLYPH_CHOICES.join("|")}>            Save how pills end (auto: by the terminal and the fonts)`,
 		"  --permission-mode <safe|balanced|yolo>   Print the Codex flags for that mode; LitCodex writes no permission setting",
 		"  --auto-handoff <percent|off>             Save the default percent of the context window for the automatic handoff (1-99)",
 		"  --sunset-footer                          Turn on the LIT sunset in the Codex footer (Codex 0.172 or later)",
@@ -420,6 +416,13 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 			stderr: process.stderr,
 			env: process.env,
 			current: manifest.version,
+			// The icon font comes with an update, with no question, on macOS and Linux; "already here" is not worth a line.
+			iconFont: async () => {
+				if (process.platform === "win32") return null;
+				const { addIconFont } = await import("./install/icon-font.js");
+				const result = await addIconFont({ env: process.env, codexHome: resolveCodexHome(process.env) });
+				return result.status === "present" ? null : result.line;
+			},
 			// After a successful update: one y/N offer of the extension pack in a terminal, one line anywhere else.
 			afterUpdated: async () => {
 				const { offerExtensionPack } = await import("./install/extensions-offer.js");
@@ -519,7 +522,7 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 			const key = rest[1] as string;
 			if (dryRun && settingValueKnown(key, rest[2]) && rest.length === 3) {
 				return writeDryRun(`litcodex config ${key} ${rest[2]}`, [
-					`Write ${resolveCodexHome(process.env)}/litcodex/${key === "glyphs" ? "glyphs" : "settings"}.json with ${key} ${rest[2]}`,
+					`Write ${resolveCodexHome(process.env)}/litcodex/settings.json with ${key} ${rest[2]}`,
 				]);
 			}
 			return runConfigSettingCli(key, rest.slice(2), {

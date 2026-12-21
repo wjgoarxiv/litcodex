@@ -162,7 +162,7 @@ describe("applyStackEvent", () => {
 
 describe("gauges", () => {
 	it("draws a gauge only when both counts are real, and says what is known in words otherwise", () => {
-		expect(stackGauge({ n: 3, total: 5 })).toBe("[▉▉▉░░] 3/5");
+		expect(stackGauge({ n: 3, total: 5 })).toBe("▉▉▉░░ 3/5");
 		expect(stackGauge({ n: 2 })).toBeNull();
 		expect(stackGauge({})).toBeNull();
 		expect(stackGauge({ n: 2, total: 0 })).toBeNull();
@@ -172,8 +172,8 @@ describe("gauges", () => {
 	});
 
 	it("scales a total above ten cells and never overfills", () => {
-		expect(gaugeBar(15, 30)).toBe("[▉▉▉▉▉░░░░░]");
-		expect(gaugeBar(40, 30)).toBe("[▉▉▉▉▉▉▉▉▉▉]");
+		expect(gaugeBar(15, 30)).toBe("▉▉▉▉▉░░░░░");
+		expect(gaugeBar(40, 30)).toBe("▉▉▉▉▉▉▉▉▉▉");
 		expect(stackGauge({ n: 40, total: 30 })).toContain("40/30");
 	});
 
@@ -182,7 +182,7 @@ describe("gauges", () => {
 			{ type: "start", skill: "lit-loop" },
 			{ type: "record", family: "loop", stage: "RED", n: 2, total: 5 },
 		]);
-		expect(frameLabel(stack.frames[0] as never)).toBe("lit-loop RED [▉▉░░░] 2/5");
+		expect(frameLabel(stack.frames[0] as never)).toBe("lit-loop RED ▉▉░░░ 2/5");
 	});
 
 	it("names a frame with an unknown total in words, never with a placeholder", () => {

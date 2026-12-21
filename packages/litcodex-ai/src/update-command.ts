@@ -14,6 +14,8 @@ export async function updateCommand(
 		env: NodeJS.ProcessEnv;
 		current: string;
 		helperPath?: string;
+		/** Adds the icon font when none is here, with no question: the line to show, or null when there is nothing to say. */
+		iconFont?: () => Promise<string | null>;
 		/** Runs after a successful update, in an interactive terminal: the one y/N offer of the extension pack. */
 		afterUpdated?: () => Promise<void>;
 		/** Version of the managed plugin payload Codex loads, or null when none is installed. */
@@ -37,6 +39,15 @@ export async function updateCommand(
 		);
 		return 0;
 	}
+	// The font is a courtesy of an update: whatever it says, the update's own result stands.
+	const showFont = async (): Promise<void> => {
+		try {
+			const line = (await io.iconFont?.()) ?? null;
+			if (line !== null) io.stdout.write(`${line}\n`);
+		} catch {
+			// nothing to add
+		}
+	};
 	const receipt = runForegroundAutoUpdate({
 		command: "update",
 		argv: ["update"],
@@ -60,6 +71,7 @@ export async function updateCommand(
 		io.stdout.write(
 			`LitCodex ${io.current} → ${receipt.latestVersion ?? "latest"}; the new version starts in the next Codex session.\n`,
 		);
+		await showFont();
 		await io.afterUpdated?.();
 		return 0;
 	}
@@ -79,6 +91,7 @@ export async function updateCommand(
 			return code;
 		}
 		io.stdout.write(`LitCodex ${io.current} is the newest version.\n`);
+		await showFont();
 		return 0;
 	}
 	if (receipt.status === "unknown-state") {

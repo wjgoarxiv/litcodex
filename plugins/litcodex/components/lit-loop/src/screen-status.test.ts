@@ -121,6 +121,7 @@ describe("screen-status switch (card colour)", () => {
 		const home = codexHome();
 		run(["on"], { CODEX_HOME: home });
 		const look = screenLook({ CODEX_HOME: home });
+		// the pill ends may follow the terminal and its fonts; the colours and the ground never do
 		for (const env of [
 			{ COLORTERM: "truecolor" },
 			{ SSH_CONNECTION: "1 2 3 4" },
@@ -128,7 +129,7 @@ describe("screen-status switch (card colour)", () => {
 			{ WT_SESSION: "x" },
 			{ TERM: "xterm" },
 		])
-			expect(screenLook({ CODEX_HOME: home, ...env })).toEqual(look);
+			expect({ ...screenLook({ CODEX_HOME: home, ...env }), caps: undefined }).toEqual({ ...look, caps: undefined });
 	});
 
 	it("applies the saved look when the environment turns the colour on", () => {

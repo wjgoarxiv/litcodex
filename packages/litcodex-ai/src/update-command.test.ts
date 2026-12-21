@@ -217,3 +217,48 @@ describe("C13: `litcodex update` checks the registry now and installs the newest
 		expect(dispatch(["--help"]).stdout).toContain("litcodex update");
 	});
 });
+
+describe("update adds the icon font when none is here, with no question", () => {
+	const run = async (
+		receipt: object,
+		line: string | null,
+		calls: string[],
+	): Promise<{ code: number; out: string }> => {
+		const out = capture();
+		const code = await updateCommand([], {
+			stdout: out.stream,
+			stderr: capture().stream,
+			env: {},
+			current: "1.0.0",
+			helperPath: helper(receipt).path,
+			iconFont: async () => {
+				calls.push("font");
+				return line;
+			},
+		});
+		return { code, out: out.text() };
+	};
+
+	it("looks once after an update and when already current, and prints the line it is given", async () => {
+		const calls: string[] = [];
+		const added = await run({ status: "updated", latestVersion: "9.9.9" }, "ICON_FONT: added X.ttf to /fonts", calls);
+		expect(added.code).toBe(0);
+		expect(added.out).toContain("ICON_FONT: added X.ttf to /fonts\n");
+		const current = await run({ status: "up-to-date" }, "ICON_FONT: not added (the download failed)", calls);
+		expect(current.code).toBe(0);
+		expect(current.out).toContain("ICON_FONT: not added (the download failed)\n");
+		expect(calls).toEqual(["font", "font"]);
+	});
+
+	it("prints nothing when a font is already here, and a failed font never fails the update", async () => {
+		const calls: string[] = [];
+		expect((await run({ status: "updated", latestVersion: "9.9.9" }, null, calls)).out).not.toContain("ICON_FONT");
+		expect((await run({ status: "up-to-date" }, "ICON_FONT: not added (offline)", calls)).code).toBe(0);
+	});
+
+	it("does nothing when the update failed", async () => {
+		const calls: string[] = [];
+		expect((await run({ status: "failed", reason: "registry unreachable" }, null, calls)).code).toBe(3);
+		expect(calls).toEqual([]);
+	});
+});

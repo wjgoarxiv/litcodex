@@ -125,7 +125,7 @@ describe("collectRewind on fixtures", () => {
 		const a = result.sessions.find((x) => x.id === SESSION_A);
 		expect(a?.gauge).toBeNull();
 		const tree = result.worktrees.find((t) => t.path.endsWith("ws"));
-		expect(tree?.paused.map((p) => p.label)).toEqual(["lit-loop RED [▉▉░░░] 2/5"]);
+		expect(tree?.paused.map((p) => p.label)).toEqual(["lit-loop RED ▉▉░░░ 2/5"]);
 		// SESSION_B is live, so its lane holds this session's own resume.
 		expect(result.next.kind).toBe("wait-lanes");
 	});

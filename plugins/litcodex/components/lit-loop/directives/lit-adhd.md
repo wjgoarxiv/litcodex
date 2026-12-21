@@ -213,7 +213,7 @@ unchanged; without `--detail`, never draw it yourself. It keeps this shape, with
    what to do; a done session is offered for review, never picked up again. Never write "no next step". The box
    sits in a plain fence with no language tag.
 
-A gauge `[▉▉▉░░] 3/5` is drawn only when both numbers are real, copied as given. An unknown total gets no gauge and no
+A gauge `▉▉▉░░ 3/5` is drawn only when both numbers are real, copied as given. An unknown total gets no gauge and no
 placeholder: write the known facts in words (`12 steps · 4m · last: apply_patch`). Never show a run of question marks
 where a number would go, and never estimate a total.
 

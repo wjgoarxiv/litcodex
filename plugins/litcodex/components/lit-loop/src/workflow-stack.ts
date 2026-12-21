@@ -551,7 +551,7 @@ export function pausedSpine(stack: WorkflowStack): StackFrame | null {
 }
 
 /**
- * `[▉▉▉░░] 3/5` when both counts are real, otherwise null. A count with no total is never drawn as a
+ * `▉▉▉░░ 3/5` when both counts are real, otherwise null. A count with no total is never drawn as a
  * placeholder gauge: callers say what is known in words (`frameNote`) instead.
  */
 export function stackGauge(frame: Pick<StackFrame, "n" | "total">): string | null {
@@ -564,7 +564,7 @@ export function stackGauge(frame: Pick<StackFrame, "n" | "total">): string | nul
 export function gaugeBar(done: number, total: number): string {
 	const cells = Math.min(10, Math.max(1, total));
 	const filled = total <= 0 ? 0 : Math.min(cells, Math.round((done / total) * cells));
-	return `[${"▉".repeat(filled)}${"░".repeat(cells - filled)}]`;
+	return `${"▉".repeat(filled)}${"░".repeat(cells - filled)}`;
 }
 
 /** What a frame knows when it has no real gauge, in words: `step 2`, or an empty string. */
@@ -572,7 +572,7 @@ export function frameNote(frame: Pick<StackFrame, "n" | "total">): string {
 	return stackGauge(frame) === null && frame.n !== undefined ? `step ${frame.n}` : "";
 }
 
-/** One frame as a short label: `lit-loop WORK [▉▉░░░] 2/5`, or `lit-loop WORK step 2` without a total. */
+/** One frame as a short label: `lit-loop WORK ▉▉░░░ 2/5`, or `lit-loop WORK step 2` without a total. */
 export function frameLabel(frame: StackFrame): string {
 	const name = frame.skill ?? frame.family ?? "work";
 	const stage = frame.stage ? ` ${frame.stage}` : "";

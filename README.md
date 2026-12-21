@@ -70,7 +70,7 @@ Check first that Node.js 22 or later and Codex CLI are installed (node --version
 If either is missing, stop and tell me what to install.
 
 1. Preview. Run this, which writes nothing, and show me what it would change:
-   npx --yes @litfamily/litcodex@latest install --dry-run --yes --round --sunset-footer
+   npx --yes @litfamily/litcodex@latest install --dry-run --yes --sunset-footer
 2. Ask me these questions, or whether to keep every default (the default is yes):
    - Lead model: which model plans and reviews? Default: gpt-6.3-astra · xhigh.
      Another answer: --model <id> --effort <effort>.
@@ -89,8 +89,9 @@ If either is missing, stop and tell me what to install.
      Another answer: leave --sunset-footer out.
    A config.toml that already names a model keeps it; --reconfigure replaces it with the model picked here.
    The icon font: SymbolsNerdFontMono-Regular.ttf, into ~/Library/Fonts on a Mac or ~/.local/share/fonts
-   on Linux (XDG_DATA_HOME moves it). --round adds it only when no icon font is here, and on Windows it
-   adds none.
+   on Linux (XDG_DATA_HOME moves it). The install and the update add it with no question, only when no
+   icon font is here; on Windows they add none, because Windows Terminal and VS Code draw the round ends
+   themselves. A failed download prints one ICON_FONT line and the install still ends well.
    On screen: the LIT sunset in the Codex footer is off by default and needs Codex 0.172 or later;
    --sunset-footer turns it on.
    Permissions: --permission-mode <mode> only prints the Codex flags for that mode; it writes no Codex
@@ -99,20 +100,20 @@ If either is missing, stop and tell me what to install.
 3. Wait for my yes. Use only this package; add no other source, and do not approve hooks, trust or
    sign-in for me.
 4. Install:
-   npx --yes @litfamily/litcodex@latest install --yes --round --sunset-footer
+   npx --yes @litfamily/litcodex@latest install --yes --sunset-footer
 5. Update, whenever I ask for it: run the install line again, with the same flags. Leave
    --sunset-footer out if I have turned the footer off.
 6. Check:
    npx --yes @litfamily/litcodex@latest doctor
    It must say "All checks passed." The install must print a line that starts with ROUND_ENDS:.
    If a step fails, show me the lines and stop.
-7. Rounded ends. Show me this and ask if both ends are round:  LIT 
-   - Round: run the install line again with --glyphs round added.
-   - Boxes: run it again with --glyphs square added. For round ends I can set a full Nerd Font as the
-     terminal's font, or add Symbols Nerd Font Mono as its fallback font; Terminal.app has no fallback
-     font setting, so there it takes a full Nerd Font.
+7. Rounded ends. Show me this and ask if both ends are round (the install adds the icon font by itself, so there is nothing to choose):  LIT 
+   - Round: nothing more to do.
+   - Boxes: the terminal may have been open before the font was added; I restart it. If boxes stay, I can
+     set a full Nerd Font as the terminal's font, or add Symbols Nerd Font Mono as its fallback font;
+     Terminal.app has no fallback font setting, so there it takes a full Nerd Font. To turn round ends off,
+     set LITCODEX_HUD_GLYPHS=square.
    - Over SSH or on a phone: leave it as it is.
-   - Undo: run it again with --glyphs auto added.
 8. Remind me of what only I can do: restart Codex, so it loads the plugin and the footer;
    approve the LitCodex hooks when Codex asks to review them; sign in to Codex; trust a project folder
    or its Git repository when Codex asks.

@@ -129,7 +129,7 @@ describe("one state, one colour", () => {
 		for (const TERM of ["xterm-256color", "tmux-256color", "xterm-kitty", "xterm-ghostty", "alacritty"])
 			expect(roundFooter({ ...fonts, TERM }), TERM).toBe(true);
 		expect(roundFooter(fonts)).toBe(true);
-		expect(roundFooter({ LITCODEX_HUD_GLYPHS: "nerd", TERM: "xterm" })).toBe(true);
-		expect(roundFooter({ LITCODEX_HUD_GLYPHS: "basic", TERM: "xterm-256color" })).toBe(false);
+		expect(roundFooter({ LITCODEX_HUD_GLYPHS: "nerd", TERM: "xterm" })).toBe(false);
+		expect(roundFooter({ LITCODEX_HUD_GLYPHS: "square", TERM: "xterm-256color" })).toBe(false);
 	});
 });

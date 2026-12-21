@@ -53,7 +53,8 @@ export async function main(
 		if (subcommand === "user-prompt-submit") return runUserPromptSubmitHookCli(stdin, stdout, stderr);
 		if (subcommand === "pre-tool-use") return runPreToolUseCreateGoalGuardCli(stdin, stdout, stderr);
 		if (subcommand === "stop") return runStopPlanPersistenceHookCli(stdin, stdout, stderr);
-		if (subcommand === "session-start") return runSessionStartHookCli(stdin, stdout, stderr);
+		if (subcommand === "session-start")
+			return runSessionStartHookCli(stdin, stdout, stderr, process.cwd(), { iconFont: {} });
 		if (subcommand === "pre-compact") return runPreCompactHookCli(stdin, stdout, stderr);
 		if (subcommand === "post-compact") return runPostCompactHookCli(stdin, stdout, stderr);
 		if (subcommand === "pre-tool-use-live") return runPreToolUseLiveHookCli(stdin, stdout, stderr);

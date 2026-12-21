@@ -67,7 +67,7 @@ npx --yes @litfamily/litcodex@latest install --agent 로도 볼 수 있어.
 하나라도 없으면 멈추고 무엇을 설치해야 하는지 알려 줘.
 
 1. 미리 보기. 아무것도 쓰지 않는 아래 명령을 실행하고 무엇이 바뀌는지 보여 줘:
-   npx --yes @litfamily/litcodex@latest install --dry-run --yes --round --sunset-footer
+   npx --yes @litfamily/litcodex@latest install --dry-run --yes --sunset-footer
 2. 아래 질문을 하나씩 물어보거나, 전부 기본값으로 둘지 물어봐 (기본값은 "예"):
    - 리드 모델: 어떤 모델이 계획하고 검토할까? 기본값: gpt-6.3-astra · xhigh.
      다른 답: --model <id> --effort <effort>.
@@ -86,28 +86,29 @@ npx --yes @litfamily/litcodex@latest install --agent 로도 볼 수 있어.
      다른 답: --sunset-footer를 빼 줘.
    config.toml에 모델이 이미 적혀 있으면 그대로 두고, --reconfigure를 붙이면 여기서 고른 모델로 바꿔.
    아이콘 글꼴: SymbolsNerdFontMono-Regular.ttf를 Mac은 ~/Library/Fonts, Linux는 ~/.local/share/fonts에
-   넣어 (XDG_DATA_HOME이 있으면 그 아래). --round는 이 컴퓨터에 아이콘 글꼴이 없을 때만 넣고,
-   Windows에는 넣지 않아.
+   넣어 (XDG_DATA_HOME이 있으면 그 아래). 설치와 업데이트는 묻지 않고, 이 컴퓨터에 아이콘 글꼴이 없을 때만
+   넣어. Windows에는 넣지 않아 (Windows Terminal과 VS Code가 둥근 끝을 직접 그려). 내려받기가 실패하면 ICON_FONT 줄
+   하나만 출력하고 설치는 그대로 끝나.
    화면: Codex 푸터의 LIT 노을은 기본으로 꺼져 있고 Codex 0.172 이상이 필요해.
    --sunset-footer가 켜 줘.
    권한: --permission-mode <mode>는 그 모드에 맞는 Codex 플래그만 출력하고 Codex 설정은 쓰지 않아.
    내가 고른 플래그는 미리 보기와 아래 모든 설치 명령에 붙이고, 이후에도 빼지 마.
 3. 내 허락을 기다려. 이 패키지만 쓰고 다른 출처는 더하지 마. 훅 승인, 신뢰, 로그인을 나 대신 하지 마.
 4. 설치:
-   npx --yes @litfamily/litcodex@latest install --yes --round --sunset-footer
+   npx --yes @litfamily/litcodex@latest install --yes --sunset-footer
 5. 업데이트를 부탁받으면 같은 플래그로 설치 명령을 다시 실행해. 내가 푸터를 꺼 두었다면
    --sunset-footer는 빼 줘.
 6. 확인:
    npx --yes @litfamily/litcodex@latest doctor
    "All checks passed."가 나와야 해. 설치 출력에는 ROUND_ENDS: 로 시작하는 줄이 있어야 해.
    실패한 단계가 있으면 그 줄을 보여 주고 멈춰.
-7. 둥근 끝. 이것을 보여 주고 양쪽 끝이 둥근지 물어봐:  LIT 
-   - 둥글면: 설치 명령에 --glyphs round를 붙여 다시 실행해.
-   - 네모로 보이면: --glyphs square를 붙여 다시 실행해. 둥근 끝을 쓰고 싶으면 내가 온전한 Nerd Font를
-     터미널 글꼴로 고르거나 Symbols Nerd Font Mono를 대체 글꼴로 더하면 돼. Terminal.app에는 대체 글꼴
-     설정이 없으니 온전한 Nerd Font가 필요해.
+7. 둥근 끝. 이것을 보여 주고 양쪽 끝이 둥근지 물어봐 (설치가 아이콘 글꼴을 알아서 넣으니 고를 것은 없어):  LIT 
+   - 둥글면: 더 할 일은 없어.
+   - 네모로 보이면: 글꼴을 넣기 전에 터미널이 열려 있었을 수 있으니 내가 터미널을 다시 시작해. 그래도 네모면
+     내가 온전한 Nerd Font를 터미널 글꼴로 고르거나 Symbols Nerd Font Mono를 대체 글꼴로 더하면 돼.
+     Terminal.app에는 대체 글꼴 설정이 없으니 온전한 Nerd Font가 필요해. 둥근 끝을 끄려면
+     LITCODEX_HUD_GLYPHS=square로 설정해.
    - SSH나 휴대폰이면: 그대로 둬.
-   - 되돌리기: --glyphs auto를 붙여 다시 실행해.
 8. 나만 할 수 있는 일을 알려 줘: 플러그인과 푸터를 불러오도록 Codex를 다시 시작하기, Codex가 검토해
    달라고 하면 LitCodex 훅을 승인하기, Codex에 로그인하기, Codex가 물으면 프로젝트 폴더나 Git 저장소를
    신뢰하기.

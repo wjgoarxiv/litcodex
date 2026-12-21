@@ -37,7 +37,7 @@ export async function main(argv, stdin, stdout, stderr) {
         if (subcommand === "stop")
             return runStopPlanPersistenceHookCli(stdin, stdout, stderr);
         if (subcommand === "session-start")
-            return runSessionStartHookCli(stdin, stdout, stderr);
+            return runSessionStartHookCli(stdin, stdout, stderr, process.cwd(), { iconFont: {} });
         if (subcommand === "pre-compact")
             return runPreCompactHookCli(stdin, stdout, stderr);
         if (subcommand === "post-compact")

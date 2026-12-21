@@ -29,7 +29,7 @@ export interface RunPanelOptions {
     readonly color: boolean;
     /** The window is light: words in its own ink. */
     readonly light?: boolean;
-    /** The pills end round, as the saved choice says. */
+    /** The pills end round, by the terminal and font rule (`roundGlyphs`). */
     readonly caps?: boolean;
     /** 256 takes the colours to that palette. */
     readonly depth?: 256;

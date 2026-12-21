@@ -1106,7 +1106,7 @@ export function briefHeadline(result) {
     return [`done so far: ${opener.done}`, `doing now: ${opener.doing}`, `next: ${opener.next}`].join("\n");
 }
 // Markdown words: record text is inert data, so every character that would turn it into markup is neutralised.
-const GAUGE = /\[[▉░]{1,10}\] \d+\/\d+/gu;
+const GAUGE = /[▉░]{1,10} \d+\/\d+/gu;
 const bare = (text) => text.replace(/\s+/gu, " ").trim();
 const escapeMd = (text) => text
     .replace(/[<>`]/gu, (char) => (char === "<" ? "‹" : char === ">" ? "›" : "'"))

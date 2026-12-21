@@ -118,13 +118,13 @@ A session with no edit yet shows the tools it used, and a running one shows what
   ],
   "worktrees": [
     {
-      "path": "~/work/sync-service", "branch": "feat/retry", "gauge": "[▉▉▉░░] 3/5",
-      "openPlans": [{ "name": "sync.md", "done": 3, "total": 5, "gauge": "[▉▉▉░░] 3/5" }],
-      "paused": [{ "session": "20a1c3e5", "label": "lit-loop RED [▉▉░░░] 2/5" }],
+      "path": "~/work/sync-service", "branch": "feat/retry", "gauge": "▉▉▉░░ 3/5",
+      "openPlans": [{ "name": "sync.md", "done": 3, "total": 5, "gauge": "▉▉▉░░ 3/5" }],
+      "paused": [{ "session": "20a1c3e5", "label": "lit-loop RED ▉▉░░░ 2/5" }],
       "milestones": [
         { "state": "done", "date": "2026-10-25", "label": "Split the sync client" },
         { "state": "done", "date": "2026-10-26", "label": "Add retry to the sync job" },
-        { "state": "now", "date": "2026-10-26", "label": "paused: lit-loop RED [▉▉░░░] 2/5" },
+        { "state": "now", "date": "2026-10-26", "label": "paused: lit-loop RED ▉▉░░░ 2/5" },
         { "state": "later", "date": null, "label": "cap setting" },
         { "state": "later", "date": null, "label": "docs" }
       ]
@@ -162,10 +162,10 @@ A session with no edit yet shows the tools it used, and a running one shows what
 
 🗺️ **Roadmap**
 
-- 📌 open: plan `sync.md` `[▉▉▉░░] 3/5`
+- 📌 open: plan `sync.md` `▉▉▉░░ 3/5`
 - ✓ `2026-10-25` · Split the sync client
 - ✓ `2026-10-26` · Add retry to the sync job
-- ▶ `2026-10-26` · paused: lit-loop RED `[▉▉░░░] 2/5`
+- ▶ `2026-10-26` · paused: lit-loop RED `▉▉░░░ 2/5`
 - ○ `later` · cap setting
 - ○ `later` · docs
 
@@ -208,10 +208,10 @@ A session with no edit yet shows the tools it used, and a running one shows what
 
 🗺️ **로드맵**
 
-- 📌 열린 것: plan `sync.md` `[▉▉▉░░] 3/5`
+- 📌 열린 것: plan `sync.md` `▉▉▉░░ 3/5`
 - ✓ `2026-10-25` · Split the sync client
 - ✓ `2026-10-26` · Add retry to the sync job
-- ▶ `2026-10-26` · 멈춘 작업: lit-loop RED `[▉▉░░░] 2/5`
+- ▶ `2026-10-26` · 멈춘 작업: lit-loop RED `▉▉░░░ 2/5`
 - ○ `나중` · cap setting
 - ○ `나중` · docs
 
