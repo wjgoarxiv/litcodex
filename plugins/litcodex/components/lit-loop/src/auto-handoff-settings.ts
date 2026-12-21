@@ -239,6 +239,20 @@ function ensureDir(dir: string): boolean {
 	}
 }
 
+/** On Windows a rename over a file a scanner holds open fails for a moment (EPERM, EACCES, EBUSY); it is tried again. */
+function renameRetrying(from: string, to: string): void {
+	for (let attempt = 0; ; attempt += 1) {
+		try {
+			renameSync(from, to);
+			return;
+		} catch (error) {
+			const code = (error as NodeJS.ErrnoException).code ?? "";
+			if (process.platform !== "win32" || attempt >= 20 || !["EPERM", "EACCES", "EBUSY"].includes(code)) throw error;
+			Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+		}
+	}
+}
+
 /** Atomic write that refuses to go through a symlink (in any component below `root`) or replace anything but a regular file. */
 export function writeSmallFile(path: string, text: string, root: string): boolean {
 	if (!clearOfSymlinks(root, path) || !ensureDir(dirname(path))) return false;
@@ -252,7 +266,7 @@ export function writeSmallFile(path: string, text: string, root: string): boolea
 		} finally {
 			closeSync(fd);
 		}
-		renameSync(tmp, path);
+		renameRetrying(tmp, path);
 		return true;
 	} catch {
 		try {

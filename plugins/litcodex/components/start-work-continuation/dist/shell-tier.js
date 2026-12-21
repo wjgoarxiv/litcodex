@@ -449,7 +449,10 @@ function plainExpansions(command, context) {
         // A Windows value (`C:\Users\me`) is read with `/`: the same path there, and no backslash for the parser to hold.
         const value = process.platform === "win32" ? context.env[name]?.replaceAll("\\", "/") : context.env[name];
         const assigned = new RegExp(`(?:^|[\\s;&|(])${name}=`, "u").test(command);
-        if (value === undefined || !PLAIN_VALUE.test(value) || SENSITIVE_NAME.test(name) || assigned)
+        // A Windows short name (`C:/Users/RUNNER~1`) holds `~` inside a word, where no shell expands it.
+        const plain = value !== undefined &&
+            PLAIN_VALUE.test(process.platform === "win32" ? value.replace(/(?<=[\w.-])~(?=\d)/gu, "") : value);
+        if (value === undefined || !plain || SENSITIVE_NAME.test(name) || assigned)
             refused = true;
         else if (!printOnly && !inside(value))
             refused = true;
