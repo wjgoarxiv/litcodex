@@ -144,6 +144,11 @@ function expandHome(word, home) {
         return "/";
     return word.replace(/^\$\{?HOME\}?(?=\/|$)/u, home);
 }
+const WINDOWS = process.platform === "win32";
+/** On Windows, the colon of a drive path (`C:\x`, `C:/x`), which must not split the word. */
+const DRIVE_COLON = /(?<![\w.-])([A-Za-z]):(?=[\\/])/gu;
+const DRIVE_PATH = /^[A-Za-z]:[\\/]/u;
+const POSIX_TOP = /^\/(?:etc|tmp|usr|bin|sbin|var|dev|home|opt|mnt|proc|root|lib\w*)(?:\/|$)/u;
 const SCRIPT_RUNNERS = /^(?:\S*\/)?(?:python[\d.]*|node|nodejs|deno|bun|ruby|perl|php|tsx|ts-node|ba?sh|zsh|dash|ksh)$/u;
 /** Every path-like word of a command, and the ones it may write (the script a runner starts is only read). */
 function pathWords(command, cwd, home) {
@@ -152,7 +157,10 @@ function pathWords(command, cwd, home) {
     let scripted = false;
     let here = cwd;
     for (const segment of segmentsOf(command.replace(URL, " "))) {
-        const tokens = segment.flatMap((word) => word.split(/[\s'"=,:<>{}[\]]+/u)).filter(Boolean);
+        const tokens = segment
+            .flatMap((word) => (WINDOWS ? word.replace(DRIVE_COLON, "$1\u0000") : word).split(/[\s'"=,:<>{}[\]]+/u))
+            .filter(Boolean)
+            .map((token) => (WINDOWS ? token.replaceAll("\u0000", ":") : token));
         if (tokens[0] === "cd") {
             // The folder it moves into is a path word of its own: whatever writes next runs there.
             here = resolve(here, expandHome(tokens[1] ?? "~", home));
@@ -177,9 +185,14 @@ function pathWords(command, cwd, home) {
             const script = scripted;
             scripted = false;
             // An absolute word whose top folder does not exist (a regex literal such as `/a/g`) names nothing writable.
-            if (expanded.startsWith("/") && !existsSync(`/${expanded.split("/")[1]}`))
+            // On Windows a POSIX system folder (`/etc/hosts`) is a path even though the drive has none: Git Bash maps it
+            // into its own install, outside the project.
+            if (expanded.startsWith("/") &&
+                !(WINDOWS && POSIX_TOP.test(expanded)) &&
+                !existsSync(resolve(here, `/${expanded.split("/")[1]}`)))
                 continue;
             const pathy = expanded.startsWith("/") ||
+                (WINDOWS && DRIVE_PATH.test(expanded)) ||
                 expanded.startsWith(".") ||
                 expanded.includes("/") ||
                 /^id_|\.pem$|\.key$|^\.env/u.test(expanded);

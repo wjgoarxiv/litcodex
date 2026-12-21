@@ -903,17 +903,26 @@ export function replaySnapshot(run, tier, options = {}) {
             skipped.push({ step, reason: "the replay budget ran out" });
             continue;
         }
+        const shell = posixShell(env);
+        if (shell === null) {
+            ran.push({ step, ok: false, tail: "", note: "no POSIX sh found (install Git for Windows)" });
+            results.set(step.id, "no POSIX sh found");
+            failedTurns.add(step.turn ?? null);
+            continue;
+        }
         const replayOptions = {
             cwd: step.cwd,
             env,
             timeout: left,
             killSignal: "SIGKILL",
-            detached: true,
+            // On Windows a detached child opens a console window of its own, and there is no process group to kill.
+            detached: process.platform !== "win32",
+            windowsHide: true,
             stdio: ["ignore", "pipe", "pipe"],
             maxBuffer: 1_000_000,
             encoding: "utf8",
         };
-        const child = spawnSync("/bin/sh", ["-c", step.command], replayOptions);
+        const child = spawnSync(shell, ["-c", step.command], replayOptions);
         const tail = `${child.stdout ?? ""}${child.stderr ?? ""}`.slice(-OUTPUT_TAIL);
         const timedOut = child.error !== undefined && child.error.code === "ETIMEDOUT";
         if (timedOut)
@@ -962,6 +971,34 @@ function redraw(run) {
     });
     if (drawn !== null)
         sealSnapshot(run.root, run.work.work_id, drawn);
+}
+/**
+ * The POSIX shell an approved step replays in, since the guard read it as one: `/bin/sh`, or on Windows the `sh.exe`
+ * on PATH or the one Git for Windows ships beside `git.exe` (never WSL's `bash.exe`, which runs in another file
+ * system). Null when Windows has none.
+ */
+function posixShell(env) {
+    if (process.platform !== "win32")
+        return "/bin/sh";
+    const isFile = (path) => {
+        try {
+            return lstatSync(path).isFile();
+        }
+        catch {
+            return false;
+        }
+    };
+    const path = Object.entries(env).find(([key]) => key.toUpperCase() === "PATH")?.[1] ?? "";
+    for (const dir of path.split(";").filter(Boolean)) {
+        if (isFile(join(dir, "sh.exe")))
+            return join(dir, "sh.exe");
+        if (!isFile(join(dir, "git.exe")))
+            continue;
+        const found = [join(dir, "..", "bin", "sh.exe"), join(dir, "..", "usr", "bin", "sh.exe")].find(isFile);
+        if (found !== undefined)
+            return found;
+    }
+    return null;
 }
 /** After a timeout, kill what the step left running in its own process group. */
 function killGroup(pid) {

@@ -245,7 +245,17 @@ function bashWords(command: string, cwd: string, env: NodeJS.ProcessEnv): Target
 	for (const raw of command.split(/[\s;&|<>()]+/u)) {
 		const word = unquote(raw);
 		if (word.length === 0) continue;
-		if (!(word.includes("/") || word.startsWith(".") || word.startsWith("~") || isProtectedFileName(word))) continue;
+		const windowsPath = process.platform === "win32" && word.includes("\\");
+		if (
+			!(
+				word.includes("/") ||
+				windowsPath ||
+				word.startsWith(".") ||
+				word.startsWith("~") ||
+				isProtectedFileName(word)
+			)
+		)
+			continue;
 		let path = word;
 		if (path === "~" || path.startsWith("~/")) {
 			if (typeof home !== "string" || !isAbsolute(home)) continue;

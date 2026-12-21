@@ -25,7 +25,9 @@ import {
 afterEach(cleanupProjects);
 
 const CLI_PATH = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
-const LOOP_CLI = join(dirname(CLI_PATH), "..", "..", "lit-loop", "dist", "cli.js");
+/** A path as a POSIX shell word: the guard reads a Windows path's backslashes as escapes, as `sh` does. */
+const posix = (path: string): string => path.replaceAll("\\", "/");
+const LOOP_CLI = posix(join(dirname(CLI_PATH), "..", "..", "lit-loop", "dist", "cli.js"));
 const TWO_ROWS = "## Todos\n- [ ] 1. First\n- [ ] 2. Second\n\n## Done when\ncheck: `node check.mjs`\n";
 
 function planOf(p: Project): string {
@@ -152,7 +154,9 @@ describe("the plugin's own `goal propose <plan>` runs during a run", () => {
 		}
 		const copy = outside(p, "loop-copy");
 		writeFileSync(join(copy, "cli.js"), "process.exit(0);\n", "utf8");
-		expect(denied(bash(p, `node ${join(copy, "cli.js")} goal propose .litcodex/plans/plan.md`))).toContain("parked");
+		expect(denied(bash(p, `node ${posix(join(copy, "cli.js"))} goal propose .litcodex/plans/plan.md`))).toContain(
+			"parked",
+		);
 	});
 });
 
@@ -221,6 +225,7 @@ describe("a read chain that ends in `git ls-remote <name>` parks as B and does n
 		expect(tierOf(p, `${LIVE_CHAIN} && git push origin main`)).toMatchObject({ tier: "X", outward: true });
 	});
 
+	// It runs git and a shell several times; on Windows each start is slow, so it gets more than the default 5 s.
 	it("approving it runs the chain as written and nothing else", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
@@ -246,7 +251,7 @@ describe("a read chain that ends in `git ls-remote <name>` parks as B and does n
 		expect(existsSync(join(p.real, "forged.txt"))).toBe(false);
 		// The remote is exactly as it was: the chain only read it.
 		expect(git("ls-remote", "origin")).toBe(remoteBefore);
-	});
+	}, 30_000);
 });
 
 // The live line that parked in a run: the exit code of each step echoed under a label.
@@ -357,7 +362,7 @@ describe('a read chain may carry the exact suffix `; echo "<label>:$?"` on its r
 		expect(reply).toContain("Ran");
 		expect(reply).toContain("origin_exit:0");
 		expect(reply).toContain("ls_remote_exit:0");
-	});
+	}, 30_000);
 });
 
 describe("the plugin's own `plan check <plan>` runs during a run; an inline plan self-check says the plan was checked", () => {
@@ -398,7 +403,9 @@ describe("the plugin's own `plan check <plan>` runs during a run; an inline plan
 		}
 		const copy = outside(p, "loop-copy-plan");
 		writeFileSync(join(copy, "cli.js"), "process.exit(0);\n", "utf8");
-		expect(denied(bash(p, `node ${join(copy, "cli.js")} plan check .litcodex/plans/plan.md`))).toContain("parked");
+		expect(denied(bash(p, `node ${posix(join(copy, "cli.js"))} plan check .litcodex/plans/plan.md`))).toContain(
+			"parked",
+		);
 	});
 
 	it("parks a plan reached through a link that leaves the granted folders, and runs one whose link stays inside", () => {

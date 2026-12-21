@@ -13,6 +13,8 @@ import { assessCommand } from "../src/shell-tier.js";
 // A real folder outside every temp folder; the guard only reads it, nothing is written.
 const OUTSIDE_TMP = resolve(fileURLToPath(new URL("..", import.meta.url)));
 const TMP = realpathSync(tmpdir());
+/** A path as a POSIX shell word: the guard reads a Windows path's backslashes as escapes, as `sh` does. */
+const posix = (path: string): string => path.replaceAll("\\", "/");
 
 const viewAt = (project: string): RunView =>
 	({ root: project, sessionId: "s1", project, roots: [project], facts: { charters: [] } }) as unknown as RunView;
@@ -23,13 +25,15 @@ describe("S10: host scratch folders in ask mode", () => {
 	it("a project outside the temp folders may write a scratch folder there", () => {
 		const context = shellContextFor(viewAt(OUTSIDE_TMP), OUTSIDE_TMP, file, { HOME: "/nonexistent-home" });
 		expect(context.scratch).toContain(TMP);
-		expect(assessCommand(`mkdir -p ${join(TMP, "litcodex-s10-scratch")}`, context)).toMatchObject({ kind: "pass" });
+		expect(assessCommand(`mkdir -p ${posix(join(TMP, "litcodex-s10-scratch"))}`, context)).toMatchObject({
+			kind: "pass",
+		});
 	});
 
 	it("a project inside a temp folder gets no temp grant, so its siblings stay outside", () => {
 		const project = join(TMP, "some-project");
 		const context = shellContextFor(viewAt(project), project, file, { HOME: "/nonexistent-home" });
 		expect(context.scratch).not.toContain(TMP);
-		expect(assessCommand(`mkdir -p ${join(TMP, "sibling")}`, context)).toMatchObject({ kind: "park" });
+		expect(assessCommand(`mkdir -p ${posix(join(TMP, "sibling"))}`, context)).toMatchObject({ kind: "park" });
 	});
 });

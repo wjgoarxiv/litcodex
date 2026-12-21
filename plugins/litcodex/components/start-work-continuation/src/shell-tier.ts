@@ -540,7 +540,8 @@ function plainExpansions(command: string, context: ShellContext): string | null 
 	let refused = false;
 	const out = command.replace(pattern, (_match, braced: string | undefined, bare: string | undefined) => {
 		const name = braced ?? bare ?? "";
-		const value = context.env[name];
+		// A Windows value (`C:\Users\me`) is read with `/`: the same path there, and no backslash for the parser to hold.
+		const value = process.platform === "win32" ? context.env[name]?.replaceAll("\\", "/") : context.env[name];
 		const assigned = new RegExp(`(?:^|[\\s;&|(])${name}=`, "u").test(command);
 		if (value === undefined || !PLAIN_VALUE.test(value) || SENSITIVE_NAME.test(name) || assigned) refused = true;
 		else if (!printOnly && !inside(value)) refused = true;

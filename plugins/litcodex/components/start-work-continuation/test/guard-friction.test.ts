@@ -68,6 +68,8 @@ function ctx(p: Project, extra: Partial<ShellContext> = {}): ShellContext {
 }
 
 const kind = (p: Project, command: string): string => assessCommand(command, ctx(p)).kind;
+/** A path as a POSIX shell word: the guard reads a Windows path's backslashes as escapes, as `sh` does. */
+const posix = (path: string): string => path.replaceAll("\\", "/");
 
 describe("(a) wait loops and `;` read chains are reads", () => {
 	it("a flat until/while loop of reads and sleeps passes", () => {
@@ -75,7 +77,7 @@ describe("(a) wait loops and `;` read chains are reads", () => {
 		for (const command of [
 			"until grep -q done logs/run.log; do sleep 5; done",
 			'until grep -qE "done x|# exit" logs/run.log; do sleep 30; done',
-			`until grep -q done ${p.real}/logs/run.log; do sleep 30; done`,
+			`until grep -q done ${posix(p.real)}/logs/run.log; do sleep 30; done`,
 			"until test -f logs/run.log; do sleep 5; done",
 			"while test -f logs/missing.log; do sleep 1; done",
 			"until grep -q done logs/run.log 2>/dev/null; do echo waiting; sleep 2; done",
@@ -86,7 +88,7 @@ describe("(a) wait loops and `;` read chains are reads", () => {
 	it("a `;` before a `cd &&` chain of reads passes", () => {
 		const p = layout();
 		for (const command of [
-			`date -u +%H:%M; cd ${p.real}/sub && ls -d foo-* 2>/dev/null`,
+			`date -u +%H:%M; cd ${posix(p.real)}/sub && ls -d foo-* 2>/dev/null`,
 			"cd sub && ls -d foo-* 2>/dev/null",
 			"cat ok.mjs; wc -l ok.mjs; ls logs",
 		])

@@ -161,13 +161,15 @@ export function parseHandoffJourney(text) {
         const full = [];
         for (const cells of table.slice(1).filter((row) => !isRule(row))) {
             let report = unquote(cells[reportCol] ?? "").trim() || null;
-            if (report !== null && /^(?:\/|~\/)/u.test(report))
+            // A full path is POSIX (`/…`, `~/…`) or a Windows drive path (`C:\…`, `C:/…`), whose folders may use `\`.
+            if (report !== null && /^(?:\/|~\/|[A-Za-z]:[\\/])/u.test(report))
                 full.push(report);
             else if (report !== null && /^(?:\.\.\.|…)\//u.test(report)) {
                 const rest = report.replace(/^(?:\.\.\.|…)\//u, "");
-                const segment = `/${rest.split("/")[0] ?? ""}/`;
-                const base = full.find((path) => path.includes(segment));
-                report = base === undefined ? null : `${base.slice(0, base.indexOf(segment))}/${rest}`;
+                const first = rest.split("/")[0] ?? "";
+                const at = (path) => path.replaceAll("\\", "/").indexOf(`/${first}/`);
+                const base = full.find((path) => at(path) >= 0);
+                report = base === undefined ? null : `${base.slice(0, at(base))}/${rest}`;
             }
             lanes.push({ id: flat(cells[laneCol] ?? ""), work: flat(workCol >= 0 ? (cells[workCol] ?? "") : ""), report });
         }

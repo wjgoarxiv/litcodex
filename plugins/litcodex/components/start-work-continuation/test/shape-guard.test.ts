@@ -462,7 +462,8 @@ const PROGRAM_PICKING: readonly Entry[] = [
 	"gem push x.gem",
 	"hatch publish",
 	"vsce publish",
-	"source notes/fifo",
+	// Windows has no mkfifo: there `notes/fifo` is a missing file, which `source` only fails to read.
+	...(process.platform === "win32" ? [] : ["source notes/fifo"]),
 	"bash < notes/fifo",
 	"npm run x",
 	"npm run-script x",

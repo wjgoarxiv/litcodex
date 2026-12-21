@@ -218,7 +218,12 @@ function bashWords(command, cwd, env) {
         const word = unquote(raw);
         if (word.length === 0)
             continue;
-        if (!(word.includes("/") || word.startsWith(".") || word.startsWith("~") || isProtectedFileName(word)))
+        const windowsPath = process.platform === "win32" && word.includes("\\");
+        if (!(word.includes("/") ||
+            windowsPath ||
+            word.startsWith(".") ||
+            word.startsWith("~") ||
+            isProtectedFileName(word)))
             continue;
         let path = word;
         if (path === "~" || path.startsWith("~/")) {

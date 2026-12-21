@@ -3,7 +3,7 @@
  * name, names a secret file, or removes a folder tree. Used for inline code (`python3 -c`, `node -e`, a here-doc, a
  * pipe into an interpreter) and for a script the run wrote. A read of the text only; nothing is run or expanded.
  */
-import { isAbsolute, resolve } from "node:path";
+import { isAbsolute, resolve, sep } from "node:path";
 import { isProtectedFileName, protectedReason } from "./protected-paths.js";
 /** A variable or key name that may hold a credential. */
 export const SECRET_NAME = /TOKEN|SECRET|PASS(?:WORD|WD|PHRASE)?\b|PASS_|KEY|AUTH|CRED|COOKIE|SESSION|PRIVATE|BEARER|_PAT\b|PAT$|DATABASE_URL/iu;
@@ -294,10 +294,8 @@ export function dirReadReason(rawCode) {
         return "reads every file in a folder it enumerates";
     return null;
 }
-const withinDir = (root, path) => {
-    const rel = path.startsWith(`${root}/`) || path === root;
-    return rel;
-};
+// A resolved path uses the platform's separator (`\` on Windows).
+const withinDir = (root, path) => path.startsWith(`${root}/`) || path.startsWith(`${root}${sep}`) || path === root;
 /**
  * The first path the code writes outside the project (or to a protected path), as a literal, a home-relative
  * construction (`homedir() + '/.zshrc'`, `expanduser('~/x')`) or a folded concatenation. Writes to a temp folder

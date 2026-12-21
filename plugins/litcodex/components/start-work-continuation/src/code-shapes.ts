@@ -3,7 +3,7 @@
  * name, names a secret file, or removes a folder tree. Used for inline code (`python3 -c`, `node -e`, a here-doc, a
  * pipe into an interpreter) and for a script the run wrote. A read of the text only; nothing is run or expanded.
  */
-import { isAbsolute, resolve } from "node:path";
+import { isAbsolute, resolve, sep } from "node:path";
 
 import { isProtectedFileName, protectedReason } from "./protected-paths.js";
 
@@ -301,10 +301,9 @@ export function dirReadReason(rawCode: string): string | null {
 	return null;
 }
 
-const withinDir = (root: string, path: string): boolean => {
-	const rel = path.startsWith(`${root}/`) || path === root;
-	return rel;
-};
+// A resolved path uses the platform's separator (`\` on Windows).
+const withinDir = (root: string, path: string): boolean =>
+	path.startsWith(`${root}/`) || path.startsWith(`${root}${sep}`) || path === root;
 
 /**
  * The first path the code writes outside the project (or to a protected path), as a literal, a home-relative

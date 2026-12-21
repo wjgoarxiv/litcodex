@@ -16,6 +16,8 @@ import { cleanupProjects, outside, type Project, project, promptInput, startRun 
 afterEach(cleanupProjects);
 
 const CLI_PATH = fileURLToPath(new URL("../dist/cli.js", import.meta.url));
+/** A path as a POSIX shell word: the guard reads a Windows path's backslashes as escapes, as `sh` does. */
+const posix = (path: string): string => path.replaceAll("\\", "/");
 
 const call = (cwd: string, tool: string, toolInput: unknown, session = "s1") => ({
 	hook_event_name: "PreToolUse",
@@ -132,25 +134,26 @@ describe("start-work PreToolUse guard", () => {
 		const p = project();
 		startRun(p);
 		const plan = ".litcodex/plans/plan.md";
-		expect(guard(p, "Bash", { command: `cat ${plan} | node ${CLI_PATH} analyze-plan` })).toBe("");
-		expect(guard(p, "Bash", { command: `node ${CLI_PATH} analyze-plan < ${plan}` })).toBe("");
+		const cli = posix(CLI_PATH);
+		expect(guard(p, "Bash", { command: `cat ${plan} | node ${cli} analyze-plan` })).toBe("");
+		expect(guard(p, "Bash", { command: `node ${cli} analyze-plan < ${plan}` })).toBe("");
 		// 9.184: publish-plan into this project runs; into another folder it still parks.
-		expect(guard(p, "Bash", { command: `node ${CLI_PATH} publish-plan --cwd . --slug x < ${plan}` })).toBe("");
+		expect(guard(p, "Bash", { command: `node ${cli} publish-plan --cwd . --slug x < ${plan}` })).toBe("");
 		for (const route of ["init", "transition complete", "transition cancel", "publish-plan --cwd .. --slug x"]) {
-			expect(denial(guard(p, "Bash", { command: `node ${CLI_PATH} ${route}` })), route).toContain("parked");
+			expect(denial(guard(p, "Bash", { command: `node ${cli} ${route}` })), route).toContain("parked");
 		}
-		expect(denial(guard(p, "Bash", { command: `node ${CLI_PATH} analyze-plan --out x.json` }))).toContain("parked");
+		expect(denial(guard(p, "Bash", { command: `node ${cli} analyze-plan --out x.json` }))).toContain("parked");
 		const copy = outside(p, "plugin-copy");
 		writeFileSync(join(copy, "cli.js"), "process.exit(0);\n", "utf8");
 		expect(
-			denial(guard(p, "Bash", { command: `cat ${plan} | node ${join(copy, "cli.js")} analyze-plan` })),
+			denial(guard(p, "Bash", { command: `cat ${plan} | node ${posix(join(copy, "cli.js"))} analyze-plan` })),
 		).toContain("parked");
 	});
 
 	it("32bd. the plugin's own lit-loop `stage` marker runs during a run, because the review skill asks for it", () => {
 		const p = project();
 		startRun(p);
-		const loopCli = join(dirname(CLI_PATH), "..", "..", "lit-loop", "dist", "cli.js");
+		const loopCli = posix(join(dirname(CLI_PATH), "..", "..", "lit-loop", "dist", "cli.js"));
 		expect(guard(p, "Bash", { command: `node ${loopCli} stage --family main --stage review` })).toBe("");
 		expect(
 			guard(p, "Bash", { command: `node ${loopCli} stage --family main --stage review --verdict goal=pass` }),
@@ -161,7 +164,9 @@ describe("start-work PreToolUse guard", () => {
 		const copy = outside(p, "loop-copy");
 		writeFileSync(join(copy, "cli.js"), "process.exit(0);\n", "utf8");
 		expect(
-			denial(guard(p, "Bash", { command: `node ${join(copy, "cli.js")} stage --family main --stage review` })),
+			denial(
+				guard(p, "Bash", { command: `node ${posix(join(copy, "cli.js"))} stage --family main --stage review` }),
+			),
 		).toContain("parked");
 	});
 

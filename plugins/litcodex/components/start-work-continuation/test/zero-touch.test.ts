@@ -63,6 +63,7 @@ const call = (p: Project, tool: string, toolInput: unknown, cwd = p.real): strin
 		p.options,
 	);
 const bash = (p: Project, command: string): string => call(p, "Bash", { command });
+const posix = (path: string): string => path.replaceAll("\\", "/");
 const reasonOf = (out: string): string =>
 	out === ""
 		? ""
@@ -410,13 +411,15 @@ describe("lit-plan's own helper commands run inside an active run", () => {
 		it(`${mode}: analyze-plan and publish-plan run, leave no lock or temp file, and stay on their plan folder`, () => {
 			const p = zeroRun(OPEN, mode);
 			writeFileSync(join(p.root, "draft.md"), PLAN, "utf8");
-			const publish = `node ${cli} publish-plan --cwd ${p.real} --slug next-plan < draft.md`;
-			expect(reasonOf(bash(p, `node ${cli} analyze-plan < draft.md`))).toBe("");
+			// Written with `/`: the guard reads a Windows path's backslashes as escapes, as `sh` does.
+			const [node, real] = [posix(cli), posix(p.real)];
+			const publish = `node ${node} publish-plan --cwd ${real} --slug next-plan < draft.md`;
+			expect(reasonOf(bash(p, `node ${node} analyze-plan < draft.md`))).toBe("");
 			expect(reasonOf(bash(p, publish))).toBe("");
-			expect(bash(p, `node ${cli} publish-plan --cwd ${p.real} --slug ../escape < draft.md`)).not.toBe("");
-			expect(bash(p, `node ${cli} publish-plan --cwd ${join(p.real, "..")} --slug next-plan < draft.md`)).not.toBe(
-				"",
-			);
+			expect(bash(p, `node ${node} publish-plan --cwd ${real} --slug ../escape < draft.md`)).not.toBe("");
+			expect(
+				bash(p, `node ${node} publish-plan --cwd ${posix(join(p.real, ".."))} --slug next-plan < draft.md`),
+			).not.toBe("");
 			const run = execFileSync(process.execPath, [cli, "publish-plan", "--cwd", p.real, "--slug", "next-plan"], {
 				input: PLAN,
 				encoding: "utf8",

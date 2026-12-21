@@ -1751,8 +1751,8 @@ describe("B4 the charter covers git -C on its own repository", () => {
 
 	it("git -C <chartered repo> add and commit run on the charter branch", () => {
 		const { p, ext } = chartered();
-		expect(bash(p, `git -C ${ext} add f.txt`)).toBe("");
-		expect(bash(p, `git -C ${ext} commit -m x`)).toBe("");
+		expect(bash(p, `git -C ${posix(ext)} add f.txt`)).toBe("");
+		expect(bash(p, `git -C ${posix(ext)} commit -m x`)).toBe("");
 		expect(steps(p)).toEqual([]);
 	});
 
@@ -1771,7 +1771,7 @@ describe("B4 the charter covers git -C on its own repository", () => {
 				},
 				p.options,
 			);
-		for (const command of [`git -C ${ext} add f.txt`, `git -C ${ext} commit -m x`])
+		for (const command of [`git -C ${posix(ext)} add f.txt`, `git -C ${posix(ext)} commit -m x`])
 			expect(denied(lane(command)), command).toContain("subagent lane");
 		expect(steps(p)).toEqual([]);
 	});
@@ -1786,28 +1786,28 @@ describe("B4 the charter covers git -C on its own repository", () => {
 		const { p, ext } = chartered();
 		writeFileSync(join(ext, "msg.txt"), "x\n");
 		writeFileSync(join(p.real, "msg.txt"), "x\n");
-		expect(bash(p, `git -C ${ext} commit -F ${join(ext, "msg.txt")}`)).toBe("");
-		expect(denied(bash(p, `git -C ${ext} commit -F ${join(p.real, "msg.txt")}`))).toContain("parked");
+		expect(bash(p, `git -C ${posix(ext)} commit -F ${posix(join(ext, "msg.txt"))}`)).toBe("");
+		expect(denied(bash(p, `git -C ${posix(ext)} commit -F ${posix(join(p.real, "msg.txt"))}`))).toContain("parked");
 	});
 
 	it("git -C <repo> push still parks as [X], and other -C forms stay unfollowed", () => {
 		const { p, ext } = chartered();
-		expect(denied(bash(p, `git -C ${ext} push origin feat/qa`))).toContain("parked this call (tier X");
+		expect(denied(bash(p, `git -C ${posix(ext)} push origin feat/qa`))).toContain("parked this call (tier X");
 		for (const command of [
-			`git -C ${ext} -c core.hooksPath=x commit -m x`,
-			`git -C ${ext} -C ${ext} commit -m x`,
+			`git -C ${posix(ext)} -c core.hooksPath=x commit -m x`,
+			`git -C ${posix(ext)} -C ${posix(ext)} commit -m x`,
 			"git -C '' commit -m x",
-			`git -C ${join(ext, "missing")} commit -m x`,
+			`git -C ${posix(join(ext, "missing"))} commit -m x`,
 		])
 			expect(denied(bash(p, command)), command).toContain("parked");
 		repo(ext, "main");
-		expect(denied(bash(p, `git -C ${ext} commit -m x`))).toContain("parked");
+		expect(denied(bash(p, `git -C ${posix(ext)} commit -m x`))).toContain("parked");
 	});
 });
 
 describe("B9 a short inbox and a one-sentence closing line", () => {
 	const base = (p: Project): string => join(p.real, "..");
-	const masked = (p: Project, text: string): string => text.replaceAll(realpathSync(base(p)), "<base>");
+	const masked = (p: Project, text: string): string => text.replaceAll(posix(realpathSync(base(p))), "<base>");
 
 	it("golden: numbered runnable steps, folder only when not the project, held steps on one line, one answer per line", () => {
 		const p = project(TWO_ROWS);
@@ -1816,7 +1816,7 @@ describe("B9 a short inbox and a one-sentence closing line", () => {
 		const gone = outsideDir(p, "zz-g1");
 		denied(bash(p, 'cat "$HOME"/a.txt'));
 		denied(bash(p, 'cat "$HOME"/b.txt'));
-		denied(bash(p, `rm -rf ${gone}`));
+		denied(bash(p, `rm -rf ${posix(gone)}`));
 		denied(bash(p, "git push origin main", join(p.real, "sub")));
 		expect(masked(p, drawInbox(p))).toBe(
 			[
@@ -1889,11 +1889,11 @@ describe("B7 plain reads run instead of parking", () => {
 		startRun(p);
 		writeFileSync(join(p.real, "script.mjs"), "x\n");
 		for (const command of [
-			`git -C ${p.real} grep -n foo`,
-			`git -C ${p.real} log --oneline -3`,
-			`git -C ${p.real} show HEAD`,
-			`git -C ${p.real} diff`,
-			`git -C ${p.real} status --short`,
+			`git -C ${posix(p.real)} grep -n foo`,
+			`git -C ${posix(p.real)} log --oneline -3`,
+			`git -C ${posix(p.real)} show HEAD`,
+			`git -C ${posix(p.real)} diff`,
+			`git -C ${posix(p.real)} status --short`,
 			"gh api repos/o/r/pulls",
 			"gh api repos/o/r/pulls --jq '.[].number'",
 			"gh pr list",
@@ -2059,7 +2059,7 @@ describe("B7 plain reads run instead of parking", () => {
 		writeFileSync(join(p.real, "tests", "test_a.py"), "x\n");
 		writeFileSync(join(p.real, "app.py"), "x\n");
 		for (const command of [
-			`python -m pytest -q ${join(p.real, "tests")}`,
+			`python -m pytest -q ${posix(join(p.real, "tests"))}`,
 			"python -m pytest -q tests",
 			"python3 -m pytest -q -p no:cacheprovider tests",
 			"pytest -q tests/test_a.py::test_one",
@@ -2164,7 +2164,7 @@ describe("B7 plain reads run instead of parking", () => {
 		const p = project(TWO_ROWS);
 		startRun(p);
 		const elsewhere = outsideDir(p, "zz-b7-elsewhere");
-		const reason = denied(bash(p, `git -C ${elsewhere} log`));
+		const reason = denied(bash(p, `git -C ${posix(elsewhere)} log`));
 		expect(reason).toContain("refused this call");
 		expect(reason).toContain("outside the run's granted folders");
 		expect(reason).toContain("BLOCKED");
@@ -2179,10 +2179,10 @@ describe("B6 the parked list holds only steps an answer can run", () => {
 		for (let index = 0; index < 20; index += 1) denied(bash(p, `cat "$HOME"/held-${index}.txt`));
 		expect(steps(p).filter((step) => step.held !== null)).toHaveLength(20);
 		const target = outsideDir(p, "zz-b6-a");
-		expect(denied(bash(p, `rm -rf ${target}`))).toContain("parked this call (tier X");
-		expect(steps(p).map((step) => step.command)).toContain(`rm -rf ${target}`);
+		expect(denied(bash(p, `rm -rf ${posix(target)}`))).toContain("parked this call (tier X");
+		expect(steps(p).map((step) => step.command)).toContain(`rm -rf ${posix(target)}`);
 		const inbox = drawInbox(p);
-		expect(inbox).toContain(`1. [X] \`rm -rf ${target}\``);
+		expect(inbox).toContain(`1. [X] \`rm -rf ${posix(target)}\``);
 		expect(inbox).toContain("`lit approve x`, typed exactly");
 	});
 

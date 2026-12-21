@@ -155,7 +155,8 @@ export function refuse(
 function writableFor(run: RunView): (path: string) => boolean {
 	const projects = [run.project].map(canonical);
 	const explicit = [run.project, ...run.roots].map(canonical);
-	const temps = [tmpdir(), "/tmp", "/var/tmp"].map(canonical);
+	// Against the project, as a command's own paths are: on Windows `/tmp` is on the project's drive.
+	const temps = [tmpdir(), "/tmp", "/var/tmp"].map((folder) => canonical(resolve(run.project, folder)));
 	return (path) => {
 		const real = canonical(path);
 		return (
