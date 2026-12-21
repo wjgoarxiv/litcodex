@@ -20,6 +20,10 @@ afterEach(() => {
 function rewriteSameSize(path: string, replacement: string): void {
 	const before = lstatSync(path);
 	if (Buffer.byteLength(replacement) !== before.size) throw new Error("the race fixture must preserve byte length");
+	// The Windows clock moves in ~15.6 ms steps: a rewrite inside the same step keeps the change time, so wait one out.
+	while (process.platform === "win32" && Date.now() - before.ctimeMs < 32) {
+		Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+	}
 	writeFileSync(path, replacement);
 	utimesSync(path, before.atimeMs / 1000, before.mtimeMs / 1000);
 }
