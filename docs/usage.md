@@ -275,6 +275,8 @@ home stay refused in both modes and are never parked.
   decide.
 - A `## Done when` line that LitCodex cannot run is handed to the model once and then reported as not run, and the run
   still closes.
+- A `## Done when` check that times out is reported once; if it times out again with the plan unchanged, the run closes
+  and its closing line tells you to run the check yourself.
 
 ## Commands
 

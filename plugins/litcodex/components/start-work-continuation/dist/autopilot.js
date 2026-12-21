@@ -453,11 +453,13 @@ export function driveStop(run, event, directive, options = {}) {
         if (pinned === undefined ? run.facts.check !== null : pinned !== run.facts.check) {
             return budgeted(`Every row of ${title} is ticked, but its Done-when line changed after the run started (${pinned === undefined ? "LitCodex could not keep its record of the line, so it cannot prove the line is unchanged" : pinned === null ? "it was absent" : `it was \`${inert(pinned)}\``}), so the changed line was not run and the run cannot close by itself. Put the original line back; a different check needs a new start-work typed by the user.`, "The Done-when line changed after the run started, so it was not run.");
         }
+        const timedOutBefore = work.check?.outcome === "timeout" && work.check.state === state;
         const check = runCheck(run, state, event.turnId, work, env);
         if (check.outcome === "fail") {
             return budgeted(`Every row of ${title} is ticked, but its Done-when check \`${inert(check.command)}\` ${check.detail}. Make it pass, or untick the row that is not really done, then continue.`, `The Done-when check \`${inert(check.command)}\` ${check.detail}.`);
         }
-        if (check.outcome === "timeout") {
+        // A check that keeps timing out in the same plan state is handed to the user: the run closes and says so.
+        if (check.outcome === "timeout" && !timedOutBefore) {
             return budgeted(`Every row of ${title} is ticked, but its Done-when check \`${inert(check.command)}\` timed out, so the run is not proven done. Make the check faster or fix what hangs; it runs again on the next turn.`, `The Done-when check \`${inert(check.command)}\` timed out.`);
         }
         // A check LitCodex cannot run is handed to the model once; on the next stop the run closes and says so.
@@ -467,7 +469,7 @@ export function driveStop(run, event, directive, options = {}) {
         const outward = work.steps.filter((step) => step.outward);
         if (outward.length > 0)
             return inbox();
-        return complete(run, work, check.command, event, check.outcome === "refused");
+        return complete(run, work, check.command, event, check.outcome === "refused" ? "refused" : check.outcome === "timeout" ? "timeout" : "ran");
     }
     const released = open.filter((row) => row.blocked !== null && (work.released ?? []).some((entry) => entry.row === row.id));
     if (released.length > 0) {
@@ -512,7 +514,7 @@ export function driveStop(run, event, directive, options = {}) {
     }
     return inbox();
 }
-function complete(run, work, command, event, unrun = false) {
+function complete(run, work, command, event, unrun = "ran") {
     const inspected = inspectLifecycleState(run.root);
     if (!inspected.ok)
         return { decision: "silent", stdout: "" };
@@ -535,9 +537,14 @@ function complete(run, work, command, event, unrun = false) {
     save(run, (current) => ({ ...current, snapshot: null, budget: null, check: null }));
     const checkText = command === null
         ? "the plan has no Done-when check"
-        : unrun
+        : unrun === "refused"
             ? `its Done-when check \`${inert(command)}\` was not run by LitCodex (it cannot run that line; it was handed to the model once)`
-            : `\`${inert(command)}\` passed`;
+            : unrun === "timeout"
+                ? "its Done-when check was handed to the user"
+                : `\`${inert(command)}\` passed`;
+    const timeoutText = command !== null && unrun === "timeout"
+        ? ` The plan's check \`${inert(command)}\` timed out in the stop, so it is not proven here; run it yourself.`
+        : "";
     const asideText = aside.length === 0
         ? ""
         : aside.length <= 3
@@ -546,7 +553,7 @@ function complete(run, work, command, event, unrun = false) {
     const tail = zeroTouchActive(work) ? completionTail(run, work) : "";
     return {
         decision: "done",
-        stdout: message(`${inert(run.work.plan_name)} is complete: every row is ticked and ${checkText}${asideText}.${tail}`),
+        stdout: message(`${inert(run.work.plan_name)} is complete: every row is ticked and ${checkText}${asideText}.${timeoutText}${tail}`),
     };
 }
 /** Closes a zero-touch run that ended by itself. The lifecycle store has no `ended` status, so it records the close as `abandoned`. */
@@ -884,6 +891,11 @@ export function replaySnapshot(run, tier, options = {}) {
         if (recheck !== null) {
             skipped.push({ step, reason: recheck });
             results.set(step.id, `not run: ${recheck}`);
+            continue;
+        }
+        // A step that timed out on an earlier answer would take the whole budget again and starve the steps behind it.
+        if (step.last_result === "timed out") {
+            skipped.push({ step, reason: "it timed out on an earlier answer; run it yourself" });
             continue;
         }
         const left = deadline - Date.now();

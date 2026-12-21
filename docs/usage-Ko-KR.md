@@ -312,6 +312,8 @@ Start Work 실행은 `.litcodex/plans/`의 승인된 계획을 읽고, 줄을 �
 - 병렬 작성자가 원장을 갈라놓았을 때(`LEDGER_CONFLICT`)는 같은 CLI의 `repair-ledger --cwd <path>` 명령이 상태 파일이 가진 이벤트를 남기고,
   진 줄은 `.litcodex/lit-loop/ledger.quarantine.jsonl`로 옮기며, 결정할 수 없는 충돌은 거절합니다.
 - LitCodex가 실행할 수 없는 `## Done when` 줄은 모델에게 한 번 넘기고 실행하지 않았다고 보고한 뒤에도 실행을 닫습니다.
+- `## Done when` 확인이 시간 안에 끝나지 않으면 한 번 알립니다. 계획이 그대로인 채 또 시간을 넘기면 실행을 닫고, 마지막 줄에서
+  그 확인을 직접 실행하라고 알려 줍니다.
 
 ## 명령어
 

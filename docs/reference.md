@@ -821,7 +821,9 @@ once:
 
 An answer runs the steps in the order they were parked. If a step fails, the later steps parked in the same turn wait
 on the list, and the others still run. A list you saw more than 30 minutes ago runs nothing: you get the list as it is
-now, and your next answer runs that one. A parked step nobody asked for again in 12 hours expires.
+now, and your next answer runs that one. A parked step nobody asked for again in 12 hours expires. A step that ran out
+of time on one answer is not run again on the next: it stays on the list as one to run yourself, and the steps behind it
+run.
 
 Two limits are worth knowing. LitCodex reads the text of a command, not what a script does, so a script inside the
 project can do whatever its author wrote, a push included. And the steps you approve, like the Done-when check below,

@@ -572,6 +572,7 @@ export function driveStop(
 				"The Done-when line changed after the run started, so it was not run.",
 			);
 		}
+		const timedOutBefore = work.check?.outcome === "timeout" && work.check.state === state;
 		const check = runCheck(run, state, event.turnId, work, env);
 		if (check.outcome === "fail") {
 			return budgeted(
@@ -579,7 +580,8 @@ export function driveStop(
 				`The Done-when check \`${inert(check.command)}\` ${check.detail}.`,
 			);
 		}
-		if (check.outcome === "timeout") {
+		// A check that keeps timing out in the same plan state is handed to the user: the run closes and says so.
+		if (check.outcome === "timeout" && !timedOutBefore) {
 			return budgeted(
 				`Every row of ${title} is ticked, but its Done-when check \`${inert(check.command)}\` timed out, so the run is not proven done. Make the check faster or fix what hangs; it runs again on the next turn.`,
 				`The Done-when check \`${inert(check.command)}\` timed out.`,
@@ -597,7 +599,13 @@ export function driveStop(
 		}
 		const outward = work.steps.filter((step) => step.outward);
 		if (outward.length > 0) return inbox();
-		return complete(run, work, check.command, event, check.outcome === "refused");
+		return complete(
+			run,
+			work,
+			check.command,
+			event,
+			check.outcome === "refused" ? "refused" : check.outcome === "timeout" ? "timeout" : "ran",
+		);
 	}
 	const released = open.filter(
 		(row) => row.blocked !== null && (work.released ?? []).some((entry) => entry.row === row.id),
@@ -661,7 +669,7 @@ function complete(
 	work: WorkAutopilot,
 	command: string | null,
 	event: StopEvent,
-	unrun = false,
+	unrun: "ran" | "refused" | "timeout" = "ran",
 ): StopResult {
 	const inspected = inspectLifecycleState(run.root);
 	if (!inspected.ok) return { decision: "silent", stdout: "" };
@@ -684,9 +692,15 @@ function complete(
 	const checkText =
 		command === null
 			? "the plan has no Done-when check"
-			: unrun
+			: unrun === "refused"
 				? `its Done-when check \`${inert(command)}\` was not run by LitCodex (it cannot run that line; it was handed to the model once)`
-				: `\`${inert(command)}\` passed`;
+				: unrun === "timeout"
+					? "its Done-when check was handed to the user"
+					: `\`${inert(command)}\` passed`;
+	const timeoutText =
+		command !== null && unrun === "timeout"
+			? ` The plan's check \`${inert(command)}\` timed out in the stop, so it is not proven here; run it yourself.`
+			: "";
 	const asideText =
 		aside.length === 0
 			? ""
@@ -697,7 +711,7 @@ function complete(
 	return {
 		decision: "done",
 		stdout: message(
-			`${inert(run.work.plan_name)} is complete: every row is ticked and ${checkText}${asideText}.${tail}`,
+			`${inert(run.work.plan_name)} is complete: every row is ticked and ${checkText}${asideText}.${timeoutText}${tail}`,
 		),
 	};
 }
@@ -1086,6 +1100,11 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 		if (recheck !== null) {
 			skipped.push({ step, reason: recheck });
 			results.set(step.id, `not run: ${recheck}`);
+			continue;
+		}
+		// A step that timed out on an earlier answer would take the whole budget again and starve the steps behind it.
+		if (step.last_result === "timed out") {
+			skipped.push({ step, reason: "it timed out on an earlier answer; run it yourself" });
 			continue;
 		}
 		const left = deadline - Date.now();

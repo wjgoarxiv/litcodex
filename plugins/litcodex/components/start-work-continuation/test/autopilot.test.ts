@@ -8,6 +8,7 @@ import {
 	readFileSync,
 	realpathSync,
 	rmdirSync,
+	rmSync,
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
@@ -117,6 +118,12 @@ function tierOf(p: Project, command: string, cwd = p.real, roots: readonly strin
 	return parkedTier(command, ctx(p, cwd, { roots }));
 }
 
+function runOf(p: Project) {
+	const run = loadRun(p.root, "s1");
+	if (run === null) throw new Error("no run");
+	return run;
+}
+
 function steps(p: Project) {
 	return workOf(readAutopilot(p.root), "w1", "codex:s1").steps;
 }
@@ -197,26 +204,32 @@ describe("A1 turn-end decision", () => {
 		expect(readLifecycleState(p.root)?.works["w1"]?.status).toBe("active");
 	});
 
-	it("S-A1-05 / S-A1-06: a check past its cap is killed, kept for this turn, and rerun on a new turn", () => {
+	it("S-A1-05: a check past its cap is killed and kept for this turn; the re-entry stop hands it to the user", () => {
 		const p = project(TICKED);
 		check(p, "setTimeout(() => {}, 5000);\n");
 		startRun(p);
 		const env = { ...process.env, LITCODEX_START_WORK_CHECK_TIMEOUT_MS: "300" };
-		const run = loadRun(p.root, "s1");
-		if (run === null) throw new Error("no run");
-		const first = driveStop(run, { sessionId: "s1", turnId: "t1", cwd: p.root, reentry: false }, () => "d", { env });
+		const first = driveStop(runOf(p), { sessionId: "s1", turnId: "t1", cwd: p.root, reentry: false }, () => "d", {
+			env,
+		});
 		expect(first.stdout).toContain("timed out");
 		const started = Date.now();
-		const again = driveStop(
-			loadRun(p.root, "s1") ?? run,
-			{ sessionId: "s1", turnId: "t1", cwd: p.root, reentry: true },
-			() => "d",
-			{
-				env,
-			},
-		);
+		const again = driveStop(runOf(p), { sessionId: "s1", turnId: "t1", cwd: p.root, reentry: true }, () => "d", {
+			env,
+		});
 		expect(Date.now() - started).toBeLessThan(250);
-		expect(again.stdout).toContain("timed out");
+		expect(again.decision).toBe("done");
+		expect(again.stdout).toContain("`node check.mjs` timed out in the stop");
+	});
+
+	it("S-A1-06: a check that timed out is rerun on a new turn and closes the run once it passes", () => {
+		const p = project(TICKED);
+		check(p, "setTimeout(() => {}, 5000);\n");
+		startRun(p);
+		const env = { ...process.env, LITCODEX_START_WORK_CHECK_TIMEOUT_MS: "300" };
+		const run = runOf(p);
+		const first = driveStop(run, { sessionId: "s1", turnId: "t1", cwd: p.root, reentry: false }, () => "d", { env });
+		expect(first.stdout).toContain("timed out");
 		check(p);
 		const next = driveStop(
 			loadRun(p.root, "s1") ?? run,
@@ -228,6 +241,30 @@ describe("A1 turn-end decision", () => {
 		);
 		expect(next.decision).toBe("done");
 		expect(env.LITCODEX_START_WORK_CHECK_TIMEOUT_MS).toBe("300");
+	});
+
+	it("a check that timed out once in a plan state is handed to the user at the next stop and the run closes", () => {
+		const p = project(TICKED);
+		check(p, "setTimeout(() => {}, 20000);\n");
+		startRun(p);
+		store(p, ["touch leftover.txt"]);
+		const env = { ...process.env, LITCODEX_START_WORK_CHECK_TIMEOUT_MS: "300" };
+		const first = driveStop(runOf(p), { sessionId: "s1", turnId: "t1", cwd: p.root, reentry: false }, () => "d", {
+			env,
+		});
+		expect(first.decision).toBe("continue");
+		expect(first.stdout).toContain("timed out");
+		expect(readLifecycleState(p.root)?.works["w1"]?.status).toBe("active");
+		const second = driveStop(runOf(p), { sessionId: "s1", turnId: "t2", cwd: p.root, reentry: false }, () => "d", {
+			env,
+		});
+		expect(second.decision).toBe("done");
+		expect(second.stdout).toContain(
+			"The plan's check `node check.mjs` timed out in the stop, so it is not proven here; run it yourself",
+		);
+		expect(second.stdout).toContain("1 set-aside step did not run: `touch leftover.txt`");
+		expect(readLifecycleState(p.root)?.works["w1"]?.status).toBe("completed");
+		expect(existsSync(join(p.root, "leftover.txt"))).toBe(false);
 	});
 
 	it("C-6: a check past its cap is killed with everything it started", async () => {
@@ -681,6 +718,39 @@ describe("A3 one inbox and its answers", () => {
 				delete process.env["LITCODEX_START_WORK_REPLAY_BUDGET_MS"];
 			}
 			expect(steps(p)).toMatchObject([{ command, last_result: "timed out" }]);
+		},
+	);
+
+	// Skip on Windows: a replay runs the parked command through /bin/sh, which a Windows host does not have.
+	it.skipIf(process.platform === "win32")(
+		"a step that timed out on an earlier answer is held, not run again, and the steps behind it run",
+		() => {
+			const p = project(TWO_ROWS);
+			startRun(p);
+			writeFileSync(join(p.real, "slow.mjs"), "setTimeout(() => {}, 20000);\n");
+			const slow = "touch a.txt && node slow.mjs";
+			store(p, [slow], "X");
+			drawInbox(p);
+			process.env["LITCODEX_START_WORK_REPLAY_BUDGET_MS"] = "300";
+			try {
+				expect(answer(p, "lit approve x", "u1")).toContain("timed out");
+			} finally {
+				delete process.env["LITCODEX_START_WORK_REPLAY_BUDGET_MS"];
+			}
+			rmSync(join(p.real, "a.txt"));
+			writeFileSync(
+				join(p.real, "quick.mjs"),
+				'import { writeFileSync } from "node:fs";\nwriteFileSync("quick.txt", "x");\n',
+			);
+			store(p, ["node quick.mjs"], "X");
+			const started = Date.now();
+			let reply = answer(p, "lit approve x", "u2");
+			if (!existsSync(join(p.real, "quick.txt"))) reply = answer(p, "lit approve x", "u3");
+			expect(Date.now() - started).toBeLessThan(5000);
+			expect(existsSync(join(p.real, "quick.txt"))).toBe(true);
+			expect(existsSync(join(p.real, "a.txt"))).toBe(false);
+			expect(reply).toContain("it timed out on an earlier answer; run it yourself");
+			expect(steps(p)).toMatchObject([{ command: slow, last_result: "timed out" }]);
 		},
 	);
 
