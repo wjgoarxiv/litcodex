@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.13] - 2026-12-22
+
+- A parked step that timed out on an earlier answer is held with that reason instead of running again, and the steps after it still run.
+- A finished run whose `## Done when` check timed out at the stop says so once. At the next stop in the same state the run closes and asks you to run the check yourself, so it no longer stays open.
+- Windows: drive-letter paths, replay of parked steps through Git Bash, a short-name home folder and a state file that another program holds open for a moment are handled. The Windows CI job passes.
+
 ## [1.1.12] - 2026-12-21
 
 - Round pill ends are the default. `litcodex install` and `litcodex update` add the pinned icon font on macOS and Linux
