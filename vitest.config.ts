@@ -11,5 +11,7 @@ export default defineConfig({
 		maxWorkers: 4,
 		isolate: true,
 		passWithNoTests: false,
+		// A loaded Windows runner runs hook and state tests several times slower; a test's own limit still wins.
+		...(process.platform === "win32" ? { testTimeout: 60_000, hookTimeout: 60_000 } : {}),
 	},
 });
