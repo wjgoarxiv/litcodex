@@ -1702,6 +1702,24 @@ function appendLedgerEvent(paths, event) {
         closeSync(fd);
     }
 }
+/**
+ * On Windows a rename over a file that a scanner or the indexer holds open fails for a moment with EPERM, EACCES or
+ * EBUSY; it is tried again for up to about one second. Elsewhere it is a plain rename.
+ */
+function renameRetrying(from, to) {
+    for (let attempt = 0;; attempt += 1) {
+        try {
+            renameSync(from, to);
+            return;
+        }
+        catch (error) {
+            const code = error.code;
+            if (process.platform !== "win32" || attempt >= 20 || !["EPERM", "EACCES", "EBUSY"].includes(code ?? ""))
+                throw error;
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+        }
+    }
+}
 function writeStateAtomic(paths, state, createOnly) {
     const serialized = `${JSON.stringify(state, null, 2)}\n`;
     if (Buffer.byteLength(serialized, "utf8") > START_WORK_STATE_MAX_BYTES) {
@@ -1722,7 +1740,7 @@ function writeStateAtomic(paths, state, createOnly) {
             unlinkSync(temp);
         }
         else {
-            renameSync(temp, paths.state);
+            renameRetrying(temp, paths.state);
         }
     }
     catch (error) {

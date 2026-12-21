@@ -3,8 +3,15 @@ import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { after, it } from "node:test";
+import { after, it as nodeIt } from "node:test";
 import { fileURLToPath } from "node:url";
+
+// The real-host QA harness drives hosts through POSIX scripts and paths; it runs on macOS and Linux only.
+const POSIX_ONLY = process.platform === "win32" && "the real-host QA harness is POSIX-only";
+const it = (name, ...rest) =>
+	rest.length > 1
+		? nodeIt(name, { ...rest[0], skip: POSIX_ONLY || rest[0]?.skip }, rest[1])
+		: nodeIt(name, { skip: POSIX_ONLY }, rest[0]);
 
 const script = join(dirname(fileURLToPath(import.meta.url)), "qa-real-host.mjs");
 const roots = [];

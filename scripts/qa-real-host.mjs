@@ -56,7 +56,7 @@ import {
 } from "node:fs";
 import http from "node:http";
 import { homedir, tmpdir } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { findChrome, judgeCapture, renderPng, renderSheet, stripAnsi } from "./qa-hud-shots.mjs";
 import { isMain } from "./strict-json.mjs";
@@ -1539,7 +1539,8 @@ export function liveRefusal(options, workRoot, { home = homedir(), temp = tmpdir
 	const under = (child, parent) => {
 		const path = resolve(child);
 		const root = resolve(parent);
-		return path === root || path.startsWith(`${root}/`) || sameFolder(path, root);
+		// A resolved path uses the platform separator (`\` on Windows).
+		return path === root || path.startsWith(`${root}/`) || path.startsWith(`${root}${sep}`) || sameFolder(path, root);
 	};
 	const insideTemp = (path) => under(path, temp) || under(path, realpathSync(temp));
 	if (!insideTemp(workRoot)) return `the work folder ${workRoot} is not under the system temp folder ${temp}`;
