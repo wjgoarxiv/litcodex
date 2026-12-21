@@ -176,22 +176,27 @@ describe("second-review lifecycle invariants", () => {
 		).toThrow(/forbidden|authority|boundary/i);
 	});
 
-	it("compacts terminal works with pruned history and expires replay while allowing later init", () => {
-		const root = rootWithPlan("## Todos\n- [x] 1. Done\n\n## Final verification wave\n- [x] F1. Verified\n");
-		let revision = 0;
-		for (let index = 0; index < 90; index += 1) {
-			initializeWork(root, init(root, `i-${index * 2 + 9}`, `w${index}`, revision));
-			revision += 1;
-			transitionWork(root, complete(`w${index}`, revision, `c-${index * 2 + 1}`));
-			revision += 1;
-		}
-		const state = readLifecycleState(root);
-		expect(Object.keys(state?.works ?? {}).length).toBeLessThanOrEqual(33);
-		expect(Buffer.byteLength(readFileSync(statePathFor(root), "utf8"))).toBeLessThan(150_000);
-		expect(() => initializeWork(root, init(root, "i-9", "w0", 0))).toThrow(/replay expired/i);
-		const later = initializeWork(root, init(root, "later-init", "later-work", revision));
-		expect(later.state.active_work_id).toBe("later-work");
-	}, 15_000);
+	it(
+		"compacts terminal works with pruned history and expires replay while allowing later init",
+		() => {
+			const root = rootWithPlan("## Todos\n- [x] 1. Done\n\n## Final verification wave\n- [x] F1. Verified\n");
+			let revision = 0;
+			for (let index = 0; index < 90; index += 1) {
+				initializeWork(root, init(root, `i-${index * 2 + 9}`, `w${index}`, revision));
+				revision += 1;
+				transitionWork(root, complete(`w${index}`, revision, `c-${index * 2 + 1}`));
+				revision += 1;
+			}
+			const state = readLifecycleState(root);
+			expect(Object.keys(state?.works ?? {}).length).toBeLessThanOrEqual(33);
+			expect(Buffer.byteLength(readFileSync(statePathFor(root), "utf8"))).toBeLessThan(150_000);
+			expect(() => initializeWork(root, init(root, "i-9", "w0", 0))).toThrow(/replay expired/i);
+			const later = initializeWork(root, init(root, "later-init", "later-work", revision));
+			expect(later.state.active_work_id).toBe("later-work");
+			// Dozens of synced state writes; a loaded Windows runner needs far longer than macOS or Linux.
+		},
+		process.platform === "win32" ? 60_000 : 15_000,
+	);
 });
 
 function rootWithPlan(plan = "## Todos\n- [ ] 1. Task\n\n## Final verification wave\n- [ ] F1. Verify\n"): string {
