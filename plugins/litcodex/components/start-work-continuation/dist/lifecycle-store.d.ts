@@ -1,3 +1,4 @@
+import { type BigIntStats } from "node:fs";
 import { type PlanProgress } from "./plan-progress.js";
 export declare const START_WORK_STATE_MAX_BYTES = 1000000;
 export declare const START_WORK_PLAN_MAX_BYTES = 1000000;
@@ -300,6 +301,13 @@ export declare const REPAIR_LEDGER_HINT = "run `node <plugin-root>/components/st
  * repeats of the winner are dropped, and the ledger is rewritten atomically under the state lock.
  */
 export declare function repairLedger(cwd: string, options?: StoreOptions): LedgerRepair;
+/**
+ * Removes the lock a caller judged abandoned. Another caller may have taken it over since, and a new holder's lock may
+ * stand at the same path. So one caller at a time holds the claim beside the lock, and under it `judged` looks at the
+ * lock again; one it does not know stays. A caller that finds the claim taken returns and judges the lock again.
+ * Throws ENOENT when the lock is already gone.
+ */
+export declare function removeJudgedLock(path: string, judged: (current: BigIntStats) => boolean): void;
 /**
  * Two stats name one file. On Windows an older Node reports device 0 from `lstat` and the volume serial from `fstat`
  * for the same file, so there the file index alone decides (it is unique within the volume).

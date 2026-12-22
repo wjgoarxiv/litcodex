@@ -150,7 +150,11 @@ export declare function emptyWork(session: string): WorkAutopilot;
 /** The file as stored, or an empty one when it is missing, too large, a link or unreadable. */
 export declare function readAutopilot(root: string): AutopilotFile;
 export declare function workOf(file: AutopilotFile, workId: string, session: string): WorkAutopilot;
-/** Read, change and write the file under its lock. `change` returns the next file, or null to write nothing. */
+/**
+ * Read, change and write the file under its lock. `change` returns the next file, or null to write nothing. It must not
+ * act outside the file: when this caller was so slow that another one took its lock over, nothing is written and
+ * `change` runs again on the newest file.
+ */
 export declare function updateAutopilot<T>(root: string, change: (file: AutopilotFile) => {
     readonly next: AutopilotFile | null;
     readonly result: T;

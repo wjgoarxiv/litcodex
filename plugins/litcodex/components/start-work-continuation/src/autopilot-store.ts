@@ -6,14 +6,15 @@ import {
 	lstatSync,
 	mkdirSync,
 	openSync,
+	readFileSync,
 	readSync,
 	renameSync,
 	rmSync,
-	statSync,
 	writeFileSync,
 } from "node:fs";
 import { join } from "node:path";
 
+import { removeJudgedLock } from "./lifecycle-store.js";
 import type { Tier } from "./shell-tier.js";
 
 /**
@@ -30,6 +31,8 @@ export const MAX_OFFERED = 64;
 const MAX_FILE_BYTES = 512_000;
 const LOCK_STALE_MS = 10_000;
 const LOCK_ATTEMPTS = 40;
+/** How often a change is made again because another caller took this one's lock over in between. */
+const LOST_LOCK_ATTEMPTS = 5;
 /** A parked step nobody asked for again in this long belongs to work that moved on: it expires on load. */
 export const PARKED_STEP_TTL_MS = 12 * 60 * 60 * 1000;
 
@@ -201,7 +204,11 @@ export function workOf(file: AutopilotFile, workId: string, session: string): Wo
 	return file.works[workId] ?? emptyWork(session);
 }
 
-/** Read, change and write the file under its lock. `change` returns the next file, or null to write nothing. */
+/**
+ * Read, change and write the file under its lock. `change` returns the next file, or null to write nothing. It must not
+ * act outside the file: when this caller was so slow that another one took its lock over, nothing is written and
+ * `change` runs again on the newest file.
+ */
 export function updateAutopilot<T>(
 	root: string,
 	change: (file: AutopilotFile) => { readonly next: AutopilotFile | null; readonly result: T },
@@ -209,20 +216,25 @@ export function updateAutopilot<T>(
 	const dir = join(root, ".litcodex", "start-work");
 	mkdirSync(dir, { recursive: true, mode: 0o700 });
 	const lock = `${autopilotPathFor(root)}.lock`;
-	acquire(lock);
-	try {
-		const { next, result } = change(readAutopilot(root));
-		if (next !== null) {
+	for (let attempt = 0; attempt < LOST_LOCK_ATTEMPTS; attempt += 1) {
+		const token = acquire(lock);
+		try {
+			const { next, result } = change(readAutopilot(root));
+			if (next === null) return result;
 			const body = `${JSON.stringify(next)}\n`;
 			if (Buffer.byteLength(body) > MAX_FILE_BYTES) throw new Error("autopilot state would exceed its size cap");
 			const temp = `${autopilotPathFor(root)}.${randomUUID()}.tmp`;
 			writeFileSync(temp, body, { mode: 0o600, flag: "wx" });
-			renameSync(temp, autopilotPathFor(root));
+			if (holds(lock, token)) {
+				renameSync(temp, autopilotPathFor(root));
+				return result;
+			}
+			rmSync(temp, { force: true });
+		} finally {
+			if (holds(lock, token)) rmSync(lock, { force: true });
 		}
-		return result;
-	} finally {
-		rmSync(lock, { force: true });
 	}
+	throw new Error("autopilot state lock is busy");
 }
 
 export function withWork(file: AutopilotFile, workId: string, work: WorkAutopilot): AutopilotFile {
@@ -261,23 +273,35 @@ export function parkStep(
 	};
 }
 
-function acquire(lock: string): void {
+/** Takes the lock and returns the token written into it. */
+function acquire(lock: string): string {
+	const token = `${process.pid} ${randomUUID()}`;
 	for (let attempt = 0; attempt < LOCK_ATTEMPTS; attempt += 1) {
 		try {
-			const fd = openSync(lock, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
-			closeSync(fd);
-			return;
+			writeFileSync(lock, token, { mode: 0o600, flag: "wx" });
+			return token;
 		} catch (error) {
 			if (!(error instanceof Error) || (error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
 			try {
-				if (Date.now() - statSync(lock).mtimeMs > LOCK_STALE_MS) rmSync(lock, { force: true });
+				const seen = lstatSync(lock, { bigint: true });
+				if (seen.isFile() && Date.now() - Number(seen.mtimeMs) > LOCK_STALE_MS)
+					removeJudgedLock(lock, (now) => now.ino === seen.ino && now.mtimeNs === seen.mtimeNs);
 			} catch {
-				// The holder just released it.
+				// The holder just released it, or another caller is taking it over.
 			}
 			Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
 		}
 	}
 	throw new Error("autopilot state lock is busy");
+}
+
+/** Whether the lock still carries this caller's token. */
+function holds(lock: string, token: string): boolean {
+	try {
+		return readFileSync(lock, "utf8") === token;
+	} catch {
+		return false;
+	}
 }
 
 function normalize(value: unknown): AutopilotFile {

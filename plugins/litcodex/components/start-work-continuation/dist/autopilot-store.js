@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
-import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readSync, renameSync, rmSync, statSync, writeFileSync, } from "node:fs";
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readFileSync, readSync, renameSync, rmSync, writeFileSync, } from "node:fs";
 import { join } from "node:path";
+import { removeJudgedLock } from "./lifecycle-store.js";
 /**
  * The autopilot's own small state beside the lifecycle state: parked commands, the inbox snapshot, the block budget
  * per plan state, the paused flag, a stored check timeout and the typed start-work consents that bind a
@@ -15,6 +16,8 @@ export const MAX_OFFERED = 64;
 const MAX_FILE_BYTES = 512_000;
 const LOCK_STALE_MS = 10_000;
 const LOCK_ATTEMPTS = 40;
+/** How often a change is made again because another caller took this one's lock over in between. */
+const LOST_LOCK_ATTEMPTS = 5;
 /** A parked step nobody asked for again in this long belongs to work that moved on: it expires on load. */
 export const PARKED_STEP_TTL_MS = 12 * 60 * 60 * 1000;
 export const MAX_SKIPPED_STEPS = 64;
@@ -57,27 +60,38 @@ export function readAutopilot(root) {
 export function workOf(file, workId, session) {
     return file.works[workId] ?? emptyWork(session);
 }
-/** Read, change and write the file under its lock. `change` returns the next file, or null to write nothing. */
+/**
+ * Read, change and write the file under its lock. `change` returns the next file, or null to write nothing. It must not
+ * act outside the file: when this caller was so slow that another one took its lock over, nothing is written and
+ * `change` runs again on the newest file.
+ */
 export function updateAutopilot(root, change) {
     const dir = join(root, ".litcodex", "start-work");
     mkdirSync(dir, { recursive: true, mode: 0o700 });
     const lock = `${autopilotPathFor(root)}.lock`;
-    acquire(lock);
-    try {
-        const { next, result } = change(readAutopilot(root));
-        if (next !== null) {
+    for (let attempt = 0; attempt < LOST_LOCK_ATTEMPTS; attempt += 1) {
+        const token = acquire(lock);
+        try {
+            const { next, result } = change(readAutopilot(root));
+            if (next === null)
+                return result;
             const body = `${JSON.stringify(next)}\n`;
             if (Buffer.byteLength(body) > MAX_FILE_BYTES)
                 throw new Error("autopilot state would exceed its size cap");
             const temp = `${autopilotPathFor(root)}.${randomUUID()}.tmp`;
             writeFileSync(temp, body, { mode: 0o600, flag: "wx" });
-            renameSync(temp, autopilotPathFor(root));
+            if (holds(lock, token)) {
+                renameSync(temp, autopilotPathFor(root));
+                return result;
+            }
+            rmSync(temp, { force: true });
         }
-        return result;
+        finally {
+            if (holds(lock, token))
+                rmSync(lock, { force: true });
+        }
     }
-    finally {
-        rmSync(lock, { force: true });
-    }
+    throw new Error("autopilot state lock is busy");
 }
 export function withWork(file, workId, work) {
     return { ...file, works: { ...file.works, [workId]: work } };
@@ -108,27 +122,38 @@ export function parkStep(work, step, at) {
         asked: 1,
     };
 }
+/** Takes the lock and returns the token written into it. */
 function acquire(lock) {
+    const token = `${process.pid} ${randomUUID()}`;
     for (let attempt = 0; attempt < LOCK_ATTEMPTS; attempt += 1) {
         try {
-            const fd = openSync(lock, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL, 0o600);
-            closeSync(fd);
-            return;
+            writeFileSync(lock, token, { mode: 0o600, flag: "wx" });
+            return token;
         }
         catch (error) {
             if (!(error instanceof Error) || error.code !== "EEXIST")
                 throw error;
             try {
-                if (Date.now() - statSync(lock).mtimeMs > LOCK_STALE_MS)
-                    rmSync(lock, { force: true });
+                const seen = lstatSync(lock, { bigint: true });
+                if (seen.isFile() && Date.now() - Number(seen.mtimeMs) > LOCK_STALE_MS)
+                    removeJudgedLock(lock, (now) => now.ino === seen.ino && now.mtimeNs === seen.mtimeNs);
             }
             catch {
-                // The holder just released it.
+                // The holder just released it, or another caller is taking it over.
             }
             Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 25);
         }
     }
     throw new Error("autopilot state lock is busy");
+}
+/** Whether the lock still carries this caller's token. */
+function holds(lock, token) {
+    try {
+        return readFileSync(lock, "utf8") === token;
+    }
+    catch {
+        return false;
+    }
 }
 function normalize(value) {
     if (!isRecord(value) || value["version"] !== 1)

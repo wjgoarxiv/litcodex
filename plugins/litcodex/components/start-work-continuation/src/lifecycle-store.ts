@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import {
+	type BigIntStats,
 	closeSync,
 	constants,
 	fstatSync,
@@ -2182,7 +2183,12 @@ function acquireLock(paths: ManagedPaths, nowMs: () => number, staleMs = LOCK_ST
 			return { fd, body, dev: stat.dev, ino: stat.ino };
 		} catch (error) {
 			if (!isCode(error, "EEXIST")) throw error;
-			tryRemoveStaleLock(paths.lock, nowMs(), staleMs);
+			try {
+				tryRemoveStaleLock(paths.lock, nowMs(), staleMs);
+			} catch (gone) {
+				// Its holder freed the lock while this caller looked at it: the next attempt takes it.
+				if (!isCode(gone, "ENOENT")) throw gone;
+			}
 		}
 	}
 	throw new LifecycleStoreError(
@@ -2243,11 +2249,34 @@ function tryRemoveStaleLock(path: string, nowMs: number, staleMs = LOCK_STALE_MS
 			const age = nowMs - createdAt;
 			stale = age >= 0 && (age > LOCK_CEILING_MS || (age > staleMs && holderGone(pid)));
 		}
-		if (!stale) return;
-		const current = lstatSync(path, { bigint: true });
-		if (sameFile(current, fdStat)) unlinkSync(path);
+		if (stale) removeJudgedLock(path, (current) => sameFile(current, fdStat));
 	} finally {
 		closeSync(fd);
+	}
+}
+
+/** A takeover takes a moment; a claim older than this was left by a caller that died during one. */
+const TAKEOVER_STALE_MS = 10_000;
+
+/**
+ * Removes the lock a caller judged abandoned. Another caller may have taken it over since, and a new holder's lock may
+ * stand at the same path. So one caller at a time holds the claim beside the lock, and under it `judged` looks at the
+ * lock again; one it does not know stays. A caller that finds the claim taken returns and judges the lock again.
+ * Throws ENOENT when the lock is already gone.
+ */
+export function removeJudgedLock(path: string, judged: (current: BigIntStats) => boolean): void {
+	const claim = `${path}.takeover`;
+	try {
+		closeSync(openSync(claim, constants.O_CREAT | constants.O_EXCL | constants.O_WRONLY, 0o600));
+	} catch (error) {
+		if (!isCode(error, "EEXIST")) throw error;
+		if (Date.now() - lstatSync(claim).mtimeMs > TAKEOVER_STALE_MS) unlinkSync(claim);
+		return;
+	}
+	try {
+		if (judged(lstatSync(path, { bigint: true }))) unlinkSync(path);
+	} finally {
+		unlinkSync(claim);
 	}
 }
 
