@@ -817,6 +817,14 @@ export function plainRunWord(prompt, run) {
         return { kind: "pause" };
     return paused && PLAIN_RESUME.test(text) ? { kind: "resume" } : null;
 }
+/** True once this run is closed, or its lifecycle record can no longer be read. */
+function runEnded(run) {
+    const inspected = inspectLifecycleState(run.root);
+    if (!inspected.ok)
+        return true;
+    const status = inspected.state.works[run.work.work_id]?.status;
+    return status !== "active" && status !== "paused";
+}
 /**
  * Replay the snapshot's steps of one tier, in the order they were parked, each in its stored folder, within the
  * budget. A runnable step of that tier parked after the list was drawn stops the answer: nothing runs and the list is
@@ -836,7 +844,7 @@ export function replaySnapshot(run, tier, options = {}) {
     const snapshot = work.snapshot;
     const order = new Map(work.steps.map((step, index) => [step.id, index]));
     const wanted = (snapshot?.steps.filter((item) => item.tier === tier) ?? []).sort((a, b) => (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER));
-    const empty = { ran: [], skipped: [], newer: [], dropped: [], old: false, unsaved: null };
+    const empty = { ran: [], skipped: [], newer: [], dropped: [], old: false, unsaved: null, ended: false };
     if (snapshot === null || wanted.length === 0) {
         redraw(run);
         return { ...empty, listed: 0, drew: true, tampered: false };
@@ -885,7 +893,11 @@ export function replaySnapshot(run, tier, options = {}) {
     const skipped = [];
     const results = new Map();
     const failedTurns = new Set();
+    let ended = false;
     for (const shown of wanted) {
+        // A cancel typed in another session does not wait for this answer, so the run is read again before each step.
+        if (runEnded(run))
+            break;
         const step = work.steps.find((item) => item.id === shown.id);
         if (step === undefined || step.command !== shown.command || step.cwd !== shown.cwd || step.tier !== shown.tier)
             continue;
@@ -960,6 +972,10 @@ export function replaySnapshot(run, tier, options = {}) {
         return result === undefined || result === null ? step : { ...step, last_result: result };
     });
     const stored = save(run, (current) => {
+        // A closed run takes no step back.
+        ended = runEnded(run);
+        if (ended)
+            return current;
         // What did not run goes back to its place, unless the same call was parked again meanwhile.
         const back = kept.filter((step) => !current.steps.some((item) => item.command === step.command && item.cwd === step.cwd));
         const place = (step) => order.get(step.id) ?? Number.MAX_SAFE_INTEGER;
@@ -986,6 +1002,7 @@ export function replaySnapshot(run, tier, options = {}) {
         drew: stored,
         tampered: false,
         unsaved: stored ? null : "after",
+        ended: ended || runEnded(run),
     };
 }
 /** Draw the next list from what is parked now, store it and seal its digest. */

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - An abandoned run lock is taken over by one waiting process only, so two sessions no longer write the run record at the same time. A session frees only its own lock.
 - A step you approve with `lit approve` or `lit approve x` runs once at most: it leaves the list before it runs, and nothing runs while the run record is busy. An answer that could not be saved says so.
+- When the run is cancelled from another session while an approved step runs, no later step starts and none comes back to the list.
 
 ## [1.1.13] - 2026-12-22
 

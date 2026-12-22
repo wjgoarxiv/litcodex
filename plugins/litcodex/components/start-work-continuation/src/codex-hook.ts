@@ -425,6 +425,11 @@ function answerRunWord(word: RunWord, root: string, input: UserPromptSubmitInput
 			"LitCodex could not save this answer, because its run record is busy or could not be written. A step named below as `Ran` did run and does not run again; any other step of that list is off the list and parks again when it is needed. Tell the user.",
 		);
 	}
+	if (report.ended) {
+		parts.push(
+			"This run was ended while the approved steps ran, or its record can no longer be read. No later step was started and none is parked any more. Tell the user.",
+		);
+	}
 	if (report.old) {
 		const fresh = loadRun(input.cwd, input.session_id);
 		const list = fresh === null ? "" : `\n${inboxText(fresh, readAutopilot(fresh.root))}`;
@@ -477,8 +482,11 @@ function answerRunWord(word: RunWord, root: string, input: UserPromptSubmitInput
 			`No ${word.kind === "approve" ? "[B]" : "[X]"} step was on the list the user last saw, so nothing ran.`,
 		);
 	}
+	const offList = report.ended || report.unsaved === "after";
 	for (const item of report.skipped)
-		parts.push(`Not run: ${codeSpan(clip(item.step.command, 300))} (${inert(item.reason)}); it stays parked.`);
+		parts.push(
+			`Not run: ${codeSpan(clip(item.step.command, 300))} (${inert(item.reason)})${offList ? "" : "; it stays parked"}.`,
+		);
 	// The redrawn list is budgeted first: its steps are the next snapshot, so a size cap must never cut it.
 	const fresh = loadRun(input.cwd, input.session_id);
 	let inboxPart = "";
@@ -493,8 +501,9 @@ function answerRunWord(word: RunWord, root: string, input: UserPromptSubmitInput
 			.map((item) => (fresh === null ? item.step.row : stepRow(item.step, fresh.facts))),
 	);
 	const unblocked = (fresh?.facts.rows ?? []).filter((row) => !row.done && row.blocked !== null && freed.has(row.id));
-	const closing =
-		unblocked.length === 0
+	const closing = report.ended
+		? "Tell the user what ran in a few lines, and do no further row of that plan."
+		: unblocked.length === 0
 			? "Tell the user what ran in a few lines, then continue with the next open row."
 			: `Tell the user what ran in a few lines. Row${unblocked.length === 1 ? "" : "s"} ${unblocked.map((row) => row.id).join(", ")} waited on ${unblocked.length === 1 ? "this step" : "these steps"}: remove the \`BLOCKED:\` line, finish and tick the row if the step completed it, then continue with the next open row.`;
 	const results = report.ran.map((item) => ({

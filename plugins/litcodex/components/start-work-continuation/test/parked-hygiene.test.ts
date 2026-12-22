@@ -16,6 +16,7 @@ import {
 	workOf,
 } from "../src/autopilot-store.js";
 import { runStopHook, runUserPromptSubmitHook } from "../src/codex-hook.js";
+import { statePathFor } from "../src/lifecycle-store.js";
 import { runPreToolUseHook } from "../src/pre-tool-hook.js";
 import {
 	startRun as baseStart,
@@ -249,6 +250,36 @@ writeFileSync(${state}, JSON.stringify(file));
 			`rm ${posix(out)}/missing.txt`,
 			"git push origin lane",
 		]);
+	});
+
+	posixOnly("a cancel typed in another session while a step runs stops the next step and brings none back", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		const out = outsideDir(p, "zz-cancelled");
+		parked(p, `touch ${posix(out)}/a.txt && node cancel.mjs`, "turn-a");
+		parked(p, `touch ${posix(out)}/b.txt`, "turn-b");
+		drawInbox(p);
+		// The first step puts the files in place that a cancel from another session leaves, taken from a real one.
+		const files = [statePathFor(p.root), autopilotPathFor(p.root)];
+		const open = files.map((file) => readFileSync(file, "utf8"));
+		contextOf(runUserPromptSubmitHook(promptInput(p.root, "lit cancel", "s2", "c1"), p.options));
+		const closed = files.map((file) => [file, readFileSync(file, "utf8")]);
+		files.forEach((file, index) => {
+			writeFileSync(file, open[index] ?? "", "utf8");
+		});
+		writeFileSync(
+			join(p.root, "cancel.mjs"),
+			`import { writeFileSync } from "node:fs";
+for (const [file, text] of ${JSON.stringify(closed)}) writeFileSync(file, text);
+`,
+		);
+		const reply = answer(p, "lit approve x");
+		expect(reply).toContain("This run was ended while the approved steps ran");
+		expect(reply).toContain("ran 1 of 2 listed [X] steps");
+		expect(reply).toContain("do no further row of that plan");
+		expect(existsSync(join(out, "a.txt"))).toBe(true);
+		expect(existsSync(join(out, "b.txt"))).toBe(false);
+		expect(work(p).steps).toEqual([]);
 	});
 });
 

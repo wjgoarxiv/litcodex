@@ -148,6 +148,8 @@ export interface ReplayReport {
     }[];
     /** The run record could not be saved: before any step ran (so nothing ran), or after the steps ran. */
     readonly unsaved: "before" | "after" | null;
+    /** The run was ended while its steps ran, for example from another session: no later step started, none is parked. */
+    readonly ended: boolean;
 }
 /**
  * Replay the snapshot's steps of one tier, in the order they were parked, each in its stored folder, within the

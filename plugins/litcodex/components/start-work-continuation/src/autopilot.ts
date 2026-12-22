@@ -1018,6 +1018,16 @@ export interface ReplayReport {
 	readonly dropped: readonly { readonly step: ParkedStep; readonly files: readonly string[] }[];
 	/** The run record could not be saved: before any step ran (so nothing ran), or after the steps ran. */
 	readonly unsaved: "before" | "after" | null;
+	/** The run was ended while its steps ran, for example from another session: no later step started, none is parked. */
+	readonly ended: boolean;
+}
+
+/** True once this run is closed, or its lifecycle record can no longer be read. */
+function runEnded(run: RunView): boolean {
+	const inspected = inspectLifecycleState(run.root);
+	if (!inspected.ok) return true;
+	const status = inspected.state.works[run.work.work_id]?.status;
+	return status !== "active" && status !== "paused";
 }
 
 /**
@@ -1041,7 +1051,7 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 	const wanted = (snapshot?.steps.filter((item) => item.tier === tier) ?? []).sort(
 		(a, b) => (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER),
 	);
-	const empty = { ran: [], skipped: [], newer: [], dropped: [], old: false, unsaved: null };
+	const empty = { ran: [], skipped: [], newer: [], dropped: [], old: false, unsaved: null, ended: false };
 	if (snapshot === null || wanted.length === 0) {
 		redraw(run);
 		return { ...empty, listed: 0, drew: true, tampered: false };
@@ -1094,7 +1104,10 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 	const skipped: Array<{ step: ParkedStep; reason: string }> = [];
 	const results = new Map<string, string | null>();
 	const failedTurns = new Set<string | null>();
+	let ended = false;
 	for (const shown of wanted) {
+		// A cancel typed in another session does not wait for this answer, so the run is read again before each step.
+		if (runEnded(run)) break;
 		const step = work.steps.find((item) => item.id === shown.id);
 		if (step === undefined || step.command !== shown.command || step.cwd !== shown.cwd || step.tier !== shown.tier)
 			continue;
@@ -1167,6 +1180,9 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 			return result === undefined || result === null ? step : { ...step, last_result: result };
 		});
 	const stored = save(run, (current) => {
+		// A closed run takes no step back.
+		ended = runEnded(run);
+		if (ended) return current;
 		// What did not run goes back to its place, unless the same call was parked again meanwhile.
 		const back = kept.filter(
 			(step) => !current.steps.some((item) => item.command === step.command && item.cwd === step.cwd),
@@ -1194,6 +1210,7 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 		drew: stored,
 		tampered: false,
 		unsaved: stored ? null : "after",
+		ended: ended || runEnded(run),
 	};
 }
 
