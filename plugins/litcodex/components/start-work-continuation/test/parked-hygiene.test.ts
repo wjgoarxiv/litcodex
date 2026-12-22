@@ -2,12 +2,19 @@
 // a list shown more than 30 minutes ago runs nothing and shows the list as it is now, a failed step stops only the later
 // steps parked in the same turn, and `node --check <file>` (or `-c`) is a read of that file that runs unasked.
 
-import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
 import { sealSnapshot } from "../src/autopilot-seal.js";
-import { parkStep, readAutopilot, updateAutopilot, withWork, workOf } from "../src/autopilot-store.js";
+import {
+	autopilotPathFor,
+	parkStep,
+	readAutopilot,
+	updateAutopilot,
+	withWork,
+	workOf,
+} from "../src/autopilot-store.js";
 import { runStopHook, runUserPromptSubmitHook } from "../src/codex-hook.js";
 import { runPreToolUseHook } from "../src/pre-tool-hook.js";
 import {
@@ -181,6 +188,67 @@ describe("a failed step stops only the later steps parked in the same turn", () 
 		const reply = answer(p, "lit approve x");
 		expect(reply).toContain(`Failed \`rm ${posix(out)}/gone-a.txt\``);
 		expect(reply).toContain(`Failed \`rm ${posix(out)}/gone-b.txt\``);
+	});
+});
+
+describe("an approved step runs once at most", () => {
+	posixOnly("also when the run record cannot be saved before or after it", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		const step = `touch ${posix(outsideDir(p, "zz-once"))}/a.txt && node go.mjs`;
+		const lock = `${autopilotPathFor(p.root)}.lock`;
+		const later = Date.now() / 1000 + 3600;
+		// The step itself makes the record busy, so what it did cannot be saved after it.
+		writeFileSync(
+			join(p.root, "go.mjs"),
+			`import { appendFileSync, utimesSync, writeFileSync } from "node:fs";
+appendFileSync("runs.txt", "x");
+writeFileSync(${JSON.stringify(lock)}, "another hook");
+utimesSync(${JSON.stringify(lock)}, ${later}, ${later});
+`,
+		);
+		const marks = join(p.root, "runs.txt");
+		const runs = (): string => (existsSync(marks) ? readFileSync(marks, "utf8") : "");
+		parked(p, step);
+		drawInbox(p);
+		writeFileSync(lock, "another hook");
+		utimesSync(lock, later, later);
+		expect(answer(p, "lit approve x")).toContain("ran nothing");
+		expect(runs()).toBe("");
+		rmSync(lock);
+		const reply = answer(p, "lit approve x", "u2");
+		expect(reply).toContain("could not save this answer");
+		expect(reply).toContain(`Ran \`${step}\``);
+		expect(runs()).toBe("x");
+		rmSync(lock);
+		expect(work(p).steps).toEqual([]);
+		answer(p, "lit approve x", "u3");
+		expect(runs()).toBe("x");
+	});
+
+	posixOnly("a step another hook parks meanwhile stays on the list, after the ones that did not run", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		const out = outsideDir(p, "zz-meanwhile");
+		const state = JSON.stringify(autopilotPathFor(p.root));
+		// Stands for another hook: it adds one step to the stored list while the approved step runs.
+		writeFileSync(
+			join(p.root, "lane.mjs"),
+			`import { readFileSync, writeFileSync } from "node:fs";
+const file = JSON.parse(readFileSync(${state}, "utf8"));
+const step = { id: "p-lane", command: "git push origin lane", cwd: process.cwd(), tier: "X", held: null, outward: true };
+file.works.w1.steps.push({ ...step, row: null, asked: 1, parked_at: new Date().toISOString() });
+writeFileSync(${state}, JSON.stringify(file));
+`,
+		);
+		parked(p, `rm ${posix(out)}/missing.txt`, "turn-a");
+		parked(p, `touch ${posix(out)}/b.txt && node lane.mjs`, "turn-b");
+		drawInbox(p);
+		expect(answer(p, "lit approve x")).toContain("ran 1 of 2 listed [X] steps");
+		expect(work(p).steps.map((step) => step.command)).toEqual([
+			`rm ${posix(out)}/missing.txt`,
+			"git push origin lane",
+		]);
 	});
 });
 

@@ -1016,6 +1016,8 @@ export interface ReplayReport {
 	readonly old: boolean;
 	/** Listed steps dropped unrun because a file they name changed after they parked, with those files. */
 	readonly dropped: readonly { readonly step: ParkedStep; readonly files: readonly string[] }[];
+	/** The run record could not be saved: before any step ran (so nothing ran), or after the steps ran. */
+	readonly unsaved: "before" | "after" | null;
 }
 
 /**
@@ -1026,7 +1028,9 @@ export interface ReplayReport {
  * checked again first (protected paths, its tier, its folder); a held, changed or moved step stays parked. A list drawn
  * more than `LIST_FRESH_MS` ago runs nothing and is drawn again. A failure stops only the later steps parked in the same
  * Codex turn (a sequence such as `git add` then `git commit`), which stay parked; steps of other turns still run.
- * Afterwards the list is drawn again and becomes the next snapshot.
+ * The listed steps leave the saved record before any of them runs, and nothing runs when that save fails, so a step runs
+ * once at most; the ones that did not run or failed are put back afterwards, when the list is drawn again and becomes the
+ * next snapshot.
  */
 export function replaySnapshot(run: RunView, tier: "B" | "X", options: AutopilotOptions = {}): ReplayReport {
 	const env = options.env ?? process.env;
@@ -1037,7 +1041,7 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 	const wanted = (snapshot?.steps.filter((item) => item.tier === tier) ?? []).sort(
 		(a, b) => (order.get(a.id) ?? Number.MAX_SAFE_INTEGER) - (order.get(b.id) ?? Number.MAX_SAFE_INTEGER),
 	);
-	const empty = { ran: [], skipped: [], newer: [], dropped: [], old: false };
+	const empty = { ran: [], skipped: [], newer: [], dropped: [], old: false, unsaved: null };
 	if (snapshot === null || wanted.length === 0) {
 		redraw(run);
 		return { ...empty, listed: 0, drew: true, tampered: false };
@@ -1071,6 +1075,15 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 				changed.map((target) => target.path),
 			);
 	}
+	const wantedIds = new Set(wanted.map((step) => step.id));
+	let mine = false;
+	const taken = save(run, (current) => {
+		// Another answer to the same list may have taken its steps first.
+		mine = current.snapshot?.list_id === snapshot.list_id;
+		if (!mine) return current;
+		return { ...current, steps: current.steps.filter((step) => !wantedIds.has(step.id)), snapshot: null };
+	});
+	if (!taken || !mine) return { ...empty, listed: wanted.length, drew: false, tampered: false, unsaved: "before" };
 	const dropped: Array<{ step: ParkedStep; files: readonly string[] }> = [];
 	const budgetMs = Math.min(
 		REPLAY_BUDGET_MS,
@@ -1147,26 +1160,41 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 		if (!ok) failedTurns.add(step.turn ?? null);
 	}
 	let drawn: Snapshot | null = null;
-	save(run, (current) => {
-		const steps = current.steps
-			.filter((step) => results.get(step.id) !== null || !results.has(step.id))
-			.map((step) => {
-				const result = results.get(step.id);
-				return result === undefined || result === null ? step : { ...step, last_result: result };
-			});
+	const kept = work.steps
+		.filter((step) => wantedIds.has(step.id) && results.get(step.id) !== null)
+		.map((step) => {
+			const result = results.get(step.id);
+			return result === undefined || result === null ? step : { ...step, last_result: result };
+		});
+	const stored = save(run, (current) => {
+		// What did not run goes back to its place, unless the same call was parked again meanwhile.
+		const back = kept.filter(
+			(step) => !current.steps.some((item) => item.command === step.command && item.cwd === step.cwd),
+		);
+		const place = (step: ParkedStep): number => order.get(step.id) ?? Number.MAX_SAFE_INTEGER;
+		const steps = [...back, ...current.steps].sort((a, b) => place(a) - place(b));
 		const freed = ran
 			.filter((item) => item.ok)
 			.map((item) => ({ row: stepRow(item.step, run.facts), command: item.step.command }))
 			.filter((item): item is { row: string; command: string } => item.row !== null);
 		const released = [...(current.released ?? []), ...freed].slice(-32);
 		// Steps that ran leave the list; once there is room again, the overflow count starts over.
-		const overflow = steps.length < current.steps.length ? 0 : current.overflow;
+		const overflow = kept.length < wanted.length ? 0 : current.overflow;
 		const next = { ...current, steps, released, overflow };
 		drawn = snapshotOf(next);
 		return { ...next, snapshot: drawn };
 	});
-	if (drawn !== null) sealSnapshot(run.root, run.work.work_id, drawn);
-	return { ran, skipped, listed: wanted.length, drew: true, tampered: false, newer: [], dropped, old: false };
+	if (stored && drawn !== null) sealSnapshot(run.root, run.work.work_id, drawn);
+	return {
+		...empty,
+		ran,
+		skipped,
+		dropped,
+		listed: wanted.length,
+		drew: stored,
+		tampered: false,
+		unsaved: stored ? null : "after",
+	};
 }
 
 /** Draw the next list from what is parked now, store it and seal its digest. */
@@ -1585,14 +1613,17 @@ function laneSessionDir(sessionId: string): string | null {
 
 // ── helpers ─────────────────────────────────────────────────────────────────
 
-function save(run: RunView, change: (work: WorkAutopilot) => WorkAutopilot): void {
+/** Whether the change was stored. */
+function save(run: RunView, change: (work: WorkAutopilot) => WorkAutopilot): boolean {
 	try {
 		updateAutopilot(run.root, (file) => {
 			const before = file.works[run.work.work_id] ?? emptyWork(`codex:${run.sessionId}`);
 			return { next: withWork(file, run.work.work_id, change(before)), result: undefined };
 		});
+		return true;
 	} catch {
 		// A busy or unwritable state file never breaks the host turn; the next turn-end reads it again.
+		return false;
 	}
 }
 

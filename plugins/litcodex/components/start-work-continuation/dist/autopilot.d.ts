@@ -146,6 +146,8 @@ export interface ReplayReport {
         readonly step: ParkedStep;
         readonly files: readonly string[];
     }[];
+    /** The run record could not be saved: before any step ran (so nothing ran), or after the steps ran. */
+    readonly unsaved: "before" | "after" | null;
 }
 /**
  * Replay the snapshot's steps of one tier, in the order they were parked, each in its stored folder, within the
@@ -155,7 +157,9 @@ export interface ReplayReport {
  * checked again first (protected paths, its tier, its folder); a held, changed or moved step stays parked. A list drawn
  * more than `LIST_FRESH_MS` ago runs nothing and is drawn again. A failure stops only the later steps parked in the same
  * Codex turn (a sequence such as `git add` then `git commit`), which stay parked; steps of other turns still run.
- * Afterwards the list is drawn again and becomes the next snapshot.
+ * The listed steps leave the saved record before any of them runs, and nothing runs when that save fails, so a step runs
+ * once at most; the ones that did not run or failed are put back afterwards, when the list is drawn again and becomes the
+ * next snapshot.
  */
 export declare function replaySnapshot(run: RunView, tier: "B" | "X", options?: AutopilotOptions): ReplayReport;
 /** `lit deny`: drop every parked step and refuse those exact commands for the rest of the run. */

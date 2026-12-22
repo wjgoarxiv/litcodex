@@ -333,6 +333,15 @@ function answerRunWord(word, root, input, options) {
         parts.push(answerParked(root, input, "approve", options));
     const tier = word.kind === "approve" ? "B" : "X";
     const report = replaySnapshot(run, tier);
+    if (report.unsaved === "before") {
+        return said([
+            ...parts,
+            "LitCodex start-work ran nothing: its run record is busy or could not be written. Tell the user this in one line; they can type the same answer again in a moment.",
+        ].join("\n"));
+    }
+    if (report.unsaved === "after") {
+        parts.push("LitCodex could not save this answer, because its run record is busy or could not be written. A step named below as `Ran` did run and does not run again; any other step of that list is off the list and parks again when it is needed. Tell the user.");
+    }
     if (report.old) {
         const fresh = loadRun(input.cwd, input.session_id);
         const list = fresh === null ? "" : `\n${inboxText(fresh, readAutopilot(fresh.root))}`;
