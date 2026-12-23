@@ -53,25 +53,30 @@ else if (args.includes("doctor")) console.log(JSON.stringify({ checks: { "config
 	return { install, manifest };
 }
 
-it("refuses over a newer install, and gives way to --allow-downgrade and to the updater's restore", () => {
-	const at = box();
-	expect(at.install([]).status).toBe(0);
-	const current = JSON.parse(readFileSync(at.manifest, "utf8")) as { version: string };
-	const newer = JSON.stringify({ ...current, version: "99.0.0" });
-	writeFileSync(at.manifest, newer);
-	for (const args of [[], ["--dry-run"]]) {
-		const refused = at.install(args);
-		expect(refused.status).toBe(1);
-		expect(refused.stdout + refused.stderr).toMatch(/older than the installed 99\.0\.0/u);
-		expect(refused.stdout + refused.stderr).toContain("@litfamily/litcodex@latest install");
-	}
-	expect(readFileSync(at.manifest, "utf8")).toBe(newer);
-	for (const [args, extra] of [
-		[["--allow-downgrade"], {}],
-		[[], { LITCODEX_ALLOW_DOWNGRADE: "1" }],
-	] as const) {
+// The recording `codex` is a script with a shebang, which Windows does not run.
+it.skipIf(process.platform === "win32")(
+	"refuses over a newer install, and gives way to --allow-downgrade and to the updater's restore",
+	{ timeout: 60_000 },
+	() => {
+		const at = box();
+		expect(at.install([]).status).toBe(0);
+		const current = JSON.parse(readFileSync(at.manifest, "utf8")) as { version: string };
+		const newer = JSON.stringify({ ...current, version: "99.0.0" });
 		writeFileSync(at.manifest, newer);
-		const passed = at.install([...args], extra);
-		expect(passed.stdout + passed.stderr).not.toMatch(/older than the installed/u);
-	}
-});
+		for (const args of [[], ["--dry-run"]]) {
+			const refused = at.install(args);
+			expect(refused.status).toBe(1);
+			expect(refused.stdout + refused.stderr).toMatch(/older than the installed 99\.0\.0/u);
+			expect(refused.stdout + refused.stderr).toContain("@litfamily/litcodex@latest install");
+		}
+		expect(readFileSync(at.manifest, "utf8")).toBe(newer);
+		for (const [args, extra] of [
+			[["--allow-downgrade"], {}],
+			[[], { LITCODEX_ALLOW_DOWNGRADE: "1" }],
+		] as const) {
+			writeFileSync(at.manifest, newer);
+			const passed = at.install([...args], extra);
+			expect(passed.stdout + passed.stderr).not.toMatch(/older than the installed/u);
+		}
+	},
+);
