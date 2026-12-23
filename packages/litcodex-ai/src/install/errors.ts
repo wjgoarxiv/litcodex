@@ -13,6 +13,7 @@ export const INSTALL_ERROR_CODES = [
 	"LITCODEX_INSTALL_HOST_CONFIG_INCOMPATIBLE",
 	"LITCODEX_INSTALL_UNKNOWN_COMMAND",
 	"LITCODEX_INSTALL_BAD_FLAG",
+	"LITCODEX_INSTALL_OLDER_COPY",
 ] as const;
 
 export type InstallErrorCode = (typeof INSTALL_ERROR_CODES)[number];
@@ -43,6 +44,7 @@ export function exitCodeForInstallError(code: InstallErrorCode): number {
 	switch (code) {
 		case "LITCODEX_INSTALL_UNKNOWN_COMMAND":
 		case "LITCODEX_INSTALL_BAD_FLAG":
+		case "LITCODEX_INSTALL_OLDER_COPY":
 			return 1;
 		case "LITCODEX_INSTALL_CODEX_NOT_FOUND":
 		case "LITCODEX_INSTALL_CODEX_VERSION_UNSUPPORTED":

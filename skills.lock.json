@@ -987,6 +987,7 @@
 		"packages/litcodex-ai/src/install/marketplace-payload.ts",
 		"packages/litcodex-ai/src/install/marketplace.ts",
 		"packages/litcodex-ai/src/install/official-build.ts",
+		"packages/litcodex-ai/src/install/older-copy-install.test.ts",
 		"packages/litcodex-ai/src/install/package-root.ts",
 		"packages/litcodex-ai/src/install/park-notice-setting.test.ts",
 		"packages/litcodex-ai/src/install/park-notice-setting.ts",

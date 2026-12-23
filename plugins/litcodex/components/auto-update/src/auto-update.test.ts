@@ -542,6 +542,11 @@ describe("foreground auto-update transaction", () => {
 			expect(host.globalVersion).toBe("1.2.3");
 			expect(host.marketplaceVersion).toBe("1.2.3");
 			expect(JSON.parse(readFileSync(join(root, "journal.json"), "utf8"))).toMatchObject({ phase: "rolled-back" });
+			// Only the restore may put an older version over the newer one the target just wrote.
+			const codexInstalls = host.calls.filter(
+				(call) => call.args.includes("litcodex") && call.args.includes("install"),
+			);
+			expect(codexInstalls.map((call) => call.env["LITCODEX_ALLOW_DOWNGRADE"])).toEqual([undefined, "1"]);
 		} finally {
 			rmSync(root, { recursive: true, force: true });
 		}

@@ -916,7 +916,12 @@ export function runForegroundAutoUpdate(options: AutoUpdateRunOptions): AutoUpda
 					const restore = withSanitizedNpmEnvironment(env, (safeEnv) =>
 						installIntoCodex(
 							command,
-							{ cwd, env: withCodexHost(safeEnv, env), spawn, commandArgs: npmPrefix },
+							{
+								cwd,
+								env: { ...withCodexHost(safeEnv, env), LITCODEX_ALLOW_DOWNGRADE: "1" },
+								spawn,
+								commandArgs: npmPrefix,
+							},
 							installTimeout,
 						),
 					);

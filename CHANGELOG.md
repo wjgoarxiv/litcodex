@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- `install` stops when the copy that runs is older than the installed LitCodex, says so and changes nothing. Before, `npx` could pick an old global copy and put it over a newer install. `--allow-downgrade` installs the older one on purpose.
+
 ## [1.1.14] - 2026-12-22
 
 - An abandoned run lock is taken over by one waiting process only, so two sessions no longer write the run record at the same time. A session frees only its own lock.

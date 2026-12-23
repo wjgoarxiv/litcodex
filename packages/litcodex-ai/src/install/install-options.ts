@@ -18,6 +18,7 @@ export const INSTALL_FLAGS: ReadonlySet<string> = new Set([
 	"--dry-run",
 	"--no-tui",
 	"--no-agent-file",
+	"--allow-downgrade",
 	"--codex-autonomous",
 	"--force",
 	"--json",

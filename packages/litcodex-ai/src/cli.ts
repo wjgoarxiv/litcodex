@@ -256,6 +256,7 @@ function renderHelp(): string {
 		"  --subagent-effort <low|medium|high|xhigh|max|ultra> Select helper effort (catalog validated)",
 		"  --yes                                    Keep defaults; never prompt",
 		"  --no-agent-file                        Skip the global AGENTS.md block for this run",
+		"  --allow-downgrade                        Put this copy in place even when a newer LitCodex is installed",
 		"  --permission-mode <safe|balanced|yolo>   Print the Codex flags for that mode; LitCodex writes no permission setting",
 		"  --auto-handoff <percent|off>             Save the default percent of the context window for the automatic handoff (1-99)",
 		"  --sunset-footer                          Turn on the LIT sunset in the Codex footer (Codex 0.172 or later)",

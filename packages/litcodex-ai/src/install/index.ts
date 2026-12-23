@@ -27,6 +27,7 @@ import {
 	Spinner,
 	shouldDecorate,
 } from "../ui.js";
+import { isNewer } from "../update-check.js";
 import { clearAttributionMode } from "./agent-file/attribution.js";
 import {
 	AGENT_FILE_QUESTION,
@@ -84,6 +85,7 @@ import {
 	stepName,
 	type UninstallCall,
 } from "./install-presentation.js";
+import { managedMarketplaceRoot } from "./marketplace.js";
 import type { MaterializeMarketplaceResult } from "./marketplace-payload.js";
 import { type MarketplaceSource, resolveBundledMarketplaceSource } from "./package-root.js";
 import { permissionModeLine } from "./permission-modes.js";
@@ -523,6 +525,21 @@ function writeCommandBanner(io: RouteIo, args: readonly string[]): void {
 }
 
 /** `litcodex install [flags]` — render plan (dry-run) or execute against `codex`. */
+/**
+ * The installed plugin version when it is newer than this copy: `npx` without a version can run an old global one.
+ * The auto-updater sets LITCODEX_ALLOW_DOWNGRADE=1 when it puts the previous version back after a failed update.
+ */
+function newerInstalledVersion(codexHome: string, env: NodeJS.ProcessEnv): string | null {
+	if (env["LITCODEX_ALLOW_DOWNGRADE"] === "1") return null;
+	try {
+		const manifest = join(managedMarketplaceRoot(codexHome), "plugins", "litcodex", ".codex-plugin", "plugin.json");
+		const { version } = JSON.parse(readFileSync(manifest, "utf8")) as { version?: unknown };
+		return typeof version === "string" && isNewer(version, PACKAGE_VERSION) ? version : null;
+	} catch {
+		return null;
+	}
+}
+
 export async function runInstallCli(args: readonly string[], io: RouteIo = defaultIo()): Promise<number> {
 	let opts: InstallOptions;
 	try {
@@ -530,6 +547,16 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 	} catch (err) {
 		return emitError(io, err instanceof Error ? err : new Error(String(err)));
 	}
+	const newer = args.includes("--allow-downgrade") ? null : newerInstalledVersion(opts.codexHome, io.env);
+	if (newer !== null)
+		return emitError(
+			io,
+			new InstallError(
+				"LITCODEX_INSTALL_OLDER_COPY",
+				`this copy is LitCodex ${PACKAGE_VERSION}, older than the installed ${newer}; nothing was changed. Get the newest with: npx --yes @litfamily/litcodex@latest install. To go back to ${PACKAGE_VERSION} on purpose, add --allow-downgrade.`,
+				{ installed: newer, running: PACKAGE_VERSION },
+			),
+		);
 	const decorate = shouldDecorate({
 		isTty: Boolean((io.stdout as NodeJS.WriteStream).isTTY),
 		env: io.env,

@@ -28,6 +28,8 @@ const TEXTS = { guide: AGENT_GUIDE, ...PROMPTS };
 
 /** Flags no question or step needs: for developers, scripts and recovery. */
 const OUTSIDE_THE_GUIDE = [
+	"--allow-downgrade", // named by the refusal that needs it
+
 	"--no-tui",
 	"--codex-autonomous",
 	"--force",

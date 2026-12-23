@@ -679,7 +679,12 @@ export function runForegroundAutoUpdate(options) {
                 rollbackSucceeded = spawnSucceeded(rollback);
                 if (rollbackSucceeded && verification.codexInstallAttempted === true) {
                     // The target already wrote its plugin into Codex, so the restored package reinstalls its own.
-                    const restore = withSanitizedNpmEnvironment(env, (safeEnv) => installIntoCodex(command, { cwd, env: withCodexHost(safeEnv, env), spawn, commandArgs: npmPrefix }, installTimeout));
+                    const restore = withSanitizedNpmEnvironment(env, (safeEnv) => installIntoCodex(command, {
+                        cwd,
+                        env: { ...withCodexHost(safeEnv, env), LITCODEX_ALLOW_DOWNGRADE: "1" },
+                        spawn,
+                        commandArgs: npmPrefix,
+                    }, installTimeout));
                     rollbackStatus = restore.status;
                     rollbackSignal = restore.signal;
                     rollbackError =
