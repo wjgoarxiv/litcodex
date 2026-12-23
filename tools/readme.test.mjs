@@ -182,7 +182,7 @@ describe("readme content invariants", () => {
 			"done",
 			"statusline",
 		];
-		const extension = ["deck-newsroom", "page-landing", "pid-dosing-skid"];
+		const extension = ["deck-newsroom", "page-landing", "pid-reactor-feed", "lab-rig-render"];
 		for (const [source, base, names] of [
 			[REFERENCE, "./assets", [...shots, "adhd-verdict-en", "recap-en"]],
 			[REFERENCE_KO, "./assets", [...shots, "adhd-verdict-ko", "recap-ko"]],

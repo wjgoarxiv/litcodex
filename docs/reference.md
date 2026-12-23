@@ -479,10 +479,12 @@ is, and one next step. In the Codex chat the same map comes as plain text blocks
 
 ### Made with the extension pack
 
-These three files were made with skills from the extension pack, [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills):
-a deck, a landing page and a P&ID, all with example data. [Extensions](#extensions) shows how to add the pack.
+These four files were made with skills from the extension pack, [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills):
+a deck, a landing page, a P&ID and a 3D render, all with example data. [Extensions](#extensions) shows how to add the pack.
 
-<p align="center"><img src="./assets/gallery/deck-newsroom.webp" width="290" alt="Contact sheet of an eleven-slide Korean newsroom-style deck: a cover with three key figures, an agenda, line and bar charts, a survey page, a table of districts, a timeline, a sources page and a closing summary on a warm white ground with one orange series." /> <img src="./assets/gallery/page-landing.webp" width="290" alt="A neo-brutalism landing page for a ridership briefing service: a yellow-to-lavender hero with a large 1.28M figure and two outlined stat cards at 1440 pixels wide, beside the same hero stacked in one column at 390 pixels wide." /> <img src="./assets/gallery/pid-dosing-skid.webp" width="290" alt="P&ID of a dosing skid on an A3 sheet: a storage tank, duty and standby metering pumps with filters and check valves, a relief valve, pressure and flow instruments, a legend column on the right and a title block at the bottom." /></p>
+<p align="center"><img src="./assets/gallery/deck-newsroom.webp" width="290" alt="Contact sheet of an eleven-slide Korean newsroom-style deck: a cover with three key figures, an agenda, line and bar charts, a survey page, a table of districts, a timeline, a sources page and a closing summary on a warm white ground with one orange series." /> <img src="./assets/gallery/page-landing.webp" width="290" alt="A neo-brutalism landing page for a ridership briefing service: a yellow-to-lavender hero with a large 1.28M figure and two outlined stat cards at 1440 pixels wide, beside the same hero stacked in one column at 390 pixels wide." /> <img src="./assets/gallery/pid-reactor-feed.webp" width="290" alt="P&ID of a reactor feed train on an A2 sheet with the equipment drawn in its real shapes: feed tank TK-101, pump P-101, heater E-101, stirred reactor R-101, control valves TV-201 and LV-101, relief valve PSV-101, a legend column and a title block." /></p>
+<p align="center"><img src="./assets/gallery/lab-rig-render.webp" width="878" alt="Photoreal render of a gas hydrate lab rig: a bench with a syringe pump, a gas chromatograph and a view cell in a glass water bath, a red gas cylinder at one end and a chiller joined to the bath by two black hoses." /></p>
+<p align="center"><sub>Pack examples: the P&amp;ID (third picture above) is a reactor feed train, and the 3D render is a lab rig built from its own P&amp;ID with <code>3d-plant</code>.</sub></p>
 
 ## Let LitCodex save the handoff for you
 

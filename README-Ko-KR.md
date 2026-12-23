@@ -206,7 +206,9 @@ Codex 앱이나 터미널 `codex`에서 실행하세요.
 설치한 뒤 바로 만듭니다. 3D 스킬 일곱 개에는 여기에 스텁이 없으니 `litcodex install` 끝의 제안이나
 `litcodex extensions install --family 3dscenes`로 설치하세요. 장면을 그리려면 Blender가 필요한데 이 묶음은 Blender를 설치하지 않습니다.
 
-<p align="center"><img src="./docs/assets/gallery/deck-newsroom.webp" width="290" alt="열한 장짜리 한국어 뉴스룸 스타일 덱의 한눈 보기. 핵심 수치 세 개가 있는 표지, 목차, 선과 막대 차트, 설문 쪽, 동별 표, 타임라인, 출처 쪽, 마무리 요약이 따뜻한 흰 바탕에 주황색 계열 하나로 이어진다." /> <img src="./docs/assets/gallery/page-landing.webp" width="290" alt="이용 브리핑 서비스의 네오 브루탈리즘 랜딩 페이지. 1440픽셀 너비에서는 노란색에서 연보라로 번지는 히어로에 큰 1.28M 수치와 테두리 있는 통계 카드 두 개가 있고, 그 옆에 390픽셀 너비에서 한 열로 쌓인 같은 히어로가 있다." /> <img src="./docs/assets/gallery/pid-dosing-skid.webp" width="290" alt="A3 한 장짜리 주입 스키드 P&ID. 저장 탱크, 필터와 체크 밸브가 붙은 주입 펌프 두 대(운전·예비), 안전 밸브, 압력·유량 계기가 있고 오른쪽에 범례 열, 아래에 표제란이 있다." /></p>
+<p align="center"><img src="./docs/assets/gallery/deck-newsroom.webp" width="290" alt="열한 장짜리 한국어 뉴스룸 스타일 덱의 한눈 보기. 핵심 수치 세 개가 있는 표지, 목차, 선과 막대 차트, 설문 쪽, 동별 표, 타임라인, 출처 쪽, 마무리 요약이 따뜻한 흰 바탕에 주황색 계열 하나로 이어진다." /> <img src="./docs/assets/gallery/page-landing.webp" width="290" alt="이용 브리핑 서비스의 네오 브루탈리즘 랜딩 페이지. 1440픽셀 너비에서는 노란색에서 연보라로 번지는 히어로에 큰 1.28M 수치와 테두리 있는 통계 카드 두 개가 있고, 그 옆에 390픽셀 너비에서 한 열로 쌓인 같은 히어로가 있다." /> <img src="./docs/assets/gallery/pid-reactor-feed.webp" width="290" alt="장치를 실제 모양대로 그린 A2 한 장짜리 반응기 원료 공급 계통 P&ID. 원료 탱크 TK-101, 펌프 P-101, 가열기 E-101, 교반 반응기 R-101, 제어 밸브 TV-201과 LV-101, 안전 밸브 PSV-101이 있고 범례 열과 표제란이 있다." /></p>
+<p align="center"><img src="./docs/assets/gallery/lab-rig-render.webp" width="878" alt="가스 하이드레이트 실험 장치의 사실적 렌더. 작업대에 시린지 펌프, 가스 크로마토그래프, 유리 수조에 담긴 관찰 셀이 있고, 한쪽 끝에 빨간 가스 실린더가 서 있으며, 칠러가 검은 호스 두 개로 수조에 이어진다." /></p>
+<p align="center"><sub>팩의 예시입니다. 위 셋째 그림의 P&amp;ID는 반응기 원료 공급 계통이고, 3D 렌더는 실험 장치의 P&amp;ID에서 <code>3d-plant</code>로 만든 것입니다.</sub></p>
 
 | 묶음 | 만드는 것 | 스킬 |
 | --- | --- | --- |
