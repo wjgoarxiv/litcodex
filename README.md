@@ -36,7 +36,7 @@ The footer comes on with `--sunset-footer` when you install.
 You need Node.js 22 or later and Codex CLI. Run this once, from any folder:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.15 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.16 -- litcodex install
 ```
 
 The installer asks which model leads, which one helps, how replies should read and at what context percent LIT saves a
@@ -49,7 +49,7 @@ answer each time ([every screen](./docs/install.md)).
 Want to look first? This prints every step and writes nothing:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.15 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.16 -- litcodex --dry-run install
 ```
 
 For a short `litcodex` command, run `npm install -g @litfamily/litcodex`, then `litcodex install`. The reference lists
@@ -229,9 +229,9 @@ Rendering a scene needs Blender, which the pack does not install.
 ## Check, update, remove
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.15 -- litcodex doctor      # is everything in place?
-npm exec --yes --package @litfamily/litcodex@1.1.15 -- litcodex update      # get the newest release now
-npm exec --yes --package @litfamily/litcodex@1.1.15 -- litcodex uninstall   # take out what LitCodex added
+npm exec --yes --package @litfamily/litcodex@1.1.16 -- litcodex doctor      # is everything in place?
+npm exec --yes --package @litfamily/litcodex@1.1.16 -- litcodex update      # get the newest release now
+npm exec --yes --package @litfamily/litcodex@1.1.16 -- litcodex uninstall   # take out what LitCodex added
 ```
 
 A healthy `litcodex doctor` ends in `All checks passed.` A new version takes effect in the next Codex session. If something

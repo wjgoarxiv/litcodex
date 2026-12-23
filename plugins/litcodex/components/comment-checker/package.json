@@ -1,6 +1,6 @@
 {
 	"name": "@litcodex/comment-checker",
-	"version": "1.1.15",
+	"version": "1.1.16",
 	"description": "LitCodex Comment-Checker hook: lists the whole-line comments an edit added, or passes them to an outside checker engine when one is installed.",
 	"type": "module",
 	"private": true,
