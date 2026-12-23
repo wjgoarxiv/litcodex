@@ -135,11 +135,12 @@ Pick any skill in the Codex skill picker or mention it by scoped name, such as `
 
 ## Extensions
 
-LitCodex carries the LitFamily core, which is complete and works on its own. Ten skills that make files (decks,
-documents, spreadsheets, figures, design, video and covers) are LitFamily extensions, kept in the extension shelf
+LitCodex carries the LitFamily core, which is complete and works on its own. 17 skills that make files and 3D scenes (decks,
+documents, spreadsheets, figures, design, video and covers, 3D scenes) are LitFamily extensions, kept in the extension shelf
 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills). Install the ones you use alongside LitCodex to
 get the full LitFamily experience. Ask Codex for one you do not have and it asks one short y/n, then installs it for
-you. At the end of `litcodex install` and `litcodex update` a terminal gets one `[y/N]` offer of the whole pack (Enter
+you; the seven 3D skills have no stub, so they come from the offer below or `litcodex extensions install --family 3dscenes`.
+Rendering a scene needs Blender, which the pack does not install. At the end of `litcodex install` and `litcodex update` a terminal gets one `[y/N]` offer of the whole pack (Enter
 is No, a No is remembered, `--yes` is not consent to it). In a terminal `install`, `update` and `remove` show their plan
 and ask `Install now? [y/N]`; without a terminal, and with `--yes`, `--json`, `--dry-run` or CI set, a command only
 prints its plan until you add `--yes`:

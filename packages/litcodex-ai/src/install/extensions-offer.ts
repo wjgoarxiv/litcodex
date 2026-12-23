@@ -8,12 +8,8 @@
 import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { checkExtensions, type ExtensionsDeps, type ExtensionsIo, runExtensionsCli } from "./extensions.js";
-import {
-	EXTENSION_FAMILY_LIST,
-	EXTENSIONS_ONE_LINE,
-	EXTENSIONS_REPO_URL,
-	extensionsNoticePath,
-} from "./extensions-notice.js";
+import { familyLabel } from "./extensions-catalogue.js";
+import { EXTENSIONS_ONE_LINE, EXTENSIONS_REPO_URL, extensionsNoticePath } from "./extensions-notice.js";
 
 const OFFER_SCHEMA_VERSION = 1;
 
@@ -65,7 +61,6 @@ function rememberNo(env: NodeJS.ProcessEnv): void {
 	}
 }
 
-const FAMILIES = EXTENSION_FAMILY_LIST;
 const ADD_LATER = "`litcodex extensions install --all`";
 
 /**
@@ -88,7 +83,9 @@ export async function offerExtensionPack(input: OfferInput): Promise<OfferOutcom
 		leftOut.length === 0
 			? ""
 			: ` Left out because you already have a same-name skill: ${leftOut.map((entry) => entry.id).join(", ")}.`;
-	const note = `Install the ${missing.length} file-making skills (${FAMILIES}) from ${EXTENSIONS_REPO_URL} into ${skills}? Nothing else changes, and a same-name skill of yours is never replaced.${left}`;
+	// Only what is missing is offered: someone who has the first ten is asked about the 3D scenes alone.
+	const families = [...new Set(missing.map((entry) => familyLabel(entry.family)))].join(", ");
+	const note = `Install the ${missing.length} skills (${families}) from ${EXTENSIONS_REPO_URL} into ${skills}? Nothing else changes, and a same-name skill of yours is never replaced.${left}`;
 	if (!(await input.confirm({ title: "LitFamily extensions", note, question: `${note} [y/N] ` }))) {
 		rememberNo(input.env);
 		input.write(`Skipped. Add them later with ${ADD_LATER}; it asks first, and LitCodex will not ask again here.\n`);

@@ -89,6 +89,9 @@ describe("the extension pack offer at the end of install and update", () => {
 		expect(question).toContain(join(w.codexHome, "skills"));
 		expect(question).toContain("never replaced");
 		expect(question).toMatch(/\[y\/N\]/u);
+		expect(question).toContain(
+			`Install the ${EXTENSION_IDS.length} skills (decks, documents, sheets, figures, design, video-covers, 3D scenes)`,
+		);
 		for (const id of EXTENSION_IDS) expect(installed(w, id), id).toBe(true);
 		expect(run.written).toContain("lit-pptx: installed");
 		expect(existsSync(extensionsOfferPath(w.env))).toBe(false);
@@ -157,6 +160,39 @@ describe("the extension pack offer at the end of install and update", () => {
 		expect(existsSync(join(mine, "SKILL.md"))).toBe(false);
 		expect(installed(w, "lit-pptx")).toBe(true);
 		expect(installed(w, "lit-xlsx")).toBe(false);
+	});
+
+	it("offers only the missing 3D scenes to someone who has the first ten and never said no", async () => {
+		const w = world();
+		const first = EXTENSION_IDS.filter((id) => !id.startsWith("3d-"));
+		const added = new Date(2026, 10, 12, 10, 0, 0);
+		expect(first).toHaveLength(10);
+		for (const id of first) {
+			const dir = join(w.codexHome, "skills", id);
+			mkdirSync(dir, { recursive: true });
+			writeFileSync(join(dir, "SKILL.md"), `---\nname: ${id}\n---\n`);
+			writeFileSync(
+				join(dir, ".litfamily-extension.json"),
+				`${JSON.stringify({ id, source: w.clone, variant: "litcodex", installed_at: added.toISOString() })}\n`,
+			);
+		}
+		const run = await offer(w, { interactive: true, answer: true });
+		expect(run.outcome).toBe("installed");
+		expect(run.questions).toHaveLength(1);
+		expect(run.questions[0]).toContain("Install the 7 skills (3D scenes)");
+		expect(run.questions[0]).not.toContain("decks");
+		expect(run.written).toContain("3d-director: installed");
+		expect(run.written).not.toContain("lit-pptx");
+		for (const id of EXTENSION_IDS) expect(installed(w, id), id).toBe(true);
+	});
+
+	it("does not ask a person who said no before, not even about the 3D scenes added later", async () => {
+		const w = world();
+		expect((await offer(w, { interactive: true, answer: false })).outcome).toBe("declined");
+		const again = await offer(w, { interactive: true, answer: true });
+		expect(again.outcome).toBe("remembered");
+		expect(again.questions).toEqual([]);
+		expect(existsSync(join(w.codexHome, "skills"))).toBe(false);
 	});
 
 	it("asks nothing when every extension is already installed", async () => {

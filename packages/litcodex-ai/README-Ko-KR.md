@@ -130,10 +130,11 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 
 ## 확장
 
-LitCodex에는 LitFamily 코어가 들어 있고, 이 코어는 혼자서도 완결되어 동작합니다. 파일을 만드는 스킬 열
-개(발표자료, 문서, 스프레드시트, 그림, 디자인, 영상과 커버)는 LitFamily 확장이며 확장 선반인
+LitCodex에는 LitFamily 코어가 들어 있고, 이 코어는 혼자서도 완결되어 동작합니다. 파일과 3D 장면을 만드는 스킬 17
+개(발표자료, 문서, 스프레드시트, 그림, 디자인, 영상과 커버, 3D 장면)는 LitFamily 확장이며 확장 선반인
 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills)에 있습니다. 쓰는 것만 LitCodex 옆에 설치하면
-LitFamily를 온전히 쓸 수 있습니다. 없는 확장을 요청하면 Codex가 y/n 한 번만 묻고 예라고 하면 설치해 줍니다.
+LitFamily를 온전히 쓸 수 있습니다. 없는 확장을 요청하면 Codex가 y/n 한 번만 묻고 예라고 하면 설치해 줍니다. 3D 스킬 일곱 개는 스텁이 없으니
+아래 제안이나 `litcodex extensions install --family 3dscenes`로 설치하세요. 장면을 그리려면 Blender가 필요한데 이 묶음은 Blender를 설치하지 않습니다.
 `litcodex install`과 `litcodex update` 끝에서는 터미널에서 묶음 전체를 `[y/N]` 한 번으로 권하고(Enter는 아니오,
 아니오는 기억, `--yes`는 동의 아님), 터미널에서 `install`, `update`, `remove`는 할 일을 보여 준 뒤
 `Install now? [y/N]`를 묻습니다. 터미널이 아니거나 `--yes`, `--json`, `--dry-run`, CI가 있으면 묻지 않고, `--yes`를

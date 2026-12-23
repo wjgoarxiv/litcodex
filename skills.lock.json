@@ -946,6 +946,7 @@
 		"packages/litcodex-ai/src/install/doctor.ts",
 		"packages/litcodex-ai/src/install/errors.ts",
 		"packages/litcodex-ai/src/install/execute.ts",
+		"packages/litcodex-ai/src/install/extensions-catalogue.ts",
 		"packages/litcodex-ai/src/install/extensions-notice.test.ts",
 		"packages/litcodex-ai/src/install/extensions-notice.ts",
 		"packages/litcodex-ai/src/install/extensions-offer.test.ts",

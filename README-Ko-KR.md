@@ -84,6 +84,10 @@ npx --yes @litfamily/litcodex@latest install --agent 로도 볼 수 있어.
      npx --yes @litfamily/litcodex@latest config attribution off 로 고를 수 있어.
    - LIT 노을 푸터: Codex 푸터에 움직이는 노을을 띄울까? 기본값: 예 (--sunset-footer).
      다른 답: --sunset-footer를 빼 줘.
+   - 확장 묶음: 발표자료, 문서, 엑셀, 그림, 웹 화면, 커버와 영상, 3D 장면을 만드는 스킬 17개를
+     github.com/wjgoarxiv/wjgoarxiv-skills에서 가져와 더할까? 기본값: 아니오. 답이 없거나 전부 기본값으로
+     두면 아니오야. 아무것도 설치하지 말고 이 묶음 얘기는 더 하지 마. 분명한 "예"일 때만 7번에서 더해.
+     설치 명령의 --yes는 이 "예"가 아니야.
    config.toml에 모델이 이미 적혀 있으면 그대로 두고, --reconfigure를 붙이면 여기서 고른 모델로 바꿔.
    아이콘 글꼴: SymbolsNerdFontMono-Regular.ttf를 Mac은 ~/Library/Fonts, Linux는 ~/.local/share/fonts에
    넣어 (XDG_DATA_HOME이 있으면 그 아래). 설치와 업데이트는 묻지 않고, 이 컴퓨터에 아이콘 글꼴이 없을 때만
@@ -93,7 +97,8 @@ npx --yes @litfamily/litcodex@latest install --agent 로도 볼 수 있어.
    --sunset-footer가 켜 줘.
    권한: --permission-mode <mode>는 그 모드에 맞는 Codex 플래그만 출력하고 Codex 설정은 쓰지 않아.
    내가 고른 플래그는 미리 보기와 아래 모든 설치 명령에 붙이고, 이후에도 빼지 마.
-3. 내 허락을 기다려. 이 패키지만 쓰고 다른 출처는 더하지 마. 훅 승인, 신뢰, 로그인을 나 대신 하지 마.
+3. 내 허락을 기다려. 이 패키지만 쓰고 다른 출처는 더하지 마. 다만 내가 분명히 "예"라고 한 확장 묶음은
+   7번에서 더해. 훅 승인, 신뢰, 로그인을 나 대신 하지 마.
 4. 설치:
    npx --yes @litfamily/litcodex@latest install --yes --sunset-footer
 5. 업데이트를 부탁받으면 같은 플래그로 설치 명령을 다시 실행해. 내가 푸터를 꺼 두었다면
@@ -102,14 +107,18 @@ npx --yes @litfamily/litcodex@latest install --agent 로도 볼 수 있어.
    npx --yes @litfamily/litcodex@latest doctor
    "All checks passed."가 나와야 해. 설치 출력에는 ROUND_ENDS: 로 시작하는 줄이 있어야 해.
    실패한 단계가 있으면 그 줄을 보여 주고 멈춰.
-7. 둥근 끝. 이것을 보여 주고 양쪽 끝이 둥근지 물어봐 (설치가 아이콘 글꼴을 알아서 넣으니 고를 것은 없어):  LIT 
+7. 확장 묶음. 2번에서 내가 분명히 "예"라고 했고 4번 설치가 끝난 뒤에만 아래 명령을 실행해. git과 네트워크가
+   필요하고, 아무것도 묻지 않고, 더한 스킬마다 한 줄씩 출력해. 멈추면 그 줄을 보여 주고 멈춰. 3D 장면을
+   그리려면 Blender가 필요한데 이 묶음은 Blender를 설치하지 않아. "예"가 없으면 이 단계는 건너뛰어:
+   npx --yes @litfamily/litcodex@latest extensions install --all --yes
+8. 둥근 끝. 이것을 보여 주고 양쪽 끝이 둥근지 물어봐 (설치가 아이콘 글꼴을 알아서 넣으니 고를 것은 없어):  LIT 
    - 둥글면: 더 할 일은 없어.
    - 네모로 보이면: 글꼴을 넣기 전에 터미널이 열려 있었을 수 있으니 내가 터미널을 다시 시작해. 그래도 네모면
      내가 온전한 Nerd Font를 터미널 글꼴로 고르거나 Symbols Nerd Font Mono를 대체 글꼴로 더하면 돼.
      Terminal.app에는 대체 글꼴 설정이 없으니 온전한 Nerd Font가 필요해. 둥근 끝을 끄려면
      LITCODEX_HUD_GLYPHS=square로 설정해.
    - SSH나 휴대폰이면: 그대로 둬.
-8. 나만 할 수 있는 일을 알려 줘: 플러그인과 푸터를 불러오도록 Codex를 다시 시작하기, Codex가 검토해
+9. 나만 할 수 있는 일을 알려 줘: 플러그인과 푸터를 불러오도록 Codex를 다시 시작하기, Codex가 검토해
    달라고 하면 LitCodex 훅을 승인하기, Codex에 로그인하기, Codex가 물으면 프로젝트 폴더나 Git 저장소를
    신뢰하기.
 ```
@@ -192,9 +201,10 @@ Codex 앱이나 터미널 `codex`에서 실행하세요.
 
 ## 확장
 
-발표자료, 워드 보고서, 엑셀, 그림, 웹 화면, 짧은 영상은 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills)에 있는
-스킬 열 개가 만듭니다. 미리 준비할 것은 없습니다. 발표자료를 부탁하면 Codex가 스킬을 설치할지 한 번 묻고, `y`라고 답하면
-설치한 뒤 바로 만듭니다.
+발표자료, 워드 보고서, 엑셀, 그림, 웹 화면, 짧은 영상, 3D 장면은 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills)에 있는
+스킬 17개가 만듭니다. 미리 준비할 것은 없습니다. 발표자료를 부탁하면 Codex가 스킬을 설치할지 한 번 묻고, `y`라고 답하면
+설치한 뒤 바로 만듭니다. 3D 스킬 일곱 개에는 여기에 스텁이 없으니 `litcodex install` 끝의 제안이나
+`litcodex extensions install --family 3dscenes`로 설치하세요. 장면을 그리려면 Blender가 필요한데 이 묶음은 Blender를 설치하지 않습니다.
 
 <p align="center"><img src="./docs/assets/gallery/deck-newsroom.webp" width="290" alt="열한 장짜리 한국어 뉴스룸 스타일 덱의 한눈 보기. 핵심 수치 세 개가 있는 표지, 목차, 선과 막대 차트, 설문 쪽, 동별 표, 타임라인, 출처 쪽, 마무리 요약이 따뜻한 흰 바탕에 주황색 계열 하나로 이어진다." /> <img src="./docs/assets/gallery/page-landing.webp" width="290" alt="이용 브리핑 서비스의 네오 브루탈리즘 랜딩 페이지. 1440픽셀 너비에서는 노란색에서 연보라로 번지는 히어로에 큰 1.28M 수치와 테두리 있는 통계 카드 두 개가 있고, 그 옆에 390픽셀 너비에서 한 열로 쌓인 같은 히어로가 있다." /> <img src="./docs/assets/gallery/pid-dosing-skid.webp" width="290" alt="A3 한 장짜리 주입 스키드 P&ID. 저장 탱크, 필터와 체크 밸브가 붙은 주입 펌프 두 대(운전·예비), 안전 밸브, 압력·유량 계기가 있고 오른쪽에 범례 열, 아래에 표제란이 있다." /></p>
 
@@ -206,6 +216,7 @@ Codex 앱이나 터미널 `codex`에서 실행하세요.
 | 그림 | 다이어그램, P&ID와 단면도, 데이터 그래프 | `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization` |
 | 디자인 | 웹 화면, 다 만든 화면의 시각 검사 | `frontend-ui-ux`, `visual-qa` |
 | 영상과 커버 | 짧은 영상과 README 커버 | `lit-typographic-motion`, `readme-studio` |
+| 3D 장면 | Blender 사실적 렌더, 3D 모델과 텍스처, three.js 웹 화면, 장면 검사, P&ID에서 만드는 3D 플랜트 | `3d-director`, `3d-build`, `3d-lookdev`, `3d-assets`, `3d-web`, `3d-review`, `3d-plant` |
 
 [직접 설치하기, 업데이트, 제거](./docs/reference-Ko-KR.md#확장)
 

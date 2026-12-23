@@ -1,4 +1,4 @@
-// `litcodex extensions <verb>`: list, check, install, update, remove and prune the ten LitFamily extensions.
+// `litcodex extensions <verb>`: list, check, install, update, remove and prune the LitFamily extensions.
 //
 // This is the four manual stub lines (check, move aside, copy, receipt) done in code. It writes only to
 // ${CODEX_HOME}/skills/<id>, ${CODEX_HOME}/extension-backups/ and its own source clone under
@@ -25,6 +25,7 @@ import { homedir } from "node:os";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { createInterface } from "node:readline";
 import { resolveCodexHome } from "./codex.js";
+import { EXTENSION_FAMILIES, EXTENSION_IDS, type FamilyName } from "./extensions-catalogue.js";
 import {
 	CLONE_PLACEHOLDER,
 	EXTENSIONS_REPO_URL,
@@ -32,17 +33,7 @@ import {
 	leftoverRuntimePaths,
 } from "./extensions-notice.js";
 
-export const EXTENSION_FAMILIES = {
-	decks: ["lit-pptx"],
-	documents: ["lit-docx"],
-	sheets: ["lit-xlsx"],
-	figures: ["lit-diagram-drawer", "lit-schematic", "lit-scientific-visualization"],
-	design: ["frontend-ui-ux", "visual-qa"],
-	"video-covers": ["lit-typographic-motion", "readme-studio"],
-} as const satisfies Record<string, readonly string[]>;
-
-export type FamilyName = keyof typeof EXTENSION_FAMILIES;
-export const EXTENSION_IDS: readonly string[] = Object.values(EXTENSION_FAMILIES).flat();
+export { EXTENSION_FAMILIES, EXTENSION_IDS, type FamilyName };
 export const RECEIPT_NAME = ".litfamily-extension.json";
 const VARIANT = "litcodex";
 const USAGE_EXIT_CODE = 64;
@@ -394,7 +385,7 @@ export function extensionsDoctorLine(ctx: ExtensionsContext): string {
 		return `LitFamily extensions: ${installed} installed, ${report.findings.length} need action; run \`litcodex extensions check\` for the fix lines`;
 	}
 	if (installed === 0) {
-		return "LitFamily extensions: none installed; `litcodex extensions list` shows the ten and `litcodex extensions install <id>` adds one";
+		return `LitFamily extensions: none installed; \`litcodex extensions list\` shows the ${EXTENSION_IDS.length} and \`litcodex extensions install <id>\` adds one`;
 	}
 	return `LitFamily extensions: ${installed} installed, nothing to fix`;
 }
@@ -455,7 +446,7 @@ function variantRoot(root: string): string {
 function resolveSource(
 	from: string | undefined,
 	paths: Paths,
-	opts: { apply: boolean; refresh: boolean },
+	opts: { apply: boolean; refresh: boolean; need?: readonly string[] },
 	deps: ExtensionsDeps,
 ): Source {
 	if (from !== undefined) {
@@ -466,8 +457,13 @@ function resolveSource(
 		return { root, kind: "from" };
 	}
 	const cached = lstat(variantRoot(paths.cache))?.isDirectory() === true;
+	// A cached shelf older than the editions asked for (the 3D editions came later) is fetched before they are looked for.
+	const stale =
+		cached && (opts.need ?? []).some((id) => lstat(join(variantRoot(paths.cache), id, "SKILL.md")) === undefined);
 	if (!opts.apply) {
 		if (!cached) return { kind: "cache", pending: "clone" };
+		// A dry run never fetches. When the cache lacks what was asked for, there is nothing to check the plan against yet.
+		if (stale) return { kind: "cache", pending: "fetch" };
 		return { root: paths.cache, kind: "cache", ...(opts.refresh ? { pending: "fetch" as const } : {}) };
 	}
 	const git = deps.git ?? realGit;
@@ -502,7 +498,7 @@ function resolveSource(
 		} finally {
 			if (lstat(staging) !== undefined) rmSync(staging, { recursive: true, force: true });
 		}
-	} else if (opts.refresh) {
+	} else if (opts.refresh || stale) {
 		gitOrStop(git, ["-C", paths.cache, "fetch", "--quiet", "--depth", "1", "origin", "HEAD"], "fetched");
 		gitOrStop(git, ["-C", paths.cache, "checkout", "--quiet", "--force", "--detach", "FETCH_HEAD"], "checked out");
 	}
@@ -583,7 +579,7 @@ const VERB_OPTIONS: Readonly<Record<string, readonly string[]>> = {
 const VALUE_OPTIONS = new Set(["--family", "--from", "--older-than"]);
 
 export const EXTENSIONS_HELP_TEXT = [
-	"litcodex extensions — manage the ten LitFamily extensions in Codex's own skills folder",
+	`litcodex extensions — manage the ${EXTENSION_IDS.length} LitFamily extensions in Codex's own skills folder`,
 	"",
 	"  litcodex extensions list [--json]                     What is installed, yours, or competing",
 	"  litcodex extensions check [--json]                    Read-only; exit 1 with a fix line for each problem",
@@ -622,7 +618,7 @@ function parse(args: readonly string[]): Parsed | string {
 			if (verb === "list" || verb === "check" || verb === "prune-backups" || verb === "prune-versions")
 				return `unexpected argument "${token}"`;
 			if (!EXTENSION_IDS.includes(token))
-				return `unknown extension "${token}"; the ten are ${EXTENSION_IDS.join(", ")}`;
+				return `unknown extension "${token}"; the ${EXTENSION_IDS.length} are ${EXTENSION_IDS.join(", ")}`;
 			ids.push(token);
 			continue;
 		}
@@ -633,7 +629,7 @@ function parse(args: readonly string[]): Parsed | string {
 			i += 1;
 			if (token === "--family") {
 				if (!Object.hasOwn(EXTENSION_FAMILIES, value)) {
-					return `unknown family "${value}"; the five are ${Object.keys(EXTENSION_FAMILIES).join(", ")}`;
+					return `unknown family "${value}"; the ${Object.keys(EXTENSION_FAMILIES).length} are ${Object.keys(EXTENSION_FAMILIES).join(", ")}`;
 				}
 				families.push(value);
 			} else if (token === "--from") from = value;
@@ -838,7 +834,7 @@ function runInstall(parsed: Parsed, ctx: ExtensionsContext, deps: ExtensionsDeps
 	const ids = selected(parsed);
 	if (ids.length === 0) throw new UsageError("install needs <id...>, --family <name> or --all");
 	const paths = pathsFor(ctx.env);
-	const source = resolveSource(parsed.from, paths, { apply: parsed.yes, refresh: false }, deps);
+	const source = resolveSource(parsed.from, paths, { apply: parsed.yes, refresh: false, need: ids }, deps);
 	const items = preflight(ids, ctx, paths, source, parsed.allowShadow, out);
 	return applyInstall(items, parsed, paths, source, deps, out);
 }

@@ -1,12 +1,22 @@
 // Holds the coding agent guide, the flags the installer takes, the questions it asks and the README prompts together.
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { dispatch } from "../cli.js";
-import { AGENT_GUIDE, AGENT_POINTER, INSTALL_LINE, INSTALL_QUESTIONS, PREVIEW_LINE, RUN } from "./agent-guide.js";
+import {
+	AGENT_GUIDE,
+	AGENT_POINTER,
+	INSTALL_LINE,
+	INSTALL_QUESTIONS,
+	PACK_LINE,
+	PACK_QUESTION,
+	PREVIEW_LINE,
+	RUN,
+} from "./agent-guide.js";
+import { EXTENSION_IDS } from "./extensions-catalogue.js";
 import { ICON_FONT } from "./icon-font.js";
 import { HELPER_MENU_ROWS, LEAD_MENU_ROWS } from "./install-model-prompt.js";
 import { INSTALL_FLAGS, OUTPUT_STYLE_IDS, parseInstallOptions } from "./install-options.js";
@@ -68,6 +78,7 @@ describe("the guide", () => {
 			"Install",
 			"Update",
 			"Check",
+			"Extension pack",
 			"Rounded ends",
 			"Only your user can",
 		]);
@@ -89,8 +100,8 @@ describe("the guide", () => {
 
 describe("what binds the guide, the parser, the questions and the READMEs", () => {
 	it("every flag it names is one the installer takes", () => {
-		// The prompts ask Node.js and Codex for their `--version` first.
-		const words = new Set([...INSTALL_FLAGS, "--agent", "--version"]);
+		// The prompts ask Node.js and Codex for their `--version` first; the pack line is an `extensions` command.
+		const words = new Set([...INSTALL_FLAGS, "--agent", "--version", "--all"]);
 		for (const [name, text] of Object.entries(TEXTS))
 			expect(
 				flagsIn(text).filter((flag) => !words.has(flag)),
@@ -160,6 +171,8 @@ describe("what binds the guide, the parser, the questions and the READMEs", () =
 		["the fallback font", ICON_FONT.family],
 		["Terminal.app", "Terminal.app"],
 		["SSH", "SSH"],
+		["the pack command", PACK_LINE],
+		["the pack source", "github.com/wjgoarxiv/wjgoarxiv-skills"],
 	])("%s is in the guide and in both prompts", (_name, words) => {
 		for (const [name, text] of Object.entries(TEXTS)) expect(text, name).toContain(words);
 	});
@@ -173,6 +186,70 @@ describe("what binds the guide, the parser, the questions and the READMEs", () =
 
 	it("no prompt pins an old version", () => {
 		for (const text of Object.values(TEXTS)) expect(text).not.toMatch(/litcodex@\d/u);
+	});
+});
+
+describe("the extension pack question", () => {
+	it("is asked in the guide, says what it adds and where it comes from, and defaults to no", () => {
+		expect(PACK_QUESTION).toContain(
+			`add ${EXTENSION_IDS.length} skills that make decks, documents, workbooks, figures`,
+		);
+		expect(PACK_QUESTION).toContain("web interfaces, covers and films, and 3D scenes");
+		expect(PACK_QUESTION).toContain("github.com/wjgoarxiv/wjgoarxiv-skills");
+		expect(PACK_QUESTION).toContain("Default: no.");
+		expect(EXTENSION_IDS).toHaveLength(17);
+		expect(AGENT_GUIDE).toContain(`   - ${PACK_QUESTION} `);
+		expect(PROMPTS.EN).toContain(`add ${EXTENSION_IDS.length} skills that make decks`);
+		expect(PROMPTS.EN.replace(/\s+/gu, " ")).toContain("web interfaces, covers and films, and 3D scenes");
+		expect(PROMPTS.KO).toContain(`스킬 ${EXTENSION_IDS.length}개`);
+		expect(PROMPTS.KO).toContain("3D 장면");
+	});
+
+	it("is a no without an answer, installs nothing without a yes, and the product's --yes is not the yes", () => {
+		for (const [name, text] of Object.entries(TEXTS)) {
+			const flat = text.replace(/\s+/gu, " ");
+			expect(flat, name).toMatch(
+				/no answer, or keeping every default, is a no|답이 없거나 전부 기본값으로 두면 아니오/iu,
+			);
+			expect(flat, name).toMatch(/say nothing more about it|이 묶음 얘기는 더 하지 마/u);
+			expect(flat, name).toMatch(/--yes in the install line is not that yes|--yes는 이 "예"가 아니야/u);
+			expect(flat, name).toMatch(/after the install in step 4 has finished|4번 설치가 끝난 뒤에만/u);
+			expect(flat, name).toMatch(/except the pack in step 7 after an explicit yes|확장 묶음은 7번에서 더해/u);
+			expect(flat, name).toMatch(/Blender/u);
+		}
+	});
+
+	it("runs one exact line, for the whole pack, and nothing else installs the pack", () => {
+		expect(PACK_LINE).toBe("npx --yes @litfamily/litcodex@latest extensions install --all --yes");
+		for (const [name, text] of Object.entries(TEXTS)) {
+			expect(text.split(PACK_LINE).length - 1, name).toBe(1);
+			expect(text.match(/extensions install/gu)?.length, name).toBe(1);
+		}
+	});
+
+	it("is a line the real command takes: npx hands everything after the package to the one bin, and the pack installs", () => {
+		const bins = (
+			JSON.parse(readFileSync(join(REPO, "packages/litcodex-ai/package.json"), "utf8")) as { bin: unknown }
+		).bin;
+		expect(Object.keys(bins as Record<string, string>)).toEqual(["litcodex"]);
+		const home = mkdtempSync(join(tmpdir(), "litcodex-agent-pack-"));
+		roots.push(home);
+		const clone = join(home, "clone");
+		for (const id of EXTENSION_IDS) {
+			mkdirSync(join(clone, "variants", "litcodex", id), { recursive: true });
+			writeFileSync(join(clone, "variants", "litcodex", id, "SKILL.md"), `---\nname: ${id}\ndescription: t\n---\n`);
+		}
+		mkdirSync(join(home, "w"));
+		const args = [...PACK_LINE.slice(`${RUN} `.length).split(" "), "--from", clone];
+		const result = spawnSync(process.execPath, [BIN, ...args], {
+			cwd: join(home, "w"),
+			env: { PATH: "/nonexistent", HOME: home, CODEX_HOME: join(home, ".codex") },
+			input: "",
+			encoding: "utf8",
+			timeout: 60_000,
+		});
+		expect(result.status, result.stderr).toBe(0);
+		expect(readdirSync(join(home, ".codex", "skills")).sort()).toEqual([...EXTENSION_IDS].sort());
 	});
 });
 

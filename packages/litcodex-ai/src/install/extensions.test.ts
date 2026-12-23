@@ -19,6 +19,7 @@ import {
 	checkExtensions,
 	EXTENSION_FAMILIES,
 	EXTENSION_IDS,
+	EXTENSIONS_HELP_TEXT,
 	type ExtensionsDeps,
 	extensionsDoctorLine,
 	extensionsNoticeLine,
@@ -106,8 +107,8 @@ const backupCopies = (w: World, id: string): string[] =>
 const check = (w: World): CheckReport => checkExtensions({ env: w.env, cwd: w.project });
 
 describe("litcodex extensions", () => {
-	it("knows the ten extensions in their six families", () => {
-		expect(EXTENSION_IDS).toHaveLength(10);
+	it("knows the 17 extensions in their seven families", () => {
+		expect(EXTENSION_IDS).toHaveLength(17);
 		expect(Object.keys(EXTENSION_FAMILIES)).toEqual([
 			"decks",
 			"documents",
@@ -115,6 +116,16 @@ describe("litcodex extensions", () => {
 			"figures",
 			"design",
 			"video-covers",
+			"3dscenes",
+		]);
+		expect(EXTENSION_FAMILIES["3dscenes"]).toEqual([
+			"3d-director",
+			"3d-build",
+			"3d-lookdev",
+			"3d-assets",
+			"3d-web",
+			"3d-review",
+			"3d-plant",
 		]);
 		expect(EXTENSION_FAMILIES.sheets).toEqual(["lit-xlsx"]);
 		expect(EXTENSION_FAMILIES.figures).toEqual([
@@ -346,6 +357,88 @@ describe("litcodex extensions", () => {
 		expect(readdirSync(join(w.codexHome, "skills")).sort()).toEqual([...EXTENSION_IDS].sort());
 	});
 
+	it("the 3D scenes family lists, installs, updates and removes with no stub anywhere", () => {
+		const w = world();
+		const ids = EXTENSION_FAMILIES["3dscenes"];
+		const list = run(w, ["list"]);
+		for (const id of ids) expect(list.out).toMatch(new RegExp(`${id}\\s+not installed`, "u"));
+		const dry = run(w, ["install", "--family", "3dscenes", "--from", w.clone]);
+		expect(dry.code, dry.err).toBe(0);
+		for (const id of ids) expect(dry.out).toContain(`${id}: copy`);
+		expect(dry.out).not.toContain("lit-docx");
+		expect(existsSync(w.codexHome)).toBe(false);
+		const one = run(w, ["install", "3d-web", "--from", w.clone, "--yes"]);
+		expect(one.code, one.err).toBe(0);
+		expect(receipt(w, "3d-web")).toMatchObject({ id: "3d-web", variant: "litcodex" });
+		expect(readdirSync(join(w.codexHome, "skills"))).toEqual(["3d-web"]);
+		expect(run(w, ["list"]).out).toMatch(/3d-web\s+installed \(litcodex/u);
+		const current = run(w, ["update", "3d-web", "--from", w.clone]);
+		expect(current.out).toContain("3d-web: current");
+		writeSkill(join(w.clone, "variants", "litcodex", "3d-web"), "3d-web", "v2");
+		const updated = run(w, ["update", "3d-web", "--from", w.clone, "--yes"]);
+		expect(updated.code, updated.err).toBe(0);
+		expect(readFileSync(join(live(w, "3d-web"), "SKILL.md"), "utf8")).toContain("v2");
+		const removed = run(w, ["remove", "3d-web", "--yes"]);
+		expect(removed.code, removed.err).toBe(0);
+		expect(readdirSync(join(w.codexHome, "skills"))).toEqual([]);
+		// One copy moved aside by the update, one by the remove; nothing was deleted and no stub came back.
+		expect(backupCopies(w, "3d-web")).toHaveLength(2);
+		expect(check(w).findings).toEqual([]);
+	});
+
+	it("names the whole catalogue in its help and its refusals, counted from the catalogue", () => {
+		const w = world();
+		expect(EXTENSIONS_HELP_TEXT).toContain(`manage the ${EXTENSION_IDS.length} LitFamily extensions`);
+		expect(EXTENSIONS_HELP_TEXT).toContain("3dscenes (3d-director, 3d-build");
+		const unknown = run(w, ["install", "nope", "--from", w.clone]);
+		expect(unknown.code).toBe(64);
+		expect(unknown.err).toContain(`the ${EXTENSION_IDS.length} are ${EXTENSION_IDS.join(", ")}`);
+		const family = run(w, ["install", "--family", "nope", "--from", w.clone]);
+		expect(family.err).toContain(
+			`the ${Object.keys(EXTENSION_FAMILIES).length} are ${Object.keys(EXTENSION_FAMILIES).join(", ")}`,
+		);
+	});
+
+	it("a real install fetches first when the cached shelf is older than the editions asked for", () => {
+		const w = world();
+		const origin = join(w.root, "origin");
+		mkdirSync(origin);
+		for (const id of ["lit-docx"]) writeSkill(join(origin, "variants", "litcodex", id), id, "old shelf");
+		const git = (...args: string[]) => {
+			const r = spawnSync("git", ["-C", origin, ...args], { encoding: "utf8" });
+			expect(r.status, r.stderr).toBe(0);
+		};
+		git("init", "-q", "-b", "main");
+		git("add", "-A");
+		git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "one");
+		const deps = { repoUrl: `file://${origin}` };
+		expect(run(w, ["install", "lit-docx", "--yes"], deps).code).toBe(0);
+		const cache = join(w.home, ".cache", "litcodex", "extensions-src");
+		expect(existsSync(join(cache, "variants", "litcodex", "3d-director"))).toBe(false);
+		writeSkill(join(origin, "variants", "litcodex", "3d-director"), "3d-director", "new shelf");
+		git("add", "-A");
+		git("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-q", "-m", "two");
+		// A dry run does not fetch; it says the newest shelf is read first and stops on nothing.
+		const dry = run(w, ["install", "3d-director"], deps);
+		expect(dry.code, dry.err).toBe(0);
+		expect(dry.out).toContain("would fetch the newest shelf first");
+		expect(existsSync(join(cache, "variants", "litcodex", "3d-director"))).toBe(false);
+		expect(existsSync(live(w, "3d-director"))).toBe(false);
+		const real = run(w, ["install", "3d-director", "--yes"], deps);
+		expect(real.code, real.err).toBe(0);
+		expect(readFileSync(join(live(w, "3d-director"), "SKILL.md"), "utf8")).toContain("new shelf");
+		// An id the cache already holds does not fetch again.
+		const calls: string[][] = [];
+		const quiet = run(w, ["install", "lit-docx", "--yes"], {
+			git: (args) => {
+				calls.push([...args]);
+				return { status: 0, stderr: "" };
+			},
+		});
+		expect(quiet.code, quiet.err).toBe(0);
+		expect(calls).toEqual([]);
+	});
+
 	it("check finds duplicates, nested copies, missing sources and leftovers, each with a fix line", () => {
 		const w = world();
 		expect(run(w, ["install", "lit-docx", "lit-pptx", "--from", w.clone, "--yes"]).code).toBe(0);
@@ -380,7 +473,7 @@ describe("litcodex extensions", () => {
 	it("doctor's line is quiet and positive in a clean home", () => {
 		const w = world();
 		expect(extensionsDoctorLine({ env: w.env, cwd: w.project })).toBe(
-			"LitFamily extensions: none installed; `litcodex extensions list` shows the ten and `litcodex extensions install <id>` adds one",
+			`LitFamily extensions: none installed; \`litcodex extensions list\` shows the ${EXTENSION_IDS.length} and \`litcodex extensions install <id>\` adds one`,
 		);
 	});
 
@@ -410,7 +503,7 @@ describe("litcodex extensions", () => {
 
 	it("the top-level help and doctor name the verbs", () => {
 		expect(dispatch(["--help"]).stdout).toContain(
-			"litcodex extensions list|check|install|update|remove|prune-backups|prune-versions",
+			`litcodex extensions list|check|install|update|remove|prune-backups|prune-versions  Manage the ${EXTENSION_IDS.length} LitFamily extensions`,
 		);
 		expect(dispatch(["extensions"]).exitCode).toBe(0);
 		const w = world();
@@ -426,7 +519,9 @@ describe("litcodex extensions", () => {
 			env: { ...w.env, PATH: "" },
 			repoRoot: w.project,
 		});
-		expect(out).toContain("LitFamily extensions: none installed; `litcodex extensions list` shows the ten");
+		expect(out).toContain(
+			`LitFamily extensions: none installed; \`litcodex extensions list\` shows the ${EXTENSION_IDS.length}`,
+		);
 	});
 	it("refuses a source id folder that is a symbolic link and writes nothing through it", () => {
 		const w = world();

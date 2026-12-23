@@ -87,6 +87,10 @@ If either is missing, stop and tell me what to install.
      with npx --yes @litfamily/litcodex@latest config attribution off.
    - LIT sunset footer: show the live sunset in the Codex footer? Default: yes, with --sunset-footer.
      Another answer: leave --sunset-footer out.
+   - Extension pack: add 17 skills that make decks, documents, workbooks, figures, web interfaces, covers
+     and films, and 3D scenes, from github.com/wjgoarxiv/wjgoarxiv-skills? Default: no. No answer, or
+     keeping every default, is a no: install nothing and say nothing more about it. Only an explicit yes
+     adds it, in step 7. The --yes in the install line is not that yes.
    A config.toml that already names a model keeps it; --reconfigure replaces it with the model picked here.
    The icon font: SymbolsNerdFontMono-Regular.ttf, into ~/Library/Fonts on a Mac or ~/.local/share/fonts
    on Linux (XDG_DATA_HOME moves it). The install and the update add it with no question, only when no
@@ -97,8 +101,8 @@ If either is missing, stop and tell me what to install.
    Permissions: --permission-mode <mode> only prints the Codex flags for that mode; it writes no Codex
    permission setting.
    Add the flags I pick to the preview and to every install line below, and keep them there.
-3. Wait for my yes. Use only this package; add no other source, and do not approve hooks, trust or
-   sign-in for me.
+3. Wait for my yes. Use only this package; add no other source, except the pack in step 7 after an
+   explicit yes. Do not approve hooks, trust or sign-in for me.
 4. Install:
    npx --yes @litfamily/litcodex@latest install --yes --sunset-footer
 5. Update, whenever I ask for it: run the install line again, with the same flags. Leave
@@ -107,14 +111,19 @@ If either is missing, stop and tell me what to install.
    npx --yes @litfamily/litcodex@latest doctor
    It must say "All checks passed." The install must print a line that starts with ROUND_ENDS:.
    If a step fails, show me the lines and stop.
-7. Rounded ends. Show me this and ask if both ends are round (the install adds the icon font by itself, so there is nothing to choose):  LIT 
+7. Extension pack. Only if I gave an explicit yes to it in step 2, and only after the install in step 4
+   has finished, run this. It needs git and a network, asks nothing and prints one line for each skill
+   it adds. If it stops, show me its lines and stop. Rendering 3D scenes needs Blender, which the pack
+   does not install. Without that yes, skip this step:
+   npx --yes @litfamily/litcodex@latest extensions install --all --yes
+8. Rounded ends. Show me this and ask if both ends are round (the install adds the icon font by itself, so there is nothing to choose):  LIT 
    - Round: nothing more to do.
    - Boxes: the terminal may have been open before the font was added; I restart it. If boxes stay, I can
      set a full Nerd Font as the terminal's font, or add Symbols Nerd Font Mono as its fallback font;
      Terminal.app has no fallback font setting, so there it takes a full Nerd Font. To turn round ends off,
      set LITCODEX_HUD_GLYPHS=square.
    - Over SSH or on a phone: leave it as it is.
-8. Remind me of what only I can do: restart Codex, so it loads the plugin and the footer;
+9. Remind me of what only I can do: restart Codex, so it loads the plugin and the footer;
    approve the LitCodex hooks when Codex asks to review them; sign in to Codex; trust a project folder
    or its Git repository when Codex asks.
 ```
@@ -197,9 +206,11 @@ the Codex app or the terminal `codex` if you want to see the report itself.
 
 ## Extensions
 
-Slides, Word reports, Excel sheets, figures, web pages and short films come from ten extra skills on the
+Slides, Word reports, Excel sheets, figures, web pages, short films and 3D scenes come from 17 extra skills on the
 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills) shelf. You don't have to set anything up: ask for a deck,
-Codex asks once whether to install the skill, and after your `y` it installs it and makes the deck.
+Codex asks once whether to install the skill, and after your `y` it installs it and makes the deck. The seven 3D skills have
+no stub here: install them from the offer at the end of `litcodex install`, or with `litcodex extensions install --family 3dscenes`.
+Rendering a scene needs Blender, which the pack does not install.
 
 <p align="center"><img src="./docs/assets/gallery/deck-newsroom.webp" width="290" alt="Contact sheet of an eleven-slide Korean newsroom-style deck: a cover with three key figures, an agenda, line and bar charts, a survey page, a table of districts, a timeline, a sources page and a closing summary on a warm white ground with one orange series." /> <img src="./docs/assets/gallery/page-landing.webp" width="290" alt="A neo-brutalism landing page for a ridership briefing service: a yellow-to-lavender hero with a large 1.28M figure and two outlined stat cards at 1440 pixels wide, beside the same hero stacked in one column at 390 pixels wide." /> <img src="./docs/assets/gallery/pid-dosing-skid.webp" width="290" alt="P&ID of a dosing skid on an A3 sheet: a storage tank, duty and standby metering pumps with filters and check valves, a relief valve, pressure and flow instruments, a legend column on the right and a title block at the bottom." /></p>
 
@@ -211,6 +222,7 @@ Codex asks once whether to install the skill, and after your `y` it installs it 
 | Figures | Diagrams, P&IDs and cutaways, plots of data | `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization` |
 | Design | Web pages, and a visual check of a finished one | `frontend-ui-ux`, `visual-qa` |
 | Video and covers | Short films and README covers | `lit-typographic-motion`, `readme-studio` |
+| 3D scenes | Photoreal renders in Blender, 3D models and textures, three.js pages, scene checks, 3D plants from P&IDs | `3d-director`, `3d-build`, `3d-lookdev`, `3d-assets`, `3d-web`, `3d-review`, `3d-plant` |
 
 [Installing by hand, updating and removing them](./docs/reference.md#extensions)
 

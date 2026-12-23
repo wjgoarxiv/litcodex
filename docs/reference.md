@@ -312,15 +312,18 @@ Apart from `browser-drive`, the screens, figures and film skills are now [extens
 LitCodex carries the LitFamily core: the `lit` loop, plans, reviews, research, handoffs and the rest of the workflow.
 That core is complete and works on its own.
 
-The ten skills that make files (decks, documents, spreadsheets, figures, design, and video and covers) are LitFamily extensions.
+The 17 skills that make files and 3D scenes (decks, documents, spreadsheets, figures, design, video and covers, and 3D scenes) are LitFamily extensions.
 They moved to the extension shelf, [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills), a separate
 collection of content skills; install the ones you use alongside LitCodex to get the full LitFamily experience.
 
 Until you copy one in, its name still works here as a short stub. `$litcodex:lit-pptx` and the other stubs say what the
 skill makes and where it went, and when you ask for one that is missing, Codex asks one short question, y or n. On a yes
 it runs the install for you and carries on with your request; on a no it installs nothing and does not ask again that
-session. At the end of `litcodex install` and `litcodex update`, a terminal gets one `[y/N]` offer of the whole pack
-(Enter is No, a No is remembered, and `--yes` is not consent to it).
+session. The seven 3D skills have no stub, so nothing here names them until you install them. At the end of
+`litcodex install` and `litcodex update`, a terminal gets one `[y/N]` offer of the whole pack, or only of what you do not
+have yet (Enter is No, a No is remembered, and `--yes` is not consent to it). Rendering a 3D scene needs Blender, which the
+pack does not install. A coding agent that installs LitCodex asks you about the pack as one more question, with No as the
+default, and adds it only after your explicit yes.
 
 Each extension is a folder that goes into Codex's own skills folder, and LitCodex can put it there for you. In a terminal,
 `install`, `update` and `remove` show their plan and ask `Install now? [y/N]` (Update now, Remove now); Enter is No. Without
@@ -336,15 +339,16 @@ litcodex extensions update --yes
 ```
 
 <details>
-<summary>The ten extensions, and what each extensions command does</summary>
+<summary>The 17 extensions, and what each extensions command does</summary>
 
-The ten by family: `lit-pptx` (decks), `lit-docx` (documents), `lit-xlsx` (sheets), `lit-diagram-drawer`, `lit-schematic` and
-`lit-scientific-visualization` (figures), `frontend-ui-ux` and `visual-qa` (design), and `lit-typographic-motion` and
-`readme-studio` (video and covers).
+The 17 by family: `lit-pptx` (decks), `lit-docx` (documents), `lit-xlsx` (sheets), `lit-diagram-drawer`, `lit-schematic` and
+`lit-scientific-visualization` (figures), `frontend-ui-ux` and `visual-qa` (design), `lit-typographic-motion` and
+`readme-studio` (video and covers), and `3d-director`, `3d-build`, `3d-lookdev`, `3d-assets`, `3d-web`, `3d-review` and
+`3d-plant` (3D scenes, `--family 3dscenes`).
 
 | Command | What it does |
 | --- | --- |
-| `list` | Shows which of the ten are installed, which folders are yours (they have no receipt), and any same-name skill elsewhere that Codex would also list |
+| `list` | Shows which of the 17 are installed, which folders are yours (they have no receipt), and any same-name skill elsewhere that Codex would also list |
 | `install` | Does what the four manual lines below do; stops when a same-name skill sits in `~/.agents/skills` or the project's skill folders, because LitCodex never touches those |
 | `update` | Fetches its clone of the shelf again and reinstalls whatever changed |
 | `remove <id>` | Moves an installed copy to the backups and refuses a folder you made yourself |
@@ -941,7 +945,7 @@ always sends its full activation, because its prompt carries the grant.
 | `litcodex uninstall` | Removes the plugin and the config LitCodex manages |
 | `litcodex update` | Checks the npm registry now and installs the newest LitCodex; a copy that fails its check is rolled back |
 | `litcodex path` | Prints the installed plugin folder; before install it prints the install line and exits 1 |
-| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups`, `prune-versions` | Manages the ten LitFamily extensions in `~/.codex/skills/`; asks before it writes in a terminal, and needs `--yes` everywhere else. `prune-versions` has nothing to remove, as Codex keeps one copy of each |
+| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups`, `prune-versions` | Manages the 17 LitFamily extensions in `~/.codex/skills/`; asks before it writes in a terminal, and needs `--yes` everywhere else. `prune-versions` has nothing to remove, as Codex keeps one copy of each |
 | `litcodex config` | Lists every setting with its value and its choices; writes nothing |
 | `litcodex config <key> <value>` | Changes one setting; [Settings](#settings) lists the keys. A wrong key or value exits 64 and writes nothing |
 | `litcodex config autonomy zero-touch`, `ask` or `status` | Picks the run that does not ask or the run that asks, for the next Start Work run |

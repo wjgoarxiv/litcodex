@@ -323,7 +323,7 @@ Start Work 실행은 `.litcodex/plans/`의 승인된 계획을 읽고, 줄을 �
 | `litcodex doctor` | 설치, 호스트 설정, 루프 상태 진단 |
 | `litcodex uninstall` | 플러그인과 관리 설정 제거 |
 | `litcodex update` | npm 레지스트리를 지금 확인해 최신 LitCodex 설치. 새 사본이 점검에 실패하면 되돌림 |
-| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups`, `prune-versions` | `~/.codex/skills/`의 LitFamily 확장 열 개 관리. `--yes`를 붙이기 전에는 할 일만 보여 줌. `prune-versions`는 아무것도 지우지 않음(Codex는 확장마다 사본 하나만 둠) |
+| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups`, `prune-versions` | `~/.codex/skills/`의 LitFamily 확장 17개 관리. `--yes`를 붙이기 전에는 할 일만 보여 줌. `prune-versions`는 아무것도 지우지 않음(Codex는 확장마다 사본 하나만 둠) |
 | `litcodex config` | 모든 설정과 현재 값, 고를 수 있는 값을 보여 줌. 아무것도 쓰지 않음 |
 | `litcodex config <key> <value>` | 설정 하나 변경: `autonomy`, `park-notice`, `receipt-gate`, `verify-nudge`, `agentFile`, `attribution`, `mark`, `club`, `look`, `motion`, `accent`, `appearance`, `band`, `notify`, `glyphs`, `screen-status`, `sunset`. 잘못된 키나 값은 64로 끝나고 아무것도 쓰지 않음 |
 | `litcodex config mark on\|meta\|off` | 확장 엔진이 만든 파일 표시: 보이는 표시와 메타데이터, 메타데이터만, 또는 없음 |

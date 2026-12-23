@@ -5,7 +5,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 
-import { EXTENSION_FAMILIES } from "./extensions.js";
+import { EXTENSION_FAMILIES, EXTENSION_IDS } from "./extensions.js";
+import { familyLabel } from "./extensions-catalogue.js";
 import {
 	announceExtensions,
 	CLONE_PLACEHOLDER,
@@ -32,10 +33,12 @@ describe("the LitFamily extensions notice", () => {
 		const text = renderExtensionsNotice({ leftovers: [] });
 		expect(text.trimEnd().split("\n")).toHaveLength(1);
 		expect(text).toContain("https://github.com/wjgoarxiv/wjgoarxiv-skills");
-		expect(text).toContain("decks, documents, sheets, figures, design, video-covers");
+		expect(text).toContain("17 skills (decks, documents, sheets, figures, design, video-covers, 3D scenes)");
+		expect(text).not.toMatch(/\bten\b|file-making/u);
 		expect(text).toContain("`litcodex extensions install --all` (it asks first)");
 		expect(text).toContain("ask Codex for one and it asks once");
-		expect(text).toContain(`(${Object.keys(EXTENSION_FAMILIES).join(", ")})`);
+		expect(text).toContain(`${EXTENSION_IDS.length} skills (`);
+		expect(text).toContain(`(${Object.keys(EXTENSION_FAMILIES).map(familyLabel).join(", ")})`);
 		expect(text).not.toMatch(/--yes|litcodex extensions list|cp -R|\u001b/u);
 	});
 

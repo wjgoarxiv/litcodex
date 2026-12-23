@@ -21,6 +21,7 @@ import { parseHandoffChoice, runConfigAutoHandoffCli } from "./install/auto-hand
 import { runConfigAutonomyCli } from "./install/autonomy-setting.js";
 import { resolveCodexHome } from "./install/codex.js";
 import { managedPluginVersion } from "./install/doctor.js";
+import { EXTENSION_IDS } from "./install/extensions-catalogue.js";
 import { realFs, realSpawn, renderDryRunPlan, runDoctorCli, runInstallCli, runUninstallCli } from "./install/index.js";
 import { VALUE_FLAGS } from "./install/install-options.js";
 import { managedMarketplaceRoot } from "./install/marketplace.js";
@@ -214,7 +215,7 @@ function renderHelp(): string {
 		"  litcodex evidence [--session <id>]       Print criteria, lanes and gates (writes nothing)",
 		"  litcodex workflow-check [--json]         Report whether Codex has hooks, plugins, goals and helper agents on",
 		"  litcodex workflow-stage <family> <stage> Move the LIT card's workflow map (families: main, research, loop)",
-		"  litcodex extensions list|check|install|update|remove|prune-backups|prune-versions  Manage the ten LitFamily extensions (dry run until --yes)",
+		`  litcodex extensions list|check|install|update|remove|prune-backups|prune-versions  Manage the ${EXTENSION_IDS.length} LitFamily extensions (dry run until --yes)`,
 		"  litcodex config                          Show every setting, its value and its choices (writes nothing)",
 		"  litcodex config migrate                  Migrate Codex config for LitCodex",
 		"  litcodex config mark on|meta|off         Mark files the extension engines make: visible mark and metadata, metadata only, or none",

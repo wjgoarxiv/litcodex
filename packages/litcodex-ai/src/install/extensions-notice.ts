@@ -5,17 +5,16 @@
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
+import { EXTENSION_FAMILY_LIST, EXTENSION_IDS } from "./extensions-catalogue.js";
 
 export const EXTENSIONS_REPO_URL = "https://github.com/wjgoarxiv/wjgoarxiv-skills";
 export const CLONE_PLACEHOLDER = "<path to your wjgoarxiv-skills clone>";
 const NOTICE_SCHEMA_VERSION = 1;
 
-/** The six families, in the order of EXTENSION_FAMILIES (a test keeps the two in step). */
-export const EXTENSION_FAMILY_LIST = "decks, documents, sheets, figures, design, video-covers";
 const ADD_LATER = "`litcodex extensions install --all`";
 
 /** The one line printed when nobody can be asked, and the intro of the notice the first Codex session shows. */
-export const EXTENSIONS_ONE_LINE = `LitFamily extensions: ten file-making skills (${EXTENSION_FAMILY_LIST}) are optional add-ons from ${EXTENSIONS_REPO_URL}; add them with ${ADD_LATER} (it asks first), or ask Codex for one and it asks once.`;
+export const EXTENSIONS_ONE_LINE = `LitFamily extensions: ${EXTENSION_IDS.length} skills (${EXTENSION_FAMILY_LIST}) are optional add-ons from ${EXTENSIONS_REPO_URL}; add them with ${ADD_LATER} (it asks first), or ask Codex for one and it asks once.`;
 
 /**
  * The four shell lines that install one extension's Codex edition, the same in every stub, README and this notice.

@@ -306,15 +306,17 @@ lit 현재 폴더에 HTML 파일 하나로 할 일 목록을 만들어줘. 외�
 LitCodex에는 LitFamily 코어가 들어 있습니다. `lit` 루프, 계획, 리뷰, 조사, 핸드오프를 비롯한 작업 흐름
 전체입니다. 이 코어는 그 자체로 완결되어 있고 혼자서도 동작합니다.
 
-파일을 만드는 스킬 열 개(발표자료, 문서, 스프레드시트, 그림, 디자인, 영상과 커버)는 LitFamily 확장입니다. 콘텐츠 스킬을 따로
+파일과 3D 장면을 만드는 스킬 17개(발표자료, 문서, 스프레드시트, 그림, 디자인, 영상과 커버, 3D 장면)는 LitFamily 확장입니다. 콘텐츠 스킬을 따로
 모은 확장 선반 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills)로 옮겼고, 쓰는 것만 LitCodex 옆에
 설치하면 LitFamily를 온전히 쓸 수 있습니다.
 
 복사해 넣기 전에도 이름은 여기서 짧은 스텁으로 그대로 동작합니다. `$litcodex:lit-pptx` 같은 스텁이 그 스킬이 무엇을
 만드는지, 어디로 옮겨 갔는지 알려 줍니다. 없는 확장을 요청하면 Codex가 y/n 한 번만 묻고, 예라고 하면 설치까지 대신
-하고 요청을 이어 갑니다. 아니오면 아무것도 설치하지 않고 그 세션에서는 다시 묻지 않습니다. `litcodex install`과
-`litcodex update` 끝에서는 터미널에서 확장 묶음 전체를 `[y/N]` 한 번으로 권합니다. Enter는 아니오이고, 아니오는
-기억되며, `--yes`는 동의가 아닙니다.
+하고 요청을 이어 갑니다. 아니오면 아무것도 설치하지 않고 그 세션에서는 다시 묻지 않습니다. 3D 스킬 일곱 개에는
+스텁이 없으니 설치하기 전에는 여기서 이름이 나오지 않습니다. `litcodex install`과 `litcodex update` 끝에서는 터미널에서
+확장 묶음 전체(이미 있는 것은 빼고)를 `[y/N]` 한 번으로 권합니다. Enter는 아니오이고, 아니오는 기억되며, `--yes`는
+동의가 아닙니다. 3D 장면을 그리려면 Blender가 필요한데 이 묶음은 Blender를 설치하지 않습니다. 코딩 에이전트가
+LitCodex를 설치할 때는 이 묶음도 질문 하나로 물으며 기본값은 아니오이고, 분명한 "예"가 있을 때만 더합니다.
 
 확장 하나는 Codex 자체 스킬 폴더에 들어가는 폴더 하나이고, 그 일은 LitCodex가 대신 해 줄 수 있습니다. 터미널에서
 `install`, `update`, `remove`는 할 일을 보여 준 뒤 `Install now? [y/N]`(Update now, Remove now)를 묻고, Enter는
@@ -330,15 +332,16 @@ litcodex extensions update --yes
 ```
 
 <details>
-<summary>확장 열 개와 extensions 명령별로 하는 일</summary>
+<summary>확장 17개와 extensions 명령별로 하는 일</summary>
 
-패밀리별 열 개: `lit-pptx`(발표자료), `lit-docx`(문서), `lit-xlsx`(스프레드시트), `lit-diagram-drawer`, `lit-schematic`,
+패밀리별 17개: `lit-pptx`(발표자료), `lit-docx`(문서), `lit-xlsx`(스프레드시트), `lit-diagram-drawer`, `lit-schematic`,
 `lit-scientific-visualization`(그림), `frontend-ui-ux`, `visual-qa`(디자인), `lit-typographic-motion`,
-`readme-studio`(영상과 커버).
+`readme-studio`(영상과 커버), `3d-director`, `3d-build`, `3d-lookdev`, `3d-assets`, `3d-web`, `3d-review`,
+`3d-plant`(3D 장면, `--family 3dscenes`).
 
 | 명령 | 하는 일 |
 | --- | --- |
-| `list` | 열 개 가운데 무엇이 설치되어 있는지, 어떤 폴더가 직접 만든 것인지(영수증이 없는 폴더), Codex가 함께 목록에 올릴 같은 이름의 스킬이 다른 곳에 있는지 보여 줌 |
+| `list` | 17개 가운데 무엇이 설치되어 있는지, 어떤 폴더가 직접 만든 것인지(영수증이 없는 폴더), Codex가 함께 목록에 올릴 같은 이름의 스킬이 다른 곳에 있는지 보여 줌 |
 | `install` | 아래 네 줄이 하는 일을 그대로 함. `~/.agents/skills`나 프로젝트의 스킬 폴더에 같은 이름의 스킬이 있으면 멈춤. LitCodex는 그 폴더를 건드리지 않기 때문 |
 | `update` | 선반 클론을 다시 받아 바뀐 것만 다시 설치 |
 | `remove <id>` | 설치한 복사본을 백업 자리로 옮기고, 직접 만든 폴더는 거절 |
@@ -918,7 +921,7 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
 | `litcodex uninstall` | 플러그인과 LitCodex가 관리하는 설정 제거 |
 | `litcodex update` | npm 레지스트리를 지금 확인해 가장 새 LitCodex를 설치. 검사를 통과하지 못한 사본은 되돌림 |
 | `litcodex path` | 설치된 플러그인 폴더를 출력. 설치 전에는 설치 명령을 출력하고 종료 코드 1 |
-| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups`, `prune-versions` | `~/.codex/skills/`에 있는 LitFamily 확장 열 개 관리. 터미널에서는 물어본 뒤에 쓰고, 그 밖에서는 `--yes`가 있어야 씀. Codex는 확장마다 사본을 하나만 두므로 `prune-versions`가 지울 것은 없음 |
+| `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups`, `prune-versions` | `~/.codex/skills/`에 있는 LitFamily 확장 17개 관리. 터미널에서는 물어본 뒤에 쓰고, 그 밖에서는 `--yes`가 있어야 씀. Codex는 확장마다 사본을 하나만 두므로 `prune-versions`가 지울 것은 없음 |
 | `litcodex config` | 모든 설정을 값과 선택지와 함께 나열. 아무것도 쓰지 않음 |
 | `litcodex config <key> <value>` | 설정 하나 변경. 키는 [설정](#설정)에 있음. 잘못된 키나 값은 종료 코드 64로 끝나고 아무것도 쓰지 않음 |
 | `litcodex config autonomy zero-touch`, `ask` 또는 `status` | 다음 Start Work 실행을 묻지 않는 실행으로 할지 묻는 실행으로 할지 고름 |
