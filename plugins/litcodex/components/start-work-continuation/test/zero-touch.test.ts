@@ -445,7 +445,7 @@ describe("zero-touch snapshot and restore", () => {
 		expect(() => restoreSnapshot(p.real, p.real, "nope")).toThrow(SnapshotError);
 	});
 
-	it("leaves out secrets, node_modules and big files, keeps the last five run refs, and skips a too-big project", () => {
+	it("leaves out secrets, node_modules and big files, keeps the last five run refs, and skips a project with too many files at its top", () => {
 		const p = zeroRun();
 		writeFileSync(join(p.root, ".env"), "TOKEN=x\n");
 		mkdirSync(join(p.root, "node_modules", "dep"), { recursive: true });
@@ -470,7 +470,7 @@ describe("zero-touch snapshot and restore", () => {
 		const limits = {
 			fileBytes: 5 * 1024 * 1024,
 			totalBytes: 500 * 1024 * 1024,
-			files: 3,
+			files: 2,
 			keep: 5,
 			timeoutMs: 20_000,
 		};

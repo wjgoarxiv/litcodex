@@ -2,6 +2,8 @@ import { lstatSync, readlinkSync, realpathSync } from "node:fs";
 import { basename, dirname, isAbsolute, join, parse, relative, resolve, sep } from "node:path";
 const SHELL_FILES = new Set([".zshrc", ".zprofile", ".zshenv", ".bashrc", ".bash_profile", ".profile"]);
 const SECRET_FOLDERS = [".ssh", ".aws", ".gnupg", join(".config", "gh"), join(".config", "gcloud"), ".docker", ".kube"];
+/** The folders under the home whose every file is a secret. */
+export const secretFolders = (home) => SECRET_FOLDERS.map((folder) => join(home, folder));
 const HOME_CREDENTIAL_FILES = new Set([".npmrc", ".netrc", ".git-credentials", ".pypirc"]);
 /** A process's environment (`/proc/self/environ`, `/proc/<pid>/environ`, `/proc/<pid>/task/<tid>/environ`). */
 const PROC_ENVIRON = /^\/proc\/(?:\d+|self|thread-self)(?:\/task\/\d+)?\/environ$/u;
@@ -137,9 +139,12 @@ export function codexHomeOf(env) {
 function isSecretName(name) {
     if (/^\.env(?:\.[\w-]+)*$|^\.envrc$/u.test(name) && !/\.(?:example|sample|template)$/u.test(name))
         return true;
-    if (name === "auth.json" || name === "credentials" || name.startsWith("credentials."))
+    if (name === "auth.json" || name === "credentials")
         return true;
-    return /^id_(?:rsa|dsa|ecdsa|ed25519)$/u.test(name) || name.endsWith(".pem");
+    // A page about credentials (`docs/credentials.md`) holds none.
+    if (name.startsWith("credentials."))
+        return !/\.(?:md|mdx|rst|adoc)$/u.test(name);
+    return /^id_(?:rsa|dsa|ecdsa|ed25519)$/u.test(name) || /\.(?:pem|jks|keystore|p12|pfx)$/u.test(name);
 }
 /**
  * Resolve `path` through every link, a dangling last one included, and keep the missing rest as written; folded.

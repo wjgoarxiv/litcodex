@@ -9,6 +9,7 @@ import { containedReason, isProtectedFileName, protectedReason } from "./protect
 import { liveIdleMs, watchRefusal } from "./run-watch.js";
 import { readsOnlyCommand } from "./shell-tier.js";
 import { refuse, zeroTouchActive, zeroTouchTarget } from "./zero-touch.js";
+import { plainForms } from "./zero-touch-plain-forms.js";
 import { RULE } from "./zero-touch-rules.js";
 
 const MAX_INPUT_STRING = 100_000;
@@ -83,7 +84,10 @@ export function runPreToolUseHook(input: unknown, options: StoreOptions = {}): s
 		}
 		return zeroRun;
 	};
-	for (const target of targetsOf(tool, input["tool_input"], toolCwd, env)) {
+	// In a zero-touch run the path words are read from each plain form: text that is only written is data, and a plain
+	// name stands for its values. A run that asks reads the command as typed.
+	const forms = (command: string): readonly string[] => (zeroTouch() === null ? [command] : plainForms(command));
+	for (const target of targetsOf(tool, input["tool_input"], toolCwd, env, forms)) {
 		const reason =
 			protectedReason(target.path, target.kind, env) ??
 			(target.kind === "write" ? containedReason(target.path, env, [root]) : null);
@@ -202,10 +206,16 @@ function toolFolder(toolInput: unknown, cwd: string): string {
 	return bounded(folder) ? resolve(cwd, folder) : cwd;
 }
 
-function targetsOf(tool: string, toolInput: unknown, cwd: string, env: NodeJS.ProcessEnv): Target[] {
+function targetsOf(
+	tool: string,
+	toolInput: unknown,
+	cwd: string,
+	env: NodeJS.ProcessEnv,
+	forms: (command: string) => readonly string[] = (command) => [command],
+): Target[] {
 	if (tool === "Bash") {
 		const command = isRecord(toolInput) ? (toolInput["command"] ?? toolInput["cmd"]) : undefined;
-		return typeof command === "string" ? bashWords(command, cwd, env) : [];
+		return typeof command === "string" ? forms(command).flatMap((form) => bashWords(form, cwd, env)) : [];
 	}
 	if (tool === "apply_patch") {
 		const texts =

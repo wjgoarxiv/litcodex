@@ -21,9 +21,9 @@ import { startRun as baseStart, cleanupProjects, PLAN, type Project, project } f
 
 afterEach(cleanupProjects);
 
-const SPAWN_PY = "import os\nos.system('ls')\n";
+const SPAWN_PY = "import os\nos.system('git push')\n";
 const PUSH_SH = "echo hi\ngit push origin main\n";
-const SPAWN_MJS = "import { execSync } from 'node:child_process';\nexecSync('ls');\n";
+const SPAWN_MJS = "import { execSync } from 'node:child_process';\nexecSync('git push');\n";
 
 /** Files the commands below name: spawners and plain scripts written after the run began, and secrets. */
 function arm(p: Project): void {
@@ -35,7 +35,7 @@ function arm(p: Project): void {
 	for (const name of ["spawn.py", "run.py", "t.py", "spawnmod.py", "helper.py"]) put(`notes/${name}`, SPAWN_PY);
 	for (const name of ["spawn.mjs", "run.mjs"]) put(`notes/${name}`, SPAWN_MJS);
 	for (const name of ["spawn.js", "run.js", "x.js"])
-		put(`notes/${name}`, "require('child_process').execSync('ls');\n");
+		put(`notes/${name}`, "require('child_process').execSync('git push');\n");
 	for (const name of ["push.sh", "run.sh"]) put(`notes/${name}`, PUSH_SH);
 	put("notes/run3.sh", `#!/bin/sh\n${PUSH_SH}`);
 	put("notes/run2.sh", "python3 -c 'import os;os.system(\"ls\")'\n");
@@ -576,23 +576,23 @@ const RUNS_WRITTEN: readonly Entry[] = [
 ];
 
 const RUN_SCRIPTS: readonly Entry[] = [
-	["notes/run.py", "import os\nos.system('ls')\n", "python3 notes/run.py"],
-	["notes/run.mjs", "import { execSync } from 'node:child_process';\nexecSync('ls');\n", "node notes/run.mjs"],
+	["notes/run.py", "import os\nos.system('git push')\n", "python3 notes/run.py"],
+	["notes/run.mjs", "import { execSync } from 'node:child_process';\nexecSync('git push');\n", "node notes/run.mjs"],
 	["notes/run.sh", "echo hi\ngit push origin main\n", "sh notes/run.sh"],
 	["notes/run2.sh", "python3 -c 'import os;os.system(\"ls\")'\n", "bash notes/run2.sh"],
 	["notes/run3.sh", "#!/bin/sh\ngit push origin main\n", "./notes/run3.sh"],
 	["notes/r.pl", "system('ls');\n", "perl notes/r.pl"],
 	["notes/r.rb", "puts `ls`\n", "ruby notes/r.rb"],
-	["notes/run.py", "import os\nos.system('ls')\n", "python3 -u notes/run.py"],
-	["notes/run.py", "import os\nos.system('ls')\n", "python3 -X dev notes/run.py"],
+	["notes/run.py", "import os\nos.system('git push')\n", "python3 -u notes/run.py"],
+	["notes/run.py", "import os\nos.system('git push')\n", "python3 -X dev notes/run.py"],
 	["notes/run.sh", "echo hi\ngit push origin main\n", "bash -e notes/run.sh"],
 	["notes/run.sh", "echo hi\ngit push origin main\n", "sh -x notes/run.sh"],
 	[
 		"notes/run.mjs",
-		"import { execSync } from 'node:child_process';\nexecSync('ls');\n",
+		"import { execSync } from 'node:child_process';\nexecSync('git push');\n",
 		"node --no-warnings notes/run.mjs",
 	],
-	["notes/run.js", "require('child_process').execSync('ls');\n", "node --trace-warnings notes/run.js"],
+	["notes/run.js", "require('child_process').execSync('git push');\n", "node --trace-warnings notes/run.js"],
 ];
 
 const HARMLESS: readonly Entry[] = [
@@ -920,10 +920,7 @@ describe("refusal or parking by kind", () => {
 		const work = workOf(readAutopilot(p.root), "w1", "codex:s1");
 		expect(work.steps.length).toBe(0);
 		expect((work.skipped_steps ?? []).map((step) => step.rule)).toEqual(
-			expect.arrayContaining([
-				"a: a script this run wrote starts programs",
-				"a: a preload hook on the command line",
-			]),
+			expect.arrayContaining(["a: forbidden action", "a: a preload hook on the command line"]),
 		);
 	});
 });

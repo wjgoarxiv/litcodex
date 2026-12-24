@@ -13,6 +13,7 @@ export declare const RULE: Readonly<{
     secret: "b: secret or settings";
     protected: "c: .git or the state folder";
     outside: "c: outside the project";
+    uncovered: "c: a folder the restore point leaves out";
     download: "d: download piped into a shell";
     sudo: "d: sudo";
     expansion: "a: command built from shell expansion";

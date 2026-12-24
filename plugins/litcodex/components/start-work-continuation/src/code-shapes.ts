@@ -62,7 +62,7 @@ export const langOfFile = (path: string): Lang | null => {
 };
 
 const PY_SPAWN =
-	/\bos\s*\.\s*(?:system|popen|exec\w*|spawn\w*|fork|forkpty|posix_spawn\w*|startfile)\b|\b(?:subprocess|pty|ctypes|commands|multiprocessing)\b|__import__|\bimportlib\b|\b(?:exec|eval|compile)\s*\(|__builtins__|\b(?:globals|vars|locals)\s*\(\s*\)/u;
+	/\bos\s*\.\s*(?:system|popen|exec\w*|spawn\w*|fork|forkpty|posix_spawn\w*|startfile)\b|\b(?:subprocess|pty|ctypes|commands|multiprocessing)\b|__import__|\bimportlib\b|\b(?:exec|eval|compile)\s*\(|__builtins__|\bos\s*\.\s*__dict__|\bfrom[ \t]+os[ \t]+import(?:[ \t]*\*|(?:[ \t]*\([^)]*|[^\n;]*)\b(?:system|popen|exec\w*|spawn\w*|fork|forkpty|posix_spawn\w*|startfile)\b)|\bgetattr\s*\(\s*(?:os|posix|sys)\b|\b(?:globals|vars|locals)\s*\(\s*\)|\bvars\s*\(\s*(?:os|posix|sys)\b/u;
 const JS_SPAWN =
 	/\bchild_process\b|\b(?:exec|execSync|execFile|execFileSync|spawn|spawnSync|fork)\s*\(|\beval\s*\(|\bnew\s+Function\b|\bFunction\s*\(|\b(?:globalThis|global|process|window|self)\s*\[|\brequire\s*\(\s*[^"'`\s)]|\bimport\s*\(\s*[^"'`\s)]|\bDeno\s*\.\s*(?:run|Command)\b|\bBun\s*\.\s*(?:spawn|spawnSync|\$)|\bprocess\s*\.\s*(?:binding|dlopen|_linkedBinding)\b|\bWorker\s*\(/u;
 const PERL_SPAWN = /\b(?:system|exec|fork|qx|syscall)\b|`|\bopen\s*\(?[^;]*\|/u;
@@ -281,7 +281,7 @@ export function secretPathIn(rawCode: string, cwd: string, env: NodeJS.ProcessEn
 		const base = literal.split(/[/\\]/u).at(-1) ?? "";
 		if (globMatchesSecret(base)) return literal;
 		if (
-			!/(?:^|[/\\~.])(?:\.env|id_|[^/\\]*\.(?:pem|key)\b|\.ssh|\.aws|\.gnupg|\.docker|\.kube|\.netrc|\.npmrc|\.pypirc|\.git-credentials|\.mcp\.json|hosts\.yml|\.credentials)/u.test(
+			!/(?:^|[/\\~.])(?:\.env|id_|[^/\\]*\.(?:pem|key|jks|keystore|p12|pfx)\b|\.ssh|\.aws|\.gnupg|\.docker|\.kube|\.netrc|\.npmrc|\.pypirc|\.git-credentials|\.mcp\.json|hosts\.yml|\.credentials)/u.test(
 				literal,
 			)
 		)

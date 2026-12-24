@@ -144,7 +144,8 @@ export function lex(command) {
     };
     const endStep = (op) => {
         endWord();
-        if (words.length > 0 || outFiles.length > 0 || inFiles.length > 0 || heredoc !== null || herestring !== null) {
+        const ended = words.length > 0 || outFiles.length > 0 || inFiles.length > 0 || heredoc !== null || herestring !== null;
+        if (ended) {
             steps.push({ words, before, heredoc, herestring, inFiles, outFiles, procSubs });
         }
         words = [];
@@ -153,7 +154,9 @@ export function lex(command) {
         procSubs = [];
         heredoc = null;
         herestring = null;
-        before = op;
+        // A newline after an operator (`ls |`, `a &&`) goes on with the same list.
+        if (op !== "\n" || ended || before === "")
+            before = op;
     };
     const addSub = (inner) => {
         subs.push(inner);

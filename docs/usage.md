@@ -246,19 +246,25 @@ check passes. One setting, `autonomy`, decides how it treats the steps it must n
 **The restore point.** At the start of a zero-touch run LitCodex records the project in a private bare Git store,
 `.litcodex/snapshots.git`, as `refs/runs/<work-id>`, through a private index, so the project's own Git is never touched.
 It leaves out `.git`, the state folder (only `.litcodex/plans` is kept), `node_modules`, `.env*`, `*.pem`, `*.key`, `id_*`
-and any file over 5 MB, and a project over 500 MB or 50,000 files gets none. A folder that holds its own `.git` is
-recorded as a link, and `--exact` never removes anything inside it. The last five runs are kept. When there is no Git, or
-the copy cannot be taken, the run says so once and continues as `ask`.
+and any file over 5 MB. A folder that holds a Git repository of its own is not saved, and a restore never touches it. In a
+project over 500 MB or 50,000 files the largest folders are left out until the rest fits, and the copy is
+`refs/partial/<work-id>`. The start and the end report name those folders. The run refuses to delete one of them whole;
+any other change or delete in there cannot be undone. The last five runs are kept. When there is no Git, too many files
+stand directly in the project folder, or the copy takes more than 60 seconds, the run says so once and continues as `ask`.
 
 The end report prints the exact command, ready to paste. It is the `restore <work-id> [--exact] --cwd <project>` command
-of the Start Work component's own CLI, which lives in the plugin folder that `litcodex path` prints. Without `--exact` it
-writes the saved files back and leaves newer files in place; with it, files the snapshot did not have are removed too.
+of the Start Work component's own CLI, which lives in the plugin folder that `litcodex path` prints. It writes the
+saved files back where they differ, also over newer edits; with `--exact` it takes away files made since the start too.
+Nothing is deleted: what a restore writes over or takes away is first moved to a folder in `.litcodex/restored-over/`, and
+the answer names that folder and the files. A file older than the run that was never saved stays, and the answer names it.
 
 **What a zero-touch run refuses.** A push, a publish, a tag, a version bump and a reset; a commit outside the run
 charter and every command that makes one (merge, cherry-pick, revert, rebase, `am`, pull, a branch switch before a
 commit) or rewrites history; secrets and settings, including commands that print a saved credential or the whole Git
 config; writes into `.git`, the state folder, or outside the project and the temp folders; a download piped into a
-shell; and any command that asks for administrator rights. Everything else local runs. Secrets, Codex settings and the Codex
+shell; and any command that asks for administrator rights. A JavaScript or Python script the run wrote may start a program
+when the same command, typed, would run; a start LitCodex cannot read is refused. A command is judged by what it does, so
+text that is only written to a file may mention any of these. Everything else local runs. Secrets, Codex settings and the Codex
 home stay refused in both modes and are never parked.
 
 **Both modes.**

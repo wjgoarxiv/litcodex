@@ -1,81 +1,152 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, mkdirSync, readdirSync, rmdirSync, rmSync } from "node:fs";
-import { join, relative, sep } from "node:path";
+import { existsSync, lstatSync, mkdirSync, readdirSync, readFileSync, renameSync, rmdirSync, rmSync, writeFileSync, } from "node:fs";
+import { dirname, join, posix, relative, resolve, sep } from "node:path";
 /**
  * The zero-touch snapshot: at run start the project's files are recorded in a private bare git store,
  * `.litcodex/snapshots.git`, as the commit `refs/runs/<work-id>`, through a private index, so the project's own git
- * (its index, refs and hooks) is never touched. `add -A --force` takes ignored files too. Left out: `.git`, the state
- * folder (only `.litcodex/plans` is kept), `node_modules`, `.env*`, `*.pem`, `*.key`, `id_*` and any file over 5 MB.
- * A project over 500 MB or 50,000 files gets no snapshot. The last five run refs are kept. A folder holding its own
- * `.git` is recorded by git as a link, not its files, so it is not counted here and `--exact` never removes inside it.
+ * (its index, refs and hooks) is never touched. Files the project ignores are saved too. Left out: `.git`, the state
+ * folder (only `.litcodex/plans` is kept), `node_modules`, `.env*`, `*.pem`, `*.key`, `id_*`, any file over 5 MB and
+ * any folder that is a repository of its own. In a project over 500 MB or 50,000 files the largest folders are left out
+ * until the rest fits. Their names go into the commit message and the run record, and the ref is `refs/partial/<work-id>`,
+ * so a version that does not know left-out folders finds no snapshot instead of removing them. The last five are kept.
+ *
+ * A restore deletes nothing: what it writes over, and with `--exact` what it takes away, is first moved to
+ * `.litcodex/restored-over/<work-id>-<time>/` under the same names.
  */
-export const SNAPSHOT_STORE = join(".litcodex", "snapshots.git");
+const STATE = ".litcodex";
+export const SNAPSHOT_STORE = join(STATE, "snapshots.git");
 export const SNAPSHOT_LIMITS = {
     fileBytes: 5 * 1024 * 1024,
     totalBytes: 500 * 1024 * 1024,
     files: 50_000,
     keep: 5,
-    timeoutMs: 20_000,
+    timeoutMs: 60_000,
 };
+const RESTORE_MS = 10 * SNAPSHOT_LIMITS.timeoutMs;
 export class SnapshotError extends Error {
 }
 const SKIPPED_DIRS = new Set([".git", "node_modules"]);
 const SECRET_NAME = /^\.env|\.pem$|\.key$|^id_/u;
-const EXCLUDES = [
-    ":(exclude,glob).litcodex/**",
-    ":(exclude,glob)**/node_modules/**",
-    ":(exclude,glob)**/.env*",
-    ":(exclude,glob)**/*.pem",
-    ":(exclude,glob)**/*.key",
-    ":(exclude,glob)**/id_*",
-];
 const WORK_ID = /^[A-Za-z0-9._-]{1,80}$/u;
-/** The files the policy covers, with sizes; null once a limit is passed. Links are not followed. */
-function projectFiles(root, limits) {
-    const files = [];
-    let bytes = 0;
-    const walk = (dir, top) => {
-        for (const entry of readdirSync(dir, { withFileTypes: true })) {
-            const path = join(dir, entry.name);
-            if (entry.isDirectory()) {
-                if (SKIPPED_DIRS.has(entry.name) || existsSync(join(path, ".git")))
-                    continue;
-                if (top && entry.name === ".litcodex") {
-                    const plans = join(path, "plans");
-                    if (existsSync(plans) && !walk(plans, false))
-                        return false;
-                    continue;
-                }
-                if (!walk(path, false))
-                    return false;
+const TOO_SLOW = "the snapshot took longer than 60 s";
+/** More left-out folders than this, or longer names, are named by the folders that hold them: the run state is small. */
+const MAX_LEFT_OUT = 1000;
+const MAX_LEFT_OUT_CHARS = 24_000;
+/** True for a folder git takes for a repository. One whose `.git` leads nowhere (a copied submodule) is an ordinary folder. */
+function isRepository(folder) {
+    let store = join(folder, ".git");
+    const dot = lstatSync(store, { throwIfNoEntry: false });
+    if (dot === undefined)
+        return false;
+    if (dot.isFile()) {
+        const to = /^gitdir:\s*(.+?)\s*$/mu.exec(readFileSync(store, "utf8"))?.[1];
+        if (to === undefined)
+            return false;
+        store = resolve(folder, to);
+    }
+    return existsSync(join(store, "HEAD")) && ["objects", "commondir"].some((name) => existsSync(join(store, name)));
+}
+/** The project as the snapshot sees it. Links are not followed; of the state folder only the plans count. */
+function readFolder(root, dir, walk) {
+    if (Date.now() > walk.deadline)
+        throw new SnapshotError(TOO_SLOW);
+    const relOf = (path) => relative(root, path).split(sep).join("/");
+    const folder = { rel: relOf(dir), files: [], large: [], dirs: [], count: 0, bytes: 0 };
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+        const path = join(dir, entry.name);
+        const rel = relOf(path);
+        if (folder.rel === STATE && !(entry.name === "plans" && entry.isDirectory()))
+            continue;
+        if (entry.isDirectory()) {
+            if (SKIPPED_DIRS.has(entry.name) || walk.skip?.has(rel) === true)
                 continue;
-            }
-            if (SECRET_NAME.test(entry.name))
-                continue;
-            const size = entry.isFile() ? lstatSync(path).size : 0;
-            files.push({ rel: relative(root, path).split(sep).join("/"), size });
-            bytes += size;
-            if (files.length > limits.files || bytes > limits.totalBytes)
-                return false;
+            if (!isRepository(path))
+                folder.dirs.push(readFolder(root, path, walk));
+            continue;
         }
-        return true;
+        // `.git` is a file in a git worktree.
+        if (entry.name === ".git" || SECRET_NAME.test(entry.name))
+            continue;
+        // A socket, a pipe or a device has no content to save.
+        if (!entry.isFile() && !entry.isSymbolicLink())
+            continue;
+        const size = entry.isFile() ? lstatSync(path).size : 0;
+        (size > walk.fileBytes ? folder.large : folder.files).push({ rel, size });
+    }
+    folder.count = folder.files.length + folder.dirs.reduce((sum, { count }) => sum + count, 0);
+    folder.bytes = sizeOf(folder.files) + folder.dirs.reduce((sum, { bytes }) => sum + bytes, 0);
+    return folder;
+}
+const sizeOf = (files) => files.reduce((sum, { size }) => sum + size, 0);
+const filesIn = (folder, kind = "files") => [
+    ...folder[kind],
+    ...folder.dirs.flatMap((dir) => filesIn(dir, kind)),
+];
+/** Whether `rel` lies inside one of the folders. */
+function isUnder(rel, dirs) {
+    for (let at = rel.lastIndexOf("/"); at > 0; at = rel.lastIndexOf("/", at - 1))
+        if (dirs.has(rel.slice(0, at)))
+            return true;
+    return false;
+}
+/**
+ * The folders to leave out so that the rest fits what is `left`: a folder that fits is kept whole; else its own files
+ * are kept, then its subfolders from the smallest up, and only the first one that does not fit is opened further.
+ */
+function foldersLeftOut(folder, left, limits) {
+    const fits = (count, bytes) => count <= left.files && bytes <= left.bytes;
+    const take = (count, bytes) => {
+        left.files -= count;
+        left.bytes -= bytes;
     };
-    return walk(root, true) ? { files } : null;
+    if (fits(folder.count, folder.bytes)) {
+        take(folder.count, folder.bytes);
+        return [];
+    }
+    const own = sizeOf(folder.files);
+    if (!fits(folder.files.length, own))
+        return [folder.rel];
+    take(folder.files.length, own);
+    const weight = ({ count, bytes }) => Math.max(count / limits.files, bytes / limits.totalBytes);
+    let opened = false;
+    return [...folder.dirs]
+        .sort((a, b) => weight(a) - weight(b))
+        .flatMap((dir) => {
+        const whole = fits(dir.count, dir.bytes);
+        if (opened && !whole)
+            return [dir.rel];
+        opened ||= !whole;
+        return foldersLeftOut(dir, left, limits);
+    });
+}
+const tooMany = (dirs) => dirs.length > MAX_LEFT_OUT || dirs.reduce((sum, dir) => sum + dir.length, 0) > MAX_LEFT_OUT_CHARS;
+/** The left-out folders, named by the folders that hold them until the list is short enough. */
+function gathered(dirs) {
+    let list = [...dirs];
+    while (tooMany(list)) {
+        if (list.every((dir) => !dir.includes("/")))
+            throw new SnapshotError("too many folders would have to be left out");
+        const up = new Set(list.map((dir) => (dir.includes("/") ? posix.dirname(dir) : dir)));
+        list = [...up].filter((dir) => !isUnder(dir, up));
+    }
+    return list.sort();
 }
 /** One git call against the private store, the project as work tree; `init` takes the store as its argument. */
 function gitRunner(root, store, index, deadline, base) {
     const env = Object.fromEntries(Object.entries(base).filter(([key]) => !key.startsWith("GIT_")));
-    return (args) => {
+    const settings = ["core.autocrlf=false", "core.fsmonitor=false", "core.hooksPath=/dev/null"];
+    return (args, input = "") => {
         const left = deadline - Date.now();
         if (left <= 0)
-            throw new SnapshotError("the snapshot took longer than 20 s");
+            throw new SnapshotError(TOO_SLOW);
         const scope = args[0] === "init" ? [] : ["--git-dir", store, "--work-tree", root];
-        return execFileSync("git", [...scope, "-c", "core.autocrlf=false", "-c", "core.fsmonitor=false", ...args], {
+        return execFileSync("git", [...scope, ...settings.flatMap((setting) => ["-c", setting]), ...args], {
             cwd: root,
             encoding: "utf8",
+            input,
             timeout: left,
             maxBuffer: 64 * 1024 * 1024,
-            stdio: ["ignore", "pipe", "pipe"],
+            stdio: ["pipe", "pipe", "pipe"],
             env: {
                 ...env,
                 GIT_INDEX_FILE: index,
@@ -84,7 +155,8 @@ function gitRunner(root, store, index, deadline, base) {
                 GIT_COMMITTER_NAME: "LitCodex",
                 GIT_COMMITTER_EMAIL: "snapshot@litcodex.invalid",
             },
-        }).trim();
+            // Only the newline at the end goes: a file name may start with a space.
+        }).replace(/\n+$/u, "");
     };
 }
 function failure(error) {
@@ -92,7 +164,7 @@ function failure(error) {
     if (e?.code === "ENOENT")
         return "git is not installed";
     if (e?.code === "ETIMEDOUT" || e?.signal === "SIGTERM")
-        return "the snapshot took longer than 20 s";
+        return TOO_SLOW;
     if (error instanceof SnapshotError)
         return error.message;
     const text = String(e?.stderr || e?.message || error)
@@ -100,9 +172,39 @@ function failure(error) {
         .split("\n")[0] ?? "";
     return `git failed: ${text.slice(0, 160)}`;
 }
+/** Files are saved and written back byte for byte: this file wins over the project's own `.gitattributes`. */
+function keepBytesAsTheyAre(store, raw) {
+    const file = join(store, "info", "attributes");
+    if (!raw) {
+        rmSync(file, { force: true });
+        return;
+    }
+    mkdirSync(join(store, "info"), { recursive: true });
+    writeFileSync(file, "* -text -filter -ident -working-tree-encoding\n");
+}
+/** A git that was stopped leaves its lock behind; past the time any call here may take, nobody holds it. */
+function dropStaleLock(index) {
+    const lock = lstatSync(`${index}.lock`, { throwIfNoEntry: false });
+    if (lock !== undefined && Date.now() - lock.mtimeMs > RESTORE_MS)
+        rmSync(`${index}.lock`, { force: true });
+}
+/** `folders` below the state root, each made when missing; a link or a file in the place of one is never followed. */
+function stateFolder(stateRoot, ...folders) {
+    let path = stateRoot;
+    for (const name of [STATE, ...folders]) {
+        path = join(path, name);
+        const there = lstatSync(path, { throwIfNoEntry: false });
+        if (there === undefined)
+            mkdirSync(path, { recursive: true, mode: 0o700 });
+        else if (!there.isDirectory())
+            throw new SnapshotError(`${path} is a link or not a folder`);
+    }
+    return path;
+}
+const RUN_REFS = ["refs/runs/", "refs/partial/"];
 /** Keeps the newest `keep` run refs (by the time in their message) and drops the rest. */
 function pruneRuns(git, keep) {
-    const listed = git(["for-each-ref", "--format=%(refname) %(contents:subject)", "refs/runs/"])
+    const listed = git(["for-each-ref", "--format=%(refname) %(contents:subject)", ...RUN_REFS])
         .split("\n")
         .filter(Boolean);
     const runs = listed
@@ -114,6 +216,16 @@ function pruneRuns(git, keep) {
     for (const { ref } of runs.slice(keep))
         git(["update-ref", "-d", ref]);
 }
+/** ASCII only: git gives a message back in another Unicode form than the names on disk. */
+const asciiJson = (value) => JSON.stringify(value).replace(/[^\x20-\x7e]/gu, (char) => char
+    .split("")
+    .map((unit) => `\\u${unit.charCodeAt(0).toString(16).padStart(4, "0")}`)
+    .join(""));
+/** What a snapshot says about itself. One from an older version says nothing and went through the project's filters. */
+function aboutOf(git, ref) {
+    const body = git(["show", "-s", "--format=%b", ref]);
+    return { left_out: [], large: [], raw: false, ...(body === "" ? {} : JSON.parse(body)) };
+}
 /** Records `project` as `refs/runs/<workId>` in the store under `stateRoot`. Never throws. */
 export function takeSnapshot(project, stateRoot, workId, options = {}) {
     if (!WORK_ID.test(workId))
@@ -123,40 +235,50 @@ export function takeSnapshot(project, stateRoot, workId, options = {}) {
     const store = join(stateRoot, SNAPSHOT_STORE);
     const index = join(store, `index-${workId}`);
     try {
-        const listed = projectFiles(project, limits);
-        if (listed === null) {
+        const all = readFolder(project, project, { fileBytes: limits.fileBytes, deadline });
+        const leftOut = gathered(foldersLeftOut(all, { files: limits.files, bytes: limits.totalBytes }, limits));
+        if (leftOut.includes("")) {
             return {
                 ok: false,
-                reason: `the project is over ${limits.totalBytes / 1024 / 1024} MB or ${limits.files} files`,
+                reason: `the files directly in the project folder are over ${limits.totalBytes / 1024 / 1024} MB or ${limits.files} files`,
             };
         }
-        if (existsSync(store) && lstatSync(store).isSymbolicLink()) {
-            return { ok: false, reason: "the snapshot store is a symlink" };
-        }
-        mkdirSync(join(stateRoot, ".litcodex"), { recursive: true, mode: 0o700 });
+        stateFolder(stateRoot, "snapshots.git");
         const git = gitRunner(project, store, index, deadline, options.env ?? process.env);
         if (!existsSync(join(store, "HEAD")))
             git(["init", "--bare", "-q", store]);
-        const large = listed.files
-            .filter(({ size }) => size > limits.fileBytes)
-            .map(({ rel }) => `:(exclude,literal)${rel}`);
-        git(["add", "-A", "--force", "--", ".", ...EXCLUDES, ...large]);
-        if (existsSync(join(project, ".litcodex", "plans")))
-            git(["add", "-A", "--force", "--", ".litcodex/plans", ...large]);
+        keepBytesAsTheyAre(store, true);
+        dropStaleLock(index);
+        const leftOutSet = new Set(leftOut);
+        const covered = ({ rel }) => !isUnder(rel, leftOutSet);
+        const large = filesIn(all, "large").filter(covered);
+        const kept = filesIn(all).filter(covered);
+        // Exactly the files read above, by name on stdin: ignore rules play no part, and one deleted meanwhile is skipped.
+        git(["update-index", "--add", "--remove", "-z", "--stdin"], kept.map(({ rel }) => `${rel}\0`).join(""));
         const tree = git(["write-tree"]);
         const at = Date.now();
-        const commit = git(["commit-tree", tree, "-m", `litcodex snapshot ${workId} at ${at}`]);
-        const ref = `refs/runs/${workId}`;
+        const about = { left_out: leftOut, large: large.map(({ rel }) => rel), raw: true };
+        const commit = git(["commit-tree", tree, "-F", "-"], `litcodex snapshot ${workId} at ${at}\n\n${asciiJson(about)}\n`);
+        const [kind, other] = leftOut.length > 0 ? ["partial", "runs"] : ["runs", "partial"];
+        const ref = `refs/${kind}/${workId}`;
         git(["update-ref", ref, commit]);
+        git(["update-ref", "-d", `refs/${other}/${workId}`]);
         pruneRuns(git, limits.keep);
-        const kept = listed.files.filter(({ size }) => size <= limits.fileBytes);
+        const bytes = sizeOf(kept);
+        const largeIn = bytes + sizeOf(large) > limits.totalBytes
+            ? [...new Set(large.map(({ rel }) => (rel.includes("/") ? posix.dirname(rel) : "")))].sort()
+            : [];
+        while (tooMany(largeIn))
+            largeIn.pop();
         return {
             ok: true,
             ref,
             commit,
             files: kept.length,
-            bytes: kept.reduce((sum, { size }) => sum + size, 0),
+            bytes,
             taken_at: new Date(at).toISOString(),
+            left_out: leftOut,
+            large_in: largeIn,
         };
     }
     catch (error) {
@@ -167,8 +289,9 @@ export function takeSnapshot(project, stateRoot, workId, options = {}) {
     }
 }
 /**
- * Writes the files of `refs/runs/<workId>` back into `project`, leaving newer files alone; `exact` also removes files
- * the snapshot did not have (outside the snapshot's own exclusions). Throws SnapshotError.
+ * Writes the files of the snapshot of `workId` back into `project` where they differ; `exact` also takes away files made
+ * since. Both kinds are first moved to the folder in `saved_in`. A file older than the snapshot was never saved or was
+ * moved, so it stays and is named in `kept_older`. Throws SnapshotError.
  */
 export function restoreSnapshot(project, stateRoot, workId, options = {}) {
     if (!WORK_ID.test(workId))
@@ -177,35 +300,109 @@ export function restoreSnapshot(project, stateRoot, workId, options = {}) {
     if (!existsSync(join(store, "HEAD")))
         throw new SnapshotError(`no snapshot store in ${stateRoot}`);
     const index = join(store, `index-restore-${workId}`);
-    const git = gitRunner(project, store, index, Date.now() + 10 * SNAPSHOT_LIMITS.timeoutMs, options.env ?? process.env);
-    const ref = `refs/runs/${workId}`;
-    try {
+    const git = gitRunner(project, store, index, Date.now() + RESTORE_MS, options.env ?? process.env);
+    const at = (rel) => join(project, ...rel.split("/"));
+    const statOf = (rel) => lstatSync(at(rel), { throwIfNoEntry: false });
+    const run = `${workId}-${Date.now()}`;
+    const savedIn = join(stateRoot, STATE, "restored-over", run);
+    let moved = 0;
+    /** A rename, so the bytes, the mode and the dates stay as they are. */
+    const setAside = (rel) => {
+        const to = join(stateFolder(stateRoot, "restored-over", run), ...rel.split("/"));
+        mkdirSync(dirname(to), { recursive: true });
+        renameSync(at(rel), to);
+        moved += 1;
+    };
+    /** What stands where a saved file goes: the file itself, or the first thing on the way there that is no folder. */
+    const inTheWay = (rel) => {
+        const parts = rel.split("/");
+        for (let depth = 1; depth <= parts.length; depth += 1) {
+            const here = parts.slice(0, depth).join("/");
+            const stats = statOf(here);
+            if (stats === undefined)
+                return null;
+            if (depth === parts.length || !stats.isDirectory())
+                return here;
+        }
+        return null;
+    };
+    const holds = (ref) => {
         try {
-            git(["rev-parse", "--verify", "-q", `${ref}^{commit}`]);
+            return git(["rev-parse", "--verify", "-q", `${ref}^{commit}`]) !== "";
         }
         catch {
-            throw new SnapshotError(`no snapshot for ${workId}; the last ${SNAPSHOT_LIMITS.keep} runs are kept`);
+            return false;
         }
+    };
+    try {
+        const ref = RUN_REFS.map((kind) => `${kind}${workId}`).find(holds);
+        if (ref === undefined)
+            throw new SnapshotError(`no snapshot for ${workId}; the last ${SNAPSHOT_LIMITS.keep} runs are kept`);
+        const about = aboutOf(git, ref);
+        keepBytesAsTheyAre(store, about.raw);
+        dropStaleLock(index);
         git(["read-tree", ref]);
-        git(["checkout-index", "-a", "-f"]);
-        const kept = new Set(git(["ls-files", "-z"]).split("\0").filter(Boolean));
+        const entries = git(["ls-files", "-s", "-z"])
+            .split("\0")
+            .filter(Boolean)
+            .map((line) => ({ nested: line.startsWith("160000 "), rel: line.slice(line.indexOf("\t") + 1) }));
+        // An older version recorded a repository inside the project as a link: whatever stands there now stays.
+        const nested = entries.filter((entry) => entry.nested);
+        if (nested.length > 0) {
+            const drop = nested.map(({ rel }) => `0 ${"0".repeat(40)}\t${rel}\0`).join("");
+            git(["update-index", "-z", "--index-info"], drop);
+        }
+        const names = entries.filter((entry) => !entry.nested).map(({ rel }) => rel);
+        const saved = new Set(names);
+        // A file that did not change is not written again, so it keeps its mode and dates. Exit 1: some files differ.
+        try {
+            git(["update-index", "-q", "--refresh"]);
+        }
+        catch (error) {
+            if (error.status !== 1)
+                throw error;
+        }
+        const overwritten = [];
+        for (const rel of git(["diff-files", "--name-only", "-z"]).split("\0")) {
+            const there = saved.has(rel) ? inTheWay(rel) : null;
+            if (there === null)
+                continue;
+            setAside(there);
+            overwritten.push(there);
+        }
+        // Without `-f`: a file that appeared since then is somebody's new work, so it stays and the restore says so.
+        git(["checkout-index", "-a"]);
         const removed = [];
+        const older = [];
         if (options.exact === true) {
-            const listed = projectFiles(project, {
-                files: Number.POSITIVE_INFINITY,
-                totalBytes: Number.POSITIVE_INFINITY,
+            const keptNames = new Set(names.map((rel) => rel.normalize("NFC")));
+            // A folder renamed only in case holds the saved files under another spelling.
+            const idOf = (rel) => {
+                const stats = statOf(rel);
+                return stats === undefined ? "" : `${stats.dev}:${stats.ino}`;
+            };
+            const keptIds = new Set(names.map(idOf));
+            const large = new Set(about.large);
+            const takenAt = Number(/ at (\d+)$/u.exec(git(["show", "-s", "--format=%s", ref]))?.[1] ?? 0);
+            const now = readFolder(project, project, {
+                fileBytes: SNAPSHOT_LIMITS.fileBytes,
+                deadline: Number.POSITIVE_INFINITY,
+                skip: new Set(about.left_out),
             });
-            for (const { rel, size } of listed?.files ?? []) {
-                if (kept.has(rel) || size > SNAPSHOT_LIMITS.fileBytes)
+            for (const { rel } of filesIn(now)) {
+                if (keptNames.has(rel.normalize("NFC")) || keptIds.has(idOf(rel)))
                     continue;
-                rmSync(join(project, ...rel.split("/")), { force: true });
+                if (large.has(rel) || (statOf(rel)?.birthtimeMs ?? 0) < takenAt) {
+                    older.push(rel);
+                    continue;
+                }
+                setAside(rel);
                 removed.push(rel);
             }
             for (const rel of removed) {
-                const parts = rel.split("/");
-                for (let depth = parts.length - 1; depth > 0; depth -= 1) {
+                for (let dir = posix.dirname(rel); dir !== "."; dir = posix.dirname(dir)) {
                     try {
-                        rmdirSync(join(project, ...parts.slice(0, depth)));
+                        rmdirSync(at(dir));
                     }
                     catch {
                         break;
@@ -213,12 +410,20 @@ export function restoreSnapshot(project, stateRoot, workId, options = {}) {
                 }
             }
         }
-        return { ok: true, work_id: workId, restored: kept.size, removed };
+        return {
+            ok: true,
+            work_id: workId,
+            restored: names.length,
+            removed,
+            ...(overwritten.length > 0 ? { overwritten } : {}),
+            ...(moved > 0 ? { saved_in: savedIn } : {}),
+            ...(older.length > 0 ? { kept_older: older } : {}),
+            ...(about.left_out.length > 0 ? { left_out: about.left_out } : {}),
+        };
     }
     catch (error) {
-        if (error instanceof SnapshotError)
-            throw error;
-        throw new SnapshotError(failure(error));
+        const reason = failure(error);
+        throw new SnapshotError(moved > 0 ? `${reason}; the files moved so far are in ${savedIn}` : reason);
     }
     finally {
         rmSync(index, { force: true });

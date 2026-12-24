@@ -10,7 +10,7 @@ import {
 	realpathSync,
 	statSync,
 } from "node:fs";
-import { basename, dirname, isAbsolute, join, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, parse, resolve, sep } from "node:path";
 import { inflateSync } from "node:zlib";
 
 import {
@@ -25,10 +25,12 @@ import {
 	startsPrograms,
 	writeOutsideReason,
 } from "./code-shapes.js";
-import { isProtectedFileName, protectedReason } from "./protected-paths.js";
+import { isProtectedFileName, protectedReason, secretFolders } from "./protected-paths.js";
 import { isOpen, lex, REF_CLOSE, REF_OPEN, refsOf, type Step, showText, type Tok, UNKNOWN } from "./shell-words.js";
 import { covers } from "./zero-touch-paths.js";
-import { deniedByText, printsCredential, RULE, verbRule } from "./zero-touch-rules.js";
+import { inMadeFolder } from "./zero-touch-plain-forms.js";
+import { dataBlanked, deniedByText, printsCredential, RULE, verbRule } from "./zero-touch-rules.js";
+import { startedCommands } from "./zero-touch-started.js";
 
 /**
  * The shape rules of a run: what the word-level rules cannot see because the command is hidden inside something
@@ -40,8 +42,9 @@ import { deniedByText, printsCredential, RULE, verbRule } from "./zero-touch-rul
  * where the program, the verb or the script should be, a flag the wrapper table does not know) fail closed.
  *
  * Zero-touch refuses a hit and lists it in the end report; the ask guard parks it as tier X (a secret is refused
- * there too). The reader follows only what is written in the command and the files named in it: a script a script
- * imports, and a package a package script runs, are not followed.
+ * there too). The reader follows only what is written in the command and the files named in it. In zero-touch a
+ * script the run wrote earlier has each program it starts collected (`ctx.started`) and judged as a typed command;
+ * a script a script imports is read no more than a static import is.
  */
 export interface ShapeContext {
 	readonly cwd: string;
@@ -50,6 +53,25 @@ export interface ShapeContext {
 	readonly env: NodeJS.ProcessEnv;
 	/** When the run started; a file changed at or after it counts as written by the run. */
 	readonly sinceMs: number;
+	/**
+	 * Where the starts of a script the run wrote are collected, to be judged as typed commands by the caller.
+	 * Absent in the ask guard, which keeps refusing such a script outright.
+	 */
+	readonly started?: Array<{
+		command: string;
+		cwd: string;
+		writes?: ReadonlyMap<string, string | null>;
+		taint?: boolean;
+	}>;
+	/** Files an earlier step of the typed command wrote, when judging a command a script starts. */
+	readonly startedWrites?: ReadonlyMap<string, string | null> | undefined;
+	readonly startedTaint?: boolean | undefined;
+	/** True when the command being judged is one a script starts, not the typed one. */
+	readonly judgingStarted?: boolean | undefined;
+	/** Leave a name the command sets unfilled: its plain forms already filled in every name whose value is sure. */
+	readonly namesOpen?: boolean;
+	/** True when a recursive delete of the path (globs and braces as typed) takes something no restore brings back. */
+	readonly uncovered?: ((path: string) => boolean) | undefined;
 }
 
 export interface ShapeHit {
@@ -65,6 +87,9 @@ interface Scope {
 	written: Map<string, string | null>;
 	/** An earlier step may have created or changed files the later steps run. */
 	taint: boolean;
+	/** `set -4`, `setopt globdots`: `*` matches a dot file too. */
+	dots: boolean;
+	namesOpen: boolean;
 }
 
 interface Word {
@@ -83,13 +108,15 @@ const copy = (sc: Scope): Scope => ({
 	vars: new Map(sc.vars),
 	written: new Map(sc.written),
 	taint: sc.taint,
+	dots: sc.dots,
+	namesOpen: sc.namesOpen,
 });
 
 /** The decoded words a token stands for, with the variables the command itself assigned filled in. */
 function words(tok: Tok, sc: Scope): Word[] {
 	let text = tok.text;
 	let split = false;
-	for (const name of new Set(refsOf(text))) {
+	for (const name of sc.namesOpen ? [] : new Set(refsOf(text))) {
 		const value = sc.vars.get(name);
 		if (value === undefined || name.startsWith("!") || value.includes(UNKNOWN) || value.includes(REF_OPEN)) continue;
 		text = text.replaceAll(`${REF_OPEN}${name}${REF_CLOSE}`, value);
@@ -413,11 +440,52 @@ const SECRET_SAMPLES = [
 	".pypirc",
 ];
 
+const MAX_GLOB_PATHS = 2000;
+
+/** A glob in a folder part of a path: it can name a secret folder under the home, or a secret file that is there. */
+function globFolderHitsSecret(text: string, ctx: ShapeContext, sc: Scope): boolean {
+	const home = ctx.env["HOME"];
+	const folders = home !== undefined && isAbsolute(home) ? secretFolders(home) : [];
+	const matches = (pattern: string, name: string): boolean => {
+		if (!/[*?[]/u.test(pattern)) return pattern === name;
+		if (name.startsWith(".") && !pattern.startsWith(".") && !sc.dots) return false;
+		return globRegex(pattern)?.test(name) ?? true;
+	};
+	const partsOf = (path: string): string[] =>
+		resolve(path)
+			.slice(parse(resolve(path)).root.length)
+			.split(sep);
+	for (const path of pathsOf(text, ctx, sc)) {
+		const parts = partsOf(path);
+		for (const names of folders.map(partsOf))
+			if (parts.length >= names.length && names.every((name, at) => matches(parts[at] ?? "", name))) return true;
+		let found = [parse(resolve(path)).root];
+		for (const part of parts) {
+			found = /[*?[]/u.test(part)
+				? found.flatMap((base) => {
+						try {
+							return readdirSync(base)
+								.filter((name) => matches(part, name))
+								.map((name) => join(base, name));
+						} catch {
+							return [];
+						}
+					})
+				: found.map((base) => join(base, part));
+			// Too many to look at each one.
+			if (found.length > MAX_GLOB_PATHS) return true;
+		}
+		if (found.some((file) => isProtectedFileName(basename(file)) || protectedReason(file, "read", ctx.env) !== null))
+			return true;
+	}
+	return false;
+}
+
 /** A glob in the last part of a path that can match a secret file (a name that exists, or a usual secret name). */
 function globHitsSecret(text: string, ctx: ShapeContext, sc: Scope): boolean {
 	const dirPart = text.includes("/") ? text.slice(0, text.lastIndexOf("/") + 1) : "";
 	const pattern = text.slice(dirPart.length);
-	if (/[*?[]/u.test(dirPart)) return false;
+	if (/[*?[]/u.test(dirPart)) return globFolderHitsSecret(text, ctx, sc);
 	const regex = globRegex(pattern);
 	if (regex === null) return false;
 	for (const base of dirPart === "" ? sc.dirs : pathsOf(dirPart, ctx, sc)) {
@@ -431,7 +499,7 @@ function globHitsSecret(text: string, ctx: ShapeContext, sc: Scope): boolean {
 			// A folder that is not there lists nothing.
 		}
 		for (const name of names) {
-			if (name.startsWith(".") && !pattern.startsWith(".")) continue;
+			if (name.startsWith(".") && !pattern.startsWith(".") && !sc.dots) continue;
 			if (
 				regex.test(name) &&
 				(isProtectedFileName(name) || protectedReason(join(base, name), "read", ctx.env) !== null)
@@ -458,7 +526,15 @@ export function shapeHit(command: string, ctx: ShapeContext): ShapeHit | null {
 		return judgeText(
 			command,
 			ctx,
-			{ dirs: [ctx.cwd], dirUnknown: false, vars: new Map(), written: new Map(), taint: false },
+			{
+				dirs: [ctx.cwd],
+				dirUnknown: false,
+				vars: new Map(),
+				written: new Map(ctx.startedWrites),
+				taint: ctx.startedTaint ?? false,
+				dots: false,
+				namesOpen: ctx.namesOpen ?? false,
+			},
 			0,
 		);
 	} catch {
@@ -482,6 +558,9 @@ function judgeText(text: string, ctx: ShapeContext, sc: Scope, depth: number): S
 	}
 	// A zsh glob qualifier that runs code: `*(e:'cmd':)`, `*(+function)`.
 	if (/[*?\]]\([^)]*(?:\be:|\+\w)/u.test(text)) return hit(RULE.shape, "a zsh glob qualifier runs code");
+	// `*env(D)` matches dot files as well.
+	if (/[*?\]][\w.-]*\([\w.@/*%^,#-]*D[\w.@/*%^,#-]*\)/u.test(dataBlanked(text)))
+		return hit(RULE.secret, "a zsh glob qualifier matches hidden files");
 	const lexed = lex(text);
 	if (lexed.bad !== null) return hit(RULE.shape, lexed.bad);
 	for (const sub of lexed.subs) {
@@ -660,10 +739,16 @@ function judgeWrites(
 			}
 		}
 	}
+	if (/^(?:tar|bsdtar|gtar)$/u.test(program)) {
+		// An archive extraction can create or change any file a later step runs.
+		if (all.slice(1).some((word) => /^--extract$/u.test(word.text) || /^-?[A-Za-z]*x[A-Za-z]*$/u.test(word.text)))
+			sc.taint = true;
+	} else if (/^(?:unzip|7z|7zz|jar)$/u.test(program)) sc.taint = true;
 	if (
 		/^(?:python[\d.]*|node|nodejs|perl|ruby|php)$/u.test(program) &&
-		all.some((word) => /^-[A-Za-z]*[ecrp]$/u.test(word.text))
+		(all.some((word) => /^-[A-Za-z]*[ecrp]$/u.test(word.text)) || step.heredoc !== null || step.herestring !== null)
 	)
+		// Code fed to an interpreter can write any file a later step runs.
 		sc.taint = true;
 	return null;
 }
@@ -1077,6 +1162,11 @@ function judgeProgram(
 		const found = deleteHit(program, args, ctx, sc);
 		if (found !== null) return found;
 	}
+	if (ctx.uncovered !== undefined) {
+		const takes = ctx.uncovered;
+		if (deleteTargets(program, args).some((text) => pathsOf(text, ctx, sc).some(takes)))
+			return hit(RULE.uncovered, "a recursive delete no restore brings back");
+	}
 	if (program === "ps" && psShowsEnvironment(argText))
 		return hit(RULE.secret, "ps with the environment lists every variable");
 	if (program === "jq" || program === "yq") {
@@ -1167,6 +1257,11 @@ function judgeProgram(
 			if (found !== null) return found;
 		}
 	}
+	if (
+		(program === "set" && argText.some((text) => /^-[A-Za-z]*4/u.test(text) || /^glob_?dots$/iu.test(text))) ||
+		(/^(?:setopt|shopt)$/u.test(program) && argText.some((text) => /^(?:glob_?dots|dot_?glob)$/iu.test(text)))
+	)
+		sc.dots = true;
 	if (/^(?:setopt|unsetopt)$/u.test(program) && argText.some((text) => /^glob_?subst$/iu.test(text)))
 		return hit(RULE.shape, "GLOB_SUBST lets a variable run code through a glob qualifier");
 	if (
@@ -1362,13 +1457,31 @@ function deleteHit(program: string, args: readonly Word[], ctx: ShapeContext, sc
 			return hit(RULE.expansion, "a recursive delete of an expansion");
 		if (target.open) return hit(RULE.expansion, "a recursive delete of an expansion");
 		if (target.glob && program === "rm" && !target.text.includes("/")) continue;
-		if (pathsOf(target.text, ctx, sc).some((path) => !inside(path, ctx)))
+		if (pathsOf(target.text, ctx, sc).some((path) => !inside(path, ctx) && !inMadeFolder(path)))
 			return hit(RULE.outside, "a recursive delete outside the project");
 		// The target is the project folder itself (`notes/..`): deleting it takes everything with it.
 		if (pathsOf(target.text, ctx, sc).some((path) => covers(path, ctx.project)))
 			return hit(RULE.outside, "a recursive delete of the project folder itself");
 	}
 	return null;
+}
+
+/** What a recursive delete names: the operands of `rm -r`, or the folders `find` starts in when it deletes. */
+function deleteTargets(program: string, args: readonly Word[]): string[] {
+	const texts = args.map((word) => word.text);
+	if (program === "find") {
+		const deletes = texts.some(
+			(text, at) =>
+				text === "-delete" || (/^-(?:exec|ok)(?:dir)?$/u.test(text) && basename(texts[at + 1] ?? "") === "rm"),
+		);
+		if (!deletes) return [];
+		const end = texts.findIndex((text) => /^[-(!]/u.test(text));
+		const folders = texts.slice(0, end);
+		return folders.length > 0 ? folders : ["."];
+	}
+	if (program !== "rm" || !texts.some((text) => /^-[A-Za-z]*[rR]/u.test(text) || text === "--recursive")) return [];
+	const end = texts.indexOf("--");
+	return texts.filter((text, at) => (end >= 0 && at > end) || !text.startsWith("-"));
 }
 
 function moveDir(args: readonly Word[], ctx: ShapeContext, sc: Scope): ShapeHit | null {
@@ -1536,6 +1649,7 @@ function shellRun(
 ): ShapeHit | null {
 	let index = 0;
 	let code = false;
+	let noexec = false;
 	let script: Word | null = null;
 	while (index < args.length) {
 		const word = args[index] as Word;
@@ -1544,16 +1658,26 @@ function shellRun(
 			break;
 		}
 		if (SHELL_VALUE_FLAGS.has(word.text)) {
+			// `-o noexec` reads without running; `+o noexec` after it turns running back on.
+			if (args[index + 1]?.text === "noexec") noexec = word.text.startsWith("-");
 			index += 2;
 			continue;
 		}
 		if (word.text.startsWith("-") && word.text !== "-") {
 			if (/^-[A-Za-z]*c[A-Za-z]*$/u.test(word.text) && !word.text.startsWith("--")) code = true;
+			if (/^-[A-Za-z]*n[A-Za-z]*$/u.test(word.text) && !word.text.startsWith("--")) noexec = true;
+			index += 1;
+			continue;
+		}
+		if (word.text.startsWith("+") && /^\+[A-Za-z]+$/u.test(word.text)) {
+			if (/^\+[A-Za-z]*n[A-Za-z]*$/u.test(word.text)) noexec = false;
 			index += 1;
 			continue;
 		}
 		break;
 	}
+	// A parse-only shell (`-n` still on at the script) never runs it; an interactive one ignores `-n`.
+	if (noexec && !args.slice(0, index).some((word) => /^-[A-Za-z]*i/u.test(word.text))) return null;
 	const operand = args[index];
 	if (code) {
 		if (operand === undefined) return hit(RULE.shape, "a shell -c with no body");
@@ -1598,28 +1722,68 @@ function scriptFile(path: string, lang: Lang, ctx: ShapeContext, sc: Scope, dept
 		const text = sc.written.get(path);
 		if (text === null || text === undefined)
 			return hit(RULE.written, "a file written earlier in this command has text the guard cannot read");
-		return fileText(text, lang, ctx, sc, depth);
+		return fileText(text, lang, ctx, sc, depth, path, true);
 	}
 	const info = stat(path);
 	if (info === null)
-		return sc.taint && /[/.]/u.test(basename(path))
+		return (sc.taint && /[/.]/u.test(basename(path))) || ctx.judgingStarted === true
 			? hit(RULE.written, "the script may be created by an earlier step of this command")
 			: null;
 	// A pipe or device cannot be read ahead without blocking: it is not run.
 	if (info.special) return hit(RULE.shape, "a pipe or device cannot be read before it runs");
+	// An earlier step of the typed command may have changed this file before the script runs it.
+	if (ctx.startedWrites !== undefined && sc.taint)
+		return hit(RULE.written, "the script may be changed by an earlier step of this command");
 	if (!info.file || !scriptChangedSince(path, ctx)) return null;
 	const text = readText(path);
 	if (text === null) return hit(RULE.written, "a script this run wrote cannot be read");
-	return fileText(text, langOfFile(path) ?? (/^#!.*\b(?:ba|z|da|k)?sh\b/u.test(text) ? "sh" : lang), ctx, sc, depth);
+	return fileText(
+		text,
+		langOfFile(path) ?? (/^#!.*\b(?:ba|z|da|k)?sh\b/u.test(text) ? "sh" : lang),
+		ctx,
+		sc,
+		depth,
+		path,
+	);
 }
 
-function fileText(text: string, lang: Lang, ctx: ShapeContext, sc: Scope, depth: number): ShapeHit | null {
+/** Whether an environment assignment makes a program load code or pick another program to run. */
+const loadsCode = (name: string, value: string): boolean =>
+	name === "PATH" ||
+	PRELOAD_NAMES.has(name) ||
+	PICKING_NAMES.has(name) ||
+	PAGER_NAMES.has(name) ||
+	(name === "NODE_OPTIONS" && value !== "") ||
+	NPM_PICKING.test(name.toLowerCase().replaceAll("-", "_"));
+
+function fileText(
+	text: string,
+	lang: Lang,
+	ctx: ShapeContext,
+	sc: Scope,
+	depth: number,
+	file?: string,
+	writtenHere = false,
+): ShapeHit | null {
 	if (lang === "sh") {
 		const found = body(text, ctx, sc, depth);
 		return found === null ? null : hit(RULE.written, `a script this run wrote: ${found.why}`);
 	}
-	if (startsPrograms(text, lang)) return hit(RULE.written, "a script this run wrote starts programs");
-	// The code is also read for the verbs it would run if it did start a process through some route the markers miss.
+	if (!startsPrograms(text, lang)) return null;
+	// A script written and run in one command, and one the ask guard sees, are refused for starting programs at all.
+	// A script the run wrote earlier is read: each program it starts is collected and judged as if typed.
+	if (writtenHere || ctx.started === undefined || (lang !== "js" && lang !== "py"))
+		return hit(RULE.written, "a script this run wrote starts programs");
+	const cwd = sc.dirs[0] ?? ctx.cwd;
+	const found = startedCommands(text, lang === "py" ? "python3" : "node", {
+		file: file ?? null,
+		cwd,
+		loads: loadsCode,
+		secret: (path) =>
+			isProtectedFileName(basename(path)) || protectedReason(resolve(cwd, path), "read", ctx.env) !== null,
+	});
+	if (found === null) return hit(RULE.written, "a script this run wrote starts programs the guard cannot read");
+	for (const command of found) ctx.started.push({ command, cwd, writes: new Map(sc.written), taint: sc.taint });
 	return null;
 }
 
@@ -1638,6 +1802,8 @@ function codeHit(code: string, lang: Lang, ctx: ShapeContext, sc: Scope): ShapeH
 	for (const tree of removedTrees(code)) {
 		if (pathsOf(tree, ctx, sc).some((path) => !inside(path, ctx)))
 			return hit(RULE.outside, "inline code removes a folder outside the project");
+		if (ctx.uncovered !== undefined && pathsOf(tree, ctx, sc).some(ctx.uncovered))
+			return hit(RULE.uncovered, "inline code removes a folder no restore brings back");
 	}
 	return null;
 }
@@ -1736,7 +1902,20 @@ function interpreterRun(
 		if (isOpen(module)) return hit(RULE.shape, "a module name built from an expansion");
 		const usual =
 			/^(?:unittest|pytest|pip|venv|json\.tool|http\.server|compileall|py_compile|ensurepip|black|ruff|mypy|flake8|build|coverage|isort|pylint|doctest|timeit|site|sysconfig)(?:\.|$)/u;
-		if (usual.test(module)) return null;
+		if (usual.test(module)) {
+			// pytest runs the test files it is handed: a script the run wrote among them is read as one it runs.
+			if (/^pytest(?:\.|$)/u.test(module)) {
+				for (const word of args.slice(operandStart)) {
+					const base = word.text.split("::")[0] ?? "";
+					if (!base || base.startsWith("-")) continue;
+					// `pytest test_x.py` runs what `npm test` runs, which no rule stops.
+					if (/^(?:test_\w+|\w+_test)\.py$/u.test(basename(base))) continue;
+					const found = scriptOperand([{ ...word, text: base }], "py", pre, ctx, sc, depth, false);
+					if (found !== null) return found;
+				}
+			}
+			return null;
+		}
 		if (pre.assigns.some((item) => item.name === "PYTHONPATH") || sc.vars.has("PYTHONPATH"))
 			return hit(RULE.preload, "PYTHONPATH picks the module that runs");
 		const rel = module.replaceAll(".", "/");
@@ -1769,8 +1948,11 @@ function interpreterRun(
 			if (name !== undefined && program === "bun") return packageScripts([name.text], pre, ctx, sc, depth);
 		}
 	}
+	// `node --test x.test.mjs` runs what `npm test` runs, which no rule stops, so a test file is not judged.
+	const nodeTest = (program === "node" || program === "nodejs") && texts.includes("--test");
 	for (const word of operands) {
 		if (DASH(word) || word.text === "run" || (word.text === "test" && program === "bun")) continue;
+		if (nodeTest && /[.-](?:test|spec)\.[cm]?[jt]s$/u.test(word.text)) continue;
 		if (word.text === "-") break;
 		if (word.open || word.glob) return hit(RULE.shape, "the script to run is built from an expansion or a glob");
 		if (word.text.includes("{}")) return hit(RULE.shape, "the script to run comes from find or xargs");
@@ -1781,7 +1963,8 @@ function interpreterRun(
 				const found = scriptFile(path, langOfFile(path) ?? lang, ctx, sc, depth);
 				if (found !== null) return found;
 			}
-			return null;
+			if (!nodeTest) return null;
+			continue;
 		}
 		if (/[/.]/u.test(word.text) && sc.taint && paths.every((path) => !existsSync(path)))
 			return hit(RULE.written, "the script may be created by an earlier step of this command");

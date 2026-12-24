@@ -24,7 +24,7 @@ export declare function readSeal(root: string, key: string): SealRecord;
 export declare function writeSeal(root: string, key: string, change: (record: SealRecord) => SealRecord): boolean;
 /**
  * The short digest the inbox shows for a parked list: its id, every step's id, command, folder and tier, and the ids
- * parked when it was drawn, and when it was drawn (a list drawn before either field existed digests as it always did).
+ * parked when it was drawn, and when it was drawn (a list drawn before a field existed digests as it always did).
  */
 export declare function snapshotDigest(snapshot: Snapshot): string;
 export declare function sealSnapshot(root: string, workId: string, snapshot: Snapshot): void;

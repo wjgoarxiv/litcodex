@@ -350,7 +350,7 @@ function answerRunWord(word, root, input, options) {
         const list = fresh === null ? "" : `\n${inboxText(fresh, readAutopilot(fresh.root))}`;
         return said([
             ...parts,
-            `LitCodex start-work ran nothing: the list you saw is more than 30 minutes old. Show the user this list as written; it is the list as it is now, and the next answer runs it, in the order the steps were parked:${list}`,
+            `LitCodex start-work ran nothing: the list you saw is more than 30 minutes old and a step in it may have changed. Show the user this list as written; it is the list as it is now, and the next answer runs it, in the order the steps were parked:${list}`,
         ].join("\n"));
     }
     if (report.newer.length > 0) {
@@ -364,7 +364,7 @@ function answerRunWord(word, root, input, options) {
         const list = fresh === null ? "" : `\n${inboxText(fresh, readAutopilot(fresh.root))}`;
         return said([
             ...parts,
-            `LitCodex start-work ran nothing: ${n} [${tier}] step${n === 1 ? " was" : "s were"} parked after the list you answered (${shown}${n > 3 ? ` and ${n - 3} more` : ""}). Show the user this list as written; it is the one the next answer runs, in the order the steps were parked:${list}`,
+            `LitCodex start-work ran nothing: ${n} [${tier}] step${n === 1 ? " was" : "s were"} parked${report.newer.some((step) => step.renewed_at !== undefined) ? " (or parked again because a file changed)" : ""} after the list you answered (${shown}${n > 3 ? ` and ${n - 3} more` : ""}). Show the user this list as written; it is the one the next answer runs, in the order the steps were parked:${list}`,
         ].join("\n"));
     }
     if (report.dropped.length > 0) {

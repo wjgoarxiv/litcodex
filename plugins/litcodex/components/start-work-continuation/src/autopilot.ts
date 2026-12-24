@@ -30,6 +30,7 @@ import {
 	parkStep,
 	readAutopilot,
 	type Snapshot,
+	type SnapshotStep,
 	updateAutopilot,
 	type WorkAutopilot,
 	withWork,
@@ -109,7 +110,7 @@ export interface AutopilotOptions {
 	readonly turn?: string;
 }
 
-/** An answer to a list drawn longer ago than this runs nothing: the list is shown again as it is now. */
+/** An answer to a list drawn longer ago than this shows it again as it is now, unless it is `stillTheList`. */
 export const LIST_FRESH_MS = 30 * 60 * 1000;
 
 /** This session's active run with its plan read fresh, or null. Never throws. */
@@ -249,9 +250,8 @@ export function guardShellCall(
 	// The charter is the owner's consent: a subagent lane never commits under it.
 	const laneContext = options.lane === true ? { ...context, commitAllowed: () => false } : context;
 	// A zero-touch run takes the denylist instead of the parking guard: nothing is parked, nothing is logged per call.
-	if (zeroTouchActive(workOf(file, run.work.work_id, `codex:${run.sessionId}`))) {
-		return zeroTouchShell(run, command, cwd, laneContext, env);
-	}
+	const state = workOf(file, run.work.work_id, `codex:${run.sessionId}`);
+	if (zeroTouchActive(state)) return zeroTouchShell(run, command, cwd, laneContext, env, state.restore_point);
 	const assessment = assessCommand(command, laneContext);
 	if (assessment.kind === "pass") {
 		if (assessment.local === true) logLocalStep(run, command, cwd, options);
@@ -597,8 +597,8 @@ export function driveStop(
 				"block",
 			);
 		}
-		const outward = work.steps.filter((step) => step.outward);
-		if (outward.length > 0) return inbox();
+		// No answer runs a held step, and a read of a remote changes nothing there: neither keeps a finished run open.
+		if (work.steps.some((step) => step.outward && step.held === null && !isRemoteRead(step))) return inbox();
 		return complete(
 			run,
 			work,
@@ -743,7 +743,8 @@ function autopilotNotes(run: RunView, work: WorkAutopilot): string {
 		notes.push(
 			"This run is zero-touch: LitCodex saved a snapshot of the project first, so any other local call runs. It refuses only forbidden actions (push, publish, tag, version bump, reset, a commit outside the run charter), git history changes, secrets and settings, writes into .git, the state folder or outside the project and temp folders, downloads piped into a shell, and sudo. A refused call is not parked and nobody is asked; it is listed in the end report. Do not stop to ask: when a row cannot be done without a refused call, write `BLOCKED: <reason>` under it and carry on. When nothing more can be done the run ends by itself with that report.",
 		);
-	} else if (work.autonomy_note !== undefined) {
+	}
+	if (work.autonomy_note !== undefined) {
 		notes.push(`${work.autonomy_note} Tell the user that in one sentence, once.`);
 	}
 	if (work.steps.length > 0) {
@@ -936,10 +937,92 @@ function shownSteps(work: WorkAutopilot): readonly ParkedStep[] {
 	return shown;
 }
 
+const REF_READS = [
+	["for-each-ref", "refs/heads", "refs/tags"],
+	["config", "--get-regexp", "^(remote|url|branch|push)\\."],
+	["rev-parse", "HEAD"],
+	["rev-parse", "--symbolic-full-name", "HEAD"],
+];
+
+/** The plain steps of a command, each with the folder it runs in (`cd`, `git -C`), or null when it is more than that. */
+function plainSteps(step: Pick<ParkedStep, "command" | "cwd">): { words: readonly string[]; dir: string }[] | null {
+	const parsed = parse(step.command);
+	if (parsed.held !== null) return null;
+	const steps: { words: readonly string[]; dir: string }[] = [];
+	let dir = step.cwd;
+	for (const segment of parsed.segments) {
+		if (segment.writes.length > 0 || segment.reads.length > 0 || segment.words.some((word) => word.flag !== null))
+			return null;
+		const words = segment.words.map((word) => word.value);
+		if (words[0] === "cd" && words.length === 2) dir = resolve(dir, words[1] ?? "");
+		else if (words[0] === "git" && words[1] === "-C")
+			steps.push({ words: ["git", ...words.slice(3)], dir: resolve(dir, words[2] ?? "") });
+		else steps.push({ words, dir });
+	}
+	return steps;
+}
+
+/**
+ * What a parked `git push` or `git tag` would send or mark, as a digest of the branches, tags, HEAD and remote settings
+ * it uses; null for any other step, whose code or files may have changed since it was shown.
+ */
+function refsOf(step: Pick<ParkedStep, "command" | "cwd">): string | null {
+	const steps = plainSteps(step);
+	if (steps === null || steps.length === 0) return null;
+	const read: string[] = [];
+	for (const { words, dir } of steps) {
+		if (words[0] !== "git" || (words[1] !== "push" && words[1] !== "tag")) return null;
+		for (const args of REF_READS) {
+			const out = spawnSync("git", args, { cwd: dir, encoding: "utf8", timeout: 5_000, windowsHide: true });
+			// `git config` ends with 1 when nothing is set.
+			if (out.status !== 0 && !(args[0] === "config" && out.status === 1)) return null;
+			read.push(out.stdout);
+		}
+	}
+	return digest(read.join("\0"));
+}
+
+/** True when the listed steps of a tier are the whole queue and each is a push or a tag that would do what it did then. */
+function stillTheList(work: WorkAutopilot, wanted: readonly SnapshotStep[], tier: "B" | "X"): boolean {
+	const queue = work.steps.filter((step) => step.tier === tier && step.held === null);
+	return (
+		queue.length === wanted.length &&
+		queue.every((step) => {
+			const refs = wanted.find((item) => item.id === step.id)?.refs;
+			return refs !== undefined && changedTargets(step).length === 0 && refs === refsOf(step);
+		})
+	);
+}
+
+const FETCH_FLAG = /^(?:--all|--prune|-p|--tags|-t|--no-tags|--quiet|-q|--verbose|-v|--depth=\d+)$/u;
+
+/** True for a command that only reads a remote or a registry: `git fetch` into the tracking branches, `npm view`. */
+function isRemoteRead(step: ParkedStep): boolean {
+	const steps = plainSteps(step);
+	return (
+		steps !== null &&
+		steps.length > 0 &&
+		steps.every(({ words: [program = "", sub = "", ...args] }) =>
+			program === "git"
+				? sub === "fetch" && args.every((arg) => FETCH_FLAG.test(arg) || /^[\w.][\w./@~^-]*$/u.test(arg))
+				: /^(?:npm|pnpm|yarn)$/u.test(program) && /^(?:view|info|show)$/u.test(sub),
+		)
+	);
+}
+
 function snapshotOf(work: WorkAutopilot): Snapshot {
 	return {
 		list_id: randomUUID(),
-		steps: shownSteps(work).map((step) => ({ id: step.id, command: step.command, cwd: step.cwd, tier: step.tier })),
+		steps: shownSteps(work).map((step) => {
+			const refs = refsOf(step);
+			return {
+				id: step.id,
+				command: step.command,
+				cwd: step.cwd,
+				tier: step.tier,
+				...(refs === null ? {} : { refs }),
+			};
+		}),
 		parked_ids: work.steps.map((step) => step.id),
 		shown_at: new Date().toISOString(),
 	};
@@ -1010,9 +1093,9 @@ export interface ReplayReport {
 	readonly drew: boolean;
 	/** The stored list no longer matched the digest the hook sealed when it showed it; nothing ran. */
 	readonly tampered: boolean;
-	/** Runnable steps of the answered tier parked after the list was drawn; when there are any, nothing ran. */
+	/** Runnable steps of the answered tier parked, or parked again changed, after the list was drawn; when there are any, nothing ran. */
 	readonly newer: readonly ParkedStep[];
-	/** The list was drawn more than `LIST_FRESH_MS` ago (or carries no time): nothing ran and it was drawn again. */
+	/** The list was drawn more than `LIST_FRESH_MS` ago (or carries no time) and may have changed: nothing ran and it was drawn again. */
 	readonly old: boolean;
 	/** Listed steps dropped unrun because a file they name changed after they parked, with those files. */
 	readonly dropped: readonly { readonly step: ParkedStep; readonly files: readonly string[] }[];
@@ -1036,7 +1119,7 @@ function runEnded(run: RunView): boolean {
  * drawn again. Every listed step is then judged before any runs: one whose named file changed since it parked is
  * dropped unrun, so a file an earlier step of the same list changes never makes a later one stale. Each step is
  * checked again first (protected paths, its tier, its folder); a held, changed or moved step stays parked. A list drawn
- * more than `LIST_FRESH_MS` ago runs nothing and is drawn again. A failure stops only the later steps parked in the same
+ * more than `LIST_FRESH_MS` ago runs nothing and is drawn again, unless it is `stillTheList`. A failure stops only the later steps parked in the same
  * Codex turn (a sequence such as `git add` then `git commit`), which stay parked; steps of other turns still run.
  * The listed steps leave the saved record before any of them runs, and nothing runs when that save fails, so a step runs
  * once at most; the ones that did not run or failed are put back afterwards, when the list is drawn again and becomes the
@@ -1061,15 +1144,20 @@ export function replaySnapshot(run: RunView, tier: "B" | "X", options: Autopilot
 		redraw(run);
 		return { ...empty, listed: wanted.length, drew: true, tampered: true };
 	}
-	// A list shown long ago is not what the user has in mind now: it is shown again, not run.
+	// A list shown long ago is shown again, not run, unless every step in it would still do what it did then.
 	const now = options.now?.() ?? Date.now();
-	if (!(now - Date.parse(snapshot.shown_at ?? "") <= LIST_FRESH_MS)) {
+	if (!(now - Date.parse(snapshot.shown_at ?? "") <= LIST_FRESH_MS) && !stillTheList(work, wanted, tier)) {
 		redraw(run);
 		return { ...empty, old: true, listed: wanted.length, drew: true, tampered: false };
 	}
 	if (snapshot.parked_ids !== undefined) {
 		const known = new Set(snapshot.parked_ids);
-		const newer = work.steps.filter((step) => step.tier === tier && step.held === null && !known.has(step.id));
+		const newer = work.steps.filter(
+			(step) =>
+				step.tier === tier &&
+				step.held === null &&
+				(!known.has(step.id) || (step.renewed_at ?? "") >= (snapshot.shown_at ?? "~")),
+		);
 		if (newer.length > 0) {
 			redraw(run);
 			return { ...empty, newer, listed: wanted.length, drew: true, tampered: false };

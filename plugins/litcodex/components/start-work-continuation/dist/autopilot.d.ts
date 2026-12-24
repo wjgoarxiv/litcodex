@@ -34,7 +34,7 @@ export interface AutopilotOptions {
     /** The Codex turn the call came from, stored with a step it parks. */
     readonly turn?: string;
 }
-/** An answer to a list drawn longer ago than this runs nothing: the list is shown again as it is now. */
+/** An answer to a list drawn longer ago than this shows it again as it is now, unless it is `stillTheList`. */
 export declare const LIST_FRESH_MS: number;
 /** This session's active run with its plan read fresh, or null. Never throws. */
 export declare function loadRun(cwd: string, sessionId: string, statuses?: readonly ("active" | "paused")[]): RunView | null;
@@ -137,9 +137,9 @@ export interface ReplayReport {
     readonly drew: boolean;
     /** The stored list no longer matched the digest the hook sealed when it showed it; nothing ran. */
     readonly tampered: boolean;
-    /** Runnable steps of the answered tier parked after the list was drawn; when there are any, nothing ran. */
+    /** Runnable steps of the answered tier parked, or parked again changed, after the list was drawn; when there are any, nothing ran. */
     readonly newer: readonly ParkedStep[];
-    /** The list was drawn more than `LIST_FRESH_MS` ago (or carries no time): nothing ran and it was drawn again. */
+    /** The list was drawn more than `LIST_FRESH_MS` ago (or carries no time) and may have changed: nothing ran and it was drawn again. */
     readonly old: boolean;
     /** Listed steps dropped unrun because a file they name changed after they parked, with those files. */
     readonly dropped: readonly {
@@ -157,7 +157,7 @@ export interface ReplayReport {
  * drawn again. Every listed step is then judged before any runs: one whose named file changed since it parked is
  * dropped unrun, so a file an earlier step of the same list changes never makes a later one stale. Each step is
  * checked again first (protected paths, its tier, its folder); a held, changed or moved step stays parked. A list drawn
- * more than `LIST_FRESH_MS` ago runs nothing and is drawn again. A failure stops only the later steps parked in the same
+ * more than `LIST_FRESH_MS` ago runs nothing and is drawn again, unless it is `stillTheList`. A failure stops only the later steps parked in the same
  * Codex turn (a sequence such as `git add` then `git commit`), which stay parked; steps of other turns still run.
  * The listed steps leave the saved record before any of them runs, and nothing runs when that save fails, so a step runs
  * once at most; the ones that did not run or failed are put back afterwards, when the list is drawn again and becomes the

@@ -54,6 +54,8 @@ export interface ParkedStep {
 	readonly last_result?: string;
 	/** The files the step names as they were when it parked; an answer drops the step when one changed since. */
 	readonly targets?: readonly ParkedTarget[];
+	/** When it was parked again because one of `targets` had changed: only a list drawn after that shows this step. */
+	readonly renewed_at?: string;
 }
 
 /** A file a parked step names: its size and change time then, or `absent` for a destination not there yet. */
@@ -69,6 +71,8 @@ export interface SnapshotStep {
 	readonly command: string;
 	readonly cwd: string;
 	readonly tier: Tier;
+	/** For a `git push` or `git tag`: a digest of the refs and remote settings it would use, when the list was drawn. */
+	readonly refs?: string;
 }
 
 export interface Snapshot {
@@ -76,7 +80,7 @@ export interface Snapshot {
 	readonly steps: readonly SnapshotStep[];
 	/** Every step parked when the list was drawn, so an answer can tell a step parked after it. */
 	readonly parked_ids?: readonly string[];
-	/** When the list was drawn; an answer to a list older than 30 minutes runs nothing and shows it again. */
+	/** When the list was drawn; an answer to an older list than 30 minutes shows it again, unless it is unchanged. */
 	readonly shown_at?: string;
 }
 
@@ -130,6 +134,10 @@ export type RestorePoint =
 			readonly taken_at: string;
 			/** The folder that was recorded; `restore` writes back into it. */
 			readonly project?: string;
+			/** Folders of a project over the limits that the snapshot does not hold; absent in a run an older version began. */
+			readonly left_out?: readonly string[];
+			/** Folders of files over 5 MB, when only leaving those files out made the project fit. */
+			readonly large_in?: readonly string[];
 	  }
 	| { readonly ok: false; readonly reason: string };
 
@@ -241,7 +249,10 @@ export function withWork(file: AutopilotFile, workId: string, work: WorkAutopilo
 	return { ...file, works: { ...file.works, [workId]: work } };
 }
 
-/** Park `step`, or count one more ask when the same command in the same folder is already parked. */
+/**
+ * Park `step`, or count one more ask when the same command in the same folder is already parked. When a file it names
+ * changed since, the parked step takes the file as it is now, and the next answer shows it before anything runs.
+ */
 export function parkStep(
 	work: WorkAutopilot,
 	step: Omit<ParkedStep, "id" | "asked" | "parked_at">,
@@ -250,8 +261,13 @@ export function parkStep(
 	const same = work.steps.find((item) => item.command === step.command && item.cwd === step.cwd);
 	if (same !== undefined) {
 		const asked = same.asked + 1;
+		const { last_result: _, ...rest } = same;
+		const again: ParkedStep =
+			step.targets === undefined || JSON.stringify(step.targets) === JSON.stringify(same.targets)
+				? { ...same, asked, last_seen: at }
+				: { ...rest, asked, last_seen: at, targets: step.targets, renewed_at: new Date().toISOString() };
 		return {
-			work: { ...work, steps: work.steps.map((item) => (item === same ? { ...item, asked, last_seen: at } : item)) },
+			work: { ...work, steps: work.steps.map((item) => (item === same ? again : item)) },
 			outcome: "again",
 			asked,
 		};
@@ -407,7 +423,10 @@ function isRestorePoint(value: unknown): value is RestorePoint {
 		typeof value["commit"] === "string" &&
 		typeof value["files"] === "number" &&
 		typeof value["bytes"] === "number" &&
-		typeof value["taken_at"] === "string"
+		typeof value["taken_at"] === "string" &&
+		[value["left_out"], value["large_in"]].every(
+			(dirs) => dirs === undefined || (Array.isArray(dirs) && dirs.every((dir) => typeof dir === "string")),
+		)
 	);
 }
 
@@ -447,6 +466,7 @@ function isStep(value: unknown): value is ParkedStep {
 		typeof value["asked"] === "number" &&
 		(value["last_seen"] === undefined || typeof value["last_seen"] === "string") &&
 		(value["turn"] === undefined || typeof value["turn"] === "string") &&
+		(value["renewed_at"] === undefined || typeof value["renewed_at"] === "string") &&
 		(value["targets"] === undefined || (Array.isArray(value["targets"]) && value["targets"].every(isTarget)))
 	);
 }
@@ -471,7 +491,8 @@ function isSnapshot(value: unknown): value is Snapshot {
 				typeof step["id"] === "string" &&
 				typeof step["command"] === "string" &&
 				typeof step["cwd"] === "string" &&
-				(step["tier"] === "B" || step["tier"] === "X"),
+				(step["tier"] === "B" || step["tier"] === "X") &&
+				(step["refs"] === undefined || typeof step["refs"] === "string"),
 		) &&
 		(value["parked_ids"] === undefined ||
 			(Array.isArray(value["parked_ids"]) && value["parked_ids"].every((id) => typeof id === "string"))) &&

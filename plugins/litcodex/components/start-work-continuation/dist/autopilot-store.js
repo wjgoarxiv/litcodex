@@ -96,13 +96,20 @@ export function updateAutopilot(root, change) {
 export function withWork(file, workId, work) {
     return { ...file, works: { ...file.works, [workId]: work } };
 }
-/** Park `step`, or count one more ask when the same command in the same folder is already parked. */
+/**
+ * Park `step`, or count one more ask when the same command in the same folder is already parked. When a file it names
+ * changed since, the parked step takes the file as it is now, and the next answer shows it before anything runs.
+ */
 export function parkStep(work, step, at) {
     const same = work.steps.find((item) => item.command === step.command && item.cwd === step.cwd);
     if (same !== undefined) {
         const asked = same.asked + 1;
+        const { last_result: _, ...rest } = same;
+        const again = step.targets === undefined || JSON.stringify(step.targets) === JSON.stringify(same.targets)
+            ? { ...same, asked, last_seen: at }
+            : { ...rest, asked, last_seen: at, targets: step.targets, renewed_at: new Date().toISOString() };
         return {
-            work: { ...work, steps: work.steps.map((item) => (item === same ? { ...item, asked, last_seen: at } : item)) },
+            work: { ...work, steps: work.steps.map((item) => (item === same ? again : item)) },
             outcome: "again",
             asked,
         };
@@ -252,7 +259,8 @@ function isRestorePoint(value) {
         typeof value["commit"] === "string" &&
         typeof value["files"] === "number" &&
         typeof value["bytes"] === "number" &&
-        typeof value["taken_at"] === "string");
+        typeof value["taken_at"] === "string" &&
+        [value["left_out"], value["large_in"]].every((dirs) => dirs === undefined || (Array.isArray(dirs) && dirs.every((dir) => typeof dir === "string"))));
 }
 function isSkipped(value) {
     return (isRecord(value) &&
@@ -283,6 +291,7 @@ function isStep(value) {
         typeof value["asked"] === "number" &&
         (value["last_seen"] === undefined || typeof value["last_seen"] === "string") &&
         (value["turn"] === undefined || typeof value["turn"] === "string") &&
+        (value["renewed_at"] === undefined || typeof value["renewed_at"] === "string") &&
         (value["targets"] === undefined || (Array.isArray(value["targets"]) && value["targets"].every(isTarget))));
 }
 function isTarget(value) {
@@ -299,7 +308,8 @@ function isSnapshot(value) {
             typeof step["id"] === "string" &&
             typeof step["command"] === "string" &&
             typeof step["cwd"] === "string" &&
-            (step["tier"] === "B" || step["tier"] === "X")) &&
+            (step["tier"] === "B" || step["tier"] === "X") &&
+            (step["refs"] === undefined || typeof step["refs"] === "string")) &&
         (value["parked_ids"] === undefined ||
             (Array.isArray(value["parked_ids"]) && value["parked_ids"].every((id) => typeof id === "string"))) &&
         (value["shown_at"] === undefined || typeof value["shown_at"] === "string"));

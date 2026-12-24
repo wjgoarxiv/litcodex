@@ -1,7 +1,9 @@
 // The parked list stays tidy: a parked step nobody asked for again in 12 hours expires and frees its slot, an answer to
-// a list shown more than 30 minutes ago runs nothing and shows the list as it is now, a failed step stops only the later
+// a list shown more than 30 minutes ago runs nothing and shows the list as it is now (unless it holds only pushes and tags
+// that would do what they did then), a failed step stops only the later
 // steps parked in the same turn, and `node --check <file>` (or `-c`) is a read of that file that runs unasked.
 
+import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, realpathSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -16,7 +18,7 @@ import {
 	workOf,
 } from "../src/autopilot-store.js";
 import { runStopHook, runUserPromptSubmitHook } from "../src/codex-hook.js";
-import { statePathFor } from "../src/lifecycle-store.js";
+import { readLifecycleState, statePathFor } from "../src/lifecycle-store.js";
 import { runPreToolUseHook } from "../src/pre-tool-hook.js";
 import {
 	startRun as baseStart,
@@ -141,13 +143,7 @@ describe("an answer to a list shown more than 30 minutes ago runs nothing", () =
 		startRun(p);
 		storeB(p, "touch one.txt", new Date().toISOString());
 		drawInbox(p);
-		updateAutopilot(p.root, (file) => {
-			const current = workOf(file, "w1", "codex:s1");
-			if (current.snapshot === null) throw new Error("no list was drawn");
-			const aged = { ...current.snapshot, shown_at: new Date(Date.now() - 31 * 60 * 1000).toISOString() };
-			sealSnapshot(p.root, "w1", aged);
-			return { next: withWork(file, "w1", { ...current, snapshot: aged }), result: undefined };
-		});
+		listIsOld(p);
 		const reply = answer(p, "lit approve");
 		expect(reply).toContain("ran nothing");
 		expect(reply).toContain("the list you saw is more than 30 minutes old");
@@ -155,6 +151,130 @@ describe("an answer to a list shown more than 30 minutes ago runs nothing", () =
 		expect(existsSync(join(p.root, "one.txt"))).toBe(false);
 		answer(p, "lit approve", "u2");
 		expect(existsSync(join(p.root, "one.txt"))).toBe(true);
+	});
+
+	const tagRun = (): Project => {
+		const p = project(TWO_ROWS);
+		git(p, "init", "-q", "-b", "main");
+		git(p, "commit", "-q", "--allow-empty", "-m", "one");
+		git(p, "remote", "add", "origin", join(p.real, "..", "one.git"));
+		startRun(p);
+		parked(p, "git tag v9");
+		drawInbox(p);
+		return p;
+	};
+
+	posixOnly("a list of tags and pushes runs when nothing they would mark or send changed", () => {
+		const p = tagRun();
+		listIsOld(p);
+		answer(p, "lit approve x");
+		expect(git(p, "tag")).toBe("v9");
+	});
+
+	posixOnly("it is shown again when a commit was made or the remote address changed since", () => {
+		for (const change of [
+			["commit", "-q", "--allow-empty", "-m", "two"],
+			["remote", "set-url", "origin", "/nowhere/two.git"],
+		]) {
+			const p = tagRun();
+			listIsOld(p);
+			git(p, ...change);
+			expect(answer(p, "lit approve x")).toContain("git tag v9");
+			expect(git(p, "tag")).toBe("");
+			answer(p, "lit approve x", "u2");
+			expect(git(p, "tag")).toBe("v9");
+		}
+	});
+
+	posixOnly("it is shown again when a step was parked since, or when another step in it runs code", () => {
+		const p = tagRun();
+		parked(p, "git tag v10");
+		listIsOld(p);
+		answer(p, "lit approve x");
+		expect(git(p, "tag")).toBe("");
+		const other = tagRun();
+		const file = `${posix(outsideDir(other, "zz-old"))}/a.txt`;
+		parked(other, `touch ${file}`);
+		drawInbox(other);
+		listIsOld(other);
+		answer(other, "lit approve x");
+		expect([git(other, "tag"), existsSync(file)]).toEqual(["", false]);
+	});
+});
+
+/** The list on screen, as if it had been shown 31 minutes ago. */
+function listIsOld(p: Project): void {
+	updateAutopilot(p.root, (file) => {
+		const current = workOf(file, "w1", "codex:s1");
+		if (current.snapshot === null) throw new Error("no list was drawn");
+		const aged = { ...current.snapshot, shown_at: new Date(Date.now() - 31 * 60 * 1000).toISOString() };
+		sealSnapshot(p.root, "w1", aged);
+		return { next: withWork(file, "w1", { ...current, snapshot: aged }), result: undefined };
+	});
+}
+
+function git(p: Project, ...args: string[]): string {
+	return execFileSync("git", ["-c", "user.email=t@t.invalid", "-c", "user.name=t", ...args], {
+		cwd: p.real,
+		encoding: "utf8",
+	}).trim();
+}
+
+describe("a step parked again after its script changed", () => {
+	const changed = "process.exit(0); // changed, and longer than before\n";
+
+	posixOnly("runs on the answer to the first list that shows it", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		writeFileSync(join(p.root, "go.mjs"), "process.exit(0);\n");
+		const file = `${posix(outsideDir(p, "zz-again"))}/a.txt`;
+		parked(p, `touch ${file} && node go.mjs`);
+		writeFileSync(join(p.root, "go.mjs"), changed);
+		expect(bash(p, `touch ${file} && node go.mjs`)).toContain("already parked");
+		drawInbox(p);
+		answer(p, "lit approve x");
+		expect(existsSync(file)).toBe(true);
+	});
+
+	posixOnly("is shown once more when the list on screen still had the old script", () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		writeFileSync(join(p.root, "go.mjs"), "process.exit(0);\n");
+		const file = `${posix(outsideDir(p, "zz-shown"))}/a.txt`;
+		parked(p, `touch ${file} && node go.mjs`);
+		drawInbox(p);
+		writeFileSync(join(p.root, "go.mjs"), changed);
+		bash(p, `touch ${file} && node go.mjs`);
+		expect(answer(p, "lit approve x")).toContain("node go.mjs");
+		expect(existsSync(file)).toBe(false);
+		answer(p, "lit approve x", "u2");
+		expect(existsSync(file)).toBe(true);
+	});
+});
+
+describe("a finished run", () => {
+	const close = (command: string): string | undefined => {
+		const p = project("## Todos\n- [ ] 1. First\n");
+		startRun(p);
+		parked(p, command);
+		writeFileSync(join(p.root, ".litcodex", "plans", "plan.md"), "## Todos\n- [x] 1. First\n");
+		drawInbox(p);
+		return readLifecycleState(p.root)?.works["w1"]?.status;
+	};
+
+	it("closes when only a plain remote read, or a step no answer can run, is still parked", () => {
+		for (const command of ["git fetch", "git fetch origin main", "npm view x version", "echo $(date)"])
+			expect([command, close(command)]).toEqual([command, "completed"]);
+	});
+
+	it("stays open for a push, or a fetch that writes a branch or names a program", () => {
+		for (const command of [
+			"git push",
+			"git fetch origin a:b",
+			"git fetch --upload-pack=./x origin",
+			"git fetch && git push",
+		])
+			expect([command, close(command)]).toEqual([command, "active"]);
 	});
 });
 

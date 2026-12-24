@@ -1,5 +1,6 @@
+import { statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { basename, dirname, isAbsolute, join, relative, resolve } from "node:path";
+import { basename, dirname, isAbsolute, join, parse as parsePath, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { type AutonomyMode, readAutonomyMode } from "./autonomy.js";
@@ -19,10 +20,12 @@ import {
 import { openRows } from "./plan-rows.js";
 import { canonical, protectedReason } from "./protected-paths.js";
 import { commitAllowedHere, parse, type ShellContext } from "./shell-tier.js";
-import { takeSnapshot } from "./snapshot.js";
+import { type SnapshotLimits, takeSnapshot } from "./snapshot.js";
 import { covers, deniedByPaths, insideProtected } from "./zero-touch-paths.js";
+import { inMadeFolder, plainForms, readShell } from "./zero-touch-plain-forms.js";
 import { deniedByText, gitSub, RULE } from "./zero-touch-rules.js";
 import { shapeHit } from "./zero-touch-shapes.js";
+import { newToolCall } from "./zero-touch-started.js";
 
 /**
  * Zero-touch start-work. A run whose start snapshot succeeded runs every local call and refuses only the denylist in
@@ -54,7 +57,7 @@ export function consentedFor(run: RunView, file: AutopilotFile): boolean {
  */
 export function beginZeroTouch(
 	run: RunView,
-	options: { readonly env?: NodeJS.ProcessEnv } = {},
+	options: { readonly env?: NodeJS.ProcessEnv; readonly limits?: SnapshotLimits } = {},
 ): { readonly autonomy: AutonomyMode; readonly note: string | null } {
 	const env = options.env ?? process.env;
 	let autonomy: AutonomyMode = "ask";
@@ -64,11 +67,13 @@ export function beginZeroTouch(
 		const wanted = readAutonomyMode({ env, userStarted: consentedFor(run, readAutopilot(run.root)) });
 		autonomy = wanted;
 		if (wanted === "zero-touch") {
-			const taken = takeSnapshot(run.project, run.root, run.work.work_id, { env });
+			const taken = takeSnapshot(run.project, run.root, run.work.work_id, { ...options, env });
 			restore = taken.ok ? { ...taken, project: run.project } : taken;
 			if (!restore.ok) {
 				autonomy = "ask";
 				note = `Zero-touch is off for this run: there is no snapshot to restore from (${restore.reason}), so the ask guard parks what it cannot check.`;
+			} else if (leftOutDirs(restore).length > 0) {
+				note = `The project is too large for one restore point, so it ${leftOutText(restore)}; a change or a delete in there cannot be undone. This run refuses to delete those folders whole.`;
 			}
 		}
 		updateAutopilot(run.root, (file) => {
@@ -85,6 +90,73 @@ export function beginZeroTouch(
 		return { autonomy: "ask", note: "Zero-touch could not record its start, so the ask guard applies." };
 	}
 	return { autonomy, note };
+}
+
+const NAMED_LEFT_OUT = 5;
+
+const leftOutDirs = (point: RestorePoint | undefined): string[] =>
+	point?.ok === true ? [...new Set([...(point.left_out ?? []), ...(point.large_in ?? [])])] : [];
+
+/** "leaves out `a`, files over 5 MB in `b` and 3 more", or "" when the restore point holds everything. */
+function leftOutText(point: RestorePoint | undefined): string {
+	const dirs = leftOutDirs(point);
+	if (dirs.length === 0) return "";
+	const whole = new Set(point?.ok === true ? point.left_out : []);
+	const named = dirs
+		.slice(0, NAMED_LEFT_OUT)
+		.map((dir) => `${whole.has(dir) ? "" : "files over 5 MB in "}${span(dir === "" ? "the project folder" : dir)}`);
+	const more = dirs.length - named.length;
+	return `leaves out ${named.join(", ")}${more > 0 ? ` and ${more} more` : ""}`;
+}
+
+/**
+ * Whether a recursive delete of `path` takes something no restore brings back: a left-out folder, the large files of
+ * one, or something in one that was there before the run. In a glob, what stands before it counts, and any name its
+ * first part can match.
+ */
+function uncoveredBy(run: RunView, point: RestorePoint | undefined): ((path: string) => boolean) | undefined {
+	const dirs = leftOutDirs(point);
+	if (point?.ok !== true || dirs.length === 0) return undefined;
+	const named = (dir: string): string => canonical(join(run.project, dir));
+	const all = dirs.map(named);
+	const whole = (point.left_out ?? []).map(named);
+	return (typed) => {
+		const path = resolve(typed);
+		const { root } = parsePath(path);
+		const parts = path.slice(root.length).split(sep);
+		const globAt = parts.findIndex((part) => /[*?[{]/u.test(part));
+		const base = canonical(globAt < 0 ? path : join(root, ...parts.slice(0, globAt)));
+		const takes = (dir: string): boolean => {
+			if (globAt < 0) return covers(base, dir);
+			if (!covers(base, dir) || base === dir) return false;
+			const pattern =
+				canonical(parts[globAt] ?? "")
+					.split(sep)
+					.at(-1) ?? "";
+			return matchesName(pattern, relative(base, dir).split(sep)[0] ?? "");
+		};
+		if (all.some(takes)) return true;
+		if (!whole.some((dir) => covers(dir, base))) return false;
+		try {
+			// The start is stored in whole milliseconds, so a folder from that same one counts as older.
+			return (
+				Math.floor(statSync(globAt < 0 ? path : join(root, ...parts.slice(0, globAt))).birthtimeMs) <=
+				Date.parse(point.taken_at)
+			);
+		} catch {
+			return false;
+		}
+	};
+}
+
+/** Whether a glob can match the name; a bracket or a brace is taken to match any. */
+function matchesName(pattern: string, name: string): boolean {
+	if (/[[{]/u.test(pattern)) return true;
+	const source = pattern
+		.replace(/[.+^$()|\\}\]]/gu, "\\$&")
+		.replaceAll("*", ".*")
+		.replaceAll("?", ".");
+	return new RegExp(`^${source}$`, "u").test(name);
 }
 
 const CREDENTIAL = [
@@ -158,6 +230,7 @@ function writableFor(run: RunView): (path: string) => boolean {
 	// Against the project, as a command's own paths are: on Windows `/tmp` is on the project's drive.
 	const temps = [tmpdir(), "/tmp", "/var/tmp"].map((folder) => canonical(resolve(run.project, folder)));
 	return (path) => {
+		if (inMadeFolder(path)) return true;
 		const real = canonical(path);
 		return (
 			explicit.some((root) => covers(root, real)) ||
@@ -222,32 +295,88 @@ function commitRefused(command: string, cwd: string, context: ShellContext): boo
 	return false;
 }
 
-/** PreToolUse for a shell call of a zero-touch run: null to let it run, or the deny text. */
+const MAX_STARTED = 80;
+/** Well under the 5 seconds hooks.json gives this hook, which also cover the start of Node. */
+const MAX_STARTED_MS = 2500;
+
+/**
+ * PreToolUse for a shell call of a zero-touch run: null to let it run, or the deny text. The typed command is judged
+ * in each of its plain forms (text that is only data removed, plain names filled in). A program a script the run
+ * wrote starts is judged the same way, breadth first through scripts that start scripts, with a cap on count and
+ * time; a start that cannot be read is refused. The refusal still lists the typed command.
+ */
 export function zeroTouchShell(
 	run: RunView,
 	command: string,
 	cwd: string,
 	context: ShellContext,
 	env: NodeJS.ProcessEnv,
+	point?: RestorePoint,
 ): { readonly reason: string; readonly ping: null } | null {
-	const rule =
-		deniedByText(command) ??
-		(commitRefused(command, cwd, context) ? RULE.charter : null) ??
-		deniedByPaths(command, cwd, {
-			secret: (path) => protectedReason(path, "read", env) !== null,
-			protectedPath: (path) => insideProtected(canonical(path)) || protectedReason(path, "write", env) !== null,
-			writable: writableFor(run),
-			home: homeOf(env),
-		}) ??
-		shapeHit(command, {
-			cwd,
-			project: context.project,
-			roots: context.roots,
-			env,
-			sinceMs: context.sinceMs ?? 0,
-		})?.rule ??
-		null;
-	return rule === null ? null : refuse(run, rule, command, cwd, "Bash");
+	newToolCall();
+	const uncovered = uncoveredBy(run, point);
+	// A plain form can fold a secret path built from pieces (`'.e'+'nv'`) into pieces that no longer name it, so a
+	// secret path an inline-code segment of the typed command reads or writes is refused before the forms are judged.
+	// Environment and folder reads are not counted here: their text can stand in a string that is only written.
+	const typedShape = shapeHit(command, {
+		cwd,
+		project: context.project,
+		roots: context.roots,
+		env,
+		sinceMs: context.sinceMs ?? 0,
+	});
+	if (
+		(typedShape?.rule === RULE.secret || typedShape?.rule === RULE.outside) &&
+		/inline code (?:reads (?!(?:the|a|every)\b)\S|writes \S)/u.test(typedShape.why)
+	)
+		return refuse(run, RULE.secret, command, cwd, "Bash");
+	const queue: Array<{
+		command: string;
+		cwd: string;
+		writes?: ReadonlyMap<string, string | null>;
+		taint?: boolean;
+	}> = [{ command, cwd }];
+	const seen = new Set<string>();
+	const until = Date.now() + MAX_STARTED_MS;
+	const paths = {
+		secret: (path: string) => protectedReason(path, "read", env) !== null,
+		protectedPath: (path: string) => insideProtected(canonical(path)) || protectedReason(path, "write", env) !== null,
+		writable: writableFor(run),
+		home: homeOf(env),
+	};
+	for (let at = 0; at < queue.length; at += 1) {
+		const entry = queue[at] as (typeof queue)[number];
+		const key = `${entry.cwd}\0${entry.command}`;
+		if (seen.has(key)) continue;
+		seen.add(key);
+		if (seen.size > MAX_STARTED || Date.now() > until) return refuse(run, RULE.written, command, cwd, "Bash");
+		for (const form of plainForms(entry.command)) {
+			const shape = {
+				cwd: entry.cwd,
+				project: context.project,
+				roots: context.roots,
+				env,
+				sinceMs: context.sinceMs ?? 0,
+				started: queue,
+				startedWrites: entry.writes,
+				startedTaint: entry.taint,
+				judgingStarted: entry.writes !== undefined,
+				uncovered,
+			};
+			const rule =
+				deniedByText(form) ??
+				(commitRefused(form, entry.cwd, context) ? RULE.charter : null) ??
+				deniedByPaths(form, entry.cwd, paths) ??
+				shapeHit(form, shape)?.rule ??
+				// A name still in a form that was read may have another value by then (`[ -d x ] && p=docs; rm -rf $p/y`).
+				(form.includes("$") && readShell(form) !== null
+					? shapeHit(form, { ...shape, namesOpen: true })?.rule
+					: null) ??
+				null;
+			if (rule !== null) return refuse(run, rule, command, cwd, "Bash");
+		}
+	}
+	return null;
 }
 
 /** PreToolUse for a direct file tool (`apply_patch` and the like) of a zero-touch run: the deny text, or null. */
@@ -297,7 +426,8 @@ export function skippedText(work: WorkAutopilot, project: string): string {
 export function restoreLine(run: RunView, work: WorkAutopilot): string {
 	if (work.restore_point?.ok !== true) return "";
 	const id = run.work.work_id;
-	return `To put the project back as it was when the run started: ${span(`node ${OWN_CLI} restore ${id} --cwd ${run.root}`)} (add \`--exact\` to also remove files made since).`;
+	const missing = leftOutText(work.restore_point);
+	return `To put the project back as it was when the run started: ${span(`node ${OWN_CLI} restore ${id} --cwd ${run.root}`)} (add \`--exact\` to also remove files made since). What it replaces or removes is kept in \`.litcodex/restored-over/\`.${missing === "" ? "" : ` The restore point ${missing}; a change or a delete in there cannot be undone.`}`;
 }
 
 /** What a zero-touch run says when it closes as complete: its skipped steps and the restore command. */

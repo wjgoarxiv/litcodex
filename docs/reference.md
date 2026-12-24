@@ -764,8 +764,10 @@ rows and close the same way.
 
 Before the first step, LitCodex saves a copy of your project in a private Git store inside it
 (`.litcodex/snapshots.git`). Your own Git history, index and hooks stay untouched. The copy leaves out `.git`,
-`node_modules`, `.env*`, `*.pem`, `*.key`, `id_*` files and any file over 5 MB, and a project over 500 MB or 50,000 files
-gets no copy. The last five runs are kept.
+`node_modules`, `.env*`, `*.pem`, `*.key`, `id_*` files, any file over 5 MB and any folder that is a Git repository of its
+own. In a project over 500 MB or 50,000 files the largest folders are left out until the rest fits. The start and the end
+report name them, and the run refuses to delete one of them whole; any other change or delete in there cannot be undone.
+The last five runs are kept.
 
 Then the run goes on by itself. It runs every local step and refuses only a short list of actions:
 
@@ -781,7 +783,9 @@ skipped (written as commands you can run yourself) and how to put the project ba
 ends by itself, with no answer word to type.
 
 **The restore point.** The end report prints the full restore command, ready to paste. It writes every saved file back
-as it was when the run started and leaves files made since in place; add `--exact` and it removes those too. The copy
+as it was when the run started, also over newer edits, and leaves files made since in place; add `--exact` and it takes
+those away too. Nothing is deleted: what it writes over or takes away is first moved to a folder in
+`.litcodex/restored-over/`, and the answer names it. The copy
 cannot bring back what the run sent out of your machine, and it holds none of the files listed above. When your project
 has no Git, or the copy cannot be taken, the run says so once and runs as the asking run instead.
 
@@ -826,7 +830,7 @@ once:
 - `lit pause` stops the autopilot and `lit resume` starts it again.
 
 An answer runs the steps in the order they were parked. If a step fails, the later steps parked in the same turn wait
-on the list, and the others still run. A list you saw more than 30 minutes ago runs nothing: you get the list as it is
+on the list, and the others still run. A list you saw more than 30 minutes ago runs nothing, unless it holds only pushes and tags and nothing about them changed: you get the list as it is
 now, and your next answer runs that one. A parked step nobody asked for again in 12 hours expires. A step that ran out
 of time on one answer is not run again on the next: it stays on the list as one to run yourself, and the steps behind it
 run.

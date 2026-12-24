@@ -73,12 +73,18 @@ export function writeSeal(root: string, key: string, change: (record: SealRecord
 
 /**
  * The short digest the inbox shows for a parked list: its id, every step's id, command, folder and tier, and the ids
- * parked when it was drawn, and when it was drawn (a list drawn before either field existed digests as it always did).
+ * parked when it was drawn, and when it was drawn (a list drawn before a field existed digests as it always did).
  */
 export function snapshotDigest(snapshot: Snapshot): string {
 	const body = JSON.stringify([
 		snapshot.list_id,
-		snapshot.steps.map((step) => [step.id, step.command, step.cwd, step.tier]),
+		snapshot.steps.map((step) => [
+			step.id,
+			step.command,
+			step.cwd,
+			step.tier,
+			...(step.refs === undefined ? [] : [step.refs]),
+		]),
 		...(snapshot.parked_ids === undefined ? [] : [snapshot.parked_ids]),
 		...(snapshot.shown_at === undefined ? [] : [snapshot.shown_at]),
 	]);

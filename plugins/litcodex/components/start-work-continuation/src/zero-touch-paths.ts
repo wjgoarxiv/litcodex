@@ -1,6 +1,7 @@
-import { existsSync } from "node:fs";
-import { isAbsolute, relative, resolve } from "node:path";
+import { existsSync, statSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep } from "node:path";
 
+import { commandWords, readShell } from "./zero-touch-plain-forms.js";
 import { gitSub, RULE, segmentsOf } from "./zero-touch-rules.js";
 
 /**
@@ -84,6 +85,7 @@ const READERS = new Set([
 	"read",
 	":",
 	"git",
+	"sysctl",
 ]);
 const GIT_READS = new Set([
 	"status",
@@ -101,6 +103,7 @@ const GIT_READS = new Set([
 	"cat-file",
 	"ls-tree",
 ]);
+const ASSIGN = /^[A-Za-z_]\w*\+?=/u;
 const WRITE_REDIRECT = />>?(?!\s*(?:&|\/dev\/(?:null|stdout|stderr|tty)\b))/u;
 const WHOLE_DISK_WRITERS = new Set([
 	"rm",
@@ -126,15 +129,119 @@ const SYSTEM_BIN = /^\/(?:usr|bin|sbin|opt|nix|System)\//u;
 
 function canWrite(command: string): boolean {
 	if (WRITE_REDIRECT.test(command.replace(/\d?>&\d/gu, ""))) return true;
-	return segmentsOf(command).some((words) => {
+	return commandsOf(command).some((words) => {
 		const [program = "", ...args] = words;
 		if (!READERS.has(program)) return true;
 		if (program === "find")
 			return args.some((word) => /^-(?:delete|exec|execdir|ok|okdir|fprint\w*|fls)$/u.test(word));
 		if (program === "sed") return args.some((word) => /^-[a-zA-Z]*i/u.test(word) || word.startsWith("--in-place"));
 		if (program === "git") return !GIT_READS.has(gitSub(words).sub);
+		if (program === "sysctl") return args.some((word) => /^-\w*[wfp]/u.test(word) || word.includes("="));
 		return false;
 	});
+}
+
+/**
+ * The commands of a text as word lists. Where the shell reader follows the text its words are used, so a quoted or
+ * escaped bracket (`find . \( -name x \)`) stays an argument; any other text is split roughly.
+ */
+function commandsOf(command: string): string[][] {
+	const shell = readShell(command);
+	if (shell === null || shell.bodies.length > 0) return segmentsOf(command);
+	return shell.segments
+		.map((segment) => commandWords(segment).map((word) => word.text))
+		.map((words) => {
+			const first = words.findIndex((word) => !ASSIGN.test(word));
+			return first < 0 ? [] : words.slice(first);
+		})
+		.filter((words) => words.length > 0);
+}
+
+const MAX_FOLDERS = 16;
+const LOOPS = new Set(["for", "while", "until", "select", "repeat"]);
+const BLOCKS = new Set(["if", "case", "{"]);
+const BLOCK_ENDS = new Set(["fi", "done", "esac", "}"]);
+const isFolder = (path: string): boolean => {
+	try {
+		return statSync(path).isDirectory();
+	} catch {
+		return false;
+	}
+};
+
+/**
+ * Every folder the shell may stand in while a command with a `cd` runs, or null when each `cd` surely moves it (or the
+ * text is not followed). A `cd` in a subshell moves only that subshell; one in a pipe, a branch, a block or after a
+ * step that can fail may not run; one into a folder that is not there, or that an earlier step may have taken away,
+ * may fail. A later `cd ..` then starts from either folder.
+ */
+function possibleFolders(command: string, cwd: string, home: string): string[] | null {
+	if (!/\bcd\b/u.test(command)) return null;
+	const shell = readShell(command);
+	if (shell === null) return null;
+	const seen = new Set([cwd]);
+	// Past the limit it may stand anywhere, which the root says.
+	const joined = (left: readonly string[], right: readonly string[]): string[] => {
+		const all = [...new Set([...left, ...right])];
+		return all.length <= MAX_FOLDERS ? all : [...all.slice(0, MAX_FOLDERS), resolve(cwd, "/")];
+	};
+	const same = (left: readonly string[], right: readonly string[]): boolean => left.join("\0") === right.join("\0");
+	const outer: string[][] = [];
+	const blocks: boolean[] = [];
+	let here = [cwd];
+	// Where the shell stands when an earlier part of this `&&` chain stopped it.
+	let stopped: string[] = [];
+	let listStart = here;
+	let unsure = /\bCDPATH\b/u.test(command);
+	let wrote = false;
+	const leaveTo = (depth: number): void => {
+		while (outer.length > depth) here = outer.pop() ?? here;
+	};
+	for (const segment of shell.segments) {
+		if (segment.before !== "&&") {
+			here = joined(here, stopped);
+			stopped = [];
+		}
+		// A list that ends in `&` ran in a shell of its own.
+		if (segment.before === "&" && !same(here, listStart)) {
+			unsure = true;
+			here = joined(here, listStart);
+		}
+		if (!/^(?:&&|\|\||\|)$/u.test(segment.before)) listStart = here;
+		// A new `(` at the same depth is another subshell.
+		leaveTo(segment.before === "(" ? Math.max(0, segment.depth - 1) : segment.depth);
+		while (outer.length < segment.depth) outer.push(here);
+		for (const { text } of segment.words) {
+			if (LOOPS.has(text)) blocks.push(true);
+			else if (BLOCKS.has(text)) blocks.push(false);
+			else if (BLOCK_ENDS.has(text)) blocks.pop();
+			else if (!/^(?:do|then|else|elif|!|time)$/u.test(text)) break;
+		}
+		const words = commandWords(segment).filter(({ text }) => !ASSIGN.test(text));
+		if (words[0]?.text !== "cd") {
+			wrote ||= canWrite(command.slice(segment.words[0]?.start ?? 0, segment.words.at(-1)?.end ?? 0));
+			continue;
+		}
+		const operands = words.slice(1).filter(({ text }) => !/^(?:-[LPq]+|--)$|^\d*[<>]/u.test(text));
+		const to = expandHome(operands[0]?.text ?? "~", home);
+		const moved = to === "-" ? [...seen] : [...new Set(here.map((folder) => resolve(folder, to)))];
+		const up = /^\.\.(?:\/\.\.)*\/?$/u.test(to);
+		const mayNotRun =
+			segment.before === "||" ||
+			[segment.before, segment.after].some((operator) => operator === "|" || operator === "&") ||
+			blocks.length > 0;
+		const mayFail = operands.length > 1 || (wrote && !up) || !moved.every(isFolder);
+		if (segment.depth > 0) unsure = true;
+		if (mayNotRun || mayFail || segment.before === "&&") {
+			unsure = true;
+			stopped = joined(stopped, here);
+		}
+		// A loop may move the shell any number of times.
+		if (blocks.includes(true) && !isAbsolute(to)) here = joined(here, [...moved, resolve(cwd, "/")]);
+		else here = mayNotRun ? joined(here, moved) : moved;
+		for (const folder of here) seen.add(folder);
+	}
+	return unsure ? [...seen] : null;
 }
 
 function expandHome(word: string, home: string): string {
@@ -154,7 +261,8 @@ const SCRIPT_RUNNERS =
 
 /** Every path-like word of a command, and the ones it may write (the script a runner starts is only read). */
 function pathWords(command: string, cwd: string, home: string): { all: string[]; targets: string[] } {
-	const words: string[] = [];
+	const folders = possibleFolders(command, cwd, home) ?? [];
+	const words: string[] = [...folders];
 	const reads: string[] = [];
 	let scripted = false;
 	let here = cwd;
@@ -202,7 +310,7 @@ function pathWords(command: string, cwd: string, home: string): { all: string[];
 				/^id_|\.pem$|\.key$|^\.env/u.test(expanded);
 			if (!pathy) continue;
 			// The first operand after a script runner is the script it starts: read, not written.
-			(script ? reads : words).push(resolve(here, expanded));
+			(script ? reads : words).push(...[here, ...folders].map((folder) => resolve(folder, expanded)));
 		}
 	}
 	return { all: [...words, ...reads], targets: words };
@@ -225,11 +333,12 @@ export function deniedByPaths(command: string, cwd: string, checks: PathChecks):
 	return null;
 }
 
-const PROTECTED_STATE = new Set(["start-work", "snapshots.git"]);
+const PROTECTED_STATE = new Set(["start-work", "snapshots.git", "restored-over"]);
 
 /**
- * `.git` anywhere, the `.litcodex` folder as a whole, and its `start-work` state and `snapshots.git` store. The other
- * subfolders (plans, evidence, scratch and the folders each skill writes) stay writable. `path` is folded and absolute.
+ * `.git` anywhere, the `.litcodex` folder as a whole, and its `start-work` state, `snapshots.git` store and
+ * `restored-over` copies. The other subfolders (plans, evidence, scratch and the folders each skill writes) stay
+ * writable. `path` is folded and absolute.
  */
 export function insideProtected(path: string): boolean {
 	const parts = path.split(/[\\/]/u);
@@ -240,5 +349,5 @@ export function insideProtected(path: string): boolean {
 
 export function covers(root: string, path: string): boolean {
 	const rel = relative(root.normalize("NFC"), path.normalize("NFC"));
-	return rel === "" || (!rel.startsWith("..") && !isAbsolute(rel));
+	return rel === "" || (rel !== ".." && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }

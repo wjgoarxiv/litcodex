@@ -13,6 +13,7 @@ export const RULE = Object.freeze({
     secret: "b: secret or settings",
     protected: "c: .git or the state folder",
     outside: "c: outside the project",
+    uncovered: "c: a folder the restore point leaves out",
     download: "d: download piped into a shell",
     sudo: "d: sudo",
     expansion: "a: command built from shell expansion",
@@ -76,6 +77,8 @@ function makesNoCommit(sub, rest) {
 function configReads(rest) {
     return has(rest, "--get", "--get-all", "--get-urlmatch", "--get-color", "--get-colorbool") || rest[0] === "get";
 }
+/** A git setting that can hold a credential: a stored header, a password, a token, a push address. */
+const GIT_SECRET_KEY = /extraheader|pass(?:word|wd|phrase)|token|secret|cookie|pushurl/iu;
 /** Git flags that make git run a local command, and the verbs that send patches or push by another route. */
 const GIT_COMMAND_FLAG = /^--(?:upload-pack|receive-pack|exec)(?:=|$)/u;
 const GIT_PICKING_KEY = /^(?:core\.|credential\.|alias\.|diff\.|filter\.|gpg\.|protocol\.|uploadpack\.|pager\.|sequence\.|interactive\.|http\.|https\.|ssh\.)/iu;
@@ -115,7 +118,9 @@ function historyVerb(words) {
         case "difftool":
             return rest.some((word) => /^-x|^--extcmd/u.test(word)) ? RULE.forbidden : null;
         case "config":
-            return configReads(rest) ? null : RULE.forbidden;
+            if (!configReads(rest))
+                return RULE.forbidden;
+            return rest.some((word) => GIT_SECRET_KEY.test(word.split(".").at(-1) ?? "")) ? RULE.secret : null;
         case "push":
         case "tag":
         case "reset":
@@ -408,8 +413,12 @@ function splitHeredocs(command) {
             }
             if (at < lines.length)
                 kept.push(lines[at] ?? "");
+            // A pipe at the end of the line goes on after the body.
+            let feeders = line;
+            for (let next = at + 1; /\|&?[ \t]*$/u.test(feeders) && next < lines.length; next += 1)
+                feeders += ` ${lines[next] ?? ""}`;
             bodies.push({
-                feeder: feederOf(line
+                feeder: feederOf(feeders
                     .split(/[\s|;&()]+/u)
                     .filter(Boolean)
                     .map(unquote)),

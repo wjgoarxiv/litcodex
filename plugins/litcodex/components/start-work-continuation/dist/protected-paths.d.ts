@@ -1,4 +1,6 @@
 export type AccessKind = "read" | "write";
+/** The folders under the home whose every file is a secret. */
+export declare const secretFolders: (home: string) => string[];
 /**
  * Why a run may not touch `path`, or null when it may. Secrets, shell and credential files and Codex settings are
  * refused for reads and writes; the rest of the Codex home, Git internals and the start-work state are refused for

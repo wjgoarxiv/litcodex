@@ -5,6 +5,8 @@ export type AccessKind = "read" | "write";
 
 const SHELL_FILES = new Set([".zshrc", ".zprofile", ".zshenv", ".bashrc", ".bash_profile", ".profile"]);
 const SECRET_FOLDERS = [".ssh", ".aws", ".gnupg", join(".config", "gh"), join(".config", "gcloud"), ".docker", ".kube"];
+/** The folders under the home whose every file is a secret. */
+export const secretFolders = (home: string): string[] => SECRET_FOLDERS.map((folder) => join(home, folder));
 const HOME_CREDENTIAL_FILES = new Set([".npmrc", ".netrc", ".git-credentials", ".pypirc"]);
 /** A process's environment (`/proc/self/environ`, `/proc/<pid>/environ`, `/proc/<pid>/task/<tid>/environ`). */
 const PROC_ENVIRON = /^\/proc\/(?:\d+|self|thread-self)(?:\/task\/\d+)?\/environ$/u;
@@ -127,8 +129,10 @@ export function codexHomeOf(env: NodeJS.ProcessEnv): string | null {
 
 function isSecretName(name: string): boolean {
 	if (/^\.env(?:\.[\w-]+)*$|^\.envrc$/u.test(name) && !/\.(?:example|sample|template)$/u.test(name)) return true;
-	if (name === "auth.json" || name === "credentials" || name.startsWith("credentials.")) return true;
-	return /^id_(?:rsa|dsa|ecdsa|ed25519)$/u.test(name) || name.endsWith(".pem");
+	if (name === "auth.json" || name === "credentials") return true;
+	// A page about credentials (`docs/credentials.md`) holds none.
+	if (name.startsWith("credentials.")) return !/\.(?:md|mdx|rst|adoc)$/u.test(name);
+	return /^id_(?:rsa|dsa|ecdsa|ed25519)$/u.test(name) || /\.(?:pem|jks|keystore|p12|pfx)$/u.test(name);
 }
 
 /**

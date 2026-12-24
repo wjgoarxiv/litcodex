@@ -1,11 +1,3 @@
-/**
- * The zero-touch snapshot: at run start the project's files are recorded in a private bare git store,
- * `.litcodex/snapshots.git`, as the commit `refs/runs/<work-id>`, through a private index, so the project's own git
- * (its index, refs and hooks) is never touched. `add -A --force` takes ignored files too. Left out: `.git`, the state
- * folder (only `.litcodex/plans` is kept), `node_modules`, `.env*`, `*.pem`, `*.key`, `id_*` and any file over 5 MB.
- * A project over 500 MB or 50,000 files gets no snapshot. The last five run refs are kept. A folder holding its own
- * `.git` is recorded by git as a link, not its files, so it is not counted here and `--exact` never removes inside it.
- */
 export declare const SNAPSHOT_STORE: string;
 export interface SnapshotLimits {
     readonly fileBytes: number;
@@ -22,10 +14,27 @@ export type SnapshotResult = {
     readonly files: number;
     readonly bytes: number;
     readonly taken_at: string;
+    /** Folders left out because the project is over the limits. */
+    readonly left_out: readonly string[];
+    /** Folders of files over 5 MB, named when only leaving those files out made the project fit. */
+    readonly large_in: readonly string[];
 } | {
     readonly ok: false;
     readonly reason: string;
 };
+export interface RestoreResult {
+    readonly ok: true;
+    readonly work_id: string;
+    readonly restored: number;
+    /** What `--exact` took away. */
+    readonly removed: readonly string[];
+    readonly overwritten?: readonly string[];
+    /** The folder that now holds everything in `removed` and `overwritten`. */
+    readonly saved_in?: string;
+    /** Files `--exact` left alone: they are older than the snapshot, or were too large for it. */
+    readonly kept_older?: readonly string[];
+    readonly left_out?: readonly string[];
+}
 export declare class SnapshotError extends Error {
 }
 interface Options {
@@ -35,16 +44,12 @@ interface Options {
 /** Records `project` as `refs/runs/<workId>` in the store under `stateRoot`. Never throws. */
 export declare function takeSnapshot(project: string, stateRoot: string, workId: string, options?: Options): SnapshotResult;
 /**
- * Writes the files of `refs/runs/<workId>` back into `project`, leaving newer files alone; `exact` also removes files
- * the snapshot did not have (outside the snapshot's own exclusions). Throws SnapshotError.
+ * Writes the files of the snapshot of `workId` back into `project` where they differ; `exact` also takes away files made
+ * since. Both kinds are first moved to the folder in `saved_in`. A file older than the snapshot was never saved or was
+ * moved, so it stays and is named in `kept_older`. Throws SnapshotError.
  */
 export declare function restoreSnapshot(project: string, stateRoot: string, workId: string, options?: {
     readonly exact?: boolean;
     readonly env?: NodeJS.ProcessEnv;
-}): {
-    readonly ok: true;
-    readonly work_id: string;
-    readonly restored: number;
-    readonly removed: readonly string[];
-};
+}): RestoreResult;
 export {};

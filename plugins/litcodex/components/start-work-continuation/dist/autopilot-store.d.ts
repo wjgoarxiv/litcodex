@@ -30,6 +30,8 @@ export interface ParkedStep {
     readonly last_result?: string;
     /** The files the step names as they were when it parked; an answer drops the step when one changed since. */
     readonly targets?: readonly ParkedTarget[];
+    /** When it was parked again because one of `targets` had changed: only a list drawn after that shows this step. */
+    readonly renewed_at?: string;
 }
 /** A file a parked step names: its size and change time then, or `absent` for a destination not there yet. */
 export interface ParkedTarget {
@@ -43,13 +45,15 @@ export interface SnapshotStep {
     readonly command: string;
     readonly cwd: string;
     readonly tier: Tier;
+    /** For a `git push` or `git tag`: a digest of the refs and remote settings it would use, when the list was drawn. */
+    readonly refs?: string;
 }
 export interface Snapshot {
     readonly list_id: string;
     readonly steps: readonly SnapshotStep[];
     /** Every step parked when the list was drawn, so an answer can tell a step parked after it. */
     readonly parked_ids?: readonly string[];
-    /** When the list was drawn; an answer to a list older than 30 minutes runs nothing and shows it again. */
+    /** When the list was drawn; an answer to an older list than 30 minutes shows it again, unless it is unchanged. */
     readonly shown_at?: string;
 }
 export interface Budget {
@@ -113,6 +117,10 @@ export type RestorePoint = {
     readonly taken_at: string;
     /** The folder that was recorded; `restore` writes back into it. */
     readonly project?: string;
+    /** Folders of a project over the limits that the snapshot does not hold; absent in a run an older version began. */
+    readonly left_out?: readonly string[];
+    /** Folders of files over 5 MB, when only leaving those files out made the project fit. */
+    readonly large_in?: readonly string[];
 } | {
     readonly ok: false;
     readonly reason: string;
@@ -160,7 +168,10 @@ export declare function updateAutopilot<T>(root: string, change: (file: Autopilo
     readonly result: T;
 }): T;
 export declare function withWork(file: AutopilotFile, workId: string, work: WorkAutopilot): AutopilotFile;
-/** Park `step`, or count one more ask when the same command in the same folder is already parked. */
+/**
+ * Park `step`, or count one more ask when the same command in the same folder is already parked. When a file it names
+ * changed since, the parked step takes the file as it is now, and the next answer shows it before anything runs.
+ */
 export declare function parkStep(work: WorkAutopilot, step: Omit<ParkedStep, "id" | "asked" | "parked_at">, at: string): {
     readonly work: WorkAutopilot;
     readonly outcome: "parked" | "again" | "full";

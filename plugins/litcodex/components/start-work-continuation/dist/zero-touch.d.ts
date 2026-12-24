@@ -1,7 +1,8 @@
 import { type AutonomyMode } from "./autonomy.js";
 import type { RunView } from "./autopilot.js";
-import { type AutopilotFile, type WorkAutopilot } from "./autopilot-store.js";
+import { type AutopilotFile, type RestorePoint, type WorkAutopilot } from "./autopilot-store.js";
 import { type ShellContext } from "./shell-tier.js";
+import { type SnapshotLimits } from "./snapshot.js";
 export declare const zeroTouchActive: (work: WorkAutopilot) => boolean;
 /** True when the typed start-work consent the hook sealed outside the workspace covers this run's plan. */
 export declare function consentedFor(run: RunView, file: AutopilotFile): boolean;
@@ -11,6 +12,7 @@ export declare function consentedFor(run: RunView, file: AutopilotFile): boolean
  */
 export declare function beginZeroTouch(run: RunView, options?: {
     readonly env?: NodeJS.ProcessEnv;
+    readonly limits?: SnapshotLimits;
 }): {
     readonly autonomy: AutonomyMode;
     readonly note: string | null;
@@ -20,8 +22,13 @@ export declare function refuse(run: RunView, rule: string, raw: string, cwd: str
     readonly reason: string;
     readonly ping: null;
 };
-/** PreToolUse for a shell call of a zero-touch run: null to let it run, or the deny text. */
-export declare function zeroTouchShell(run: RunView, command: string, cwd: string, context: ShellContext, env: NodeJS.ProcessEnv): {
+/**
+ * PreToolUse for a shell call of a zero-touch run: null to let it run, or the deny text. The typed command is judged
+ * in each of its plain forms (text that is only data removed, plain names filled in). A program a script the run
+ * wrote starts is judged the same way, breadth first through scripts that start scripts, with a cap on count and
+ * time; a start that cannot be read is refused. The refusal still lists the typed command.
+ */
+export declare function zeroTouchShell(run: RunView, command: string, cwd: string, context: ShellContext, env: NodeJS.ProcessEnv, point?: RestorePoint): {
     readonly reason: string;
     readonly ping: null;
 } | null;
