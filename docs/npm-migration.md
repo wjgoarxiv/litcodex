@@ -1,6 +1,6 @@
 # Migrating the npm package name
 
-The npm name changed from `litcodex-ai` to `@litfamily/litcodex`. The current release is **1.1.16**,
+The npm name changed from `litcodex-ai` to `@litfamily/litcodex`. The current release is **1.1.17**,
 and npm has no package under the old name any more. Nothing moves an old install over by itself: follow the
 steps below once.
 
@@ -29,7 +29,7 @@ the new one:
 
 ```sh
 npm uninstall -g litcodex-ai
-npm install -g @litfamily/litcodex@1.1.16
+npm install -g @litfamily/litcodex@1.1.17
 litcodex --version
 litcodex --dry-run install
 litcodex install --yes --no-auto-update
@@ -52,13 +52,13 @@ shell command cache may still select the old executable.
 Use the package explicitly instead of relying on npm to infer the executable:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.16 -- litcodex --dry-run install
-npm exec --yes --package @litfamily/litcodex@1.1.16 -- litcodex install --yes --no-auto-update
-npm exec --yes --package @litfamily/litcodex@1.1.16 -- litcodex doctor --json
+npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex --dry-run install
+npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex install --yes --no-auto-update
+npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex doctor --json
 ```
 
 For local candidate verification, substitute the approved tarball's absolute path
-for `@litfamily/litcodex@1.1.16` in `--package`. Follow the isolated trial below before
+for `@litfamily/litcodex@1.1.17` in `--package`. Follow the isolated trial below before
 any local candidate command; a separate product home alone is insufficient.
 A local tarball passing doctor does not prove public npm availability or
 authenticated model execution.
