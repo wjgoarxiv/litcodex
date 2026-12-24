@@ -7,7 +7,9 @@ export default defineConfig({
 		include: ["packages/**/*.test.ts", "plugins/**/*.test.ts", "tools/release/**/*.test.ts"],
 		exclude: ["**/node_modules/**", "**/dist/**", "**/*.performance.test.ts", "# REFERENCE/**"],
 		environment: "node",
-		pool: "threads",
+		// Threads share one table of open files. On Windows a thread that opened the console (`terminalSize`) closes that
+		// file number again when it ends, and by then another thread's file may have it: EBADF in an unrelated test.
+		pool: process.platform === "win32" ? "forks" : "threads",
 		maxWorkers: 4,
 		isolate: true,
 		passWithNoTests: false,
