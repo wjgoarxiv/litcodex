@@ -13,6 +13,7 @@ import {
 	realpathSync,
 	renameSync,
 	rmSync,
+	symlinkSync,
 	utimesSync,
 	writeFileSync,
 } from "node:fs";
@@ -323,7 +324,7 @@ describe("restore point: what a restore writes over", () => {
 		take(root, "link");
 		const away = mkdtempSync(join(tmpdir(), "restore-away-"));
 		folders.push(away);
-		execFileSync("ln", ["-s", away, join(root, ".litcodex", "restored-over")]);
+		symlinkSync(away, join(root, ".litcodex", "restored-over"), "junction");
 		write(root, "src/app.py", "newer\n");
 		expect(() => restoreSnapshot(root, root, "link")).toThrow(/link/u);
 		expect(readdirSync(away)).toEqual([]);
@@ -448,7 +449,7 @@ describe("restore point: the run around it", () => {
 			"rm -rf notes/{old,x}",
 			"rm -rf -- notes/old",
 			"rm -rf results",
-			`rm -rf ${p.real}/notes/old`,
+			`rm -rf ${p.real.replaceAll("\\", "/")}/notes/old`,
 			"python3 -c \"import shutil; shutil.rmtree('notes/old')\"",
 			...(existsSync(join(p.root, "NOTES")) ? ["rm -rf Notes/Old"] : []),
 		];

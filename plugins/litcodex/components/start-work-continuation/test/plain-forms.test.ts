@@ -70,9 +70,14 @@ describe("plainForms", () => {
 			`for p in ${"a ".repeat(16)}; do ls ${"$p ".repeat(1200)}; done`,
 		];
 		for (const command of long) {
-			const start = performance.now();
-			plainForms(command);
-			expect(performance.now() - start, command.slice(0, 40)).toBeLessThan(1000);
+			// The fastest of three: a busy machine can hold up one run, a scan that freezes is slow every time.
+			let ms = Number.POSITIVE_INFINITY;
+			for (let run = 0; run < 3; run += 1) {
+				const start = performance.now();
+				plainForms(command);
+				ms = Math.min(ms, performance.now() - start);
+			}
+			expect(ms, command.slice(0, 40)).toBeLessThan(1000);
 		}
 	});
 });

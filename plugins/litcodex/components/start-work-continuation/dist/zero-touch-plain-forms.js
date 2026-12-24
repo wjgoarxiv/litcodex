@@ -893,7 +893,7 @@ const MAX_READ = 200_000;
 const MADE_FOLDER = "/tmp/.litcodex-mktemp-";
 const NEW_FOLDER = /(?<=^|[\s;&|(])([A-Za-z_]\w*)=("?)\$\(mktemp -d(?: -t [\w.-]+| (?:\/tmp\/)?[\w.-]+)?\)\2(?=[\s;&|)]|$)/gu;
 /** Whether a path lies in a folder the judged command makes with `mktemp -d`. */
-export const inMadeFolder = (path) => resolve(path).startsWith(MADE_FOLDER);
+export const inMadeFolder = (path) => resolve(path).startsWith(resolve(MADE_FOLDER));
 const formsOf = (typed) => {
     const command = typed.replace(NEW_FOLDER, (_, name) => `${name}=${MADE_FOLDER}${name}`);
     const plain = withoutData(command);
