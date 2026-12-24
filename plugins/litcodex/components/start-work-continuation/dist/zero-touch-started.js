@@ -1076,7 +1076,7 @@ const commandsOf = (script, python, { loads, secret, cwd }) => {
         if (pending.length > MAX_COMMANDS * 4)
             fail();
     }
-    // What a helper is handed, when it reads as a command: `git(["push"])`, `run("npm", ["publish"])`, `run("git push")`.
+    // What a helper is handed, when it reads as a command: `git(["push"])`, `run("gh", ["release"])`, `run("git push")`.
     function handedOn(name, values) {
         const list = values.flatMap((value) => value.list ?? [value]);
         const text = list[0]?.word?.includes(" ") ? list[0].word : null;
