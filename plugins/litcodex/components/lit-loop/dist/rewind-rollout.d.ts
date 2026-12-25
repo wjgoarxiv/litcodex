@@ -1,6 +1,8 @@
 export declare const HEAD_BYTES: number;
 export declare const TAIL_BYTES: number;
 export declare const TOTAL_BYTES: number;
+/** User messages Codex itself inserts: they are context, not something the user typed. */
+export declare const INJECTED: RegExp;
 export interface RolloutFile {
     readonly path: string;
     readonly id: string;

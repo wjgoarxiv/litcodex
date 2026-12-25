@@ -25,6 +25,7 @@ import { fileURLToPath } from "node:url";
 import { EXPLICIT_SKILL_ROUTES } from "@litcodex/lit-loop/dist/codex-hook.js";
 import { isExactBareHandoffPrompt } from "@litcodex/lit-loop/dist/handoff-route.js";
 import { modeForToken } from "@litcodex/lit-loop/dist/modes.js";
+import { isNowRoute } from "@litcodex/lit-loop/dist/now-question.js";
 import { isExactBareScientificVisualizationPrompt } from "@litcodex/lit-loop/dist/scientific-visualization-route.js";
 import { matchLitTrigger } from "@litcodex/lit-loop/dist/trigger.js";
 import {
@@ -397,6 +398,7 @@ function extractPublicHookRouteRows(text) {
 
 function nativeHookModeForForm(form) {
 	if (isExactBareHandoffPrompt(form)) return "lit-handoff";
+	if (isNowRoute(form)) return "lit-adhd";
 	if (isExactBareScientificVisualizationPrompt(form)) return "lit-scientific-visualization";
 	const explicit = EXPLICIT_SKILL_ROUTES.find(({ route }) => route.test(form));
 	if (explicit !== undefined) return explicit.skill;

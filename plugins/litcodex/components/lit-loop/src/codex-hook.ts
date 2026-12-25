@@ -250,7 +250,7 @@ export function isLitPreToolUseCreateGoalInput(value: unknown): value is LitPreT
  */
 export function formatAdditionalContextOutput(
 	additionalContext: string,
-	mode: LitMode,
+	mode: LitMode | "lit-now",
 	env: NodeJS.ProcessEnv = process.env,
 ): string {
 	const normalized = additionalContext.replace(/\r\n/g, "\n").replace(/\r/g, "\n").trim();

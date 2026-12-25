@@ -1,6 +1,6 @@
 ---
 name: lit-adhd
-description: "What do I do now? A six-line verdict card across my Codex sessions: what changed, one action, what to type, why. detail = KPI board, recap = journey map."
+description: "`lit now`, 'What should I do now?', 현재 상황은?: where we stand, what to do. lit adhd = verdict card across sessions, detail = KPIs, recap = map."
 metadata:
   short-description: Read-only verdict card across sessions; detail board and recap views (alias lit-rewind)
 goal: never
@@ -61,6 +61,7 @@ verdicts: [PASS, FAIL, BLOCKED]
 | --- | --- | --- |
 | hook-injected | `lit adhd`, `lit rewind`, `lit-adhd`, `lit-rewind` | The hook named this body and the directive. Run the collector, then write the brief. |
 | skill mention | `$lit-adhd`, `$litcodex:lit-adhd`, `$lit-rewind` | Same procedure; Codex loaded the skill from its catalog. |
+| now | `lit now`, `lit 지금`, `lit 현황`, `$lit-adhd now`, or a plain question that is the whole prompt ("What should I do now?", "현재 상황은?") | A session with work answers from `references/lit-now.md`, without this body; a fresh one prints the verdict card. For the typed words the hook decides and says which. The banner names `lit-now`. |
 | card (default) | `lit adhd`, `lit rewind` with no view word | No view flag: print the six-line verdict card. |
 | here | `--here`, `여기만`, `this folder only` | Pass `--here`; the view stays the same. |
 | detail | `lit adhd detail`, `lit adhd 자세히`, `lit rewind detail`, "show every session" | Pass `--detail`; print the KPI board and the per-session detail list under it. |

@@ -137,8 +137,8 @@ lit src/dates.js의 날짜 파싱 버그를 테스트와 함께 고쳐줘
 `no`로 답하면 됩니다. 그다음 Codex가 실패하는 테스트를 쓰고, 버그를 고치고, 테스트를 다시 돌린 뒤 무엇을 확인했고 무엇은
 확인하지 못했는지 알려 줍니다.
 
-돌아가는 실행을 멈추려면 `lit cancel`이라고 입력하세요. 하루를 마칠 때는 `handoff`만 따로 보내면 됩니다. 다음에 와서
-`lit adhd recap`이라고 하면 어디까지 했는지 보여 줍니다.
+돌아가는 실행을 멈추려면 `lit cancel`이라고 입력하세요. 하루를 마칠 때는 `handoff`만 따로 보내면 됩니다. 다음에
+돌아왔을 때나 흐름을 놓쳤을 때 `lit now`라고 하면 지금 어디까지 왔고 내가 할 일이 무엇인지 알려 줍니다.
 
 `lit`을 붙이지 않은 요청은 평소의 Codex 그대로 처리됩니다. LitCodex의 짧은 기본 규칙과 안전 훅만 켜져 있습니다.
 
@@ -156,9 +156,10 @@ lit src/dates.js의 날짜 파싱 버그를 테스트와 함께 고쳐줘
 | 한 일을 검토받기 | `lit review` | 다섯 갈래의 검토, 문제부터 |
 | 궁금한 것 조사하기 | `lit research <질문>` | 출처가 달린 답 |
 | 오늘은 여기까지 | `handoff` | 결정한 것과 다음 할 일을 적은 파일 |
-| 돌아와서 이어 가기 | `lit adhd`, `lit adhd recap` | 지금 할 일 하나, 또는 전체 지도 |
+| 지금 상황 보기 | `lit now` | 끝난 일, 돌아가는 일, 지금 내가 할 일. 새 세션에서는 최근 세션들을 모은 카드 |
 
-`lit adhd`는 한국어로 답합니다. 영어로 보려면 `--en`을 붙이거나 `lit adhd recap en`이라고 입력하세요.
+이 카드는 `lit adhd`로, 전체 지도는 `lit adhd recap`으로도 볼 수 있습니다. `lit adhd`는 한국어로 답합니다.
+영어로 보려면 `--en`을 붙이거나 `lit adhd recap en`이라고 입력하세요.
 
 [그림으로 보는 모든 스킬](./docs/skills-Ko-KR.md) · [모든 명령과 설정](./docs/reference-Ko-KR.md#명령어)
 
@@ -180,7 +181,7 @@ lit src/dates.js의 날짜 파싱 버그를 테스트와 함께 고쳐줘
 
 <p align="center"><img src="./docs/assets/gallery/end-report.webp" width="820" alt="묻지 않는 실행의 끝 보고서입니다. csv-export가 스스로 끝났고 답을 기다리는 것이 없습니다. 다섯 줄 중 네 줄을 끝냈고, 4번 Upload the sample file은 저장소 비밀번호가 필요해 막혔고, git push origin main은 건너뛰었으며, --exact 선택지와 함께 되돌리는 명령이 있습니다. 줄은 바꿈했고 경로는 줄였습니다." /></p>
 
-**돌아왔을 때는** `lit adhd recap`이 지나온 길을 그려 줍니다. 끝낸 계획, 지금 돌아가는 것, 나를 기다리는 것, 목표까지 남은
+**전체 지도가 보고 싶을 때는** `lit adhd recap`이 지나온 길을 그려 줍니다. 끝낸 계획, 지금 돌아가는 것, 나를 기다리는 것, 목표까지 남은
 거리, 그리고 다음 한 걸음입니다. Codex 채팅에는 같은 지도가 글로 나옵니다.
 
 <p align="center"><img src="./docs/assets/gallery/recap-ko.webp" width="820" alt="지어낸 csv-tools 프로젝트의 lit adhd recap 화면입니다. 한 줄 요약, 끝난 계획 세 개와 다음 계획이 북극성까지 이어지는 길, 돌아가는 것 없음, 나를 기다리는 질문 하나, 게이지 두 개(기준 3개 중 2개, 로드맵 7줄 중 4줄), 그리고 문서 예제를 실행해 보는 다음 한 걸음이 있습니다." /></p>

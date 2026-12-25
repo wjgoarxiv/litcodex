@@ -259,8 +259,8 @@ Check adding and completing a task, and record anything you could not verify.
 ```
 
 When it finishes, look at three things: the page itself (open it and add a task), the checks that actually ran, and
-what is still open. `lit adhd recap` draws a map of where the work stands. Send `handoff` on its own before you close the session,
-and in the next one ask Codex to read that packet and the project goals first.
+what is still open. `lit now` says where the work stands and what you have to do. Send `handoff` on its own before you
+close the session, and in the next one ask Codex to read that packet and the project goals first.
 
 ## What you get
 
@@ -455,6 +455,13 @@ instead of skipping them, and the whole list comes back at the end in one inbox 
 <p align="center"><img src="./assets/gallery/inbox.webp" width="900" alt="The end-of-run inbox from the Stop hook: the run needs your answer, the three parked steps newest first — git push origin main --tags, npm publish --access public, git tag v0.3.1 — and the answers lit approve x, lit deny, lit clear, and lit pause or lit resume." /></p>
 
 <p align="center"><img src="./assets/gallery/done.webp" width="900" alt="The Stop reply at the end of a work turn: LIT · lit-loop · turn done · all 5 tasks done, the stage path at work 5/5, and the plan rows ticked, including Run the full test suite." /></p>
+
+### Where things stand
+
+`lit now` says where things stand. In a session that has work, it shows each stage, what is happening, and what you have
+to do, which may be nothing. In a new session it shows the card of your recent sessions. You can also just ask, without
+`lit`: "What should I do now?" gets the same answer when it is the whole message. It only reads, so running work goes on
+and a question waiting for your answer stays open.
 
 ### After a break
 
@@ -880,6 +887,7 @@ gets nothing added. Nothing loads by itself and nothing leaves your machine.
 | `lit brainstorm`, `lit ideation` or `lit idea` | **lit-brainstorm** | Many different options, narrowed to a short list you pick from; nothing is built |
 | `lit schematic` or `lit-schematic` | **lit-schematic** | Draws real equipment as SVG, PDF and PNG |
 | `lit hijack` or `lit-hijack` | **lit-hijack** | Ports a technique someone else published into your own skill |
+| `lit now`, `lit 지금` or `lit 현황` | **lit-adhd** | Where this session stands and what you do now; a new session gets the card of your recent sessions. A plain question that is the whole message ("What should I do now?") gets the same answer |
 | `lit adhd` or `lit rewind` | **lit-adhd** | Read-only "so what do I do now?" card across your recent Codex sessions; `lit adhd detail` gives the KPI board and `lit adhd recap` the journey map |
 | `litgoal` or `lit goal` | **litgoal** | Sets and keeps the finish line for lit-loop and Start Work |
 | `lit ultra-brainstorm <topic>` | **ultra-brainstorm** | Asks how many cheap idea agents to run (100 suggested), then fans them out and returns a judged top ten; nothing is built |
@@ -899,12 +907,16 @@ only. `lit check-back` reports what a running plan did since the last report, fr
 `lit clear`, `lit skip-row`, `lit pause`, `lit resume` and `lit cancel` steer a Start Work run.
 
 <details>
-<summary>More on six of these modes</summary>
+<summary>More on these modes</summary>
 
 - **`lit-schematic`:** draws a P&ID, PFD, apparatus figure or isometric cutaway; a bare `lit` with such a request
   reaches it too.
 - **`lit-hijack`:** takes a post, article, repo or PDF; provenance and licence come first, then a spec without the
   source wording, a separate build, and a before and after proof. Korean 하이재킹 and 하이잭 work after `lit`.
+- **`lit now`:** a view of `lit-adhd`. The prompt hook tells a session with work from a new one by the session record
+  Codex keeps, and hands Codex the short answer format or the card command. Only a language, a form or such a question may
+  follow (`lit now in English`); `lit now <a task>` is an ordinary lit task. A question in quotes or a code block does nothing. Without
+  the hook, `$litcodex:lit-adhd now` asks for the same view.
 - **`lit-adhd`:** answers "so what do I do now?" in about six lines: what changed since you last looked (only
   proven finishes count), the one action with its exact input, why and what happens if you skip it, at most two
   other things that wait on you, and how much it could read. A push or a publish only ever shows up as a question

@@ -4,6 +4,7 @@
 // rules), so it makes no model call and writes no state. Only the prompt's first 80 characters are shown, with
 // control characters blanked. The suggestion tier is shown before the installed-extension check.
 import { modeForToken } from "./modes.js";
+import { isNowRoute, isStatusQuestion } from "./now-question.js";
 import { firedSkills, namesRoute } from "./suggest.js";
 import { matchLitTrigger } from "./trigger.js";
 const SHOWN = 80;
@@ -35,7 +36,11 @@ export function routeWhy(prompt) {
     const lines = [`Prompt: ${shown(prompt)}`];
     const match = matchLitTrigger(prompt);
     const bare = modeForToken("lit");
-    if (match === null) {
+    const now = isNowRoute(prompt);
+    if (now || isStatusQuestion(prompt)) {
+        lines.push("Route: lit-now (a view of lit-adhd)", `Rule: ${now ? "`lit now` with nothing else to do" : "the whole prompt asks where things stand"}`, `Runner-up: ${match === null ? "none (a plain Codex turn)" : routeOf(match)}`);
+    }
+    else if (match === null) {
         const offered = suggestion(prompt);
         lines.push(offered === null ? "Route: none (a plain Codex turn)" : `Route: ${offered}`, offered === null
             ? "Rule: no `lit` word, workflow name or suggestion rule matched"

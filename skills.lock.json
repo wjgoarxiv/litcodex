@@ -413,12 +413,12 @@
 		},
 		"lit-adhd": {
 			"skillMd": {
-				"bytes": 32305,
-				"sha256": "eca4b5bac40001565381fb2d633197734e8a09f40e6db09040912032048b1c38"
+				"bytes": 32658,
+				"sha256": "85a91f3681fb8e7578d2b86abdcb7c4cb3bf9f64960050f39bf2d1525224c5f9"
 			},
-			"files": 5,
-			"bytes": 50390,
-			"sha256": "3cc2c65d26e8a29f455afa33214923266ed13dbdeb80aa2f91aba0a6eb4bd6b6"
+			"files": 6,
+			"bytes": 54070,
+			"sha256": "79c26c73eb306557526aac95f87dedfed0737ad86b2abe45a50ea790050d3ddf"
 		},
 		"lit-brainstorm": {
 			"skillMd": {
@@ -1291,6 +1291,10 @@
 		"plugins/litcodex/components/lit-loop/dist/motion-route.js",
 		"plugins/litcodex/components/lit-loop/dist/native-worker.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/native-worker.js",
+		"plugins/litcodex/components/lit-loop/dist/now-question.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/now-question.js",
+		"plugins/litcodex/components/lit-loop/dist/now-route.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/now-route.js",
 		"plugins/litcodex/components/lit-loop/dist/plan-check.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/plan-check.js",
 		"plugins/litcodex/components/lit-loop/dist/plan-notice.d.ts",
@@ -1365,6 +1369,8 @@
 		"plugins/litcodex/components/lit-loop/dist/session-archive.js",
 		"plugins/litcodex/components/lit-loop/dist/session-liveness.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/session-liveness.js",
+		"plugins/litcodex/components/lit-loop/dist/session-work.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/session-work.js",
 		"plugins/litcodex/components/lit-loop/dist/sessions-list.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/sessions-list.js",
 		"plugins/litcodex/components/lit-loop/dist/skill-cores.d.ts",
@@ -1524,6 +1530,7 @@
 		"plugins/litcodex/components/lit-loop/src/lit-hijack-content.test.ts",
 		"plugins/litcodex/components/lit-loop/src/lit-mark.test.ts",
 		"plugins/litcodex/components/lit-loop/src/lit-mark.ts",
+		"plugins/litcodex/components/lit-loop/src/lit-now.test.ts",
 		"plugins/litcodex/components/lit-loop/src/lit-plan-litgoal-content.test.ts",
 		"plugins/litcodex/components/lit-loop/src/lit-plan-start-work-contract.test.ts",
 		"plugins/litcodex/components/lit-loop/src/litresearch-scientific-contract.test.ts",
@@ -1553,6 +1560,8 @@
 		"plugins/litcodex/components/lit-loop/src/native-worker.test.ts",
 		"plugins/litcodex/components/lit-loop/src/native-worker.ts",
 		"plugins/litcodex/components/lit-loop/src/no-external-skill-hint.test.ts",
+		"plugins/litcodex/components/lit-loop/src/now-question.ts",
+		"plugins/litcodex/components/lit-loop/src/now-route.ts",
 		"plugins/litcodex/components/lit-loop/src/one-shot-claim.test.ts",
 		"plugins/litcodex/components/lit-loop/src/plain-words.test.ts",
 		"plugins/litcodex/components/lit-loop/src/plan-check.test.ts",
@@ -1629,6 +1638,7 @@
 		"plugins/litcodex/components/lit-loop/src/session-archive.ts",
 		"plugins/litcodex/components/lit-loop/src/session-liveness.test.ts",
 		"plugins/litcodex/components/lit-loop/src/session-liveness.ts",
+		"plugins/litcodex/components/lit-loop/src/session-work.ts",
 		"plugins/litcodex/components/lit-loop/src/sessions-list.test.ts",
 		"plugins/litcodex/components/lit-loop/src/sessions-list.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-cores.ts",
@@ -1684,6 +1694,7 @@
 		"plugins/litcodex/components/lit-loop/test/fixtures/guard-transcripts/malformed.jsonl",
 		"plugins/litcodex/components/lit-loop/test/fixtures/guard-transcripts/user-mentions-marker.jsonl",
 		"plugins/litcodex/components/lit-loop/test/fixtures/lit-trigger-cases.json",
+		"plugins/litcodex/components/lit-loop/test/fixtures/now-phrases.json",
 		"plugins/litcodex/components/lit-loop/test/fixtures/rewind/sessions/2026/10/25/rollout-2026-10-25T09-00-00-aaaaaaaa-1111-4111-8111-aaaaaaaaaaaa.jsonl",
 		"plugins/litcodex/components/lit-loop/test/fixtures/rewind/sessions/2026/10/25/rollout-2026-10-25T10-30-00-bbbbbbbb-2222-4222-8222-bbbbbbbbbbbb.jsonl",
 		"plugins/litcodex/components/lit-loop/test/fixtures/skill-doc-contract.json",
@@ -2230,6 +2241,7 @@
 		"plugins/litcodex/skills/lit-adhd/SKILL.md",
 		"plugins/litcodex/skills/lit-adhd/agents/openai.yaml",
 		"plugins/litcodex/skills/lit-adhd/references/card-examples.md",
+		"plugins/litcodex/skills/lit-adhd/references/lit-now.md",
 		"plugins/litcodex/skills/lit-adhd/references/recap.md",
 		"plugins/litcodex/skills/lit-adhd/references/status-taxonomy.md",
 		"plugins/litcodex/skills/lit-brainstorm/SKILL.md",

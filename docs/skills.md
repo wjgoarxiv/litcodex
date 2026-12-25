@@ -105,8 +105,8 @@ short LitCodex stub: Codex asks one y/n, installs the skill on a yes and carries
 </tr>
 <tr>
 <td><img src="./assets/skills/lit-adhd.webp" width="240" alt="One read-only brief across recent Codex sessions: what each was asked, what waits on you, progress gauges, paused work and one next step to run with go." /></td>
-<td><code>lit-adhd</code><br /><sub><code>lit adhd</code> · <code>lit rewind</code> · <code>$litcodex:lit-adhd</code></sub></td>
-<td>Answers "where was I" across your recent Codex sessions without touching anything: what each session was asked and last said, which ones wait on you, a progress gauge for each and for this worktree, paused work, and one next step you start by saying <code>go</code>.</td>
+<td><code>lit-adhd</code><br /><sub><code>lit now</code> · <code>lit adhd</code> · <code>$litcodex:lit-adhd</code></sub></td>
+<td><code>lit now</code> says where this session stands and what you do now; a new session gets the card of your recent ones. <code>lit adhd</code> is that card, and answers "where was I" across your recent Codex sessions without touching anything: what each session was asked and last said, which ones wait on you, a progress gauge for each and for this worktree, paused work, and one next step you start by saying <code>go</code>.</td>
 </tr>
 <tr>
 <td><img src="./assets/skills/lit-pptx.webp" width="240" alt="Ask for slides with lit and the skill first picks one of thirteen design directions for the content (or the one you name, such as neo-brutalism), names it with two alternatives, then builds an editable, dense PowerPoint deck in Pretendard with its Markdown source. QA checks layout, title variety and fill; rendered slides are inspected when LibreOffice is present." /></td>
@@ -279,6 +279,8 @@ A few skills are worth knowing by name:
   under it. Nothing from your project runs until you answer. An exact `yes` starts the work with no goal; an exact `yes goal` starts the work and sets the goal
   together. If the work cannot start, no goal is set either. `lit cancel` tells you how to
   clear a goal LitCodex set. Read-only skills never set one.
+- **Where are we, what do I do.** `lit now` answers for this session: the stages, what is happening, and what you do
+  now. In a new session it shows the card below.
 - **Where was I.** After a break, `lit adhd` (or `lit rewind`) answers "so what do I do now?" in about six lines:
   what changed since your last look, the one action and its exact input, why and what happens if you skip it, at
   most two other things that wait on you, and what it could not read. Only proven finishes count, and a push or

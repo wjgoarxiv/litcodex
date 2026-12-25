@@ -104,8 +104,8 @@
 </tr>
 <tr>
 <td><img src="./assets/skills/lit-adhd.webp" width="240" alt="최근 Codex 세션 전체를 읽기 전용으로 한 번에 정리합니다. 각 세션의 요청, 나를 기다리는 것, 진행 게이지, 멈춘 작업, go로 실행할 다음 한 걸음을 보여줍니다." /></td>
-<td><code>lit-adhd</code><br /><sub><code>lit adhd</code> · <code>lit rewind</code> · <code>$litcodex:lit-adhd</code></sub></td>
-<td>"나 어디까지 했지"에 최근 Codex 세션 전체를 건드리지 않고 답합니다. 세션마다 요청과 마지막 응답, 나를 기다리는 세션, 세션별·워크트리별 진행 게이지, 멈춘 작업, 그리고 <code>go</code>라고 입력해 시작하는 다음 한 걸음을 보여줍니다.</td>
+<td><code>lit-adhd</code><br /><sub><code>lit now</code> · <code>lit adhd</code> · <code>$litcodex:lit-adhd</code></sub></td>
+<td><code>lit now</code>는 이 세션의 상황과 지금 내가 할 일을 알려 주고, 새 세션에서는 최근 세션들을 모은 카드를 보여 줍니다. <code>lit adhd</code>가 그 카드이며, "나 어디까지 했지"에 최근 Codex 세션 전체를 건드리지 않고 답합니다. 세션마다 요청과 마지막 응답, 나를 기다리는 세션, 세션별·워크트리별 진행 게이지, 멈춘 작업, 그리고 <code>go</code>라고 입력해 시작하는 다음 한 걸음을 보여줍니다.</td>
 </tr>
 <tr>
 <td><img src="./assets/skills/lit-pptx.webp" width="240" alt="lit으로 발표자료를 요청하면 내용에 맞는(또는 말씀하신 네오 브루탈리즘 같은) 디자인 방향 열세 가지 중 하나를 먼저 고르고, 고른 방향과 대안 두 가지를 밝힌 뒤 Pretendard로 빽빽하게 채운 편집 가능한 PowerPoint 파일과 원고 Markdown을 만듭니다. 배치, 제목 다양성, 채움을 검사하고 LibreOffice가 있으면 렌더링된 슬라이드도 확인합니다." /></td>
@@ -275,6 +275,8 @@
   계획과 확인을 Codex `/goal` 한 줄로 바꾸고, `Approve plan and start work? (yes / yes goal / edit / no)`라고 묻고, 그 아래에 ``Goal for `yes goal`: /goal <조건>``
   줄을 붙입니다. 답하기 전에는 프로젝트의 어떤 명령도 실행하지 않습니다. 정확히 `yes`라고 하면 목표 없이 작업만 시작되고, 정확히 `yes goal`이라고 하면 작업이 시작되면서
   목표도 걸립니다. 작업을 시작할 수 없으면 목표도 걸지 않습니다. `lit cancel`은 LitCodex가 건 목표를 지우는 법을 알려 줍니다. 읽기 전용 스킬은 목표를 걸지 않습니다.
+- **지금 어디쯤이고 내가 뭘 하면 되지.** `lit now`가 이 세션의 단계별 상황, 지금 하는 일, 내가 할 일을 알려 줍니다. 새 세션에서는
+  아래의 카드를 보여 줍니다.
 - **나 어디까지 했지.** 쉬었다 돌아오면 `lit adhd`(또는 `lit rewind`)가 "그래서 지금 뭘 하지?"에 여섯 줄 안팎으로
   답합니다. 지난번 본 뒤 바뀐 것, 할 일 하나와 정확한 입력, 이유와 안 하면 생기는 일, 나를 기다리는 다른 일 최대 두 개,
   읽지 못한 것이 나옵니다. 증거가 있는 완료만 세고, push나 배포는 언제나 질문으로만 나옵니다. 예전 `lit recap`은

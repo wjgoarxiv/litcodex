@@ -92,7 +92,8 @@ lit add input validation to the signup form
 
 The reply opens with `🔥 **LIT IGNITED · <discipline>** 🔥`, and from there the request is a goal with
 checks. It counts as done once every check has passing evidence. The records live under
-`.litcodex/lit-loop/` in your project, and `lit adhd recap` draws a map of where the work stands: the plans you finished,
+`.litcodex/lit-loop/` in your project. Type `lit now` to hear where things stand and what you have to do; in a new
+session it shows a card of your recent sessions. `lit adhd recap` draws the whole map: the plans you finished,
 what runs now, what waits for you and one next step. Before you leave, send
 exact bare `handoff` and the next session gets a continuation packet to start from. When you need
 publication plots, send the exact bare `lit-scientific-visualization` hook route. The plotting skill is an extension:

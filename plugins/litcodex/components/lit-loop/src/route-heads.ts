@@ -32,7 +32,7 @@ const AUTHORITY =
 const BLOCKED =
 	"Stop with one line `BLOCKED: <cause> — <smallest unblocker>` when approval, credentials, a safe host capability or real evidence is missing. Never publish, push, tag, delete unrelated work or expose secrets without the user's approval.";
 
-const banner = (route: string): string[] => [
+export const banner = (route: string): string[] => [
 	"First user-visible line this turn MUST be exactly:",
 	`🔥 **LIT IGNITED · ${route}** 🔥`,
 	AUTHORITY,

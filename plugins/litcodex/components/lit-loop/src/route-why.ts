@@ -5,6 +5,7 @@
 // control characters blanked. The suggestion tier is shown before the installed-extension check.
 
 import { modeForToken } from "./modes.js";
+import { isNowRoute, isStatusQuestion } from "./now-question.js";
 import { firedSkills, namesRoute } from "./suggest.js";
 import { type LitTriggerMatch, matchLitTrigger } from "./trigger.js";
 
@@ -39,7 +40,14 @@ export function routeWhy(prompt: string): string {
 	const lines = [`Prompt: ${shown(prompt)}`];
 	const match = matchLitTrigger(prompt);
 	const bare = modeForToken("lit");
-	if (match === null) {
+	const now = isNowRoute(prompt);
+	if (now || isStatusQuestion(prompt)) {
+		lines.push(
+			"Route: lit-now (a view of lit-adhd)",
+			`Rule: ${now ? "`lit now` with nothing else to do" : "the whole prompt asks where things stand"}`,
+			`Runner-up: ${match === null ? "none (a plain Codex turn)" : routeOf(match)}`,
+		);
+	} else if (match === null) {
 		const offered = suggestion(prompt);
 		lines.push(
 			offered === null ? "Route: none (a plain Codex turn)" : `Route: ${offered}`,

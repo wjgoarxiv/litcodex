@@ -1,5 +1,6 @@
 import type { LitMode } from "./modes.js";
 export type DirectiveMode = Exclude<LitMode, "lit-commit" | "lit-team" | "lit-burnoff" | "lit-burnoff-file" | "lit-humanizer" | "lit-fetch" | "lit-code" | "ultra-brainstorm" | "autoconference" | "autoresearch" | "wikify">;
+export declare const banner: (route: string) => string[];
 /** lit-crucible on a plan or a run that exists (crucible-mode.ts picks it); the detail is in `references/premortem.md`. */
 export declare const LIT_CRUCIBLE_JUDGING: string[];
 /** Added under the review-work head when the user forced plan review (`review-plan`, `lit plan review`, `lit 계획 리뷰`). */

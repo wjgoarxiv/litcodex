@@ -142,8 +142,8 @@ The reply opens with `🔥 LIT IGNITED · lit-loop 🔥`. When your project has 
 goal, and you answer `yes` or `no`. Then Codex writes a test that fails, fixes the bug, runs the test again, and tells you
 what it checked and what it could not.
 
-To stop a run, type `lit cancel`. When you stop for the day, type `handoff` on its own. Next time, type
-`lit adhd recap` and Codex shows you where you were.
+To stop a run, type `lit cancel`. When you stop for the day, type `handoff` on its own. Next time, or whenever
+you lose the thread, type `lit now` and Codex tells you where things stand and what you have to do.
 
 A request without `lit` runs as plain Codex. Only LitCodex's short standing rules and its safety hooks stay on.
 
@@ -161,9 +161,10 @@ Most days `lit <task>` is all you need. For a bigger job, go step by step; each 
 | Have work reviewed | `lit review` | A review from five angles, problems first |
 | Research a question | `lit research <question>` | An answer with its sources |
 | Stop for now | `handoff` | Decisions and the next step, saved to a file |
-| Come back | `lit adhd`, `lit adhd recap` | The one thing to do now, or the whole map |
+| See where things stand | `lit now` | What is done, what is running, and what you do now. In a new session, a card of your recent sessions |
 
-`lit adhd` answers in Korean; add `--en`, or type `lit adhd recap en`, for English.
+The card is also there as `lit adhd`, and the whole map as `lit adhd recap`. `lit adhd` answers in Korean;
+add `--en`, or type `lit adhd recap en`, for English.
 
 [All skills, with pictures](./docs/skills.md) · [every command and setting](./docs/reference.md#commands)
 
@@ -185,7 +186,7 @@ puts your files back. The long lines are wrapped and the paths shortened here.
 
 <p align="center"><img src="./docs/assets/gallery/end-report.webp" width="820" alt="End report of a run that does not ask: csv-export ended by itself and nothing waits for an answer; 4 of 5 rows done; row 4, Upload the sample file, is blocked because it needs the storage password; git push origin main was skipped; and the restore command with its --exact option. Lines are wrapped and paths shortened." /></p>
 
-**When you come back,** `lit adhd recap` draws the road so far: the plans you finished, what is running, what waits for you,
+**When you want the whole map,** `lit adhd recap` draws the road so far: the plans you finished, what is running, what waits for you,
 how far the goal still is, and one next step. The Codex chat shows the same map as plain text.
 
 <p align="center"><img src="./docs/assets/gallery/recap-en.webp" width="820" alt="lit adhd recap for a made-up csv-tools project: a one-line summary, a route with three finished plans and the next one before the north star, nothing running, one question waiting for you, two gauges (2 of 3 bars with a pass, 4 of 7 roadmap rows) and the next step, run the docs example and note the result." /></p>

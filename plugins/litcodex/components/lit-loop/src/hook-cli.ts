@@ -52,6 +52,7 @@ import {
 	writeThreadPointer,
 } from "./live-step.js";
 import { evaluateAutoloopStop, notePause } from "./loop-guards.js";
+import { nowOutput } from "./now-route.js";
 import { newestPlanNotice } from "./plan-notice.js";
 import {
 	evaluatePlanPersistence,
@@ -79,6 +80,7 @@ import { readScreenSettings } from "./screen-settings.js";
 import { screenLook } from "./screen-status.js";
 import { sweepSessionState } from "./session-archive.js";
 import { recordLiveness } from "./session-liveness.js";
+import { standingWait } from "./session-work.js";
 import { installedExtensions } from "./skill-plan.js";
 import { evaluateSkillPlanStop, evaluateSkillPlanWrite, recordSkillPlan } from "./skill-plan-stop.js";
 import { applyPromptToStack, frameToResume } from "./stack-hook.js";
@@ -227,6 +229,15 @@ export async function runUserPromptSubmitHookCli(
 		const live = hookSessionScope(parsed, repoRoot);
 		if (live !== null && workflowTurn(live.cwd, live.sessionId) !== null) {
 			recordTurnStart(live.cwd, live.sessionId, auto.now);
+		}
+		// `lit now` and the plain questions behind it only read, so they end here, before anything that would take the
+		// prompt for an answer, a new task or the end of a waiting question.
+		const status = isSubagent(parsed)
+			? null
+			: nowOutput(parsed.prompt, parsed.transcript_path ?? null, auto.env ?? process.env);
+		if (status !== null) {
+			stdout.write(hookJson(withAutoHandoffReload(status, parsed, repoRoot, auto)));
+			return 0;
 		}
 		// An interface audit prompt makes this turn read-only; any other prompt clears that (X16).
 		if (live !== null) recordInterfaceMode(live.cwd, live.sessionId, parsed.prompt);
@@ -751,7 +762,9 @@ export async function runStopPlanPersistenceHookCli(
 		const asked = goalQuestionOpen(scope.cwd, scope.sessionId, auto.now ?? Date.now());
 		const question = closingQuestion(lastMsg) ?? (detectWaitReason(lastMsg) === "question" ? lastMsg : null);
 		noteClosingQuestion(scope.cwd, scope.sessionId, lastMsg, question);
-		const waiting = asked || question !== null || detectWaitReason(lastMsg) !== null;
+		// "What do I do?" does not answer the question before it: that one still waits.
+		const standing = standingWait(typeof record["transcript_path"] === "string" ? record["transcript_path"] : null);
+		const waiting = asked || question !== null || detectWaitReason(lastMsg) !== null || standing !== null;
 		const persistence = evaluatePlanPersistence(scope.cwd, scope.sessionId, auto.now, waiting);
 		if (persistence.decision === "block") {
 			stdout.write(hookJson(formatStopBlockOutput(persistence.reason)));
@@ -781,7 +794,7 @@ export async function runStopPlanPersistenceHookCli(
 		// A turn that start-work carries on is not over and waits for nobody, whatever word began it.
 		const continuing =
 			typeof turnId === "string" && continuingWork(scope.cwd, scope.sessionId, turnId, stop) !== null;
-		const waitReason = continuing ? null : (detectWaitReason(lastMsg) ?? (asked ? "question" : null));
+		const waitReason = continuing ? null : (detectWaitReason(lastMsg) ?? (asked ? "question" : standing));
 		// Each skill the prompt planned is loaded or skipped before the turn ends (one block per plan).
 		const unplanned = continuing
 			? null
@@ -799,7 +812,7 @@ export async function runStopPlanPersistenceHookCli(
 			return 0;
 		}
 		// The model's own last reply waits on the user (a pending goal question alone does not excuse the work checks).
-		const replyWaits = detectWaitReason(lastMsg) !== null;
+		const replyWaits = detectWaitReason(lastMsg) !== null || standing !== null;
 		// A lit-loop goal with open criteria sends the model back to the next one (capped); never while waiting.
 		const autoloop =
 			continuing || replyWaits

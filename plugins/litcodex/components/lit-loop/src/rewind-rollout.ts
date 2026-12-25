@@ -17,7 +17,7 @@ const MAX_FILES = 3000;
 const MAX_DEPTH = 4;
 const ROLLOUT_NAME = /^rollout-.*?([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl$/u;
 /** User messages Codex itself inserts: they are context, not something the user typed. */
-const INJECTED =
+export const INJECTED =
 	/^\s*(?:<environment_context>|<user_instructions>|<INSTRUCTIONS>|# AGENTS\.md|<turn_aborted>|<skill>|<user_shell_command>)/u;
 
 export interface RolloutFile {

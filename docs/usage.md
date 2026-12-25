@@ -175,7 +175,7 @@ Check adding and completing a task, and record anything you could not verify.
 ```
 
 Look for the result, the checks actually performed, and the unfinished work. A status mark confirms
-routing; it does not prove the page works. Ask for `lit adhd recap` to read the recorded state. Before
+routing; it does not prove the page works. Type `lit now` to hear where the work stands and what you have to do. Before
 leaving the session, send exact bare `handoff` as its own message. In the next session, ask Codex
 to read that packet and the project goals before continuing.
 
@@ -202,6 +202,7 @@ blocked native goal needs the documented recovery step below; a handoff does not
 | `lit brainstorm`, `lit ideation` or `lit idea` | **lit-brainstorm** | Many different options, then a short list to pick from; nothing is built |
 | `lit schematic` or `lit-schematic` | **lit-schematic** | Draw real equipment as SVG, PDF and PNG: P&ID, PFD, apparatus figure or isometric cutaway; a bare `lit` with such a request reaches it too |
 | `lit hijack` or `lit-hijack` | **lit-hijack** | Port a technique someone else published (post, article, repo, PDF) into your own skill: provenance and licence first, a spec without the source wording, a separate build, a before and after proof |
+| `lit now`, `lit 지금` or `lit 현황` | **lit-adhd** | Where this session stands and what you do now; a new session gets the card of your recent sessions. A plain question that is the whole message ("What should I do now?") gets the same answer |
 | `lit adhd` or `lit rewind` | **lit-adhd** | Read-only verdict card across recent Codex sessions, about six lines: what changed since your last look (proven finishes only), the one action with its fingerprint and exact input, why and what happens if not, at most two waiting items (a push or publish only as `네 확인 필요` / `Your call`), and a coverage line; `지금 할 일 없음` only when every record was read. `lit adhd detail` is the KPI board, in six sections: do this now (one plain action, one reason and what to type), at a glance (done, in progress, waiting on you and left, with an overall bar), milestones (one row per plan with its bar), done lately, still to do, and up to five reminders shaped `thing → what to do`. `lit adhd detail` adds the per-session list: what each session asked, which are running, idle, done or waiting on you, the gauges and paused work. A finished session is offered for review, and with nothing else to do the step comes from the `## Next` list of this worktree's HANDOFF note. `lit continue` resumes a paused loop at its stage |
 | `litgoal` or `lit goal` | **litgoal** | Set and keep the finish line: bind an objective and criteria into the loop state that lit-loop and Start Work run toward |
 | `lit adhd recap [session]` (also `lit recap`) | **lit-adhd** | The recap view: the journey map (finished plans on one route, what runs, what waits on you, the distance to the north star, one next step), or one session's cards with an id; the old lit-recap words open it with a one-line moved note |

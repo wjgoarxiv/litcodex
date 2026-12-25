@@ -348,6 +348,7 @@
         "marketplace/plugins/litcodex/skills/lit-adhd/SKILL.md",
         "marketplace/plugins/litcodex/skills/lit-adhd/agents/openai.yaml",
         "marketplace/plugins/litcodex/skills/lit-adhd/references/card-examples.md",
+        "marketplace/plugins/litcodex/skills/lit-adhd/references/lit-now.md",
         "marketplace/plugins/litcodex/skills/lit-adhd/references/recap.md",
         "marketplace/plugins/litcodex/skills/lit-adhd/references/status-taxonomy.md",
         "marketplace/plugins/litcodex/skills/lit-hijack/SKILL.md",
@@ -566,6 +567,7 @@
             "SKILL.md",
             "agents/openai.yaml",
             "references/card-examples.md",
+            "references/lit-now.md",
             "references/recap.md",
             "references/status-taxonomy.md"
           ]

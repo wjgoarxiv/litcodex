@@ -64,7 +64,7 @@ export declare function isLitPreToolUseCreateGoalInput(value: unknown): value is
  * normalized context is empty (caller treats "" as noop). Output is a single-line JSON + trailing
  * "\n" with the per-invocation user-visible systemMessage at the top level.
  */
-export declare function formatAdditionalContextOutput(additionalContext: string, mode: LitMode, env?: NodeJS.ProcessEnv): string;
+export declare function formatAdditionalContextOutput(additionalContext: string, mode: LitMode | "lit-now", env?: NodeJS.ProcessEnv): string;
 export declare function applyPreToolUseCreateGoalGuard(input: unknown): PreToolUseCreateGoalDecision;
 /**
  * Pure decision function (multi-mode router). Takes an already-parsed value (NOT a raw string).
