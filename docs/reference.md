@@ -85,7 +85,7 @@ Install with one line, restart Codex, and approve the LitCodex hooks when Codex 
 ([Install](#install) has the details):
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.18 -- litcodex install
 ```
 
 ## Install
@@ -93,7 +93,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex install
 You need Node.js 22 or later and Codex CLI. Run from any folder:
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.18 -- litcodex install
 ```
 
 The installer asks which model leads, which model helps, and which output style you like; Enter keeps the recommended
@@ -116,14 +116,14 @@ anything the model reads.
 
 | You want | Run | What changes |
 | --- | --- | --- |
-| The plan first | `npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex --dry-run install` | Prints every step and writes nothing |
+| The plan first | `npm exec --yes --package @litfamily/litcodex@1.1.18 -- litcodex --dry-run install` | Prints every step and writes nothing |
 | The defaults, no questions | Add `--yes` after `install` | Keeps the defaults without asking |
 | `litcodex` on your `PATH` | `npm install -g @litfamily/litcodex`, then `litcodex install` | Prints the install line and downloads nothing |
 
 A global install prints that install line and downloads nothing. npm hides this output by default, so the line may not
 appear; `LITCODEX_POSTINSTALL_SKIP=1` turns it off. The [install guide](./install.md#a-global-command) has the details.
 
-> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex <command>`, such as `npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex doctor`.
+> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.18 -- litcodex <command>`, such as `npm exec --yes --package @litfamily/litcodex@1.1.18 -- litcodex doctor`.
 
 The [install guide](./install.md) also covers trying LitCodex in a home of its own, Windows, and pictures of
 every screen the installer shows. Coming from the old unscoped package (`litcodex-ai`)? The
@@ -1043,7 +1043,7 @@ kept as `.bak` so you can recover it. The state stays on your machine, out of Gi
 ## Check the install
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex doctor
+npm exec --yes --package @litfamily/litcodex@1.1.18 -- litcodex doctor
 ```
 
 `litcodex doctor` checks registration, hooks, config and host capabilities, and a clean run ends with
@@ -1084,7 +1084,7 @@ To remove LitCodex, run this from any folder. It removes the plugin and the conf
 other settings alone.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.17 -- litcodex uninstall
+npm exec --yes --package @litfamily/litcodex@1.1.18 -- litcodex uninstall
 ```
 
 ## Troubleshooting
