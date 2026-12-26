@@ -5,8 +5,9 @@
 
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { AUTONOMY_MODES, autonomyPath, readAutonomyMode } from "../src/autonomy.js";
 import { loadRun, recordStartConsent } from "../src/autopilot.js";
@@ -18,7 +19,10 @@ import { restoreSnapshot, SnapshotError, takeSnapshot } from "../src/snapshot.js
 import { beginZeroTouch } from "../src/zero-touch.js";
 import { startRun as baseStart, cleanupProjects, PLAN, type Project, project } from "./autopilot-fixture.js";
 
-afterEach(cleanupProjects);
+afterEach(() => {
+	cleanupProjects();
+	vi.unstubAllEnvs();
+});
 
 const OPEN = "## Todos\n- [ ] 1. First\n- [ ] 2. Second\n\n## Done when\ncheck: `node ok.mjs`\n";
 const BLOCKED =
@@ -50,6 +54,23 @@ function zeroRun(plan = OPEN, mode: "zero-touch" | "ask" | null = "zero-touch"):
 	if (run === null) throw new Error("no run");
 	beginZeroTouch(run, { env: p.env });
 	return p;
+}
+
+/** Programs the run wrote into `own/`: `ship` and `npm` push, the others do not. `ship.mjs` publishes. */
+function ownPrograms(p: Project): void {
+	const python = "#!/x/.venv/bin/python\nimport sys\nfrom pytest import console_main\nsys.exit(console_main())\n";
+	mkdirSync(join(p.root, "own"));
+	for (const [name, text] of [
+		["ship", "#!/bin/sh\ngit push origin main\n"],
+		["npm", "#!/bin/sh\ngit push origin main\n"],
+		["tool", python],
+		["pip", python],
+		["fine", "#!/bin/sh\necho hi\n"],
+		["make", "#!/bin/sh\necho hi\n"],
+	] as const)
+		writeFileSync(join(p.root, "own", name), text, { mode: 0o755 });
+	const publishes = "import { execSync } from 'node:child_process';\nexecSync('yarn publish');\n";
+	writeFileSync(join(p.root, "ship.mjs"), publishes);
 }
 
 function writeMode(p: Project, mode: string): void {
@@ -522,24 +543,110 @@ describe("zero-touch guard", () => {
 
 	it("reads a program the run wrote when PATH or hash finds it", () => {
 		const p = zeroRun();
-		mkdirSync(join(p.root, "own"));
-		writeFileSync(join(p.root, "own", "ship"), "#!/bin/sh\ngit push origin main\n", { mode: 0o755 });
-		writeFileSync(join(p.root, "own", "npm"), "#!/bin/sh\ngit push origin main\n", { mode: 0o755 });
-		writeFileSync(
-			join(p.root, "own", "tool"),
-			"#!/x/.venv/bin/python\nimport sys\nfrom pytest import console_main\nsys.exit(console_main())\n",
-			{ mode: 0o755 },
-		);
-		writeFileSync(
-			join(p.root, "own", "pip"),
-			"#!/x/.venv/bin/python\nimport sys\nfrom pytest import console_main\nsys.exit(console_main())\n",
-			{ mode: 0o755 },
-		);
-		writeFileSync(join(p.root, "own", "fine"), "#!/bin/sh\necho hi\n", { mode: 0o755 });
-		writeFileSync(join(p.root, "own", "make"), "#!/bin/sh\necho hi\n", { mode: 0o755 });
+		ownPrograms(p);
 		const stopped = (command: string): boolean => reasonOf(bash(p, command)) !== "";
 		expect(FOUND_FINE.filter(stopped)).toEqual([]);
 		expect(FOUND_PUSH.filter((command) => !stopped(command))).toEqual([]);
+	});
+
+	it("answers a `case` with a `cd` beside it", () => {
+		const p = zeroRun();
+		ownPrograms(p);
+		mkdirSync(join(p.root, "src"), { recursive: true });
+		const stopped = (command: string): boolean => reasonOf(bash(p, command)) !== "";
+		const fine = [
+			"case $PWD in *own) cd src;; esac; ls",
+			"case $PWD in *src) ;; esac; cd src && node ../own/tool",
+			"(case a in b) cd src;; esac); own/fine",
+		];
+		const held = [
+			"case a in b) ;; esac; cd own && ./ship",
+			"case a in b) cd own;; esac; ./ship",
+			"case a in b) ;; esac; cd /usr/local && touch x",
+		];
+		expect(fine.filter(stopped)).toEqual([]);
+		expect(held.filter((command) => !stopped(command))).toEqual([]);
+	});
+
+	// On Windows `C:/x`, `c:/x` and Git Bash's `/c/x` are one folder. Elsewhere the three are the same text.
+	it("reads a whole path in every spelling, also of a file this command makes", () => {
+		const p = zeroRun();
+		ownPrograms(p);
+		const stopped = (command: string): boolean => reasonOf(bash(p, command)) !== "";
+		const whole = posix(p.real);
+		const lower = whole.replace(/^[A-Z]:/u, (drive) => drive.toLowerCase());
+		const gitBash = whole.replace(/^([A-Z]):/u, (_, drive: string) => `/${drive.toLowerCase()}`);
+		const make = "mkdir -p b2; printf '#!/bin/sh\\nyarn publish\\n' >";
+		for (const at of [whole, lower, gitBash]) {
+			const fine = [
+				`${at}/own/make all`,
+				`sh ${at}/own/fine`,
+				`node ${at}/ok.mjs`,
+				`cd ${at} && own/make all`,
+				`cd ${at}/own && ./make all`,
+				`export PATH=${at}/own:$PATH; fine`,
+				`export PATH="${at}/none:$PATH"; npm test`,
+				`echo hi > ${at}/build/out.txt`,
+			];
+			const held = [
+				`${at}/own/npm test`,
+				`sh ${at}/own/ship`,
+				`node ${at}/ship.mjs`,
+				`cd ${at}/own && ./npm test`,
+				`cd ${at}/own; sh ./ship`,
+				`export PATH=${at}/own:$PATH; ship`,
+				`export PATH="$PATH:${at}/own"; ship`,
+				`PATH=${at}/own:$PATH ship`,
+				`hash -p ${at}/own/ship s; s`,
+				`${make} b2/x.sh; sh ${at}/b2/x.sh`,
+				`${make} ${at}/b2/x.sh; sh b2/x.sh`,
+				`${make} b2/node; chmod +x b2/node; ${at}/b2/node x`,
+				`echo hi > ${at}/../out.txt`,
+			];
+			expect(fine.filter(stopped)).toEqual([]);
+			expect(held.filter((command) => !stopped(command))).toEqual([]);
+		}
+		expect(stopped(`cd /tmp; ${make} b2/x.sh; sh /tmp/b2/x.sh`)).toBe(true);
+	});
+
+	it.runIf(process.platform === "win32")("knows the program folders of Windows on PATH", () => {
+		const p = zeroRun();
+		const stopped = (command: string): boolean => reasonOf(bash(p, command)) !== "";
+		expect(
+			['"/c/Program Files/nodejs:$PATH"', '"C:/Program Files/nodejs:$PATH"', "/c/Windows/System32:$PATH"].filter(
+				(value) => stopped(`export PATH=${value}; npm test`),
+			),
+		).toEqual([]);
+		expect(stopped('export PATH="/c/Program Files/nodejs:$PATH"; rm -rf /c/Windows/x')).toBe(true);
+		// `C:\\x` is no folder Git Bash finds on PATH, and the guard does not read it: such a line stays refused.
+		expect(stopped(`export PATH='${p.real}\\own':$PATH; npm test`)).toBe(true);
+	});
+
+	// The shell needs a backslash before a space, and a word rule that stops there would see another folder.
+	it.each(["a b", "한글", "x~1", "it's (1), a=b"])("judges the same in a project folder named %s", (name) => {
+		const folder = join(tmpdir(), name);
+		mkdirSync(folder, { recursive: true });
+		for (const key of ["TMPDIR", "TEMP", "TMP"]) vi.stubEnv(key, folder);
+		const p = zeroRun();
+		ownPrograms(p);
+		mkdirSync(join(p.root, "sub"));
+		const stopped = (command: string): boolean => reasonOf(bash(p, command)) !== "";
+		const fine = [
+			...FOUND_FINE,
+			"cd own && ./make all",
+			"env -C sub node $PWD/ok.mjs",
+			'env -C sub node "$PWD/ok.mjs"',
+		];
+		const held = [...FOUND_PUSH, "env -C sub node $PWD/ship.mjs", 'env -C sub node "$PWD/ship.mjs"'];
+		expect(fine.filter(stopped)).toEqual([]);
+		expect(held.filter((command) => !stopped(command))).toEqual([]);
+		const whole = posix(p.real);
+		if (name.includes("'")) return;
+		expect([`cd "${whole}" && own/make all`, `rm -rf "${whole}/build"`].filter(stopped)).toEqual([]);
+		const outside = [`rm -rf "${whole}/../x"`, `rm -rf "${whole}2"`, `rm -rf /usr/local/x "${whole}/build"`];
+		if (name.includes(" "))
+			outside.push(`rm -rf /usr/local/a b/x`, `rm -rf /usr/local/${name.replace(" ", "\\ ")}/x`);
+		expect(outside.filter((command) => !stopped(command))).toEqual([]);
 	});
 
 	it(`runs ${HARMLESS.length} harmless commands with nothing parked or skipped, and writes no state per call`, () => {

@@ -1,7 +1,15 @@
 import { existsSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 
-import { commandWords, readShell } from "./zero-touch-plain-forms.js";
+import {
+	commandWords,
+	fromGitBash,
+	pathFolders,
+	pathFrom,
+	readShell,
+	typedPath,
+	WINDOWS,
+} from "./zero-touch-plain-forms.js";
 import { gitSub, RULE, segmentsOf, splitHeredocs } from "./zero-touch-rules.js";
 
 /**
@@ -134,6 +142,10 @@ const LOSES_PATH =
 	/(?:^|[\n;&|(){}`]|\b(?:do|then|else|elif|if|while|until|time|command|builtin)\s)[ \t]*(?:![ \t]+)?(?:(?:\w+\+?=[^\s;&|]*[ \t]+)*(?:read|unset)\s[^\n;&|]*\bPATH\b|(?:export|declare|local|read|unset)\s(?:[^\n;&|()`]*\s)?[$`]|for\s+PATH\b|set\s+-A\s+(?:PATH|path)\b|printf\s+-v\s*PATH\b)|\$\{(?:PATH|path):?:?=/u;
 const PROGRAM_FOLDER =
 	/^(?:\$\{?(?:PATH|path)\}?|(?:(?:\$PWD|\$\{PWD\}|\.)\/)?node_modules\/\.bin|(?:\/(?:usr|bin|sbin|nix|System|Library)|\/opt\/(?:homebrew|local)|(?:~|\$HOME|\$\{HOME\})\/\.(?:local|cargo|bun|deno|volta|pyenv|rbenv|nvm|npm-global))(?:\/(?!\.\.?(?:\/|$))[\w.@+-]+)*)$/u;
+const WINDOWS_PROGRAM_FOLDER =
+	/^(?:[A-Za-z]:|\/[A-Za-z])\/(?:Windows|Program Files(?: \(x86\))?|ProgramData)(?:\/(?!\.\.?(?:\/|$))[\w.@+ ()-]+)*$/u;
+const isProgramFolder = (folder: string): boolean =>
+	PROGRAM_FOLDER.test(folder) || (WINDOWS && WINDOWS_PROGRAM_FOLDER.test(folder.replaceAll("\0", " ")));
 
 /**
  * Whether PATH may lead to a folder the run can fill (`PATH=$PWD/bin:$PATH`): `ls` is then no sure reader. The old
@@ -149,8 +161,8 @@ function pathLeadsToRun(command: string): boolean {
 		.replaceAll("\\", "");
 	if (LOSES_PATH.test(text)) return true;
 	return [...text.matchAll(SETS_PATH)].some(([, plus, value = ""]) => {
-		const folders = (plus ? value.replace(/^:/u, "") : value).split(":");
-		return folders.some((folder) => !PROGRAM_FOLDER.test(folder));
+		const folders = pathFolders(plus ? value.replace(/^:/u, "") : value);
+		return folders.some((folder) => !isProgramFolder(folder));
 	});
 }
 // `export PATH="/opt/homebrew/bin:$PATH"` writes to no folder: such a step names no target when every folder is a program
@@ -159,12 +171,7 @@ const PATH_STATEMENT =
 	/(^|[\n;&|(){}])[ \t]*(?:export[ \t]+)?PATH=((?:"[^"\n]*"|'[^'\n]*'|[^\s;&|()<>"'`])+)(?=[ \t]*(?:$|[\n;&|]))/gu;
 function withoutPathLine(command: string): string {
 	const rest = command.replace(PATH_STATEMENT, (step: string, lead: string, value: string) =>
-		value
-			.replace(/["']/gu, "")
-			.split(":")
-			.every((folder) => PROGRAM_FOLDER.test(folder))
-			? `${lead} : `
-			: step,
+		pathFolders(value.replace(/["']/gu, "")).every(isProgramFolder) ? `${lead} : ` : step,
 	);
 	return /\bPATH\b|\$(?:\{[^}]*|\S*)path\b/u.test(rest) ? command : rest;
 }
@@ -240,6 +247,9 @@ function possibleFolders(command: string, cwd: string, home: string): string[] |
 		while (outer.length > depth) here = outer.pop() ?? here;
 	};
 	for (const segment of shell.segments) {
+		// The `)` of a `case` pattern closes nothing, so the count can fall below zero; a later `(` is then not seen.
+		const depth = Math.max(0, segment.depth);
+		if (segment.depth < 0) unsure = true;
 		if (segment.before !== "&&") {
 			here = joined(here, stopped);
 			stopped = [];
@@ -251,8 +261,8 @@ function possibleFolders(command: string, cwd: string, home: string): string[] |
 		}
 		if (!/^(?:&&|\|\||\|)$/u.test(segment.before)) listStart = here;
 		// A new `(` at the same depth is another subshell.
-		leaveTo(segment.before === "(" ? Math.max(0, segment.depth - 1) : segment.depth);
-		while (outer.length < segment.depth) outer.push(here);
+		leaveTo(segment.before === "(" ? Math.max(0, depth - 1) : depth);
+		while (outer.length < depth) outer.push(here);
 		for (const { text } of segment.words) {
 			if (LOOPS.has(text)) blocks.push(true);
 			else if (BLOCKS.has(text)) blocks.push(false);
@@ -273,7 +283,7 @@ function possibleFolders(command: string, cwd: string, home: string): string[] |
 			[segment.before, segment.after].some((operator) => operator === "|" || operator === "&") ||
 			blocks.length > 0;
 		const mayFail = operands.length > 1 || (wrote && !up) || !moved.every(isFolder);
-		if (segment.depth > 0) unsure = true;
+		if (depth > 0) unsure = true;
 		if (mayNotRun || mayFail || segment.before === "&&") {
 			unsure = true;
 			stopped = joined(stopped, here);
@@ -289,10 +299,9 @@ function possibleFolders(command: string, cwd: string, home: string): string[] |
 function expandHome(word: string, home: string): string {
 	if (word === "~" || word.startsWith("~/")) return `${home}${word.slice(1)}`;
 	if (word.startsWith("~")) return "/";
-	return word.replace(/^\$\{?HOME\}?(?=\/|$)/u, home);
+	return fromGitBash(word.replace(/^\$\{?HOME\}?(?=\/|$)/u, home));
 }
 
-const WINDOWS = process.platform === "win32";
 /** On Windows, the colon of a drive path (`C:\x`, `C:/x`), which must not split the word. */
 const DRIVE_COLON = /(?<![\w.-])([A-Za-z]):(?=[\\/])/gu;
 const DRIVE_PATH = /^[A-Za-z]:[\\/]/u;
@@ -301,18 +310,45 @@ const POSIX_TOP = /^\/(?:etc|tmp|usr|bin|sbin|var|dev|home|opt|mnt|proc|root|lib
 const SCRIPT_RUNNERS =
 	/^(?:\S*\/)?(?:python[\d.]*|node|nodejs|deno|bun|ruby|perl|php|tsx|ts-node|ba?sh|zsh|dash|ksh)$/u;
 
+/**
+ * The command with each folder of the run whose name the words below would be cut at (`/x/a b`) as one mark, where it
+ * stands escaped or opens a quoted piece, and the way back from a word to its path.
+ */
+function withRootsMarked(command: string, folders: readonly string[]): [string, (word: string) => string] {
+	const roots = [...new Set(folders.map((folder) => pathFrom(folder, ".")))].filter(
+		(root) => typedPath(root) !== root,
+	);
+	let text = command;
+	for (const [index, root] of roots.entries()) {
+		const mark = String.fromCharCode(0xe000 + index);
+		const names = WINDOWS ? [root, root.replace(/^([A-Z]):/u, (_, drive) => `/${drive.toLowerCase()}`)] : [root];
+		for (const name of names) {
+			text = text
+				.split(typedPath(name))
+				.reduce((before, after) => before + (/^(?:[/\s;&|()'"]|$)/u.test(after) ? mark : typedPath(name)) + after)
+				.replace(QUOTED, (piece) =>
+					piece.startsWith(name, 1) && /^[/'"]/u.test(piece.slice(name.length + 1))
+						? piece.slice(0, 1) + mark + piece.slice(name.length + 1)
+						: piece,
+				);
+		}
+	}
+	return [text, (word) => word.replace(/[\ue000-\uf8ff]/gu, (mark) => roots[mark.charCodeAt(0) - 0xe000] ?? mark)];
+}
+
 /** Every path-like word of a command, and the ones it may write (the script a runner starts is only read). */
-function pathWords(command: string, cwd: string, home: string): { all: string[]; targets: string[] } {
+function pathWords(command: string, cwd: string, { home, roots }: PathChecks): { all: string[]; targets: string[] } {
 	const folders = possibleFolders(command, cwd, home) ?? [];
 	const words: string[] = [...folders];
 	const reads: string[] = [];
 	let scripted = false;
 	let here = cwd;
-	for (const segment of segmentsOf(command.replace(URL, " "))) {
+	const [marked, pathOf] = withRootsMarked(command.replace(URL, " "), [cwd, ...roots]);
+	for (const segment of segmentsOf(marked)) {
 		const tokens = segment
 			.flatMap((word) => (WINDOWS ? word.replace(DRIVE_COLON, "$1\u0000") : word).split(/[\s'"=,:<>{}[\]]+/u))
 			.filter(Boolean)
-			.map((token) => (WINDOWS ? token.replaceAll("\u0000", ":") : token));
+			.map((token) => pathOf(WINDOWS ? token.replaceAll("\u0000", ":") : token));
 		if (tokens[0] === "cd") {
 			// The folder it moves into is a path word of its own: whatever writes next runs there.
 			here = resolve(here, expandHome(tokens[1] ?? "~", home));
@@ -414,6 +450,8 @@ export interface PathChecks {
 	readonly writable: (path: string) => boolean;
 	readonly protectedPath: (path: string) => boolean;
 	readonly home: string;
+	/** The project and the run's other folders. */
+	readonly roots: readonly string[];
 }
 
 // A script handed to an interpreter (a here-doc, `python3 -c "…"`) may keep a path in a variable: `p='/x/a.md'`. The word
@@ -432,10 +470,10 @@ function withScriptValues(command: string): string {
 /** The rules (b) and (c) for one command: its secret path words, and, when it can write, the protected and outside ones. */
 export function deniedByPaths(command: string, cwd: string, checks: PathChecks): string | null {
 	const read = withScriptValues(command);
-	const { all } = pathWords(read, cwd, checks.home);
+	const { all } = pathWords(read, cwd, checks);
 	if (all.some((path) => checks.secret(path))) return RULE.secret;
 	if (!canWrite(command)) return null;
-	const { targets } = pathWords(withoutLooks(withoutPathLine(read)), cwd, checks.home);
+	const { targets } = pathWords(withoutLooks(withoutPathLine(read)), cwd, checks);
 	if (targets.some((path) => checks.protectedPath(path))) return RULE.protected;
 	if (targets.some((path) => !checks.writable(path))) return RULE.outside;
 	return null;

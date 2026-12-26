@@ -137,15 +137,18 @@ function rollout(records: readonly unknown[] | null, tail = ""): string {
 	return path;
 }
 
+// The note quotes the path as JSON, which doubles the backslashes of a Windows one.
+const quoted = (path: string): string => JSON.stringify(path).slice(1, -1);
+const INSTALLED = "/Users/someone/.codex/plugins/cache/litcodex/litcodex/99.99.99/";
 const installed = (text: string): number =>
-	Buffer.byteLength(text.replaceAll(PLUGIN, "/Users/someone/.codex/plugins/cache/litcodex/litcodex/99.99.99/"));
+	Buffer.byteLength(text.replaceAll(quoted(PLUGIN), INSTALLED).replaceAll(PLUGIN, INSTALLED));
 
 describe("plain questions, no lit", () => {
 	const cwd = project();
 	it.each(phrases.plain_fires)("fires: %s", async (prompt) => {
 		const { context, banner } = await ask(cwd, prompt);
 		expect(context).toMatch(NOTE);
-		expect(context).toContain(ANSWER);
+		expect(context).toContain(quoted(ANSWER));
 		expect(context).not.toMatch(/LIT IGNITED|SKILL\.md/u);
 		expect(banner).toBe("");
 		expect(installed(context)).toBeLessThan(700);

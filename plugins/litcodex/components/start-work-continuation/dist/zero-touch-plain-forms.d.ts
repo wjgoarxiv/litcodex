@@ -55,6 +55,15 @@ export declare const commandWords: ({ words }: {
 export declare const withoutFalseMarkers: (command: string | null | undefined) => string;
 /** Whether a path lies in a folder the judged command makes with `mktemp -d`. */
 export declare const inMadeFolder: (path: string) => boolean;
+export declare const WINDOWS: boolean;
+/** Git Bash writes `C:/x` as `/c/x`. A word whose top folder is not there (a regex such as `/c/g`) stays as typed. */
+export declare const fromGitBash: (path: string) => string;
+/** A path written one way: on Windows `C:\x\y`, `c:/x/y` and `/c/x/y` are all `C:/x/y`, which Git Bash and the rules read. */
+export declare const pathFrom: (folder: string, path: string) => string;
+/** The folders of a PATH value. On Windows the colon of a drive (`C:/x`) separates nothing. */
+export declare const pathFolders: (value: string) => string[];
+/** A path as it is typed in a command. Only what the shell would take for something else gets a backslash. */
+export declare const typedPath: (path: string) => string;
 /**
  * PATH or `hash` can give a bare name a file the run wrote (`PATH=$PWD/bin:$PATH ship`). This is the command with that
  * file in place of the name, so the shape rules open it like `bin/ship`; null when no name leads to such a file.

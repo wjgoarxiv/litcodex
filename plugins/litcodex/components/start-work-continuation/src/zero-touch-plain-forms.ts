@@ -931,7 +931,10 @@ const MADE_FOLDER = "/tmp/.litcodex-mktemp-";
 const NEW_FOLDER =
 	/(?<=^|[\s;&|(])([A-Za-z_]\w*)=("?)\$\(mktemp -d(?: -t [\w.-]+| (?:\/tmp\/)?[\w.-]+)?\)\2(?=[\s;&|)]|$)/gu;
 /** Whether a path lies in a folder the judged command makes with `mktemp -d`. */
-export const inMadeFolder = (path: string): boolean => resolve(path).startsWith(resolve(MADE_FOLDER));
+export const inMadeFolder = (path: string): boolean =>
+	pathFrom("/", path)
+		.replace(/^[A-Z]:/u, "")
+		.startsWith(MADE_FOLDER);
 const formsOf = (typed: string): string[] => {
 	const command = typed.replace(NEW_FOLDER, (_, name) => `${name}=${MADE_FOLDER}${name}`);
 	const plain = withoutData(command);
@@ -939,6 +942,33 @@ const formsOf = (typed: string): string[] => {
 	const forms = named && named.join("").length <= Math.max(MAX_TOTAL, plain.length) ? named : [plain];
 	return forms.map(withoutSettingReads);
 };
+
+export const WINDOWS = process.platform === "win32";
+/** Git Bash writes `C:/x` as `/c/x`. A word whose top folder is not there (a regex such as `/c/g`) stays as typed. */
+export const fromGitBash = (path: string): string =>
+	WINDOWS
+		? path.replace(/^\/([A-Za-z])\/(?=([^/]+))/u, (all: string, drive: string, top: string) =>
+				/[*?[]/u.test(top) || existsSync(`${drive}:/${top}`) ? `${drive.toUpperCase()}:/` : all,
+			)
+		: path;
+/** A path written one way: on Windows `C:\x\y`, `c:/x/y` and `/c/x/y` are all `C:/x/y`, which Git Bash and the rules read. */
+export const pathFrom = (folder: string, path: string): string => {
+	const full = resolve(folder, fromGitBash(path));
+	return WINDOWS ? full.replaceAll("\\", "/").replace(/^[a-z]:/u, (drive) => drive.toUpperCase()) : full;
+};
+/** The folders of a PATH value. On Windows the colon of a drive (`C:/x`) separates nothing. */
+export const pathFolders = (value: string): string[] =>
+	(WINDOWS
+		? value.replace(/(^|:)([A-Za-z]):(?=\/)/gu, (all: string, start: string, drive: string) =>
+				existsSync(`${drive}:/`) ? `${start}${drive}\u0001` : all,
+			)
+		: value
+	)
+		.split(":")
+		.map((folder) => folder.replace("\u0001", ":"));
+/** A path as it is typed in a command. Only what the shell would take for something else gets a backslash. */
+export const typedPath = (path: string): string => path.replace(TO_ESCAPE, "\\$&");
+const TO_ESCAPE = /[^\p{L}\p{M}\p{N}_./@+:~-]/gu;
 
 const PATH_ENTRIES =
 	/(?<![\w$])(?:PATH|path)(?:\[\w+\])?\+?=(?:\(([^)]*)\)|([^\s;&|()]*))|\bfor[ \t]+(?:PATH|path)[ \t]+in[ \t]+([^;\n]*)|\bunset[ \t][^;&|\n]{0,200}\bPATH\b/gu;
@@ -980,17 +1010,21 @@ export const programsAsFiles = (command: string, cwd: string, root: string = cwd
 			.replaceAll("\0", " ")
 			.replace(/^\$PWD(?=\/|$)/u, ".")
 			.replace(/^(?:~|\$\{?HOME\}?)(?=\/|$)/u, () => homedir());
-		return path.includes("$") ? [] : folders.map((folder) => resolve(folder, path));
+		return path.includes("$") ? [] : folders.map((folder) => pathFrom(folder, path));
 	};
 	for (const [, to = ""] of typed.matchAll(/\b(?:cd|pushd)[ \t]+([^\s;&|()]+)/gu))
 		if (folders.length < 16) folders.push(...places(to));
-	const own = [cwd, root, tmpdir(), "/tmp", "/private/tmp", "/var/folders", "/private/var/folders"];
+	const own = [cwd, root, tmpdir(), "/tmp", "/private/tmp", "/var/folders", "/private/var/folders"].map((top) =>
+		pathFrom(cwd, top),
+	);
 	const fills = (path: string): boolean => own.some((top) => path === top || path.startsWith(`${top}/`));
 	const searched = new Map<string, Set<string>>();
 	// Quotes keep a folder with a space whole; without them the line inside `sh -c "…"` is read too.
 	for (const text of [bare(command.replace(/'[^']*'|"[^"]*"/gu, (piece) => piece.replace(/\s/gu, "\0"))), typed]) {
 		for (const [, list, value, looped] of text.matchAll(PATH_ENTRIES)) {
-			for (const entry of value?.split(":") ?? (list ?? looped ?? ".").trim().split(/\s+/u))
+			// Git Bash itself cuts `c:/x` at the colon, so both readings are looked at.
+			const entries = value === undefined ? (list ?? looped ?? ".").trim().split(/\s+/u) : value.split(":");
+			for (const entry of value === undefined ? entries : new Set([...entries, ...pathFolders(value)]))
 				for (const folder of places(entry)) {
 					if (
 						searched.size >= 32 ||
@@ -1026,12 +1060,12 @@ export const programsAsFiles = (command: string, cwd: string, root: string = cwd
 	);
 	const found = (word: string): string | undefined => {
 		if (tied.has(word)) return tied.get(word);
-		const folder = [...searched].find(([at, names]) => names.has(word) || made.has(resolve(at, word)))?.[0];
-		return folder === undefined ? undefined : resolve(folder, word);
+		const folder = [...searched].find(([at, names]) => names.has(word) || made.has(pathFrom(at, word)))?.[0];
+		return folder === undefined ? undefined : pathFrom(folder, word);
 	};
 	// With its interpreter in front, a file named `npm` is read as a script too. A compiled program stays as it is.
 	const run = (path: string): string => {
-		const file = path.replace(/[^\w./@+:-]/gu, "\\$&");
+		const file = typedPath(path);
 		let head = "";
 		try {
 			const info = statSync(path);
@@ -1082,7 +1116,7 @@ export function withFolderNamed(command: string, cwd: string): string {
 	if (!/\$\{?PWD\b/u.test(command) || /(?<![$\w]|\$\{)PWD\b/u.test(command)) return command;
 	const elsewhere = /(?<!\S)-C|--(?:chdir|directory|cwd|prefix)\b|execdir|\bchdir\b/u.test(command);
 	if (elsewhere && /\b(?:cd|pushd|popd)\b/u.test(command)) return command;
-	const folder = elsewhere ? cwd : ".";
+	const folder = elsewhere ? pathFrom(cwd, ".") : ".";
 	const spelled = (text: string, unsafe: RegExp) =>
 		text.replace(
 			/(^|[\s;&|(])\$(?:PWD|\{PWD\})(?=\/)/gu,
@@ -1095,9 +1129,7 @@ export function withFolderNamed(command: string, cwd: string): string {
 			const opens = at === 0 || /[\s;&|(]/u.test(command[at - 1] ?? "");
 			if (piece.startsWith("'")) return piece;
 			if (!piece.startsWith('"'))
-				return opens
-					? spelled(piece, /[^\w./@+:-]/gu)
-					: piece.slice(0, 1) + spelled(piece.slice(1), /[^\w./@+:-]/gu);
+				return opens ? spelled(piece, TO_ESCAPE) : piece.slice(0, 1) + spelled(piece.slice(1), TO_ESCAPE);
 			if (!opens) return piece;
 			return `"${spelled(inner ?? "$PWD/", /["$`\\]/gu).replace(/^(.*)\/$/su, (all: string, start: string) => (inner === undefined ? start : all))}"`;
 		},

@@ -28,7 +28,7 @@ import {
 import { isProtectedFileName, protectedReason, secretFolders } from "./protected-paths.js";
 import { isOpen, lex, REF_CLOSE, REF_OPEN, refsOf, type Step, showText, type Tok, UNKNOWN } from "./shell-words.js";
 import { covers } from "./zero-touch-paths.js";
-import { inMadeFolder } from "./zero-touch-plain-forms.js";
+import { fromGitBash, inMadeFolder, pathFolders, WINDOWS } from "./zero-touch-plain-forms.js";
 import { dataBlanked, deniedByText, printsCredential, RULE, verbRule } from "./zero-touch-rules.js";
 import { startedCommands } from "./zero-touch-started.js";
 
@@ -142,14 +142,21 @@ const flat = (toks: readonly Tok[], sc: Scope): Word[] => toks.flatMap((tok) => 
 
 const expandHome = (text: string, env: NodeJS.ProcessEnv): string => {
 	const home = env["HOME"];
-	if (home !== undefined && isAbsolute(home) && (text === "~" || text.startsWith("~/"))) return home + text.slice(1);
-	return text;
+	const inHome = home !== undefined && isAbsolute(home) && (text === "~" || text.startsWith("~/"));
+	return fromGitBash(inHome ? home + text.slice(1) : text);
 };
+
+// One file has many names on Windows (`c:/x`, `C:\x`), and `/tmp` lies on the project's drive: written one way, so a file
+// this command made is found again. `/proc/self/environ` stays as typed: the secret rules know it by that name.
+const oneName = (path: string, ctx: ShapeContext): string =>
+	WINDOWS && !/^\/(?!(?:var\/)?tmp\/)/u.test(path)
+		? resolve(ctx.cwd, path).replace(/^[a-z]:/u, (drive) => drive.toUpperCase())
+		: path;
 
 const pathsOf = (text: string, ctx: ShapeContext, sc: Scope): string[] => {
 	const value = expandHome(text, ctx.env);
-	if (isAbsolute(value)) return [value];
-	return sc.dirs.map((dir) => resolve(dir, value));
+	if (isAbsolute(value)) return [oneName(value, ctx)];
+	return sc.dirs.map((dir) => oneName(resolve(ctx.cwd, dir, value), ctx));
 };
 
 const inside = (path: string, ctx: ShapeContext): boolean =>
@@ -381,7 +388,7 @@ function assignHit(rawName: string, value: Word, ctx: ShapeContext): ShapeHit | 
 	]);
 	if (homeDirs.has(name) && text !== "" && !value.open && text !== ctx.env[name])
 		return hit(RULE.preload, `${name} points settings and credentials at another folder`);
-	if (name === "PATH" && text !== "" && text.split(":").some((part) => /^[A-Za-z0-9_.-]+$/u.test(part)))
+	if (name === "PATH" && text !== "" && pathFolders(text).some((part) => /^[A-Za-z0-9_.-]+$/u.test(part)))
 		return hit(RULE.preload, "PATH puts a folder named on the command line ahead of the system folders");
 	return null;
 }

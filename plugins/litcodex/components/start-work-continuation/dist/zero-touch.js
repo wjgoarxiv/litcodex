@@ -302,6 +302,7 @@ export function zeroTouchShell(run, command, cwd, context, env, point) {
         protectedPath: (path) => insideProtected(canonical(path)) || protectedReason(path, "write", env) !== null,
         writable: writableFor(run),
         home: homeOf(env),
+        roots: [context.project, ...context.roots],
     };
     for (let at = 0; at < queue.length; at += 1) {
         const entry = queue[at];

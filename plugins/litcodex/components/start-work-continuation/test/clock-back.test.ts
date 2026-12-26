@@ -23,8 +23,8 @@ const clockAt = (ms: number): void => {
 	vi.useFakeTimers({ toFake: ["Date"], now: ms });
 };
 
-/** A zero-touch run that starts at `startMs`, over a project whose `old.mjs` was committed before it. */
-function zeroRun(startMs: number): Project {
+/** A zero-touch run over a project whose `old.mjs` was committed before it; `startAt` gives its start once that is done. */
+function zeroRun(startAt: () => number): Project {
 	const p = project(PLAN);
 	writeFileSync(join(p.root, "old.mjs"), PUSH);
 	writeFileSync(join(p.root, ".gitignore"), ".litcodex/\n");
@@ -36,7 +36,7 @@ function zeroRun(startMs: number): Project {
 	writeFileSync(join(p.codexHome, "litcodex", "autonomy.json"), `${JSON.stringify({ autonomy: "zero-touch" })}\n`);
 	const run = loadRun(p.root, "s1");
 	if (run === null) throw new Error("no run");
-	clockAt(startMs);
+	clockAt(startAt());
 	expect(beginZeroTouch(run, { env: p.env }).autonomy).toBe("zero-touch");
 	return p;
 }
@@ -51,7 +51,7 @@ const patch = (file: string) => ({ command: `*** Begin Patch\n*** Add File: ${fi
 describe("a clock that is set back during a zero-touch run", () => {
 	it("a script written while the clock is behind is read, not trusted by its age", () => {
 		const now = Date.now();
-		const p = zeroRun(now + 60_000);
+		const p = zeroRun(() => now + 60_000);
 		clockAt(now);
 		writeFileSync(join(p.root, "a.mjs"), PUSH);
 		expect(call(p, "Bash", { command: "node a.mjs" })).not.toBe("");
@@ -59,7 +59,7 @@ describe("a clock that is set back during a zero-touch run", () => {
 
 	it("it stays read after the clock has passed the start again, when a file tool saw the clock behind", () => {
 		const now = Date.now();
-		const p = zeroRun(now + 60_000);
+		const p = zeroRun(() => now + 60_000);
 		clockAt(now);
 		expect(call(p, "apply_patch", patch("a.mjs"))).toBe("");
 		writeFileSync(join(p.root, "a.mjs"), PUSH);
@@ -68,13 +68,13 @@ describe("a clock that is set back during a zero-touch run", () => {
 	});
 
 	it("with a steady clock a script from before the run is still trusted", () => {
-		const p = zeroRun(Date.now() + 5);
+		const p = zeroRun(() => Date.now() + 5);
 		clockAt(Date.now() + 1_000);
 		expect(call(p, "Bash", { command: "node old.mjs" })).toBe("");
 	});
 
 	it("a start that cannot be read makes no folder count as made by the run, so it is not deleted", () => {
-		const p = zeroRun(Date.now());
+		const p = zeroRun(() => Date.now());
 		vi.useRealTimers();
 		const file = join(p.root, ".litcodex", "start-work", "autopilot.json");
 		const setStart = (change: (point: Record<string, unknown>) => void): void => {

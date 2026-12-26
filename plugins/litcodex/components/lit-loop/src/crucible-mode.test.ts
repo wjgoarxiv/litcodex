@@ -376,16 +376,28 @@ describe("a plan that is not found is reported in every spelling", () => {
 });
 
 describe("a large prompt without spaces stays fast", () => {
-	it("takes under 100 ms for 200 KB of pasted base64 after the route words", async () => {
+	// Two sizes on one machine: eight times the text takes about eight times as long, and 64 times when the time grows with
+	// the square of the length. The shortest of five runs counts, since other work on the machine only ever adds time.
+	const pasted = (size: number): string =>
+		`lit crucible ${Buffer.alloc(size * 600, "plans/ab+cd=").toString("base64")}${"/".repeat(size * 4)}${"a".repeat(size * 200)}`;
+	const growth = async (run: (prompt: string) => unknown): Promise<number> => {
+		const [small, large] = [pasted(8), pasted(64)];
+		const best = new Map([small, large].map((prompt) => [prompt, Number.POSITIVE_INFINITY]));
+		for (let round = 0; round < 5; round += 1) {
+			for (const [prompt, shortest] of best) {
+				const started = performance.now();
+				await run(prompt);
+				best.set(prompt, Math.min(shortest, performance.now() - started));
+			}
+		}
+		return (best.get(large) ?? Number.NaN) / (best.get(small) ?? Number.NaN);
+	};
+	it("takes time in step with its length, for pasted base64 after the route words", async () => {
 		const cwd = project({ "a.md": FRESH });
-		const blob = Buffer.alloc(150_000, "plans/ab+cd=").toString("base64");
-		const prompt = `lit crucible ${blob}${"/".repeat(1000)}${"a".repeat(50_000)}`;
-		const started = performance.now();
-		expect(crucibleJudgement({ prompt, cwd, sessionId: "s", now: Date.now() })).toBeNull();
-		expect(performance.now() - started).toBeLessThan(100);
-		const hooked = performance.now();
-		await hook(cwd, prompt);
-		expect(performance.now() - hooked).toBeLessThan(1_000);
+		const judge = (prompt: string) => crucibleJudgement({ prompt, cwd, sessionId: "s", now: Date.now() });
+		expect(judge(pasted(256))).toBeNull();
+		expect(await growth(judge)).toBeLessThan(24);
+		expect(await growth((prompt) => hook(cwd, prompt))).toBeLessThan(24);
 	});
 });
 
