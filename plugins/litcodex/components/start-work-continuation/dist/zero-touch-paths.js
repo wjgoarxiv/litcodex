@@ -124,8 +124,31 @@ const WHOLE_DISK_WRITERS = new Set([
 const DEVICES = /^\/dev\/(?:null|stdout|stderr|tty|fd\/\d+)$/u;
 const URL = /[a-z][\w+.-]*:\/\/\S*/giu;
 const SYSTEM_BIN = /^\/(?:usr|bin|sbin|opt|nix|System)\//u;
+const QUOTED = /'[^']*'|"(?:[^"\\]|\\[\s\S])*"/gu;
+const SETS_PATH = /(?:^|[\n;&|(){}`]|\b(?:do|then|else|elif|if|while|until|time|command|builtin)\s)[ \t]*(?:![ \t]+)?(?:(?:export|declare|local)\s(?:[^\n;&|]*\s)?|(?:\w+\+?=[^\s;&|]*[ \t]+)*)(?:PATH|path)(?:\[\w+\])?(\+?)=([^\s;&|()`]*)/gu;
+const LOSES_PATH = /(?:^|[\n;&|(){}`]|\b(?:do|then|else|elif|if|while|until|time|command|builtin)\s)[ \t]*(?:![ \t]+)?(?:(?:\w+\+?=[^\s;&|]*[ \t]+)*(?:read|unset)\s[^\n;&|]*\bPATH\b|(?:export|declare|local|read|unset)\s(?:[^\n;&|()`]*\s)?[$`]|for\s+PATH\b|set\s+-A\s+(?:PATH|path)\b|printf\s+-v\s*PATH\b)|\$\{(?:PATH|path):?:?=/u;
+const PROGRAM_FOLDER = /^(?:\$\{?(?:PATH|path)\}?|(?:(?:\$PWD|\$\{PWD\}|\.)\/)?node_modules\/\.bin|(?:\/(?:usr|bin|sbin|nix|System|Library)|\/opt\/(?:homebrew|local)|(?:~|\$HOME|\$\{HOME\})\/\.(?:local|cargo|bun|deno|volta|pyenv|rbenv|nvm|npm-global))(?:\/(?!\.\.?(?:\/|$))[\w.@+-]+)*)$/u;
+/**
+ * Whether PATH may lead to a folder the run can fill (`PATH=$PWD/bin:$PATH`): `ls` is then no sure reader. The old
+ * PATH and the folders of the system or of a tool installer are fine.
+ */
+function pathLeadsToRun(command) {
+    const text = command
+        .replace(QUOTED, (piece) => {
+        const inner = piece.slice(1, -1);
+        // A substitution inside double quotes runs; other spaces and operators in quotes are text.
+        return /^".*(?:\$\(|`)/su.test(piece) ? inner : inner.replace(/[\s;&|()`]/gu, "\0");
+    })
+        .replaceAll("\\", "");
+    if (LOSES_PATH.test(text))
+        return true;
+    return [...text.matchAll(SETS_PATH)].some(([, plus, value = ""]) => {
+        const folders = (plus ? value.replace(/^:/u, "") : value).split(":");
+        return folders.some((folder) => !PROGRAM_FOLDER.test(folder));
+    });
+}
 function canWrite(command) {
-    if (WRITE_REDIRECT.test(command.replace(/\d?>&\d/gu, "")))
+    if (WRITE_REDIRECT.test(command.replace(/\d?>&\d/gu, "")) || pathLeadsToRun(command))
         return true;
     return commandsOf(command).some((words) => {
         const [program = "", ...args] = words;

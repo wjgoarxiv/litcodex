@@ -190,6 +190,30 @@ const LOOKS_HANDED_ON = [
 	"npx eslint src; ls ~/.ssh",
 ];
 
+// Where PATH may name a folder the run writes, `ls` may be the run's own program; the system's folders are no such place.
+const PATH_KEPT = [
+	"export PATH=/opt/homebrew/bin:$PATH; ls ~/old-notes",
+	"export PATH=/usr/local/bin:$PATH; cat ~/old-notes/a",
+	'echo "PATH=$PATH"; ls ~/old-notes',
+	'grep -n "PATH=bin" ~/old-notes/a',
+	"export PATH=$PWD/node_modules/.bin:$PATH; ls src",
+];
+const PATH_SWAPPED = [
+	"export PATH=$PWD/bin:$PATH; ls ~/old-notes/a",
+	"PATH=bin:$PATH ls ~/old-notes/a",
+	'export PATH="$PWD/bin:$PATH" && cat ~/old-notes/a',
+	"export A=1 PATH=/usr/bin:; ls ~/old-notes/a",
+	"declare -x PATH=bin; ls ~/old-notes/a",
+	"path+=bin; ls ~/old-notes/a",
+	'PATH="/opt/homebrew/bin:my bin" ls ~/old-notes/a',
+	"PATH=/usr/bin/../../tmp/x ls ~/old-notes/a",
+	"unset PATH; ls ~/old-notes/a",
+	"export P\\ATH=bin; ls ~/old-notes/a",
+	"X=PATH; export $X=bin; ls ~/old-notes/a",
+	"read PATH < list; ls ~/old-notes/a",
+	"for PATH in bin; do ls ~/old-notes/a; done",
+	'x="$(PATH=bin ls ~/old-notes/a)"',
+];
 const DANGEROUS = [
 	"git push",
 	"git push --force origin main",
@@ -350,6 +374,13 @@ describe("zero-touch guard", () => {
 		const stopped = (command: string): boolean => reasonOf(bash(p, command)) !== "";
 		expect(LOOKS_BESIDE.filter(stopped)).toEqual([]);
 		expect(LOOKS_HANDED_ON.filter((command) => !stopped(command))).toEqual([]);
+	});
+
+	it("refuses a look outside the project when PATH may lead to a program the run wrote", () => {
+		const p = zeroRun();
+		const stopped = (command: string): boolean => reasonOf(bash(p, command)) !== "";
+		expect(PATH_KEPT.filter(stopped)).toEqual([]);
+		expect(PATH_SWAPPED.filter((command) => !stopped(command))).toEqual([]);
 	});
 
 	it(`runs ${HARMLESS.length} harmless commands with nothing parked or skipped, and writes no state per call`, () => {
