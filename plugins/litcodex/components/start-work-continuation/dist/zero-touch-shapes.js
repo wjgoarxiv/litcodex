@@ -853,7 +853,8 @@ function unwrap(ws) {
             }
             continue;
         }
-        const spec = WRAPPER_FLAGS[base];
+        // A program may be called `constructor` or `toString`, names every object already has.
+        const spec = Object.hasOwn(WRAPPER_FLAGS, base) ? WRAPPER_FLAGS[base] : undefined;
         if (spec !== undefined && !word.text.includes("=")) {
             if (base === "xargs")
                 xargs = true;

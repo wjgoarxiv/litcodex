@@ -859,3 +859,18 @@ describe("zero-touch end", () => {
 		expect(readLifecycleState(p.root)?.works["w1"]?.status).toBe("completed");
 	});
 });
+
+describe("a script with a name every JavaScript object has", () => {
+	it("is read like any other script, and a harmless one runs", () => {
+		const p = zeroRun();
+		for (const folder of ["own", "calm"]) mkdirSync(join(p.root, folder));
+		for (const name of ["constructor", "toString", "hasOwnProperty", "__proto__"]) {
+			writeFileSync(join(p.root, "own", name), "#!/bin/sh\ngit push origin main\n", { mode: 0o755 });
+			writeFileSync(join(p.root, "calm", name), "#!/bin/sh\necho hi\n", { mode: 0o755 });
+			for (const command of [`own/${name}`, `own/${name} echo hi`, `own/${name} -x`, `env own/${name} echo hi`])
+				expect(reasonOf(bash(p, command)), command).toContain("did not run");
+			for (const command of [`calm/${name}`, `calm/${name} a`, `${name} a b`])
+				expect(reasonOf(bash(p, command)), command).toBe("");
+		}
+	});
+});

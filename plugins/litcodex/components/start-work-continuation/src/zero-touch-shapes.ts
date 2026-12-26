@@ -948,7 +948,8 @@ function unwrap(ws: Word[]): Unwrapped {
 			}
 			continue;
 		}
-		const spec = WRAPPER_FLAGS[base];
+		// A program may be called `constructor` or `toString`, names every object already has.
+		const spec = Object.hasOwn(WRAPPER_FLAGS, base) ? WRAPPER_FLAGS[base] : undefined;
 		if (spec !== undefined && !word.text.includes("=")) {
 			if (base === "xargs") xargs = true;
 			if (base === "command" && ws.slice(at + 1).some((w) => w.text === "-v" || w.text === "-V"))
