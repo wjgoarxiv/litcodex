@@ -22,7 +22,7 @@ import { canonical, protectedReason } from "./protected-paths.js";
 import { commitAllowedHere, parse, type ShellContext } from "./shell-tier.js";
 import { type SnapshotLimits, takeSnapshot } from "./snapshot.js";
 import { covers, deniedByPaths, insideProtected } from "./zero-touch-paths.js";
-import { inMadeFolder, plainForms, readShell } from "./zero-touch-plain-forms.js";
+import { inMadeFolder, plainForms, programsAsFiles, readShell } from "./zero-touch-plain-forms.js";
 import { deniedByText, gitSub, RULE } from "./zero-touch-rules.js";
 import { shapeHit } from "./zero-touch-shapes.js";
 import { newToolCall } from "./zero-touch-started.js";
@@ -337,6 +337,8 @@ export function zeroTouchShell(
 		writes?: ReadonlyMap<string, string | null>;
 		taint?: boolean;
 	}> = [{ command, cwd }];
+	const asFiles = programsAsFiles(command, cwd, context.project);
+	if (asFiles !== null) queue.push({ command: asFiles, cwd });
 	const seen = new Set<string>();
 	const until = Date.now() + MAX_STARTED_MS;
 	const paths = {

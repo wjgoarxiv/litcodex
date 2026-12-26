@@ -55,6 +55,11 @@ export declare const commandWords: ({ words }: {
 export declare const withoutFalseMarkers: (command: string | null | undefined) => string;
 /** Whether a path lies in a folder the judged command makes with `mktemp -d`. */
 export declare const inMadeFolder: (path: string) => boolean;
+/**
+ * PATH or `hash` can give a bare name a file the run wrote (`PATH=$PWD/bin:$PATH ship`). This is the command with that
+ * file in place of the name, so the shape rules open it like `bin/ship`; null when no name leads to such a file.
+ */
+export declare const programsAsFiles: (command: string, cwd: string, root?: string) => string | null;
 /** The commands to judge in place of `command`: at least one, and the command itself when nothing can be made plainer. */
 export declare const plainForms: (command: string | null | undefined) => string[];
 export {};
