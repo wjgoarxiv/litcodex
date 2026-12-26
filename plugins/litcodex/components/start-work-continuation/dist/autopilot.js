@@ -80,26 +80,45 @@ export function loadRun(cwd, sessionId, statuses = ["active"]) {
 }
 /**
  * When the run began: the zero-touch snapshot's time, else the first start-work event of this work in the lifecycle
- * history. 0 (everything counts as written by the run) when neither can be read, so a script is never trusted by default.
+ * history. 0 (everything counts as written by the run) when neither can be read or the clock was set back since, so a
+ * script is never trusted by default.
  */
 function runStartedMs(run, file) {
     try {
-        const restore = workOf(file, run.work.work_id, `codex:${run.sessionId}`).restore_point;
-        const taken = restore?.ok === true ? Date.parse(restore.taken_at) : Number.NaN;
-        if (Number.isFinite(taken))
-            return taken;
-        const inspected = inspectLifecycleState(run.root);
-        if (!inspected.ok)
+        const work = workOf(file, run.work.work_id, `codex:${run.sessionId}`);
+        if (work.clock_back === true)
             return 0;
-        const times = Object.values(inspected.state.transition_history ?? {})
-            .filter((event) => event.workId === run.work.work_id)
-            .map((event) => Date.parse(event.at))
-            .filter(Number.isFinite);
-        return times.length === 0 ? 0 : Math.min(...times);
-    }
-    catch {
+        const started = recordedStartMs(run, work);
+        if (Date.now() >= started)
+            return started;
+        updateAutopilot(run.root, (now) => {
+            const before = workOf(now, run.work.work_id, `codex:${run.sessionId}`);
+            return { next: withWork(now, run.work.work_id, { ...before, clock_back: true }), result: undefined };
+        });
         return 0;
     }
+    catch {
+        // Also when the set-back clock could not be recorded: the next call that sees it tries again.
+        return 0;
+    }
+}
+/** For a file tool of a zero-touch run: the clock is looked at here too, before the file it writes gets its time. */
+export function noteClock(run, file) {
+    runStartedMs(run, file);
+}
+function recordedStartMs(run, work) {
+    const restore = work.restore_point;
+    const taken = restore?.ok === true ? Date.parse(restore.taken_at) : Number.NaN;
+    if (Number.isFinite(taken))
+        return taken;
+    const inspected = inspectLifecycleState(run.root);
+    if (!inspected.ok)
+        return 0;
+    const times = Object.values(inspected.state.transition_history ?? {})
+        .filter((event) => event.workId === run.work.work_id)
+        .map((event) => Date.parse(event.at))
+        .filter(Number.isFinite);
+    return times.length === 0 ? 0 : Math.min(...times);
 }
 /** The shell context the guard and the replay check a command against. */
 export function shellContextFor(run, cwd, file, env) {

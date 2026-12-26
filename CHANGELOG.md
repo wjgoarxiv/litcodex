@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `lit adhd` and `lit now` are now the same thing, and so are `lit rewind`, `lit 지금`, `lit 현황` and `lit 어디까지`. In a session with work you get where it stands and what you do; in a new session the card of your recent sessions. Add `detail` or `자세히` for the board of all of them, from any session. The mark, the card and the text HUD call it `lit-now`.
 - `lit recap` is gone, and its journey map with it: type `lit now` instead of `lit recap`. `recap`, `리캡` and `litrecap` alone no longer do anything, and `lit recap <something>` is an ordinary `lit` task.
 - A status word followed by a task (`lit adhd fix the login bug`) is that task now. `lit adhd` no longer always answers in Korean: it uses the language you are answered in, or the one you ask for.
+- When the computer's clock is set back during a run without questions, the guard no longer takes a script the run has just written for an old one: from then on it reads every script the run starts. Before, a `git push` inside such a script could pass.
 
 ## [1.1.18] - 2026-12-25
 

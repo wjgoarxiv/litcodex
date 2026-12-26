@@ -1,7 +1,7 @@
 import { lstatSync, readFileSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 
-import { guardShellCall, loadRun, type RunView } from "./autopilot.js";
+import { guardShellCall, loadRun, noteClock, type RunView } from "./autopilot.js";
 import { readAutopilot, workOf } from "./autopilot-store.js";
 import { findLifecycleRoot } from "./lifecycle-root.js";
 import { inspectLifecycleState, type StoreOptions, statePathFor } from "./lifecycle-store.js";
@@ -79,8 +79,10 @@ export function runPreToolUseHook(input: unknown, options: StoreOptions = {}): s
 	const zeroTouch = (): RunView | null => {
 		if (zeroRun === undefined) {
 			const run = loadRun(cwd, sessionId, ["active"]);
-			const work = run === null ? null : workOf(readAutopilot(run.root), run.work.work_id, `codex:${sessionId}`);
+			const file = run === null ? null : readAutopilot(run.root);
+			const work = run === null || file === null ? null : workOf(file, run.work.work_id, `codex:${sessionId}`);
 			zeroRun = run !== null && work !== null && zeroTouchActive(work) ? run : null;
+			if (zeroRun !== null && file !== null && tool !== "Bash") noteClock(zeroRun, file);
 		}
 		return zeroRun;
 	};

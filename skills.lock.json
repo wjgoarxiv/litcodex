@@ -2036,6 +2036,7 @@
 		"plugins/litcodex/components/start-work-continuation/test/check-back.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/cli-input-errors.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/cli.test.ts",
+		"plugins/litcodex/components/start-work-continuation/test/clock-back.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/code-in-args.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/codex-hook.test.ts",
 		"plugins/litcodex/components/start-work-continuation/test/credential-print.test.ts",

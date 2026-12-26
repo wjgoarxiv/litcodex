@@ -116,6 +116,8 @@ export interface WorkAutopilot {
 	readonly autonomy_note?: string;
 	/** The snapshot taken at the start of a zero-touch run, or why none could be taken. */
 	readonly restore_point?: RestorePoint;
+	/** The clock was seen before the run's start, so it was set back: no file counts as older than the run any more. */
+	readonly clock_back?: true;
 	/** Calls the zero-touch denylist refused, newest last. They are listed in the end report, never parked. */
 	readonly skipped_steps?: readonly SkippedStep[];
 	/** Rows already offered lit-crucible's mid-run check by the second nudge, so each row is offered it once. */
@@ -400,6 +402,7 @@ function normalizeWork(value: unknown): WorkAutopilot | null {
 		...(value["autonomy"] === "zero-touch" || value["autonomy"] === "ask" ? { autonomy: value["autonomy"] } : {}),
 		...(typeof value["autonomy_note"] === "string" ? { autonomy_note: value["autonomy_note"] } : {}),
 		...(isRestorePoint(value["restore_point"]) ? { restore_point: value["restore_point"] } : {}),
+		...(value["clock_back"] === true ? { clock_back: true as const } : {}),
 		...(Array.isArray(value["skipped_steps"])
 			? { skipped_steps: value["skipped_steps"].filter(isSkipped).slice(-MAX_SKIPPED_STEPS) }
 			: {}),

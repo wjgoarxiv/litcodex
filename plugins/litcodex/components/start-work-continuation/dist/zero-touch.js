@@ -118,8 +118,9 @@ function uncoveredBy(run, point) {
         if (!whole.some((dir) => covers(dir, base)))
             return false;
         try {
-            // The start is stored in whole milliseconds, so a folder from that same one counts as older.
-            return (Math.floor(statSync(globAt < 0 ? path : join(root, ...parts.slice(0, globAt))).birthtimeMs) <=
+            // The start is stored in whole milliseconds, so a folder from that same one counts as older; so does every one
+            // when the start cannot be read (NaN).
+            return !(Math.floor(statSync(globAt < 0 ? path : join(root, ...parts.slice(0, globAt))).birthtimeMs) >
                 Date.parse(point.taken_at));
         }
         catch {

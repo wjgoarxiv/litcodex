@@ -97,6 +97,8 @@ export interface WorkAutopilot {
     readonly autonomy_note?: string;
     /** The snapshot taken at the start of a zero-touch run, or why none could be taken. */
     readonly restore_point?: RestorePoint;
+    /** The clock was seen before the run's start, so it was set back: no file counts as older than the run any more. */
+    readonly clock_back?: true;
     /** Calls the zero-touch denylist refused, newest last. They are listed in the end report, never parked. */
     readonly skipped_steps?: readonly SkippedStep[];
     /** Rows already offered lit-crucible's mid-run check by the second nudge, so each row is offered it once. */

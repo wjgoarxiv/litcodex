@@ -38,6 +38,8 @@ export interface AutopilotOptions {
 export declare const LIST_FRESH_MS: number;
 /** This session's active run with its plan read fresh, or null. Never throws. */
 export declare function loadRun(cwd: string, sessionId: string, statuses?: readonly ("active" | "paused")[]): RunView | null;
+/** For a file tool of a zero-touch run: the clock is looked at here too, before the file it writes gets its time. */
+export declare function noteClock(run: RunView, file: AutopilotFile): void;
 /** The shell context the guard and the replay check a command against. */
 export declare function shellContextFor(run: RunView, cwd: string, file: AutopilotFile, env: NodeJS.ProcessEnv): ShellContext;
 /** PreToolUse for a shell call inside an active run: null to let it run, or the deny text (and the user's ping). */

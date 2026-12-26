@@ -236,6 +236,7 @@ function normalizeWork(value) {
         ...(value["autonomy"] === "zero-touch" || value["autonomy"] === "ask" ? { autonomy: value["autonomy"] } : {}),
         ...(typeof value["autonomy_note"] === "string" ? { autonomy_note: value["autonomy_note"] } : {}),
         ...(isRestorePoint(value["restore_point"]) ? { restore_point: value["restore_point"] } : {}),
+        ...(value["clock_back"] === true ? { clock_back: true } : {}),
         ...(Array.isArray(value["skipped_steps"])
             ? { skipped_steps: value["skipped_steps"].filter(isSkipped).slice(-MAX_SKIPPED_STEPS) }
             : {}),
