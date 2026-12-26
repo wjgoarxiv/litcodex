@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.19] - 2026-12-26
 
 - A plan now says which of your data a new command could overwrite or delete, the program's own data file included, and a check tries it. A backup or a question you did not ask for is offered, not planned.
 - A review rates lost data at the top level, `BLOCKER`, and a problem you already knew about keeps its level: it is listed as `known` until the code prevents it or you say to leave it. All review lanes now use one scale (`BLOCKER`, `HIGH`, `MEDIUM`, `LOW`, `NOTE`); before, there were three.
