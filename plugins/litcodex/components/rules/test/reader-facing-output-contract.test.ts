@@ -40,7 +40,6 @@ const hookSkillRoutes = [
 	["start-work approved-plan", "start-work"],
 	["litwork repair this", "litwork"],
 	["review-work this", "review-work"],
-	["lit-recap", "lit-adhd"],
 	["handoff", "lit-handoff"],
 	["lit-plan this", "lit-plan"],
 ] as const;

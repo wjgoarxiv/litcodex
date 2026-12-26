@@ -224,7 +224,17 @@ describe("lit now", () => {
 		expect(context).not.toMatch(NOTE);
 		expect(context).toContain("LIT IGNITED · lit-loop");
 	});
-	it.each(["lit status", "lit nowhere", "lit 지금 고쳐줘", "lit now `x`"])("leaves %s where it was", (prompt) => {
+	it.each([
+		"lit status",
+		"lit nowhere",
+		"lit adhder",
+		"lit 지금 고쳐줘",
+		"lit now `x`",
+		"lit-adhd.md 고쳐줘",
+		"/lit-adhd",
+		"`lit adhd`",
+		"please lit-adhd",
+	])("leaves %s where it was", (prompt) => {
 		expect(isNowRoute(prompt)).toBe(false);
 	});
 	it("`why` names the plain question too", () => {
@@ -299,17 +309,53 @@ describe("fresh session or a session with work", () => {
 			expect(await card(prompt), prompt).toContain("--lang ko`");
 		expect(await card("lit now")).toContain("--lang <ko if you answer this user in Korean, else en>`");
 	});
-	it("the older words do not look at the session", async () => {
+	const SAME = [
+		"lit now",
+		"lit 지금",
+		"lit 현황",
+		"lit 어디까지",
+		"lit adhd",
+		"lit rewind",
+		"$lit-adhd",
+		"$litcodex:lit-adhd",
+	];
+	it.each(SAME)("%s gives the one answer: five parts with work, the card without", async (prompt) => {
+		const working = await ask(cwd, prompt, { transcript_path: rollout(WORK["a task and its answer"] ?? []) });
+		const lit = await ask(cwd, "lit now", { transcript_path: rollout(WORK["a task and its answer"] ?? []) });
+		expect(working.text).toBe(lit.text);
+		const fresh = await ask(cwd, prompt, { transcript_path: rollout(START) });
+		expect(fresh.context).toMatch(CARD);
+		expect(fresh.banner).toContain("LIT IGNITED · lit-now");
+		expect(fresh.context).not.toMatch(/SKILL\.md|LIT IGNITED · lit-adhd/u);
+	});
+	it("a detail word opens the board and an option the card, from any session", async () => {
 		for (const records of [START, WORK["a task and its answer"] ?? []]) {
-			const extra = { transcript_path: rollout(records) };
-			expect((await ask(project(), "lit adhd", extra)).context).toContain("--card --lang ko");
-			expect((await ask(project(), "lit recap", extra)).context).toContain("--recap --moved --lang ko");
+			const command = async (prompt: string) => {
+				const { context, banner } = await ask(cwd, prompt, { transcript_path: rollout(records) });
+				expect(banner, prompt).toContain("LIT IGNITED · lit-now");
+				expect(context, prompt).not.toMatch(NOTE);
+				return /cli\.js" rewind ([^`]*)`/u.exec(context)?.[1];
+			};
+			const either = "<ko if you answer this user in Korean, else en>";
+			for (const word of ["now", "adhd", "rewind"]) {
+				expect(await command(`lit ${word} 자세히`)).toBe("--detail --lang ko");
+				expect(await command(`lit ${word} detail`)).toBe(`--detail --lang ${either}`);
+				expect(await command(`lit ${word} --here`)).toBe(`--card --lang ${either} --here`);
+			}
+			expect(await command("$litcodex:lit-adhd now --here")).toBe(`--card --lang ${either} --here`);
+			expect(await command("lit 어디까지 세션별로 보여줘")).toBe("--detail --lang ko");
+			expect(await command("lit now in detail, in English")).toBe("--detail --lang en");
+			expect(await command("lit now --since 7d --max=5 --en")).toBe("--card --lang en --since 7d --max 5");
+			expect(await command("lit adhd 자세히 --here")).toBe("--detail --lang ko --here");
 		}
+	});
+	it("a plain question with 자세히 in it stays about this session", async () => {
+		expect((await ask(cwd, "현재 상황 자세히 알려줘")).context).toMatch(NOTE);
 	});
 });
 
 describe("a question changes nothing", () => {
-	const QUESTIONS = ["내가 뭐하면 돼?", "기다려?", "What's next?", "lit now"];
+	const QUESTIONS = ["내가 뭐하면 돼?", "기다려?", "What's next?", "lit now", "lit adhd"];
 
 	it.each(QUESTIONS)("%s leaves a waiting plan question open, and yes still answers it", async (question) => {
 		const cwd = project();
@@ -346,8 +392,8 @@ describe("a question changes nothing", () => {
 
 	it("neighbouring words keep their routes", async () => {
 		const cwd = project();
-		for (const prompt of ["recap", "lit recap", "lit adhd"])
-			expect((await ask(cwd, prompt)).banner, prompt).toContain("LIT IGNITED · lit-adhd");
+		for (const prompt of ["recap", "리캡", "litrecap", "$lit-recap", "/recap"])
+			expect((await ask(cwd, prompt)).text, prompt).toBe("");
 		expect((await ask(cwd, "handoff")).banner).toContain("LIT IGNITED · lit-handoff");
 		for (const prompt of ["go", "계속", "continue", "lit approve"])
 			expect((await ask(cwd, prompt)).context, prompt).not.toMatch(NOTE);
@@ -400,7 +446,7 @@ describe("the answer text", () => {
 			/read-only/iu,
 			/commit ids/u,
 			/go on/u,
-			/`lit adhd`/u,
+			/`lit now detail`/u,
 		])
 			expect(text).toMatch(part);
 		for (const bar of text.match(/[█░]+/gu) ?? []) expect([...bar]).toHaveLength(10);

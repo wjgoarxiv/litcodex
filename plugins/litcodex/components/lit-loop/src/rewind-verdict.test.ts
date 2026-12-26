@@ -298,7 +298,7 @@ describe("lit-adhd verdict card (S5)", () => {
 		}
 	});
 
-	it("the CLI prints the card by default, the board on --detail and the recap on --recap", () => {
+	it("the CLI prints the card by default and the board on --detail", () => {
 		const cwd = mkdtempSync(join(tmpdir(), "litcodex-verdict-"));
 		homes.push(cwd);
 		const codexHome = join(cwd, "codex-home");
@@ -320,9 +320,5 @@ describe("lit-adhd verdict card (S5)", () => {
 		expect(cursor.at).toBe(new Date(AT).toISOString());
 		expect(run(["--lang", "ko"]).split("\n")[0]).toMatch(/이후: /u);
 		expect(run(["--detail", "--lang", "ko"])).toContain("🎯 지금 할 일");
-		expect(run(["--recap", "--json"])).toContain('"view":"recap"');
-		// R2: after an old lit-recap word the moved note is the first line of the view itself.
-		expect(run(["--recap", "--moved"]).split("\n")[0]).toBe("lit-recap moved into lit-adhd (lit adhd recap).");
-		expect(run(["--recap"]).split("\n")[0]).not.toContain("moved");
 	});
 });

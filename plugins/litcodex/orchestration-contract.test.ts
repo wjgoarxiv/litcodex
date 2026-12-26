@@ -18,7 +18,6 @@ const ORDINARY_MODE_DIRECTIVES = [
 		"lit-init.md",
 		"lit-schematic.md",
 		"lit-hijack.md",
-		"lit-adhd.md",
 		"lit-plan.md",
 		"litgoal.md",
 		"litresearch.md",

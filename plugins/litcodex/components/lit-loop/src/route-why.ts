@@ -43,8 +43,8 @@ export function routeWhy(prompt: string): string {
 	const now = isNowRoute(prompt);
 	if (now || isStatusQuestion(prompt)) {
 		lines.push(
-			"Route: lit-now (a view of lit-adhd)",
-			`Rule: ${now ? "`lit now` with nothing else to do" : "the whole prompt asks where things stand"}`,
+			"Route: lit-now (skill lit-adhd)",
+			`Rule: ${now ? "a status word with nothing else to do" : "the whole prompt asks where things stand"}`,
 			`Runner-up: ${match === null ? "none (a plain Codex turn)" : routeOf(match)}`,
 		);
 	} else if (match === null) {

@@ -190,7 +190,8 @@ For a proposed plan or `.litcodex/plans/*.md`, run a read-only **draft-plan revi
 achievability, **checklist atomicity**, **acceptance and evidence**, dependency order, resolved or
 gated unknowns, and applicable **failure, decision, and cleanup branches**. Confirm every task names its action,
 output, verification, and that the Final DoneClaim is objectively observable. Check proportionality: concise
-for simple work, SDD-like gates for risky or multi-stage work, no padding.
+for simple work, SDD-like gates for risky or multi-stage work, no padding. A task that adds a write, replace, or
+delete must say what user data it could destroy and have a check that tries it; without both, return `ITERATE`.
 
 **Orchestration audit** (the sixth audit, after scope, achievability, atomicity, evidence and dependency
 order): run `node <plugin-root>/components/lit-loop/dist/cli.js plan check <plan>` and read what it names. A
@@ -213,6 +214,11 @@ approval. The completed-work five lanes below do not apply to a draft that has n
 
 Use the five-agent orchestration below for implementation, release, or DoneClaim review. This preserves the
 existing blocking five-lane evidence standard.
+
+Every lane and the final report rate findings on one scale: BLOCKER, HIGH, MEDIUM, LOW, NOTE, as defined in the code
+quality lane below. BLOCKER and HIGH fail the review. The harm sets the level, not who knew of it: a problem that the
+author, the plan, or the user already named keeps its level and is listed, marked `known`, until the code prevents it or
+the user said to leave it.
 
 When the plan delegated rows, the evidence lane also checks its orchestration was kept: each lane's
 hand-back file exists and the row cites it; no lane committed (lanes leave commits to the main session); each courier row
@@ -311,7 +317,8 @@ The final review report for LitCodex work should include a compact handoff packe
 - word count or corpus measurement when applicable;
 - cleanup receipt;
 - release-neutral receipt: no publish, tag, push, commit, or version bump unless explicitly approved;
-- remaining risks, each tied to a missing command, unverified environment, or accepted limitation.
+- remaining risks, each tied to a missing command, an unverified environment, or a limitation the user said to leave;
+  a reproduced defect is a finding, also when it was already known.
 
 This packet keeps the review useful for `start-work`, a PR body, or a later release check without exposing
 secrets or copying unnecessary logs.
@@ -620,22 +627,25 @@ REVIEW DIMENSIONS (examine each):
 10. **Tech Debt**: Does this introduce new tech debt? Or create coupling that will be painful to change?
 
 Categorize each finding by severity:
-- **CRITICAL**: Will cause bugs, data loss, or crashes in production
-- **MAJOR**: Significant quality issue that should be fixed before merge
-- **MINOR**: Improvement worth making but not blocking
-- **NITPICK**: Style preference, optional
+- **BLOCKER**: user data lost or damaged, a security hole, a crash, or a wrong result for a realistic input
+- **HIGH**: Significant quality issue that should be fixed before merge
+- **MEDIUM**: Improvement worth making but not blocking
+- **LOW**: Small improvement, optional
+- **NOTE**: Style preference or context, no action needed
+
+A problem the author, the plan, or the user already named keeps its level: list it, marked `known`.
 
 OUTPUT FORMAT:
 <verdict>PASS or FAIL</verdict>
 <confidence>HIGH / MEDIUM / LOW</confidence>
 <summary>1-3 sentence overall assessment</summary>
 <findings>
-  - [CRITICAL/MAJOR/MINOR/NITPICK] Category: Description
+  - [BLOCKER/HIGH/MEDIUM/LOW/NOTE] Category: Description (`known` if already named)
   - File: path (line range)
   - Current: what the code does now
   - Suggestion: how to improve
 </findings>
-<blocking_issues>CRITICAL and MAJOR items only. Empty if PASS.</blocking_issues>
+<blocking_issues>BLOCKER and HIGH items only, known ones included. Empty if PASS.</blocking_issues>
 """
 })
 ```
@@ -682,17 +692,19 @@ SECURITY CHECKLIST:
 9. **Error Leakage**: Stack traces exposed to users? Internal details in error responses?
 10. **Supply Chain**: Lockfile updated consistently? Dependency pinning?
 
+Severity: BLOCKER is a hole that can be exploited, or user data lost or exposed. HIGH must be fixed before merge. A problem the author, the plan, or the user already named keeps its level: list it, marked `known`.
+
 OUTPUT FORMAT:
 <verdict>PASS or FAIL</verdict>
-<severity>CRITICAL / HIGH / MEDIUM / LOW / NONE</severity>
+<severity>BLOCKER / HIGH / MEDIUM / LOW / NOTE / NONE</severity>
 <summary>1-3 sentence overall assessment</summary>
 <findings>
-  - [CRITICAL/HIGH/MEDIUM/LOW] Category: Description
+  - [BLOCKER/HIGH/MEDIUM/LOW/NOTE] Category: Description (`known` if already named)
   - File: path (line range)
   - Risk: What could an attacker do?
   - Remediation: Specific fix
 </findings>
-<blocking_issues>CRITICAL and HIGH items only. Empty if PASS.</blocking_issues>
+<blocking_issues>BLOCKER and HIGH items only, known ones included. Empty if PASS.</blocking_issues>
 """
 })
 ```

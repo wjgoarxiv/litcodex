@@ -158,8 +158,7 @@ lit src/dates.js의 날짜 파싱 버그를 테스트와 함께 고쳐줘
 | 오늘은 여기까지 | `handoff` | 결정한 것과 다음 할 일을 적은 파일 |
 | 지금 상황 보기 | `lit now` | 끝난 일, 돌아가는 일, 지금 내가 할 일. 새 세션에서는 최근 세션들을 모은 카드 |
 
-이 카드는 `lit adhd`로, 전체 지도는 `lit adhd recap`으로도 볼 수 있습니다. `lit adhd`는 한국어로 답합니다.
-영어로 보려면 `--en`을 붙이거나 `lit adhd recap en`이라고 입력하세요.
+`lit now 자세히`는 어느 세션에서든 최근 세션 전체를 더 길게 보여 줍니다. `lit adhd`라고 쳐도 `lit now`와 똑같습니다.
 
 [그림으로 보는 모든 스킬](./docs/skills-Ko-KR.md) · [모든 명령과 설정](./docs/reference-Ko-KR.md#명령어)
 
@@ -180,11 +179,6 @@ lit src/dates.js의 날짜 파싱 버그를 테스트와 함께 고쳐줘
 여기서는 긴 줄을 나누고 경로를 줄였습니다.
 
 <p align="center"><img src="./docs/assets/gallery/end-report.webp" width="820" alt="묻지 않는 실행의 끝 보고서입니다. csv-export가 스스로 끝났고 답을 기다리는 것이 없습니다. 다섯 줄 중 네 줄을 끝냈고, 4번 Upload the sample file은 저장소 비밀번호가 필요해 막혔고, git push origin main은 건너뛰었으며, --exact 선택지와 함께 되돌리는 명령이 있습니다. 줄은 바꿈했고 경로는 줄였습니다." /></p>
-
-**전체 지도가 보고 싶을 때는** `lit adhd recap`이 지나온 길을 그려 줍니다. 끝낸 계획, 지금 돌아가는 것, 나를 기다리는 것, 목표까지 남은
-거리, 그리고 다음 한 걸음입니다. Codex 채팅에는 같은 지도가 글로 나옵니다.
-
-<p align="center"><img src="./docs/assets/gallery/recap-ko.webp" width="820" alt="지어낸 csv-tools 프로젝트의 lit adhd recap 화면입니다. 한 줄 요약, 끝난 계획 세 개와 다음 계획이 북극성까지 이어지는 길, 돌아가는 것 없음, 나를 기다리는 질문 하나, 게이지 두 개(기준 3개 중 2개, 로드맵 7줄 중 4줄), 그리고 문서 예제를 실행해 보는 다음 한 걸음이 있습니다." /></p>
 
 [더 많은 화면](./docs/reference-Ko-KR.md#눈으로-보는-litcodex) · [Codex 앱, 두 번째 창, 색을 넣은 카드](./docs/reference-Ko-KR.md#lit-카드-보기)
 

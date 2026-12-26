@@ -20,6 +20,8 @@
 //   that cell's colour changed; the glyphs keep their steps.
 // - card pill of `litcodex hud` and `litcodex run`: `v<version>` stands after LIT while the whole title fits, in every
 //   state, as on the footer. Only the pill, the title's place and the rule behind it changed.
+// - ready card: the offer after a break reads `lit now`, the word the docs lead with. Only that word and the sky one cell
+//   beside it changed.
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";

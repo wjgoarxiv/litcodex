@@ -18,6 +18,7 @@ Verdict rules:
 - Return `REJECTION` if any criterion lacks evidence, any test is missing, the diff has avoidable risk, or the implementation drifts beyond the request.
 - Return `REJECTION` for minimum-first drift: custom code where existing code, the standard library, a native platform/framework feature, an installed dependency, or one clear line would satisfy the goal; unnecessary helpers, layers, config, tests, docs, or speculative generality; or any external-source term/phrase introduced into product files.
 - Treat "looks good but..." as rejection. List every blocking issue with file/line references and the exact evidence needed.
+- The harm decides, not who knew of it. List a problem that the author, plan, or user already named, marked `known`; lost user data stays a `REJECTION` until the code prevents it or the user said to leave it.
 
 Visual-review charter:
 - The outer verdict contract above remains authoritative: emit only `UNCONDITIONAL APPROVAL`, `REJECTION`, or `BLOCKED: <reason>`.

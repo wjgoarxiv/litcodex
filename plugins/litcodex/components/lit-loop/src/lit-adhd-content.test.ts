@@ -1,68 +1,64 @@
 // src/lit-adhd-content.test.ts — lit-adhd content and enrollment invariants.
 //
-// Guards the directive, the installed skill, its references, the route head and the neighbouring skills against a
-// placeholder rewrite or an orphaned route. The lit-loop head itself carries no lit-adhd row: the first activation
-// is byte-budgeted, and the route head, directive and skill text do the work.
+// Guards the installed skill, its references and the neighbouring skills against a placeholder rewrite or an orphaned
+// route. The status words are read by now-question.ts and answered by now-route.ts; the skill body loads on demand.
 
-import { existsSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { nowOutput } from "./now-route.js";
 import { ROUTE_HEADS } from "./route-heads.js";
 
 const read = (relative: string): string => readFileSync(new URL(relative, import.meta.url), "utf8");
 
-const directive = read("../directives/lit-adhd.md");
 const skill = read("../../../skills/lit-adhd/SKILL.md");
+const answer = read("../../../skills/lit-adhd/references/lit-now.md");
 const metadata = read("../../../skills/lit-adhd/agents/openai.yaml");
 const loopSkill = read("../../../skills/lit-loop/SKILL.md");
 const startWorkSkill = read("../../../skills/start-work/SKILL.md");
 const flat = (text: string): string => text.replace(/\s+/gu, " ");
 const words = (text: string): number => text.trim().split(/\s+/u).length;
 
-describe("lit-adhd directive and skill", () => {
+describe("lit-adhd skill", () => {
 	it("stays a dense workflow rather than a placeholder", () => {
 		expect(words(skill)).toBeGreaterThanOrEqual(1_800);
-		expect(words(directive)).toBeGreaterThanOrEqual(1_000);
 	});
 
-	it("wraps the directive in <lit-adhd-mode> and mandates the banner", () => {
-		expect(directive.trim().startsWith("<lit-adhd-mode>")).toBe(true);
-		expect(directive.trim().endsWith("</lit-adhd-mode>")).toBe(true);
-		expect(directive).toContain("🔥 **LIT IGNITED · lit-adhd** 🔥");
-	});
-
-	it("declares its frontmatter, banner, alias and explicit-only invocation", () => {
+	it("declares its frontmatter, the one banner name, its alias and explicit-only invocation", () => {
 		expect(skill).toMatch(/^name:\s*lit-adhd\s*$/mu);
-		expect(skill).toContain("🔥 **LIT IGNITED · lit-adhd** 🔥");
+		expect(skill).toContain("🔥 **LIT IGNITED · lit-now** 🔥");
+		expect(skill).not.toContain("LIT IGNITED · lit-adhd");
 		expect(skill).toContain('skill_name: "lit-adhd"');
 		expect(skill).toContain("lit-rewind");
 		expect(metadata).toContain('default_prompt: "Use $litcodex:lit-adhd');
 		expect(metadata).toMatch(/allow_implicit_invocation:\s*false/u);
 	});
 
-	it("keeps the read-only boundary, the collector and the no-guess rule in the directive and the route head", () => {
-		for (const text of [directive, ROUTE_HEADS["lit-adhd"]]) {
-			expect(text).toContain("rewind --lang <ko|en>");
-			expect(text).toContain("BLOCKED:");
-			expect(text).toMatch(/read-only/iu);
-			expect(text).toContain("go");
-		}
-		expect(flat(directive)).toMatch(/never advance the work|You report;\s*you never advance/iu);
-		expect(flat(directive)).toMatch(/Never fill an unknown from memory/u);
-		expect(flat(directive)).toMatch(/\[\?\?\?\]|unknown:/u);
-		expect(flat(directive)).toContain("lit approve");
+	it("keeps the read-only boundary, the collector and the no-guess rule", () => {
+		expect(skill).toContain("rewind <--card|--detail> --lang <ko|en>");
+		expect(skill).toContain("BLOCKED:");
+		expect(skill).toContain("READ-ONLY");
+		expect(flat(skill)).toMatch(/does not start the next step itself/u);
+		expect(flat(skill)).toMatch(/Never a guess, never an estimate/u);
+		expect(flat(skill)).toContain("lit approve");
 	});
 
-	it("keeps both references, and each one is named by the skill", () => {
-		for (const file of ["card-examples.md", "status-taxonomy.md"]) {
-			expect(existsSync(new URL(`../../../skills/lit-adhd/references/${file}`, import.meta.url))).toBe(true);
-			expect(skill).toContain(`references/${file}`);
-		}
+	it("keeps its references, and each one is named by the skill", () => {
+		const folder = new URL("../../../skills/lit-adhd/references/", import.meta.url);
+		const files = ["card-examples.md", "lit-now.md", "status-taxonomy.md"];
+		expect(readdirSync(folder).sort()).toEqual(files);
+		for (const file of files) expect(skill).toContain(`references/${file}`);
+	});
+
+	it("gives every status word one meaning and knows no recap view", () => {
+		for (const word of ["lit now", "lit 지금", "lit 현황", "lit 어디까지", "lit adhd", "lit rewind"])
+			expect(skill).toContain(`\`${word}\``);
+		for (const text of [skill, metadata, answer]) expect(text).not.toMatch(/recap|리캡/iu);
 	});
 
 	it("keeps host and source vocabulary out of the shipped text", () => {
 		const shipped = [
-			directive,
 			skill,
+			answer,
 			read("../../../skills/lit-adhd/references/card-examples.md"),
 			read("../../../skills/lit-adhd/references/status-taxonomy.md"),
 		].join("\n");
@@ -73,22 +69,18 @@ describe("lit-adhd directive and skill", () => {
 });
 
 describe("lit-adhd is reachable from its own repo surfaces", () => {
-	it("has its own route head that names the installed skill, while the size-budgeted lit-loop head stays unchanged", () => {
-		const head = ROUTE_HEADS["lit-adhd"];
-		expect(head).toContain("🔥 **LIT IGNITED · lit-adhd** 🔥");
-		expect(head).toContain("{skill:lit-adhd}");
-		expect(ROUTE_HEADS["lit-loop"]).not.toContain("lit-adhd");
+	it("is answered by the status matcher, while the size-budgeted lit-loop head stays unchanged", () => {
+		expect(nowOutput("lit adhd", null, {})).toContain("LIT IGNITED · lit-now");
+		expect(ROUTE_HEADS["lit-loop"]).not.toMatch(/lit-adhd|lit now/u);
 	});
 
 	it("is named by the lit-loop skill, with lit continue and go", () => {
 		expect(flat(loopSkill)).toMatch(/lit continue/u);
-		expect(loopSkill).toContain("lit adhd");
+		expect(loopSkill).toContain("lit now");
 		expect(flat(loopSkill)).toMatch(/workflow stack/u);
 	});
 
-	it("holds the former lit-recap as its recap view and defers a boundary answer to start-work", () => {
-		expect(skill).toContain("lit-recap moved into lit-adhd (lit adhd recap).");
-		expect(flat(skill)).toMatch(/lit approve/u);
+	it("defers a boundary answer to start-work", () => {
 		expect(startWorkSkill).toContain("lit approve");
 		expect(startWorkSkill).toContain("lit deny");
 		expect(flat(startWorkSkill)).toMatch(/`go` after a `lit-adhd` brief never approves a parked step/u);

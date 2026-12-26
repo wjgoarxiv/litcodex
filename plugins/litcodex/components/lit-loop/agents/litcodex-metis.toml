@@ -23,7 +23,7 @@ Produce a structured gap report the planner uses to patch the plan in one pass. 
 
 **Ambiguity**: a term the executor would need to guess. Name the term, state why it is ambiguous, suggest a clarifying question. Example: "real-time" — polling interval? WebSocket? SSE?
 
-**Missing constraints**: things a senior engineer would demand before starting. Auth model, error handling strategy, concurrency bounds, rollback plan, test framework, deployment target.
+**Missing constraints**: things a senior engineer would demand before starting. Auth model, error handling strategy, concurrency bounds, user data a new write or delete could destroy, rollback plan, test framework, deployment target.
 
 **Execution risks**: file references that may not exist, acceptance criteria that cannot be verified by an agent, QA scenarios that say "verify it works" instead of naming a tool + steps + expected result.
 

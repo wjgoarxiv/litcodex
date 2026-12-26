@@ -38,5 +38,3 @@ export const LIT_SCHEMATIC_DIRECTIVE_MARKER = "<lit-schematic-mode>";
 export const LIT_SCHEMATIC_DIRECTIVE_CLOSE = "</lit-schematic-mode>";
 export const LIT_HIJACK_DIRECTIVE_MARKER = "<lit-hijack-mode>";
 export const LIT_HIJACK_DIRECTIVE_CLOSE = "</lit-hijack-mode>";
-export const LIT_ADHD_DIRECTIVE_MARKER = "<lit-adhd-mode>";
-export const LIT_ADHD_DIRECTIVE_CLOSE = "</lit-adhd-mode>";

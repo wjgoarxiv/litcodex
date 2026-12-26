@@ -413,12 +413,12 @@
 		},
 		"lit-adhd": {
 			"skillMd": {
-				"bytes": 32658,
-				"sha256": "85a91f3681fb8e7578d2b86abdcb7c4cb3bf9f64960050f39bf2d1525224c5f9"
+				"bytes": 30229,
+				"sha256": "38f7163343ab6f1c462b29399b3f5c67e6c5b575d29a58a0d2d7abc60773d263"
 			},
-			"files": 6,
-			"bytes": 54070,
-			"sha256": "79c26c73eb306557526aac95f87dedfed0737ad86b2abe45a50ea790050d3ddf"
+			"files": 5,
+			"bytes": 50214,
+			"sha256": "5c53c9600aeadb5b7cc8d38e45012b8b77b2083e9795339173263e4467fc0778"
 		},
 		"lit-brainstorm": {
 			"skillMd": {
@@ -467,12 +467,12 @@
 		},
 		"lit-comprehend": {
 			"skillMd": {
-				"bytes": 25213,
-				"sha256": "82d27187a7a4b12316680babaf5ffd29ad5299903332f76adefb6b5076f43ef8"
+				"bytes": 25214,
+				"sha256": "bd3e3d3ee107c5b7107dbd2393f0da58a5a6f4f669bd8ef435bf94650385e108"
 			},
 			"files": 6,
-			"bytes": 63683,
-			"sha256": "9c71e6c64fc5d85261468a707d702a61af48e6f066315e231379daa57af609d6"
+			"bytes": 63684,
+			"sha256": "b4267611062bd88c809c58be5c5326921469b652dc7da785ce346944de327092"
 		},
 		"lit-crucible": {
 			"skillMd": {
@@ -548,21 +548,21 @@
 		},
 		"lit-loop": {
 			"skillMd": {
-				"bytes": 19655,
-				"sha256": "706e2856aeb263b410dc88e184457de5957ae066015f5d2e941149276f126f56"
+				"bytes": 19669,
+				"sha256": "16a469b027ba03a4161eaec3fd6e5b0f43aea6e1d005c1c27dee0e00dbd0ce55"
 			},
 			"files": 5,
-			"bytes": 37363,
-			"sha256": "2b932528ca71b9101cbd8b526dce7cea4a002a0664bef3fd96e493ab1d28beda"
+			"bytes": 37377,
+			"sha256": "7a7454386fecc71cb1f532197914bc3f04ebad8c696e4035e2377f45828f1d76"
 		},
 		"lit-plan": {
 			"skillMd": {
-				"bytes": 27225,
-				"sha256": "8348369c246bed49629ff9a1b1662c18886e1de07d9856793aae3cbbbeaea61e"
+				"bytes": 27997,
+				"sha256": "3d57e263a4964b7c53b4e39e229a13100687a9794999a332d0a97094e832668d"
 			},
 			"files": 5,
-			"bytes": 43816,
-			"sha256": "dbc63c34f0a13c52fdae859cda58dce4f386f14e73d9f5b4e22afb51be2339a5"
+			"bytes": 44711,
+			"sha256": "0868c1155f0fbc4871c448273dd0b03ffd3f76c820167cb8f2015d7542a2f187"
 		},
 		"lit-pptx": {
 			"skillMd": {
@@ -710,12 +710,12 @@
 		},
 		"review-work": {
 			"skillMd": {
-				"bytes": 43196,
-				"sha256": "d0df629356d59b9774ac4ff9fb4c38cd9d3ede8062c318aec9f2669a256e40cc"
+				"bytes": 44330,
+				"sha256": "cace582c13d8dfbdecf0518945f56c540ea9c1e9c2733d7a4383637afbc3a7fb"
 			},
 			"files": 3,
-			"bytes": 48450,
-			"sha256": "5865d64ee56a7229b375c67baea8d40e29c49cc147988b389bc4b8722c5bd577"
+			"bytes": 49705,
+			"sha256": "cc8d64b1db3b47d442e4974d45d566d3558585663e6d8b5ddd26ad6ced76f1e7"
 		},
 		"rules": {
 			"skillMd": {
@@ -1156,7 +1156,6 @@
 		"plugins/litcodex/components/lit-loop/directive.md",
 		"plugins/litcodex/components/lit-loop/directives/browser-drive.md",
 		"plugins/litcodex/components/lit-loop/directives/deep-interview.md",
-		"plugins/litcodex/components/lit-loop/directives/lit-adhd.md",
 		"plugins/litcodex/components/lit-loop/directives/lit-brainstorm.md",
 		"plugins/litcodex/components/lit-loop/directives/lit-comprehend.md",
 		"plugins/litcodex/components/lit-loop/directives/lit-crucible.md",
@@ -1325,12 +1324,6 @@
 		"plugins/litcodex/components/lit-loop/dist/rewind-cli.js",
 		"plugins/litcodex/components/lit-loop/dist/rewind-go.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/rewind-go.js",
-		"plugins/litcodex/components/lit-loop/dist/rewind-journey-read.d.ts",
-		"plugins/litcodex/components/lit-loop/dist/rewind-journey-read.js",
-		"plugins/litcodex/components/lit-loop/dist/rewind-journey-render.d.ts",
-		"plugins/litcodex/components/lit-loop/dist/rewind-journey-render.js",
-		"plugins/litcodex/components/lit-loop/dist/rewind-journey.d.ts",
-		"plugins/litcodex/components/lit-loop/dist/rewind-journey.js",
 		"plugins/litcodex/components/lit-loop/dist/rewind-look.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/rewind-look.js",
 		"plugins/litcodex/components/lit-loop/dist/rewind-redact.d.ts",
@@ -1442,13 +1435,11 @@
 		"plugins/litcodex/components/lit-loop/src/cli.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-goal-instruction.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-goal-instruction.ts",
-		"plugins/litcodex/components/lit-loop/src/codex-hook-adhd.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-brainstorm.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-comprehend.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-guards.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-hijack.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-k03.test.ts",
-		"plugins/litcodex/components/lit-loop/src/codex-hook-recap.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-schematic.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook-ultra-brainstorm.test.ts",
 		"plugins/litcodex/components/lit-loop/src/codex-hook.test.ts",
@@ -1595,10 +1586,6 @@
 		"plugins/litcodex/components/lit-loop/src/rewind-cli.ts",
 		"plugins/litcodex/components/lit-loop/src/rewind-go.test.ts",
 		"plugins/litcodex/components/lit-loop/src/rewind-go.ts",
-		"plugins/litcodex/components/lit-loop/src/rewind-journey-read.ts",
-		"plugins/litcodex/components/lit-loop/src/rewind-journey-render.ts",
-		"plugins/litcodex/components/lit-loop/src/rewind-journey.test.ts",
-		"plugins/litcodex/components/lit-loop/src/rewind-journey.ts",
 		"plugins/litcodex/components/lit-loop/src/rewind-lanes.test.ts",
 		"plugins/litcodex/components/lit-loop/src/rewind-look.test.ts",
 		"plugins/litcodex/components/lit-loop/src/rewind-look.ts",
@@ -1614,6 +1601,7 @@
 		"plugins/litcodex/components/lit-loop/src/route-heads.ts",
 		"plugins/litcodex/components/lit-loop/src/route-ladder.test.ts",
 		"plugins/litcodex/components/lit-loop/src/route-ladder.ts",
+		"plugins/litcodex/components/lit-loop/src/route-names.test.ts",
 		"plugins/litcodex/components/lit-loop/src/route-why.test.ts",
 		"plugins/litcodex/components/lit-loop/src/route-why.ts",
 		"plugins/litcodex/components/lit-loop/src/router-r4-regressions.test.ts",
@@ -1678,6 +1666,7 @@
 		"plugins/litcodex/components/lit-loop/src/turn-usage.test.ts",
 		"plugins/litcodex/components/lit-loop/src/turn-usage.ts",
 		"plugins/litcodex/components/lit-loop/src/ui-handoff-content.test.ts",
+		"plugins/litcodex/components/lit-loop/src/user-data-at-risk.test.ts",
 		"plugins/litcodex/components/lit-loop/src/workflow-gate.test.ts",
 		"plugins/litcodex/components/lit-loop/src/workflow-gate.ts",
 		"plugins/litcodex/components/lit-loop/src/workflow-interleave.test.ts",
@@ -2242,7 +2231,6 @@
 		"plugins/litcodex/skills/lit-adhd/agents/openai.yaml",
 		"plugins/litcodex/skills/lit-adhd/references/card-examples.md",
 		"plugins/litcodex/skills/lit-adhd/references/lit-now.md",
-		"plugins/litcodex/skills/lit-adhd/references/recap.md",
 		"plugins/litcodex/skills/lit-adhd/references/status-taxonomy.md",
 		"plugins/litcodex/skills/lit-brainstorm/SKILL.md",
 		"plugins/litcodex/skills/lit-brainstorm/agents/openai.yaml",

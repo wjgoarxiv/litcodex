@@ -1,5 +1,5 @@
 // The lit-adhd surfaces a person actually sees: no placeholder progress anywhere, the redesigned brief, the path
-// from a typed `lit adhd` to the card's mode, the rainbow-tinted HUD line, and the quiet offers that bring a person
+// from the recorded mode to the card's look, the rainbow-tinted HUD line, and the quiet offers that bring a person
 // back. Fixtures only: the Codex records are the two copied sessions, and nothing reads the real Codex home.
 
 import {
@@ -21,10 +21,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import { adhdSuggestion, BREAK_MS, QUIET_MS, SUGGESTION } from "./adhd-suggest.js";
 import { CARD_HTML } from "./card-html.js";
 import { type CardStatus, cardStatusText, readCardStatus } from "./card-status.js";
-import { runSessionStartHookCli, runUserPromptSubmitHookCli } from "./hook-cli.js";
+import { runSessionStartHookCli } from "./hook-cli.js";
 import { displayWidth, renderHud } from "./hud.js";
+import { writeThreadPointer } from "./live-step.js";
 import { briefHeadline, collectRewind, type GitRunner, renderBrief } from "./rewind.js";
 import { recordLiveness } from "./session-liveness.js";
+import { recordWorkflowTurn } from "./workflow-map.js";
 import { readStack, recordStackEvent, stackRow } from "./workflow-stack.js";
 
 const FIXTURES = fileURLToPath(new URL("../test/fixtures/rewind/sessions", import.meta.url));
@@ -283,6 +285,28 @@ describe("the brief after a finished session", () => {
 		expect(collect(s).worktrees[0]?.openPlans).toEqual([]);
 	});
 
+	it("keeps a plan whose Status line says dropped out of the card and the board", () => {
+		const plan = (s: Scratch, head: string): void => {
+			writePlan(s.workspace, 1, 4);
+			const file = join(s.workspace, ".litcodex/plans/sync.md");
+			writeFileSync(file, readFileSync(file, "utf8").replace("# Sync\n", `# Sync\n\n${head}\n`));
+		};
+		for (const [head, listed] of [
+			["**Status:** dropped (maintainer)", false],
+			["Status: canceled", false],
+			["- Status: superseded", false],
+			["Status: active", true],
+			["```\nStatus: dropped\n```", true],
+			[`${"x\n".repeat(45)}Status: dropped`, true],
+		] as const) {
+			const s = scratch();
+			plan(s, head);
+			const result = collect(s, fakeGit(s.workspace));
+			expect(result.worktrees[0]?.openPlans.length, head).toBe(listed ? 1 : 0);
+			expect(JSON.stringify(result.kpi).includes("step 2"), head).toBe(listed);
+		}
+	});
+
 	it("falls back to this worktree's handoff `## Next`, skipping a step already done", () => {
 		const s = scratch();
 		writeFileSync(
@@ -309,38 +333,18 @@ describe("the brief after a finished session", () => {
 	});
 });
 
-describe("the path from `lit adhd` to the rainbow card", () => {
-	async function fire(cwd: string, home: string, prompt: string): Promise<string> {
-		const stdin = new PassThrough();
-		const stdout = new PassThrough();
-		let out = "";
-		stdout.on("data", (chunk) => {
-			out += chunk.toString();
-		});
-		stdin.end(
-			JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "adhd-thread", turn_id: "t1", cwd, prompt }),
-		);
-		await runUserPromptSubmitHookCli(stdin, stdout, new PassThrough(), cwd, { env: { CODEX_HOME: home } });
-		return out;
-	}
-
-	it("a typed `lit adhd` makes the card's mode lit-adhd, and the page wears the rainbow for exactly that look", async () => {
+describe("the look of the card once the brief ran", () => {
+	it.each(["lit-now", "lit-adhd", "lit-rewind"])("a session recorded as %s wears the rainbow", (mode) => {
 		const s = scratch();
-		const out = await fire(s.workspace, s.codexHome, "lit adhd");
-		expect(out).toContain("LIT IGNITED · lit-adhd");
-		const status = readCardStatus("adhd-thread", { CODEX_HOME: s.codexHome }, Date.now(), { rollout: false });
+		const env = { CODEX_HOME: s.codexHome };
+		recordWorkflowTurn(s.workspace, "adhd-thread", "t1", mode, Date.now());
+		writeThreadPointer(env, "adhd-thread", s.workspace, Date.now());
+		const status = readCardStatus("adhd-thread", env, Date.now(), { rollout: false });
 		expect(status.state).toBe("ignited");
-		expect(status.mode).toBe("lit-adhd");
+		expect(status.mode).toBe(mode);
 		expect(status.look).toBe("rewind");
 		expect(CARD_HTML).toContain('s.look==="rewind"?" rewind"');
 		expect(CARD_HTML).toContain('s.look==="rewind"&&s.state==="ignited")card.appendChild(sparks())');
-	});
-
-	it("the alias `lit rewind` reaches the same mode", async () => {
-		const s = scratch();
-		await fire(s.workspace, s.codexHome, "lit rewind");
-		const status = readCardStatus("adhd-thread", { CODEX_HOME: s.codexHome }, Date.now(), { rollout: false });
-		expect(status.mode).toBe("lit-adhd");
 	});
 });
 
@@ -353,7 +357,7 @@ describe("the text HUD", () => {
 			thread: "adhd-thread",
 			state: "ignited",
 			mode,
-			look: mode === "lit-adhd" ? "rewind" : null,
+			look: mode === "lit-now" ? "rewind" : null,
 			ignitedAt: NOW - 1_000,
 			map: null,
 			step: null,
@@ -371,16 +375,16 @@ describe("the text HUD", () => {
 		unreadable: [],
 	});
 
-	it("tints one line through the rainbow for lit-adhd, with colour on only", () => {
-		const tinted = renderHud(view("lit-adhd"), { width: 100, color: true, now: NOW });
+	it("tints one line through the rainbow for lit-now, with colour on only", () => {
+		const tinted = renderHud(view("lit-now"), { width: 100, color: true, now: NOW });
 		expect(tinted.match(/\u001b\[38;5;\d+m/gu)?.length ?? 0).toBeGreaterThan(8);
 		expect(new Set(tinted.match(/\u001b\[38;5;\d+m/gu)).size).toBeGreaterThanOrEqual(6);
-		expect(renderHud(view("lit-adhd"), { width: 100, color: false, now: NOW })).not.toContain("\u001b");
+		expect(renderHud(view("lit-now"), { width: 100, color: false, now: NOW })).not.toContain("\u001b");
 		expect(renderHud(view("lit-loop"), { width: 100, color: true, now: NOW })).not.toContain("38;5;");
 	});
 
 	it("pins every row to the frame width at 20 to 160 columns, emoji and CJK counted as the terminal counts them", () => {
-		const base = view("lit-adhd");
+		const base = view("lit-now");
 		const wide = { ...base, session: { id: "adhd-thread", folder: "~/작업/동기화-서비스-저장소", lastSeen: NOW } };
 		for (let width = 20; width <= 160; width += 7) {
 			for (const color of [true, false]) {
@@ -395,9 +399,9 @@ describe("the text HUD", () => {
 		expect(tinted.split("\n").some((row) => /\u001b\[38;5;\d+m/u.test(row))).toBe(true);
 	});
 
-	it("offers lit adhd on the idle card", () => {
+	it("offers lit now on the idle card", () => {
 		const ready = cardStatusText({ ...view(null).status, state: "ready" } as CardStatus);
-		expect(ready).toContain("`lit adhd` after a break");
+		expect(ready).toContain("`lit now` after a break");
 		expect(CARD_HTML).toContain("back from a break?");
 	});
 });
@@ -460,11 +464,11 @@ describe("the quiet way back", () => {
 		expect(await start(cwd, "compact")).toBe("");
 	});
 
-	it("the handoff route points to lit adhd without running it", () => {
+	it("the handoff route points to lit now without running it", () => {
 		const directives = fileURLToPath(new URL("../directives/", import.meta.url));
 		for (const name of ["lit-handoff.md"]) {
 			const text = readFileSync(join(directives, name), "utf8");
-			expect(text).toContain("`lit adhd`");
+			expect(text).toContain("`lit now`");
 			expect(text).toMatch(/do not run it/u);
 		}
 	});

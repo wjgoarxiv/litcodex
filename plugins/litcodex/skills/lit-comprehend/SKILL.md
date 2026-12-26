@@ -170,13 +170,13 @@ document is only its packaging.
 
 | The user needs | Use | Because |
 | --- | --- | --- |
-| *What happened? Where are we?* | `lit adhd` (`lit adhd recap` for the recap view) | Status, chronology, blockers — fast, in-terminal, read-only. |
+| *What happened? Where are we?* | `lit now` (`lit now detail` for all sessions) | Status, blockers, what to do now — fast, in-terminal, read-only. |
 | *I don't understand what was built.* | `lit-comprehend` | Intuition, mental model, verified understanding. |
 | *Is this correct / safe to ship?* | `review-work` | Judgment against criteria, not comprehension. |
 | *Continue this in a fresh session.* | `lit-handoff` | Machine-resumable state, not human intuition. |
 
-`lit adhd` answers questions about the work. `lit-comprehend` gives the reader the
-mental model they need to ask better questions. When the user asks for a recap but
+`lit now` answers questions about the work. `lit-comprehend` gives the reader the
+mental model they need to ask better questions. When the user asks for a status but
 their real complaint is bewilderment, say so and offer `lit-comprehend`.
 
 ## Step 1 — Pin the scope, and say what you picked

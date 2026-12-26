@@ -106,7 +106,7 @@ short LitCodex stub: Codex asks one y/n, installs the skill on a yes and carries
 <tr>
 <td><img src="./assets/skills/lit-adhd.webp" width="240" alt="One read-only brief across recent Codex sessions: what each was asked, what waits on you, progress gauges, paused work and one next step to run with go." /></td>
 <td><code>lit-adhd</code><br /><sub><code>lit now</code> · <code>lit adhd</code> · <code>$litcodex:lit-adhd</code></sub></td>
-<td><code>lit now</code> says where this session stands and what you do now; a new session gets the card of your recent ones. <code>lit adhd</code> is that card, and answers "where was I" across your recent Codex sessions without touching anything: what each session was asked and last said, which ones wait on you, a progress gauge for each and for this worktree, paused work, and one next step you start by saying <code>go</code>.</td>
+<td><code>lit now</code> says where this session stands and what you do now; a new session gets the card of your recent ones, and <code>lit now detail</code> the full board. <code>lit adhd</code> is the same word. The card and the board answer "where was I" across your recent Codex sessions without touching anything: what each session was asked and last said, which ones wait on you, a progress gauge for each and for this worktree, paused work, and one next step you start by saying <code>go</code>.</td>
 </tr>
 <tr>
 <td><img src="./assets/skills/lit-pptx.webp" width="240" alt="Ask for slides with lit and the skill first picks one of thirteen design directions for the content (or the one you name, such as neo-brutalism), names it with two alternatives, then builds an editable, dense PowerPoint deck in Pretendard with its Markdown source. QA checks layout, title variety and fill; rendered slides are inspected when LibreOffice is present." /></td>
@@ -281,15 +281,15 @@ A few skills are worth knowing by name:
   clear a goal LitCodex set. Read-only skills never set one.
 - **Where are we, what do I do.** `lit now` answers for this session: the stages, what is happening, and what you do
   now. In a new session it shows the card below.
-- **Where was I.** After a break, `lit adhd` (or `lit rewind`) answers "so what do I do now?" in about six lines:
+- **Where was I.** After a break, `lit now` in a new session (or `lit adhd`, which is the same) answers "so what do I do now?" in about six lines:
   what changed since your last look, the one action and its exact input, why and what happens if you skip it, at
   most two other things that wait on you, and what it could not read. Only proven finishes count, and a push or
-  publish is only ever a question for you. `lit adhd recap` is the recap that used to be `lit recap`: a journey map drawn from your plans, HANDOFF note and Start Work run records (a session id gets that session's cards instead). `lit adhd detail`
+  publish is only ever a question for you. `lit now detail`
   shows the KPI board (done and remaining work in four buckets with ten-cell bars, milestones and up to five
   reminders) and adds the per-session list with what each was asked, what waits on you, a gauge such as `▉▉▉░░ 3/5` only when both numbers are real (otherwise the
   known facts in words, such as `12 steps · 4m · last: apply_patch`), paused work, a roadmap of done, now and later
   with dates, and one next step. On the desktop card the look turns rainbow while it runs; the card and the session
-  start offer `lit adhd` quietly after a break. Say `go` within 2 hours to run that step. If you started a side discipline in
+  start offer `lit now` quietly after a break. Say `go` within 2 hours to run that step. If you started a side discipline in
   the middle of a loop, `lit continue` returns to the loop at the stage and count it left. Nothing is edited, and
   `lit approve` and `lit deny` (both optional; they settle every step an asking Start Work run parked) and `lit cancel`
   stay yours to type.

@@ -1,24 +1,17 @@
 // src/rewind-cli.ts — `cli.js rewind` and `cli.js stage`, the two commands the lit-adhd skill and a running
-// loop call. `rewind` prints the verdict card by default (`--lang en|ko`), today's KPI board with the per-session
-// detail list on `--detail`, and the per-session recap cards on `--recap [session]` (the old lit-recap view);
-// `--json` carries the ready text and its structured fields. `--recap` with no session is the journey map (five
-// boxed sections drawn by code; `--format md` for a chat reply, `--glyphs ascii`, `--width N`); `--recap <session>`
-// keeps the per-session cards. It writes the next-step note, the session's rewind
-// look and, for the card, the person's last-look cursor; `stage` records the stage and k/n of the work on top of
-// the session's stack.
+// loop call. `rewind` prints the verdict card by default (`--lang en|ko`) and the KPI board with the per-session
+// detail list on `--detail`; `--json` carries the ready text and its structured fields. It writes the next-step note,
+// the session's rewind look and, for the card, the person's last-look cursor; `stage` records the stage and k/n of
+// the work on top of the session's stack.
 import { existsSync, mkdirSync } from "node:fs";
 import { isAbsolute, join } from "node:path";
-import { colorChoice } from "./color-depth.js";
 import { plainDirsOrMissing, readSmallJson, readThreadPointer, writeFileAtomic } from "./live-step.js";
 import { ADHD_DIR, collectRewind, DEFAULT_MAX, DEFAULT_SINCE_MS, parseSince, renderBrief } from "./rewind.js";
 import { renderBoard } from "./rewind-board.js";
-import { collectJourney } from "./rewind-journey.js";
-import { renderJourney, renderJourneyMarkdown } from "./rewind-journey-render.js";
 import { markRewindLook } from "./rewind-look.js";
 import { nextCursor, parseCursor, renderVerdict } from "./rewind-verdict.js";
 import { resolveLoopScope } from "./state-paths.js";
 import { frameLabel, normalizeStage, recordStackEvent, WORKFLOW_FAMILIES } from "./workflow-stack.js";
-export const RECAP_MOVED_NOTE = "lit-recap moved into lit-adhd (lit adhd recap).";
 function flagValue(argv, name) {
     const index = argv.indexOf(name);
     const next = index === -1 ? undefined : argv[index + 1];
@@ -30,17 +23,6 @@ function flagValue(argv, name) {
 function intFlag(argv, name) {
     const raw = flagValue(argv, name);
     return raw !== null && /^\d{1,4}$/u.test(raw) ? Number(raw) : null;
-}
-/** The width the journey is drawn for: `--width`, else the terminal's columns, else `COLUMNS`, else 100. */
-function journeyWidth(argv, stdout, env) {
-    const flag = intFlag(argv, "--width");
-    if (flag !== null && flag > 0)
-        return flag;
-    const columns = stdout.columns;
-    if (typeof columns === "number" && Number.isInteger(columns) && columns > 0)
-        return columns;
-    const fromEnv = Number.parseInt(env["COLUMNS"] ?? "", 10);
-    return Number.isInteger(fromEnv) && fromEnv > 0 ? fromEnv : 100;
 }
 export function rewindCommand(argv, io) {
     const env = io.env ?? process.env;
@@ -58,16 +40,6 @@ export function rewindCommand(argv, io) {
     }
     const max = intFlag(argv, "--max") ?? DEFAULT_MAX;
     const width = intFlag(argv, "--width") ?? 96;
-    const format = flagValue(argv, "--format") ?? "text";
-    if (format !== "md" && format !== "text") {
-        io.stderr.write("[lit-adhd] --format takes md or text\n");
-        return 2;
-    }
-    const glyphsFlag = flagValue(argv, "--glyphs");
-    if (glyphsFlag !== null && glyphsFlag !== "ascii" && glyphsFlag !== "unicode") {
-        io.stderr.write("[lit-adhd] --glyphs takes ascii or unicode\n");
-        return 2;
-    }
     const sessionId = resolveLoopScope({ argv, env })?.sessionId ?? null;
     const result = collectRewind({
         env,
@@ -82,49 +54,8 @@ export function rewindCommand(argv, io) {
     if (sessionId !== null)
         markRewindLook(cwd, sessionId, env, io.now);
     const json = argv.includes("--json");
-    if (argv.includes("--recap")) {
-        // The recap view: the per-session cards, or one session's when an id prefix follows the flag.
-        const wanted = flagValue(argv, "--recap")?.toLowerCase() ?? null;
-        const sessions = wanted === null
-            ? result.sessions
-            : result.sessions.filter((item) => item.id.toLowerCase().startsWith(wanted) || item.shortId === wanted);
-        // After an old lit-recap word, the moved note is the first line of the view itself.
-        const moved = argv.includes("--moved") ? `${RECAP_MOVED_NOTE}\n\n` : "";
-        if (wanted === null) {
-            // The journey map: the terminal's width (`--width`, its columns, `COLUMNS`), and colour only on a terminal
-            // that announces it and allows it; ASCII glyphs for `--glyphs ascii` or a locale that is not UTF-8.
-            const journey = collectJourney(result, {
-                env,
-                cwd,
-                sinceMs,
-                ...(io.now === undefined ? {} : { now: io.now }),
-            });
-            const draw = (color) => {
-                if (format === "md")
-                    return renderJourneyMarkdown(journey, { lang });
-                const choice = colorChoice(env);
-                const locale = env["LC_ALL"] || env["LC_CTYPE"] || env["LANG"] || "";
-                return renderJourney(journey, {
-                    lang,
-                    width: journeyWidth(argv, io.stdout, env),
-                    color: color && (choice.depth === "truecolor" || choice.depth === "256") && !choice.assumeLight,
-                    depth: choice.depth === "256" ? "256" : "truecolor",
-                    glyphs: glyphsFlag ?? (locale !== "" && !/utf-?8/iu.test(locale) ? "ascii" : "unicode"),
-                });
-            };
-            if (json) {
-                io.stdout.write(`${JSON.stringify({ ok: true, view: "recap", recap: `${moved}${draw(false)}`, sessions: result.sessions, journey })}\n`);
-                return 0;
-            }
-            io.stdout.write(`${moved}${draw(io.stdout.isTTY === true)}`);
-            return 0;
-        }
-        const recap = `${moved}${renderBrief({ ...result, sessions }, width)}`;
-        io.stdout.write(json ? `${JSON.stringify({ ok: true, view: "recap", recap, sessions })}\n` : `${recap}\n`);
-        return 0;
-    }
     if (argv.includes("--detail")) {
-        // Today's KPI board with the per-session detail list under it.
+        // The KPI board with the per-session detail list under it.
         const board = renderBoard(result.kpi, lang);
         const detail = renderBrief(result, width);
         io.stdout.write(json

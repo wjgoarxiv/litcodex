@@ -1,4 +1,4 @@
-// src/adhd-suggest.ts — the quiet offer of `lit adhd` when a session opens in a folder with earlier work.
+// src/adhd-suggest.ts — the quiet offer of `lit now` when a session opens in a folder with earlier work.
 //
 // A folder counts as having earlier work when another session left a saved record under `.litcodex` that was
 // last touched between half an hour and a week ago: long enough to be a break, recent enough to matter. The
@@ -19,7 +19,7 @@ export const QUIET_MS = 24 * 60 * 60 * 1000;
 /** Where a session leaves its saved records; any one of them is a sign of earlier work. */
 const RECORD_DIRS = [".litcodex/workflow-stack", ".litcodex/lit-reentry", ".litcodex/live-step"];
 export const SUGGESTION = "lit-adhd offer: this folder holds work from earlier sessions. Mention once, in one short line and only if it fits, " +
-    "that `lit adhd` shows where things stand and `go` carries on. Do not run it unasked.";
+    "that `lit now` shows where things stand and `go` carries on. Do not run it unasked.";
 function earlierWork(cwd, sessionId, now) {
     const own = normalizeSessionId(sessionId);
     for (const rel of RECORD_DIRS) {

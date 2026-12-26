@@ -44,10 +44,9 @@ export interface StopContext {
 }
 /**
  * Checkbox rows the way start-work counts them: fenced blocks are skipped, and when the plan has a
- * `## Todos` or `## Final verification wave` section only rows inside those sections count. A `loose` read counts
- * every top-level checkbox row outside fences, whatever the section.
+ * `## Todos` or `## Final verification wave` section only rows inside those sections count.
  */
-export declare function countPlanRows(markdown: string, loose?: boolean): Progress;
+export declare function countPlanRows(markdown: string): Progress;
 /** Done and total checkbox rows of a project-relative plan file; null when it cannot be read or holds none. */
 export declare function planProgress(repoRoot: string, rel: string): {
     readonly done: number;
@@ -57,15 +56,6 @@ export declare function planProgress(repoRoot: string, rel: string): {
 export declare function planRows(markdown: string): {
     readonly done: boolean;
     readonly label: string;
-}[];
-/**
- * The counted rows (the same ones `planRows` returns) with the reason of the first `IMPOSSIBLE:` note in each
- * row's indented body, or null when the row has none.
- */
-export declare function planRowsDetailed(markdown: string, loose?: boolean): {
-    readonly done: boolean;
-    readonly label: string;
-    readonly impossible: string | null;
 }[];
 /** One cell per task, at most ten; a partly done plan never draws as full or empty. */
 export declare function progressBar(done: number, total: number): string;

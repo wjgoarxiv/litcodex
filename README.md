@@ -163,8 +163,7 @@ Most days `lit <task>` is all you need. For a bigger job, go step by step; each 
 | Stop for now | `handoff` | Decisions and the next step, saved to a file |
 | See where things stand | `lit now` | What is done, what is running, and what you do now. In a new session, a card of your recent sessions |
 
-The card is also there as `lit adhd`, and the whole map as `lit adhd recap`. `lit adhd` answers in Korean;
-add `--en`, or type `lit adhd recap en`, for English.
+`lit now detail` opens the longer board of all your recent sessions, from anywhere. `lit adhd` is the same as `lit now`.
 
 [All skills, with pictures](./docs/skills.md) · [every command and setting](./docs/reference.md#commands)
 
@@ -185,11 +184,6 @@ full the context is. `litcodex sunset on` puts a smaller card in Codex's own foo
 puts your files back. The long lines are wrapped and the paths shortened here.
 
 <p align="center"><img src="./docs/assets/gallery/end-report.webp" width="820" alt="End report of a run that does not ask: csv-export ended by itself and nothing waits for an answer; 4 of 5 rows done; row 4, Upload the sample file, is blocked because it needs the storage password; git push origin main was skipped; and the restore command with its --exact option. Lines are wrapped and paths shortened." /></p>
-
-**When you want the whole map,** `lit adhd recap` draws the road so far: the plans you finished, what is running, what waits for you,
-how far the goal still is, and one next step. The Codex chat shows the same map as plain text.
-
-<p align="center"><img src="./docs/assets/gallery/recap-en.webp" width="820" alt="lit adhd recap for a made-up csv-tools project: a one-line summary, a route with three finished plans and the next one before the north star, nothing running, one question waiting for you, two gauges (2 of 3 bars with a pass, 4 of 7 roadmap rows) and the next step, run the docs example and note the result." /></p>
 
 [More screens](./docs/reference.md#what-you-can-see) · [the card in the Codex app, in a second window and in colour](./docs/reference.md#see-the-lit-card)
 

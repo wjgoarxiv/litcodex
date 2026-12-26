@@ -1,6 +1,6 @@
-# lit-adhd brief examples
+# `lit now` card and board examples
 
-## The KPI board (the default reply)
+## The KPI board (`lit now detail`)
 
 `rewind --json --lang en` and `--lang ko` over one fixture repository (a finished plan, a plan four rows
 into fourteen, a plan untouched for eleven days, a session that asks a question, four uncommitted files, one
@@ -99,8 +99,8 @@ would be the one the five-reminder cap leaves out.
 
 ## The detail list (`--detail`)
 
-The examples below are the detail list, shown under the board only when the user asks for it
-(`lit adhd detail`, `lit adhd 자세히`). Both render the same collector JSON. Gauges, ids, titles and names are copied from it
+The examples below are the detail list, shown under the board when the user asks for it
+(`lit now detail`, `lit now 자세히`). Both render the same collector JSON. Gauges, ids, titles and names are copied from it
 verbatim; only the connecting words change with the language. The JSON excerpt comes first.
 
 A gauge appears only where the JSON carries one. A session with no gauge shows its `facts` words

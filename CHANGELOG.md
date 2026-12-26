@@ -4,6 +4,15 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- A plan now says which of your data a new command could overwrite or delete, the program's own data file included, and a check tries it. A backup or a question you did not ask for is offered, not planned.
+- A review rates lost data at the top level, `BLOCKER`, and a problem you already knew about keeps its level: it is listed as `known` until the code prevents it or you say to leave it. All review lanes now use one scale (`BLOCKER`, `HIGH`, `MEDIUM`, `LOW`, `NOTE`); before, there were three.
+- The review of a plan sends it back when a new write or delete does not say what it could destroy, also where the reviewer would otherwise approve when in doubt.
+- `lit adhd` and `lit now` are now the same thing, and so are `lit rewind`, `lit 지금`, `lit 현황` and `lit 어디까지`. In a session with work you get where it stands and what you do; in a new session the card of your recent sessions. Add `detail` or `자세히` for the board of all of them, from any session. The mark, the card and the text HUD call it `lit-now`.
+- `lit recap` is gone, and its journey map with it: type `lit now` instead of `lit recap`. `recap`, `리캡` and `litrecap` alone no longer do anything, and `lit recap <something>` is an ordinary `lit` task.
+- A status word followed by a task (`lit adhd fix the login bug`) is that task now. `lit adhd` no longer always answers in Korean: it uses the language you are answered in, or the one you ask for.
+
 ## [1.1.18] - 2026-12-25
 
 - `lit now` (or `lit 지금`, `lit 현황`) says where this session stands: the stages, what is happening, and what you have to do, which may be nothing. In a new session it shows the `lit adhd` card of your recent sessions instead. `lit adhd` and `lit recap` work as before. A plain question such as "What should I do now?" or "현재 상황은?" gets the same answer without `lit`, when it is the whole prompt. It only reads: a running job goes on, and a question waiting for your answer stays open.

@@ -4,7 +4,7 @@
 // screen-card.ts draw them. card-status.ts picks one look per read: the session waiting on the user
 // first, then a completion, then the look of a skill running this turn (whatever route ran it).
 //
-//   rewind  lit-adhd and lit-rewind: rainbow border and rails, `REWIND <<`, a `<<` comet
+//   rewind  the lit-now brief (older records say lit-adhd or lit-rewind): rainbow border and rails, `REWIND <<`, a `<<` comet
 //   review  review-work: the top and bottom rules split into the five review lanes
 //   turn    waiting on the user: an amber border breathing over 2.4 s, `YOUR TURN`
 //   done    a plan, goal, review or release finished: one rainbow burst of embers
@@ -39,6 +39,7 @@ export const LOOKS: Readonly<Record<string, Readonly<Look>>> = Object.freeze({
 });
 
 export const LOOK_BY_SKILL: Readonly<Record<string, string>> = Object.freeze({
+	"lit-now": "rewind",
 	"lit-adhd": "rewind",
 	"lit-rewind": "rewind",
 	"review-work": "review",

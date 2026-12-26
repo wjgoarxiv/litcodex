@@ -1,13 +1,12 @@
-// src/rewind-look.ts — turns the rewind look (rainbow card, tinted HUD line) on for the session that runs the lit-adhd
-// brief. The UserPromptSubmit hook marks a typed `lit adhd`; every other route (a scoped `$litcodex:lit-adhd` mention,
-// Codex loading the skill by itself, a collector run by hand) never reaches that hook, so the collector marks the look
-// when it runs. The mark is the same turn record the hook writes, in the same session folder, so it ends the same way:
+// src/rewind-look.ts — turns the rewind look (rainbow card, tinted HUD line) on for the session that runs the card
+// or the board. The hook records nothing for a status word, and other routes (Codex loading the skill by itself, a
+// collector run by hand) never reach it, so the collector marks the look when it runs. The mark is the same turn record the hook writes, in the same session folder, so it ends the same way:
 // the session's next LIT activation replaces it.
 import { statSync } from "node:fs";
 import { isAbsolute } from "node:path";
 import { readThreadPointer, recordTurnStart, writeThreadPointer } from "./live-step.js";
 import { recordWorkflowTurn, workflowTurn } from "./workflow-map.js";
-const MODE = "lit-adhd";
+const MODE = "lit-now";
 function isFolder(path) {
     try {
         return statSync(path).isDirectory();
@@ -17,9 +16,9 @@ function isFolder(path) {
     }
 }
 /**
- * Mark `sessionId` as running lit-adhd. The workspace is the one the session's pointer already names, so a run from a
- * subfolder cannot leave state beside the wrong folder; with no pointer it is the run's own folder. A turn the hook
- * already recorded as lit-adhd is left as it is, so that turn's Stop card still matches. Never throws.
+ * Mark `sessionId` as running the brief. The workspace is the one the session's pointer already names, so a run from a
+ * subfolder cannot leave state beside the wrong folder; with no pointer it is the run's own folder. A turn
+ * already marked is left as it is, so that turn's Stop card still matches. Never throws.
  */
 export function markRewindLook(cwd, sessionId, env, now = Date.now()) {
     try {

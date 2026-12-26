@@ -151,6 +151,14 @@ including the exact evidence artifact or command that makes completion observabl
 **Final DoneClaim** listing the artifacts and gates that must exist before the executor may say the objective is
 complete.
 
+**User data at risk.** A task that adds a way to write, replace, or delete names the user data it could destroy and
+says what the program does instead. Settle the cases that apply: the program's own data file given as the target
+(directly, through another spelling of its path, or through a link), a file already at the destination, and a write that
+is interrupted. The task's verification runs the own-data case and shows that the data survived. An overwrite flag such
+as `--force` may replace an ordinary file, never that one. When the request is itself to delete, the task says what goes
+and whether it can come back. Safeguards the user did not request (a backup, a confirmation prompt, an extra option)
+are offered in the approval message and stay out of the todos.
+
 **Adaptive detail** is mandatory: keep obvious, low-risk work concise; use SDD-like gates and finer checklists
 for risky, multi-stage, scientific, migration, security, or release work. Detail follows risk and dependency
 shape—there is **no padding**, fixed checklist length, or requirement to manufacture phases. Split an oversized

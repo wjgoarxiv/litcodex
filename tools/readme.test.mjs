@@ -184,10 +184,10 @@ describe("readme content invariants", () => {
 		];
 		const extension = ["deck-newsroom", "page-landing", "pid-reactor-feed", "lab-rig-render"];
 		for (const [source, base, names] of [
-			[REFERENCE, "./assets", [...shots, "adhd-verdict-en", "recap-en"]],
-			[REFERENCE_KO, "./assets", [...shots, "adhd-verdict-ko", "recap-ko"]],
-			[README, "./docs/assets", ["activation", "end-report", "recap-en"]],
-			[README_KO, "./docs/assets", ["activation", "end-report", "recap-ko"]],
+			[REFERENCE, "./assets", [...shots, "adhd-verdict-en"]],
+			[REFERENCE_KO, "./assets", [...shots, "adhd-verdict-ko"]],
+			[README, "./docs/assets", ["activation", "end-report"]],
+			[README_KO, "./docs/assets", ["activation", "end-report"]],
 		]) {
 			for (const name of [...names, ...extension]) {
 				assert.ok(source.includes(`src="${base}/gallery/${name}.webp"`), `the page shows ${name}`);

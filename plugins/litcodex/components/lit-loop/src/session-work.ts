@@ -9,7 +9,6 @@ import { StringDecoder } from "node:string_decoder";
 import { closingQuestion, detectWaitReason, openRegularFile } from "./live-step.js";
 import { isNowRoute, isStatusQuestion } from "./now-question.js";
 import { INJECTED } from "./rewind-rollout.js";
-import { matchLitTrigger } from "./trigger.js";
 
 const CHUNK_BYTES = 256 * 1024;
 /** The base instructions and AGENTS.md stand before the first prompt; past this the record settles nothing. */
@@ -57,13 +56,8 @@ function turnOf(line: string): Turn | null {
 	return { who, text: text.trim() };
 }
 
+/** Prompts that are no work: a status word or a plain status question. */
 const asksStatus = (text: string): boolean => isStatusQuestion(text) || isNowRoute(text);
-
-/** Prompts that are no work: a status question, and the older words for the same card. */
-const looksOnly = (text: string): boolean =>
-	asksStatus(text) ||
-	/^\$(?:litcodex:)?lit-(?:adhd|rewind)(?![\w-])/iu.test(text) ||
-	matchLitTrigger(text)?.token === "lit-adhd";
 
 /** Has this session been asked for anything but its status? True also when its record cannot settle it. */
 export function sessionHasWork(transcriptPath: string | null): boolean {
@@ -73,7 +67,7 @@ export function sessionHasWork(transcriptPath: string | null): boolean {
 	if (fd === null) return lstatSync(transcriptPath, { throwIfNoEntry: false }) !== undefined;
 	const isWork = (line: string): boolean => {
 		const turn = turnOf(line);
-		return turn?.who === "compacted" || (turn?.who === "user" && !looksOnly(turn.text));
+		return turn?.who === "compacted" || (turn?.who === "user" && !asksStatus(turn.text));
 	};
 	try {
 		const decoder = new StringDecoder("utf8");

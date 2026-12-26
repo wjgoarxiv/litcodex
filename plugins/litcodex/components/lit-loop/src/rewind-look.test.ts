@@ -1,7 +1,6 @@
-// The rewind look (rainbow card, tinted HUD line) has to turn on for every route that runs the lit-adhd brief, not
-// only for the bare prompt the UserPromptSubmit hook sees. A route the hook never sees (a scoped `$litcodex:lit-adhd`
-// mention, Codex loading the skill on its own, a collector run by hand) is covered by the collector marking the
-// session's look when it runs. Fixtures only: nothing reads the real Codex home.
+// The rewind look (rainbow card, tinted HUD line) has to turn on for every route that runs the card or the board.
+// The hook only names the command, so the collector marks the session's look when it runs; a route the hook never sees
+// (Codex loading the skill on its own, a collector run by hand) is covered the same way. Fixtures only: nothing reads the real Codex home.
 
 import {
 	cpSync,
@@ -63,7 +62,7 @@ function scratch(): Scratch {
 	return { home, codexHome, workspace, env: { HOME: home, CODEX_HOME: codexHome } };
 }
 
-async function prompt(s: Scratch, text: string, turn = "t1"): Promise<string> {
+async function prompt(s: Scratch, text: string, turn = "t1", transcript?: string): Promise<string> {
 	const stdin = new PassThrough();
 	const stdout = new PassThrough();
 	let out = "";
@@ -77,6 +76,7 @@ async function prompt(s: Scratch, text: string, turn = "t1"): Promise<string> {
 			turn_id: turn,
 			cwd: s.workspace,
 			prompt: text,
+			...(transcript === undefined ? {} : { transcript_path: transcript }),
 		}),
 	);
 	await runUserPromptSubmitHookCli(stdin, stdout, new PassThrough(), s.workspace, { env: s.env });
@@ -115,7 +115,7 @@ const statusOf = (s: Scratch, thread = THREAD): CardStatus =>
 	readCardStatus(thread, s.env, NOW + 1_000, { rollout: false });
 
 /** The card wears the rainbow for exactly this mode and any state but `ready` (see `card-html.ts`). */
-const cardLook = (status: CardStatus): boolean => status.mode === "lit-adhd" && status.state !== "ready";
+const cardLook = (status: CardStatus): boolean => status.mode === "lit-now" && status.state !== "ready";
 
 function hudLook(status: CardStatus): boolean {
 	const frame = renderHud(
@@ -127,30 +127,26 @@ function hudLook(status: CardStatus): boolean {
 
 function expectLook(s: Scratch): void {
 	const status = statusOf(s);
-	expect(status.mode).toBe("lit-adhd");
+	expect(status.mode).toBe("lit-now");
 	expect(cardLook(status)).toBe(true);
 	expect(hudLook(status)).toBe(true);
 }
 
 describe("route: the typed prompt (UserPromptSubmit hook)", () => {
-	it.each(["lit adhd", "lit rewind", "lit-adhd", "lit-rewind", "$lit-adhd where was I", "LIT ADHD"])(
-		"%j turns the card and the HUD line to the rewind look",
+	it.each(["lit now", "lit adhd", "lit rewind", "lit-adhd", "$litcodex:lit-adhd where was I", "LIT ADHD"])(
+		"%j in a fresh session names the collector, whose run turns the card and the HUD line to the rewind look",
 		async (text) => {
 			const s = scratch();
-			expect(await prompt(s, text)).toContain("LIT IGNITED · lit-adhd");
+			const transcript = join(s.home, "fresh.jsonl");
+			writeFileSync(transcript, "");
+			const out = await prompt(s, text, "t1", transcript);
+			expect(out).toContain("LIT IGNITED · lit-now");
+			expect(out).toContain("rewind --card --lang");
+			expect(cardLook(statusOf(s))).toBe(false);
+			expect(collect(s).code).toBe(0);
 			expectLook(s);
 		},
 	);
-});
-
-describe("route: a scoped `$litcodex:lit-adhd` mention (native skill load, the hook injects nothing)", () => {
-	it("the hook stays out of it and the collector the skill runs turns the look on", async () => {
-		const s = scratch();
-		expect(await prompt(s, "$litcodex:lit-adhd where was I")).toBe("");
-		expect(cardLook(statusOf(s))).toBe(false);
-		expect(collect(s).code).toBe(0);
-		expectLook(s);
-	});
 });
 
 describe("route: Codex loads skills/lit-adhd/SKILL.md by itself (no hook route)", () => {
@@ -216,7 +212,7 @@ describe("the look stays off where no brief ran", () => {
 	it("marks only the session that ran the collector, never the sessions the brief lists", () => {
 		const s = scratch();
 		expect(collect(s).code).toBe(0);
-		expect(workflowTurn(s.workspace, THREAD)?.mode).toBe("lit-adhd");
+		expect(workflowTurn(s.workspace, THREAD)?.mode).toBe("lit-now");
 		expect(workflowTurn(s.workspace, OTHER)).toBeNull();
 		expect(statusOf(s, OTHER).state).toBe("ready");
 	});
@@ -236,7 +232,7 @@ describe("the mark expires like the hook-set mode", () => {
 	it("the next LIT prompt in the session replaces it", async () => {
 		const s = scratch();
 		collect(s);
-		expect(statusOf(s).mode).toBe("lit-adhd");
+		expect(statusOf(s).mode).toBe("lit-now");
 		await prompt(s, "lit refactor the sync job", "t2");
 		const status = statusOf(s);
 		expect(status.mode).toBe("lit-loop");
@@ -244,20 +240,21 @@ describe("the mark expires like the hook-set mode", () => {
 		expect(hudLook(status)).toBe(false);
 	});
 
-	it("replaces a running discipline's mode the way a typed `lit adhd` does", async () => {
+	it("replaces a running discipline's mode", async () => {
 		const s = scratch();
 		await prompt(s, "lit refactor the sync job");
 		expect(statusOf(s).mode).toBe("lit-loop");
 		collect(s);
-		expect(statusOf(s).mode).toBe("lit-adhd");
+		expect(statusOf(s).mode).toBe("lit-now");
 	});
 
-	it("keeps the typed prompt's turn: the Stop card of that turn still matches", async () => {
+	it("a second run keeps the first mark: the Stop card of that turn still matches", () => {
 		const s = scratch();
-		await prompt(s, "lit adhd", "t7");
 		collect(s);
-		expect(workflowTurn(s.workspace, THREAD)?.mode).toBe("lit-adhd");
-		expect(workflowStopLine(s.workspace, THREAD, "t7")).not.toBeNull();
+		const turn = workflowTurn(s.workspace, THREAD);
+		collect(s, ["--detail"]);
+		expect(workflowTurn(s.workspace, THREAD)).toEqual(turn);
+		expect(workflowStopLine(s.workspace, THREAD, `rewind-${NOW}`)).not.toBeNull();
 	});
 });
 
@@ -268,7 +265,7 @@ describe("the mark is scoped to the session's workspace and fails quietly", () =
 		const sub = join(s.workspace, "packages/app");
 		mkdirSync(sub, { recursive: true });
 		expect(collect(s, ["--json"], { cwd: sub }).code).toBe(0);
-		expect(workflowTurn(s.workspace, THREAD)?.mode).toBe("lit-adhd");
+		expect(workflowTurn(s.workspace, THREAD)?.mode).toBe("lit-now");
 		expect(existsSync(join(sub, ".litcodex"))).toBe(false);
 	});
 

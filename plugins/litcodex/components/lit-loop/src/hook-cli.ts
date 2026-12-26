@@ -349,9 +349,8 @@ export async function runUserPromptSubmitHookCli(
 				now: auto.now ?? Date.now(),
 			}),
 	);
-	// A read-only brief never takes the saved route: the work under it keeps its contract and its place. So does a
-	// lit-crucible judgement of a plan or a run, which is no workflow of its own.
-	if (pointer !== null && decision.kind === "inject" && decision.mode !== "lit-adhd" && decision.judged !== true) {
+	// A lit-crucible judgement of a plan or a run is no workflow of its own: the work under it keeps its saved route.
+	if (pointer !== null && decision.kind === "inject" && decision.judged !== true) {
 		recordActiveRoute(pointer.cwd, pointer.sessionId, spine?.skill ?? decision.mode);
 	}
 	if (decision.kind === "inject" && decision.mode === "start-work" && isLitUserPromptSubmitInput(parsed)) {

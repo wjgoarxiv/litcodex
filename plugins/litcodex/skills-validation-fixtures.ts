@@ -70,7 +70,7 @@ export const CATALOG_TRIGGER_LEXEMES: Readonly<Record<string, readonly string[]>
 	"lit-typographic-motion": ["film", "typography"],
 	"lit-schematic": ["schematic", "p&id"],
 	"lit-hijack": ["hijack", "technique"],
-	"lit-adhd": ["sessions", "verdict"],
+	"lit-adhd": ["sessions", "lit now"],
 	"lit-scientific-visualization": ["scientific", "figures"],
 	"litcodex-contribute-bug-fix": ["bug-fix", "pr"],
 	"litcodex-doctor": ["diagnose", "install"],

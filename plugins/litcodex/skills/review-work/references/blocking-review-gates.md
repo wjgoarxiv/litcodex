@@ -13,6 +13,7 @@ Inspect:
 - tasks ordered by real dependencies;
 - each task's action, output, and replayable verification;
 - failure, cancellation, cleanup, and approval branches that actually apply;
+- the user data a new write, replace, or delete could destroy, what the program does instead, and a check that tries it;
 - a final DoneClaim expressed as observable artifacts and gates;
 - proportional detail without placeholder phases or arbitrary checklist quotas.
 

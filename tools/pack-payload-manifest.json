@@ -349,7 +349,6 @@
         "marketplace/plugins/litcodex/skills/lit-adhd/agents/openai.yaml",
         "marketplace/plugins/litcodex/skills/lit-adhd/references/card-examples.md",
         "marketplace/plugins/litcodex/skills/lit-adhd/references/lit-now.md",
-        "marketplace/plugins/litcodex/skills/lit-adhd/references/recap.md",
         "marketplace/plugins/litcodex/skills/lit-adhd/references/status-taxonomy.md",
         "marketplace/plugins/litcodex/skills/lit-hijack/SKILL.md",
         "marketplace/plugins/litcodex/skills/lit-hijack/agents/openai.yaml",
@@ -431,7 +430,6 @@
         "marketplace/plugins/litcodex/components/lit-loop/directives/lit-brainstorm.md",
         "marketplace/plugins/litcodex/components/lit-loop/directives/lit-schematic.md",
         "marketplace/plugins/litcodex/components/lit-loop/directives/lit-hijack.md",
-        "marketplace/plugins/litcodex/components/lit-loop/directives/lit-adhd.md",
         "marketplace/plugins/litcodex/components/lit-loop/directives/lit-crucible.md",
         "marketplace/plugins/litcodex/components/lit-loop/directives/lit-handoff.md",
         "marketplace/plugins/litcodex/components/lit-loop/directives/lit-init.md",
@@ -568,7 +566,6 @@
             "agents/openai.yaml",
             "references/card-examples.md",
             "references/lit-now.md",
-            "references/recap.md",
             "references/status-taxonomy.md"
           ]
         },
@@ -982,7 +979,6 @@
         "directives/lit-brainstorm.md",
         "directives/lit-schematic.md",
         "directives/lit-hijack.md",
-        "directives/lit-adhd.md",
         "directives/lit-crucible.md",
         "directives/lit-init.md",
         "skills/deep-interview/SKILL.md"

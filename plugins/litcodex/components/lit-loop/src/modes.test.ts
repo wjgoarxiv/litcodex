@@ -170,7 +170,7 @@ describe("MODE_BY_TOKEN routing table", () => {
 			expect(closeMarker).toBe(openMarker.replace("<", "</"));
 			seen.add(openMarker);
 		}
-		// 16 modes → 16 distinct markers (lit/litcodex/lit-loop share one).
-		expect(seen.size).toBe(15);
+		// lit, litcodex and lit-loop share one marker; every other mode has its own.
+		expect(seen.size).toBe(14);
 	});
 });

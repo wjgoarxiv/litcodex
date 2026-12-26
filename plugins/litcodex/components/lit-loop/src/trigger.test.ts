@@ -100,10 +100,11 @@ describe("accepts", () => {
 		expect(matchLitTrigger("review-work this diff")?.token).toBe("review-work");
 	});
 
-	it("routes recap surface forms to lit-adhd (lit-recap moved into its recap view)", () => {
-		for (const prompt of ["recap", "리캡", "lit recap", "litrecap", "lit-recap"]) {
-			expect(matchLitTrigger(prompt)?.token).toBe("lit-adhd");
-		}
+	it("gives recap no route of its own", () => {
+		for (const prompt of ["recap", "리캡", "litrecap", "lit-recap", "$lit-recap"])
+			expect(matchLitTrigger(prompt), prompt).toBeNull();
+		for (const prompt of ["lit recap", "lit 리캡", "lit adhd recap"])
+			expect(matchLitTrigger(prompt)?.token, prompt).toBe("lit");
 	});
 
 	it("accepts slash litresearch as the only slash-command mode trigger", () => {
@@ -303,7 +304,6 @@ describe("token set hygiene", () => {
 			"lit-brainstorm",
 			"lit-schematic",
 			"lit-hijack",
-			"lit-adhd",
 			"deep-interview",
 			"lit-crucible",
 			"lit-init",

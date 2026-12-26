@@ -25,7 +25,7 @@
 // Every motion is slow (a 9 to 14 s linear pass of a gradient or a 12 s hue turn; each 9 px star fades once in 5.6 s,
 // staggered 1.4 s apart), so no 1 s window holds more than a fraction of one luminance change, against a limit of
 // three opposing 10 % swings over a large area; nothing blinks or strobes, and under
-// prefers-reduced-motion everything stands still as a static gradient. The idle card offers `lit adhd` as the way back.
+// prefers-reduced-motion everything stands still as a static gradient. The idle card offers `lit now` as the way back.
 export const CARD_HTML = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LIT</title>
@@ -363,7 +363,7 @@ function usageBlock(s){
 }
 function renderInline(s){
  card.appendChild(head(s));
- if(s.state==="ready"){var hint=el("div","row");add(hint,el("span","dim","no LIT skill yet"),joiner(),el("span","dim","type"),el("kbd",null,"lit <task>"),el("span","dim","to start one"));hint.style.marginTop="6px";card.appendChild(hint);var back=el("div","row");add(back,el("span","dim","back from a break?"),el("kbd",null,"lit adhd"),el("span","dim","shows where you were"));card.appendChild(back);return;}
+ if(s.state==="ready"){var hint=el("div","row");add(hint,el("span","dim","no LIT skill yet"),joiner(),el("span","dim","type"),el("kbd",null,"lit <task>"),el("span","dim","to start one"));hint.style.marginTop="6px";card.appendChild(hint);var back=el("div","row");add(back,el("span","dim","back from a break?"),el("kbd",null,"lit now"),el("span","dim","shows where you were"));card.appendChild(back);return;}
  if(s.look==="review"&&s.reviewLanes)card.appendChild(laneEl(s.reviewLanes));
  if(s.map)card.appendChild(mapRow(s));else card.appendChild(el("div","map"));
  var sk=threadsNode(s)||stackNode(s);if(sk)card.appendChild(sk);
@@ -379,7 +379,7 @@ function renderPane(s){
  if(s.look==="review"&&s.reviewLanes)card.appendChild(laneEl(s.reviewLanes));
  if(s.state==="ready"){
   var hero=el("div","hero"),hs=el("div","heros");add(hs,"type ",el("kbd",null,"lit <task>")," in this thread to start one");
-  var ex=el("div","examples");["lit add a --shout flag","lit plan the release note","lit-loop fix the parser","lit adhd"].forEach(function(t){ex.appendChild(el("kbd",null,t));});
+  var ex=el("div","examples");["lit add a --shout flag","lit plan the release note","lit-loop fix the parser","lit now"].forEach(function(t){ex.appendChild(el("kbd",null,t));});
   add(hero,el("div","flame","🔥"),el("div","herot","no LIT skill yet"),hs,ex);card.appendChild(hero);
  }else{
   if(s.state==="complete"){var prog=progressOf(s.map),bn=el("div","banner",doneWord(s)+" ✓");if(prog)add(bn,el("span","dim",prog.done+"/"+prog.total+" tasks"));if(s.ignitedAt)add(bn,el("span","dim","· "+span(took(s))));card.appendChild(bn);}

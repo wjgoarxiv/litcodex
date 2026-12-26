@@ -55,7 +55,7 @@ flowchart LR
     LX --> S["48 skills"]
 ```
 
-계획, 검토, 연구, 리캡, 이해, 인수인계, 로컬 지식 기능도 함께 제공합니다. Codex skill picker에서
+계획, 검토, 연구, 현황, 이해, 인수인계, 로컬 지식 기능도 함께 제공합니다. Codex skill picker에서
 `autoconference`, `autoresearch`, `browser-drive`, `coding-session-audit`, `comment-checker`, `debugging`,
 `frontend-ui-ux`, `lit-commit`, `lit-crucible`, `lit-init`, `lit-korean`, `lit-fetch`, `litcodex-doctor`, `litcodex-report-bug`, `lsp`,
 `lsp-setup`, `lit-code`, `refactor`, `lit-burnoff`, `lit-schematic`, `lit-hijack`, `lit-adhd`, `structural-search`, `lit-team`, `ultra-brainstorm`,
@@ -245,10 +245,9 @@ Codex의 native goal과 로컬 루프 기록은 별도로 관리됩니다. nativ
 | `lit brainstorm`, `lit ideation` 또는 `lit idea` | **lit-brainstorm** | 서로 다른 선택지를 많이 낸 뒤 고를 수 있는 짧은 목록으로 좁힘, 만들지는 않음 |
 | `lit schematic` 또는 `lit-schematic` | **lit-schematic** | 실제 장비를 SVG, PDF, PNG로 그림: P&ID, PFD, 실험 장치 그림, 아이소메트릭 컷어웨이. 이런 요청을 담은 단독 `lit`도 이 스킬로 이어짐 |
 | `lit hijack` 또는 `lit-hijack` | **lit-hijack** | 다른 사람이 공개한 기법(게시물, 아티클, 저장소, PDF)을 내 스킬로 옮김: 출처와 라이선스를 먼저 적고, 원문 표현 없는 명세를 쓰고, 따로 구현한 뒤 전후 비교로 증명함 |
-| `lit now`, `lit 지금` 또는 `lit 현황` | **lit-adhd** | 이 세션의 상황과 지금 내가 할 일. 새 세션에서는 최근 세션들을 모은 카드. "내가 뭐하면 돼?"처럼 질문만 보내도 같은 답이 나옴 |
-| `lit adhd` 또는 `lit rewind` | **lit-adhd** | 최근 Codex 세션을 읽고 여섯 줄 안팎의 판정 카드를 보여 줌: 지난번 본 뒤 바뀐 것(증거 있는 완료만), 지문이 붙은 할 일 하나와 정확한 입력, 이유와 안 하면 생기는 일, 기다리는 일 최대 두 개(push·배포는 `네 확인 필요:` 질문으로만), 읽은 범위. 전부 읽었을 때만 `지금 할 일 없음`. `lit adhd 자세히`는 KPI 보드로 정리. 지금 할 일(행동 하나, 이유 하나, 입력할 말), 한눈에 보기(끝남·진행 중·나를 기다림·남음과 전체 진행 막대), 마일스톤(계획마다 막대 한 줄), 최근 끝낸 일, 남은 일, `할 일 → 이렇게` 모양의 알림 최대 5개를 차례로 보여 줌. `lit adhd 자세히`는 세션별 요청, 진행 중·쉬는 중·끝냄·대기 상태, 게이지, 멈춘 작업 목록을 덧붙임. 끝난 세션은 검토하도록 권하고, 할 일이 따로 없으면 이 worktree HANDOFF의 `## Next`에서 다음 걸음을 가져옴. `lit continue`는 멈춘 루프를 그 단계 그대로 이어감 |
+| `lit now`, `lit 지금`, `lit 현황` 또는 `lit 어디까지` | **lit-adhd** | 이 세션의 상황과 지금 내가 할 일. 새 세션에서는 최근 세션들을 모은 카드. "내가 뭐하면 돼?"처럼 질문만 보내도 같은 답이 나오고, `lit adhd`와 `lit rewind`는 `lit now`와 똑같음 |
+| 새 세션에서 `lit now`, 또는 `lit now 자세히` | **lit-adhd** | 새 세션에서는 최근 Codex 세션을 읽고 여섯 줄 안팎의 판정 카드를 보여 줌: 지난번 본 뒤 바뀐 것(증거 있는 완료만), 지문이 붙은 할 일 하나와 정확한 입력, 이유와 안 하면 생기는 일, 기다리는 일 최대 두 개(push·배포는 `네 확인 필요:` 질문으로만), 읽은 범위. 전부 읽었을 때만 `지금 할 일 없음`. `lit now 자세히`는 어느 세션에서든 KPI 보드로 정리. 지금 할 일(행동 하나, 이유 하나, 입력할 말), 한눈에 보기(끝남·진행 중·나를 기다림·남음과 전체 진행 막대), 마일스톤(계획마다 막대 한 줄), 최근 끝낸 일, 남은 일, `할 일 → 이렇게` 모양의 알림 최대 5개를 차례로 보여 줌. 보드 아래에 세션별 요청, 진행 중·쉬는 중·끝냄·대기 상태, 게이지, 멈춘 작업 목록이 붙음. 끝난 세션은 검토하도록 권하고, 할 일이 따로 없으면 이 worktree HANDOFF의 `## Next`에서 다음 걸음을 가져옴. `lit continue`는 멈춘 루프를 그 단계 그대로 이어감 |
 | `litgoal` 또는 `lit goal` | **litgoal** | 완료 기준을 정하고 유지: 목표와 기준을 lit-loop와 Start Work가 향해 가는 루프 상태에 연결 |
-| `lit adhd recap [세션]` (`lit recap`도 됨) | **lit-adhd** | 리캡 보기: 지나온 길·지금 도는 것·기다리는 것·북극성까지·다음 한 걸음을 한 장에 그린 여정 지도(세션을 주면 그 세션 카드). 예전 lit-recap 말로 열면 옮겨졌다는 한 줄이 먼저 나옴 |
 | `lit ultra-brainstorm <주제>` | **ultra-brainstorm** | 값싼 아이디어 에이전트를 몇 개 띄울지 비용 한 줄과 함께 묻고(100개 권장), 관점 하나씩 주어 펼친 뒤 모으고 심사해 상위 10개를 `.litcodex/brainstorm/`에 저장 |
 | `lit team <목표>` | **lit-team** | 이 세션이 서브에이전트, fan-out, herdr 창 또는 worktree를 지휘하고, 멈춘 멤버를 깨우고, 합치고, 다시 검증해 보고 하나를 보냄. 멤버는 커밋하지 않음 |
 | `lit-comprehend` 또는 `comprehend` | **lit-comprehend** | 작업 트리 밖에 자체 완결형 설명 자료 생성 |

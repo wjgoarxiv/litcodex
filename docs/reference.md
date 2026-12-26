@@ -465,24 +465,19 @@ and a question waiting for your answer stays open.
 
 ### After a break
 
-`lit adhd` answers in about six lines: what to do now, where to do it, and why. It answers in Korean unless you
-ask for English, so the card below comes from `lit adhd --en`.
+Open a new session and type `lit now`. The card answers in about six lines: what to do now, where to do it, and why.
+`lit adhd` is the same as `lit now`, so the picture below, which has the older word, shows the same card.
 
 <p align="center"><img src="./assets/gallery/adhd-verdict-en.webp" width="900" alt="The lit adhd card for the prompt lit adhd --en in a terminal window: Since 07:31, 1 finished and 1 waiting on you; Do now: in payments-api, answer: Should the cap be 30s or 60s?; Type: nothing, do it in payments-api; Why: that session waits for your answer, if not, that session keeps waiting; Read 2/2 sessions." /></p>
 
-`lit adhd detail` opens the longer view: what to do now first, an at-a-glance count, milestones, what was done
+`lit now detail` opens the longer view, from any session: what to do now first, an at-a-glance count, milestones, what was done
 lately, what is still to do and reminders, then a card for each session and one boxed next step.
 
-<p align="center"><img src="./assets/gallery/adhd-brief.webp" width="720" alt="The lit adhd detail board in a terminal window: a Do this now line, an at-a-glance count, milestones, done lately and still to do, reminders, the Done so far, Doing now and Next lines, two session cards (one running, one waiting on you), and a boxed recommended next step." /></p>
+<p align="center"><img src="./assets/gallery/adhd-brief.webp" width="720" alt="The lit now detail board in a terminal window: a Do this now line, an at-a-glance count, milestones, done lately and still to do, reminders, the Done so far, Doing now and Next lines, two session cards (one running, one waiting on you), and a boxed recommended next step." /></p>
 
 The stage path is also one line for a host status line command: `litcodex statusline`.
 
 <p align="center"><img src="./assets/gallery/statusline.webp" width="900" alt="One line from litcodex statusline: the LIT flame, lit-loop, the stage path interview, plan, work 2/5, review and done, and Bash 0:00." /></p>
-
-`lit adhd recap` draws the whole road: the plans you finished, what runs now, what waits for you, how far the goal still
-is, and one next step. In the Codex chat the same map comes as plain text blocks; a terminal gets these boxes.
-
-<p align="center"><img src="./assets/gallery/recap-en.webp" width="860" alt="lit adhd recap for a made-up csv-tools project." /></p>
 
 ### Made with the extension pack
 
@@ -887,8 +882,7 @@ gets nothing added. Nothing loads by itself and nothing leaves your machine.
 | `lit brainstorm`, `lit ideation` or `lit idea` | **lit-brainstorm** | Many different options, narrowed to a short list you pick from; nothing is built |
 | `lit schematic` or `lit-schematic` | **lit-schematic** | Draws real equipment as SVG, PDF and PNG |
 | `lit hijack` or `lit-hijack` | **lit-hijack** | Ports a technique someone else published into your own skill |
-| `lit now`, `lit 지금` or `lit 현황` | **lit-adhd** | Where this session stands and what you do now; a new session gets the card of your recent sessions. A plain question that is the whole message ("What should I do now?") gets the same answer |
-| `lit adhd` or `lit rewind` | **lit-adhd** | Read-only "so what do I do now?" card across your recent Codex sessions; `lit adhd detail` gives the KPI board and `lit adhd recap` the journey map |
+| `lit now`, `lit 지금`, `lit 현황` or `lit 어디까지` | **lit-adhd** | Where this session stands and what you do now; a new session gets the card of your recent sessions. `lit now detail` gives the board of all of them. `lit adhd` and `lit rewind` are the same as `lit now`, and so is a plain question that is the whole message ("What should I do now?") |
 | `litgoal` or `lit goal` | **litgoal** | Sets and keeps the finish line for lit-loop and Start Work |
 | `lit ultra-brainstorm <topic>` | **ultra-brainstorm** | Asks how many cheap idea agents to run (100 suggested), then fans them out and returns a judged top ten; nothing is built |
 | `lit team <goal>` | **lit-team** | This session orchestrates: it splits the work, runs sub-agents, herdr panes or worktrees, and returns one verified report |
@@ -913,16 +907,15 @@ only. `lit check-back` reports what a running plan did since the last report, fr
   reaches it too.
 - **`lit-hijack`:** takes a post, article, repo or PDF; provenance and licence come first, then a spec without the
   source wording, a separate build, and a before and after proof. Korean 하이재킹 and 하이잭 work after `lit`.
-- **`lit now`:** a view of `lit-adhd`. The prompt hook tells a session with work from a new one by the session record
-  Codex keeps, and hands Codex the short answer format or the card command. Only a language, a form or such a question may
-  follow (`lit now in English`); `lit now <a task>` is an ordinary lit task. A question in quotes or a code block does nothing. Without
-  the hook, `$litcodex:lit-adhd now` asks for the same view.
-- **`lit-adhd`:** answers "so what do I do now?" in about six lines: what changed since you last looked (only
-  proven finishes count), the one action with its exact input, why and what happens if you skip it, at most two
-  other things that wait on you, and how much it could read. A push or a publish only ever shows up as a question
-  for you. `lit adhd detail` gives the full KPI board, and `lit adhd recap` draws
-  a journey map: finished plans, what runs, what waits on you, the way to the north star and one next step
-  (the old `lit recap` still opens it). `lit continue` brings a paused loop back at its stage.
+- **`lit now`:** the `lit-adhd` skill; `lit adhd`, `lit rewind` and `lit 어디까지` are the same request. The prompt hook tells
+  a session with work from a new one by the session record Codex keeps, and hands Codex the short answer format or the
+  card command. The card says what changed since you last looked (only proven finishes count), the one action with its
+  exact input, why and what happens if you skip it, at most two other things that wait on you, and how much it could
+  read. A push or a publish only ever shows up as a question for you. `lit now detail` gives the full KPI board from any
+  session, and `--here`, `--since 7d` or `--max 5` the card. Only such a word, a language, a form or a question about
+  where things stand may follow (`lit now in English`); `lit now <a task>` is an ordinary lit task. The answer comes in
+  the language you are answered in, or the one you ask for. A question in quotes or a code block does nothing. Without the hook,
+  `$litcodex:lit-adhd` asks for the same answer. `lit continue` brings a paused loop back at its stage.
 - **`litgoal`:** binds an objective and its criteria into the loop state that lit-loop and Start Work run toward.
 - **`lit-plan`:** every plan ends with a `## Done when` check and says who runs each row. A plan that hands a row to
   another agent carries a dependency matrix and an `## Orchestration` section, and `plan check` fails it without them.

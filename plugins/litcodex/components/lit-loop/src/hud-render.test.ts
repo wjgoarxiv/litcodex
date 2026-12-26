@@ -69,6 +69,8 @@ describe("hud display width", () => {
 		expect(displayWidth("abc")).toBe(3);
 		expect(displayWidth("한국어")).toBe(6);
 		expect(displayWidth("🔥")).toBe(2);
+		for (const glyph of ["⏳", "✅", "❌", "⭐", "⚪", "🔵", "🟡"]) expect(displayWidth(glyph), glyph).toBe(2);
+		for (const glyph of ["●", "○", "◐", "★", "━", "█"]) expect(displayWidth(glyph), glyph).toBe(1);
 		expect(displayWidth("▰▱ › ✓ ⠹")).toBe(8);
 		expect(displayWidth("\u2764\ufe0f ok")).toBe(5);
 	});

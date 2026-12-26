@@ -727,7 +727,7 @@ export function spokenMap(status: Pick<CardStatus, "map" | "state">): WorkflowMa
 /** The card as plain text, for hosts that cannot draw it (the terminal `codex`). */
 export function cardStatusText(status: CardStatus): string {
 	if (status.state === "ready")
-		return "🔥 LIT · ready — no LIT skill in this thread yet. Type `lit <task>` to start one, or `lit adhd` after a break.";
+		return "🔥 LIT · ready — no LIT skill in this thread yet. Type `lit <task>` to start one, or `lit now` after a break.";
 	const chip = status.restart ? ` · ${status.restart}` : "";
 	const lines = [`🔥 LIT · ${status.mode ?? "lit"} · ${stateWords(status)}${chip}`];
 	const map = spokenMap(status);

@@ -35,7 +35,7 @@ import { classifySchematicRequest } from "./schematic-route.js";
 import { isExactBareScientificVisualizationPrompt, isScientificVisualizationWhitespaceNearMiss, shouldSuppressScientificVisualizationInjection, } from "./scientific-visualization-route.js";
 import { skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
-import { maskMarkdownCode, maskRelayedText, matchLitTrigger, startWorkSelector } from "./trigger.js";
+import { maskRelayedText, matchLitTrigger, startWorkSelector } from "./trigger.js";
 import { workflowGateLine } from "./workflow-gate.js";
 const HOOK_EVENT_NAME = "UserPromptSubmit";
 const PRE_TOOL_USE_EVENT_NAME = "PreToolUse";
@@ -66,59 +66,6 @@ export const EXPLICIT_SKILL_ROUTES = [
         route: /^\s*\$litcodex:wikify(?![\p{L}\p{N}_-])/iu,
     },
 ];
-/** The word without the `.`, `,`, `!` and `?` that end it; one backward pass, so a long run of them costs linear time. */
-function stripEndMarks(word) {
-    let end = word.length;
-    while (end > 0 && ".,!?".includes(word[end - 1] ?? ""))
-        end -= 1;
-    return word.slice(0, end);
-}
-/** A session id as Codex writes it (`019a2b3c-1111-7222-8333-444455556666`) or its first group; hex only. */
-const SESSION_ID = /^(?:[0-9a-f]{4,36}|[0-9a-f]{4,8}(?:-[0-9a-f]{1,12}){1,4})$/u;
-const LANG_WORD = /^(?:--)?(?:en|english|영어|영어로|ko|korean|한국어|한국어로)$/u;
-/**
- * Which lit-adhd view the prompt asked for. The old lit-recap words (`lit recap`, `litrecap`, `recap`, `리캡`,
- * `lit-recap`) open the recap view with the one-line moved note; `lit adhd recap [session]` opens it without;
- * `자세히` / `detail` opens the KPI board; anything else gets the verdict card.
- */
-export function adhdViewLine(prompt, raw) {
-    const text = maskMarkdownCode(prompt);
-    // A language word (`en`, `--ko`, `english`, `korean`, `영어로`, `한국어로`) counts only when nothing but language words
-    // and at most one session id follow `recap`; then the id is the session, in either order. Any other word after it
-    // leaves the language to the older check below, and the session to the first hex word, as before.
-    let session = /\brecap\s+([0-9a-f]{4,36})\b/iu.exec(text)?.[1]?.toLowerCase();
-    let wordLang;
-    const argsAfterRecap = /(?:^|[^\p{L}\p{N}_-])(?:recap|리캡)[ \t]+(.*)$/imu.exec(text)?.[1] ?? "";
-    const words = argsAfterRecap
-        .split(/\s+/u)
-        .filter((word) => word !== "")
-        .map((word) => stripEndMarks(word).toLowerCase());
-    const ids = words.filter((word) => SESSION_ID.test(word));
-    const pure = words.length > 0 && words.every((word) => SESSION_ID.test(word) || LANG_WORD.test(word)) && ids.length <= 1;
-    if (pure) {
-        session = ids[0]?.split("-")[0];
-        for (const word of words) {
-            if (/^(?:--)?(?:en|english|영어|영어로)$/u.test(word))
-                wordLang = "en";
-            else if (/^(?:--)?(?:ko|korean|한국어|한국어로)$/u.test(word))
-                wordLang = "ko";
-        }
-    }
-    // Korean unless the user asked for English in so many words (R5): the code picks, the model passes the flag.
-    const lang = wordLang ?? (/(?:^|\s)--en(?:glish)?\b|\bin english\b|영어로/iu.test(text) ? "en" : "ko");
-    const recap = session === undefined ? "--recap" : `--recap ${session}`;
-    // With no session the recap is the journey map, asked as markdown the Codex terminal draws; a session's own cards stay as they were.
-    const tail = session === undefined ? " --format md" : "";
-    const view = (name, flags, more = "") => `lit-adhd view: ${name}. Run the collector with exactly these flags: \`${flags} --lang ${lang}${more}\`.`;
-    // The old lit-recap words get the moved note as the first line the collector prints.
-    if (/recap|리캡/iu.test(raw))
-        return view("recap", `${recap} --moved`, tail);
-    if (/(?:^|\s)(?:lit[\s-]+)?(?:adhd|rewind)\s+(?:recap|리캡)(?![\p{L}\p{N}_-])/iu.test(text))
-        return view("recap", recap, tail);
-    if (/자세히|\bdetail(?:ed|s)?\b|--detail/iu.test(text))
-        return view("detail", "--detail");
-    return view("card", "--card");
-}
 /** Narrow to a plain (non-null, non-array) record. */
 function isRecord(value) {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -360,7 +307,6 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY, cruci
             ? loadDirectiveForModeFailSilent(mode)
             : loadJudgedContextFailSilent(mode);
     const film = mode.skillName === "lit-loop" ? motionRouteContext(mode.skillPath, input.prompt) : "";
-    const view = route === "lit-adhd" && !keeps ? adhdViewLine(input.prompt, match.raw) : "";
     // Only a prompt that reached its route through the word `lit` (or `litwork`) gets a skill plan.
     // The project's own extension copies count, so the plan looks from the folder Codex sent, not the hook's.
     const sent = input["cwd"];
@@ -384,7 +330,6 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY, cruci
             typedPlan,
             ...(judgement === null ? [] : [crucibleModeLine(judgement)]),
             ...(keeps ? [] : entryNotes(entry)),
-            view,
             film,
             plan,
             ladder,

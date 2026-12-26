@@ -8,8 +8,8 @@ running, in the same turn.
 
 Use what this conversation shows, the ticked rows of the plan that is running, subagents and background commands still
 at work, and steps waiting for approval. Where a look is cheap, look instead of remembering, at most two quick
-read-only checks. Speak about this session only. If it has done nothing yet, say that in one line, name `lit adhd` for
-the user's other sessions, and leave out the parts below.
+read-only checks. Speak about this session only. If it has done nothing yet, say that in one line, name
+`lit now detail` (Korean: `lit now 자세히`) for the user's other sessions, and leave out the parts below.
 
 ## The answer: these five parts, about 25 lines at most, in the user's language
 

@@ -151,11 +151,10 @@ function readText(repoRoot: string, path: string): string | null {
 
 /**
  * Checkbox rows the way start-work counts them: fenced blocks are skipped, and when the plan has a
- * `## Todos` or `## Final verification wave` section only rows inside those sections count. A `loose` read counts
- * every top-level checkbox row outside fences, whatever the section.
+ * `## Todos` or `## Final verification wave` section only rows inside those sections count.
  */
-export function countPlanRows(markdown: string, loose = false): Progress {
-	const rows = planRowsDetailed(markdown, loose);
+export function countPlanRows(markdown: string): Progress {
+	const rows = planRows(markdown);
 	return {
 		done: rows.filter((row) => row.done).length,
 		total: rows.length,
@@ -174,28 +173,6 @@ export function planProgress(repoRoot: string, rel: string): { readonly done: nu
 
 /** The counted checkbox rows in order, as start-work reads them. */
 export function planRows(markdown: string): { readonly done: boolean; readonly label: string }[] {
-	return planRowsDetailed(markdown).map(({ done, label }) => ({ done, label }));
-}
-
-/** A `IMPOSSIBLE:` note at the start of an indented body line, or after a finished sentence; inline code is not read. */
-const IMPOSSIBLE_NOTE = /^[ \t]+(?:[-*][ \t]+)?IMPOSSIBLE:[ \t]*(\S.*)$/u;
-const IMPOSSIBLE_AFTER_SENTENCE =
-	/^[ \t]+\S.*?(?<!\b(?:e\.g|i\.e|etc|cf|vs))(?:[.;!?]|\.\))[ \t]+IMPOSSIBLE:[ \t]*(\S.*)$/u;
-
-function impossibleNote(line: string): string | null {
-	const bare = line.replace(/`[^`]*`/gu, "");
-	const found = IMPOSSIBLE_NOTE.exec(bare) ?? IMPOSSIBLE_AFTER_SENTENCE.exec(bare);
-	return found?.[1] === undefined ? null : found[1].replace(/\s+/gu, " ").trim();
-}
-
-/**
- * The counted rows (the same ones `planRows` returns) with the reason of the first `IMPOSSIBLE:` note in each
- * row's indented body, or null when the row has none.
- */
-export function planRowsDetailed(
-	markdown: string,
-	loose = false,
-): { readonly done: boolean; readonly label: string; readonly impossible: string | null }[] {
 	const lines = markdown.split(/\r?\n/);
 	const visible: string[] = [];
 	let fence: { marker: string; length: number } | null = null;
@@ -219,30 +196,16 @@ export function planRowsDetailed(
 			heading === "todos" || heading === "final verification wave" || heading.startsWith("final verification wave ")
 		);
 	};
-	// A loose read (a plan of any project, not one this product published) counts every checkbox row outside fences.
-	const sectioned = !loose && visible.some((line) => section(line) === true);
+	const sectioned = visible.some((line) => section(line) === true);
 	let inside = !sectioned;
-	const rows: { done: boolean; label: string; impossible: string | null }[] = [];
-	// The row whose indented body the next lines belong to; any other line ends it.
-	let body: { done: boolean; label: string; impossible: string | null } | null = null;
+	const rows: { done: boolean; label: string }[] = [];
 	for (const line of visible) {
-		const heading = loose ? null : section(line);
-		if (heading !== null) {
-			inside = heading;
-			body = null;
-		}
+		const heading = section(line);
+		if (heading !== null) inside = heading;
 		if (!inside) continue;
 		const match = line.match(/^- \[([ xX])\] (.*)$/s);
 		const label = (match?.[2] ?? "").replace(/\s+/g, " ").trim();
-		if (match !== null && label.length > 0) {
-			body = { done: match[1] !== " ", label, impossible: null };
-			rows.push(body);
-			continue;
-		}
-		if (body !== null) {
-			if (/^[ \t]/u.test(line)) body.impossible ??= impossibleNote(line);
-			else if (line.trim().length > 0) body = null;
-		}
+		if (match !== null && label.length > 0) rows.push({ done: match[1] !== " ", label });
 	}
 	return rows;
 }

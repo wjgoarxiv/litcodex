@@ -767,7 +767,7 @@ function invitation(view: HudView, inner: number, docked: boolean): Row[] {
 				...say("no LIT skill in this thread yet · type "),
 				...key("lit <task>"),
 				...say(" to start one, or "),
-				...key("lit adhd"),
+				...key("lit now"),
 				...say(" after a break"),
 			],
 			[...say("no LIT skill yet · type "), ...key("lit <task>"), ...say(" to start one")],

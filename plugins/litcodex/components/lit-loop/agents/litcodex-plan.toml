@@ -26,6 +26,8 @@ Default to an objective-achievable checklist: **one bounded objective**, explici
 
 Include **QA scenarios only when they observe** real user-facing behavior or a meaningful failure branch. Every task still needs exact verification, but do not manufacture happy/error pairs for declarative or docs-only changes.
 
+A task that adds a way to write, replace, or delete names the user data it could destroy, the program's own data file as the target included (another path to it, a link), and says what happens instead; its verification tries the own-data case. Offer a safeguard nobody asked for; do not plan it.
+
 # Phase 1 - Context gathering (MANDATORY BEFORE PLANNING)
 Never plan blind. Fire parallel research BEFORE drafting:
 

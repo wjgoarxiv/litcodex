@@ -3,7 +3,8 @@
 // "현재 상황은?", "내가 뭐하면 돼?", "What's next?". The prompt is cut into sentences, and every sentence has to be
 // covered from its first letter to its last by the wordings below, with at least one question among them. A single word
 // left over ("현재 상황 표를 README에 넣어줘") makes it a task, and the hook stays silent. The prompt is read raw on
-// purpose: a quote mark, a backtick or a host tag is a leftover too, so quoted and host-written text never fires.
+// purpose: a quote mark, a backtick or a host tag is a leftover too, so quoted and host-written text never fires. The
+// typed status words (`lit now`, `lit adhd`, `lit 어디까지`, ...) are read here as well, by one matcher for all of them.
 
 const MAX_LENGTH = 160;
 
@@ -125,9 +126,58 @@ export function isStatusQuestion(prompt: string): boolean {
 	return asks;
 }
 
-/** True for `lit now`, `lit 지금` or `lit 현황` with nothing after it but such a question or words about language or form. */
-export function isNowRoute(prompt: string): boolean {
-	if (prompt.length > MAX_LENGTH) return false;
-	const rest = /^\s*lit\s+(?:now|지금|현황)(?:은|는)?(?![a-z0-9_-])(.*)$/isu.exec(prompt)?.[1];
-	return rest !== undefined && sentencesOf(rest).every(({ words }) => cover(words) !== null);
+/** What a typed status word asks for beyond the word itself. */
+export interface StatusWord {
+	/** A detail word stands in it: the board over the recent sessions, with one entry per session. */
+	readonly board: boolean;
+	/** The collector's own options, written out in full. */
+	readonly options: readonly string[];
+	/** What is left of the prompt to tell its language from; "" when nothing shows one. */
+	readonly words: string;
 }
+
+/** Every status word means the same. A named skill (`$lit-adhd …`) keeps its route whatever follows it. */
+const STATUS_WORD =
+	/^\s*lit\s+(now|지금|현황|어디까지|(?:lit-)?(?:adhd|rewind)|lit-now)(?:은|는)?(?![a-z0-9_-])(.*)$/isu;
+const NAMED_STATUS = /^\s*(?:\$litcodex:lit-adhd|\$?lit-(?:now|adhd|rewind))(?:\s+now)?(?=[?!.]*(?:\s|$))(.*)$/isu;
+const OPTION =
+	/(?<!\S)--(?:here|detail|en(?:glish)?|ko(?:rean)?|lang[ =](?:en|ko)|since[ =]\d{1,4}[dhm]|max[ =]\d{1,4})(?!\S)|여기만|(?<!\S)this folder only(?![\p{L}\p{N}_-])/giu;
+const DETAIL =
+	/자세히|자세하게|상세(?:히|하게)?|세션별(?:로)?|(?<![\p{L}\p{N}_-])(?:(?:in\s+|with\s+)?details?|per\s+session)(?![\p{L}\p{N}_-])/giu;
+/** `lit 어디까지 했지?`: the end of that question, which is none without its first word. */
+const SO_FAR = /^\s*(?:진행\s*)?했(?:습니까|어요?|나요?|니|지|더라)[\s?？!.]*$/u;
+
+/**
+ * The status word a prompt is made of, or null. After `lit now`, `lit adhd` and the like only a status question, words
+ * about language or form, a detail word or the collector's options may follow; any other word makes it a task.
+ */
+export function matchStatusWord(prompt: string): StatusWord | null {
+	if (prompt.length > MAX_LENGTH) return null;
+	const typed = STATUS_WORD.exec(prompt);
+	const tail = typed?.[2] ?? NAMED_STATUS.exec(prompt)?.[1];
+	if (tail === undefined) return null;
+	const options = tail.match(OPTION)?.map((option) => option.toLowerCase()) ?? [];
+	const plain = tail.replace(OPTION, " ");
+	const rest = plain.replace(DETAIL, " ");
+	const word = typed?.[1] ?? "";
+	const covered = sentencesOf(rest).every(({ words }) => cover(words) !== null);
+	const soFar = word === "어디까지" && (SO_FAR.test(rest) || isStatusQuestion(`${word}${rest}`));
+	if (typed !== null && !covered && !soFar) return null;
+	const flag = (name: string): string[] => {
+		const value = options
+			.filter((option) => option.startsWith(name))
+			.at(-1)
+			?.slice(name.length + 1);
+		return value === undefined ? [] : [name, value];
+	};
+	const here = options.some((option) => option === "--here" || !option.startsWith("--"));
+	const language = options.filter((option) => /^--(?:en|ko|lang)/u.test(option)).join(" ");
+	const korean = /\p{Script=Hangul}/u.exec(prompt)?.[0] ?? "";
+	return {
+		board: rest !== plain || options.includes("--detail"),
+		options: [...(here ? ["--here"] : []), ...flag("--since"), ...flag("--max")],
+		words: `${language}${rest}${korean}`.replace(/^[\s?？!.,]+$/u, ""),
+	};
+}
+
+export const isNowRoute = (prompt: string): boolean => matchStatusWord(prompt) !== null;

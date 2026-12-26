@@ -86,11 +86,11 @@ function readNote(cwd, sessionId) {
         text: typeof fields["text"] === "string" ? clean(fields["text"]) : "",
     };
 }
-const EXPIRED = "The user said `go`, but the briefed next step is older than 2 hours, so nothing was started. Tell the user that in one sentence and offer `lit adhd` for a fresh brief; start no other work.";
-const STALE = "The user said `go`, but the briefed next step no longer holds, so nothing was started. Tell the user that in one sentence and offer `lit adhd` for a fresh brief; start no other work.";
+const EXPIRED = "The user said `go`, but the briefed next step is older than 2 hours, so nothing was started. Tell the user that in one sentence and offer `lit now` for a fresh brief; start no other work.";
+const STALE = "The user said `go`, but the briefed next step no longer holds, so nothing was started. Tell the user that in one sentence and offer `lit now` for a fresh brief; start no other work.";
 // Kept so a note an older version wrote inside its go window still answers.
 const BOUNDARY = "The user said `go`, but the briefed step was a start-work waiting on parked steps, and `go` never approves them. Tell the user in one sentence that `lit approve` (optional) allows the parked steps and `lit cancel` ends the run; start nothing.";
-const LANES = "The user said `go`, but the brief offered no step for `go`: other lanes in this repository were still working, so nothing was started. Tell the user that in one sentence: wait for those lanes (or answer the one that waits on them), then ask for a fresh `lit adhd`; start no other work.";
+const LANES = "The user said `go`, but the brief offered no step for `go`: other lanes in this repository were still working, so nothing was started. Tell the user that in one sentence: wait for those lanes (or answer the one that waits on them), then ask for a fresh `lit now`; start no other work.";
 const ELSEWHERE = "The user said `go`, but the briefed run belongs to another session, so nothing was started. Tell the user in one sentence to continue it in that session; start no other work.";
 /**
  * What a go-word prompt means in this session. Null when the session has no note (the prompt is then an

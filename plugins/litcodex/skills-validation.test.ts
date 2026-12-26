@@ -58,7 +58,8 @@ describe("plugin-root skills (discoverability + brand hygiene)", () => {
 
 	it.each(skillNames)("skill '%s': requires one canonical first-line probe", (name) => {
 		const md = readFileSync(`${SKILLS_DIR}${name}/SKILL.md`, "utf8");
-		expect(md).toContain(`🔥 **LIT IGNITED · ${name}** 🔥`);
+		// People type `lit now`, so that is the name lit-adhd shows.
+		expect(md).toContain(`🔥 **LIT IGNITED · ${name === "lit-adhd" ? "lit-now" : name}** 🔥`);
 		expect(md).not.toMatch(/🔥 [A-Z-]+ (?:IGNITED|ENABLED)/);
 	});
 

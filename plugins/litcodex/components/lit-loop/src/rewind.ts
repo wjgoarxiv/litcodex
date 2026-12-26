@@ -24,7 +24,6 @@ import {
 	type RewindBoard,
 	STALE_MS,
 } from "./rewind-board.js";
-import { droppedStatusOf, type NorthStar, parseNorthStar, summaryKoOf } from "./rewind-journey-read.js";
 import { makeRedactor } from "./rewind-redact.js";
 import {
 	type ByteBudget,
@@ -36,7 +35,7 @@ import {
 } from "./rewind-rollout.js";
 import { readLiveness, readSessionsLiveness } from "./session-liveness.js";
 import { normalizeSessionId } from "./state-paths.js";
-import { countPlanRows, planProgress, planRows, planRowsDetailed, readWorkflowSignals } from "./workflow-map.js";
+import { planProgress, planRows, readWorkflowSignals } from "./workflow-map.js";
 import {
 	frameLabel,
 	frameNote,
@@ -59,11 +58,6 @@ const MAX_STATE_BYTES = 1_000_000;
 /** Where this product publishes plans. */
 const PLANS_DIR = ".litcodex/plans";
 
-/** A folder of plans; a `loose` one holds plans of any project, whose rows count wherever they stand. */
-export interface PlanDir {
-	readonly dir: string;
-	readonly loose: boolean;
-}
 const MAX_HANDOFF_BYTES = 16 * 1024;
 const GIT_TIMEOUT_MS = 3000;
 
@@ -104,8 +98,6 @@ export interface RewindLanes {
 	readonly labels: readonly string[];
 	/** The folder each labelled lane works in, in the same order, for words that name no session id. */
 	readonly places: readonly string[];
-	/** The herdr agents among the counted lanes that no session record names, as `agent · title`. */
-	readonly agents: readonly string[];
 	readonly herdr: "off" | "ok" | "unknown";
 }
 
@@ -195,7 +187,7 @@ export interface RewindResult {
 /** Runs git in a folder and returns its stdout, or null when it fails. Injectable for tests. */
 export type GitRunner = (cwd: string, args: readonly string[]) => string | null;
 
-export const runGit: GitRunner = (cwd, args) => {
+const runGit: GitRunner = (cwd, args) => {
 	try {
 		return execFileSync("git", ["-C", cwd, ...args], {
 			encoding: "utf8",
@@ -261,7 +253,7 @@ function statusOf(facts: RolloutFacts, mtimeMs: number, now: number): SessionSta
 	return "ended";
 }
 
-export function snippet(redact: (text: string) => string, text: string | null, width: number): string | null {
+function snippet(redact: (text: string) => string, text: string | null, width: number): string | null {
 	if (text === null) return null;
 	const flat = clean(redact(text)).replace(/\s+/gu, " ").trim();
 	return flat === "" ? null : fit(flat, width);
@@ -269,7 +261,7 @@ export function snippet(redact: (text: string) => string, text: string | null, w
 
 // ── Worktrees ────────────────────────────────────────────────────────────────
 
-export interface Tree {
+interface Tree {
 	readonly path: string;
 	readonly branch: string | null;
 }
@@ -279,7 +271,7 @@ export function shortIdOf(id: string): string {
 	return /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-/iu.test(id) ? id.slice(-8) : id.slice(0, 8);
 }
 
-export function worktreesOf(folders: readonly string[], git: GitRunner): { trees: Tree[]; gitState: SourceState } {
+function worktreesOf(folders: readonly string[], git: GitRunner): { trees: Tree[]; gitState: SourceState } {
 	const trees = new Map<string, Tree>();
 	let gitState: SourceState = "ok";
 	const listed = new Set<string>();
@@ -350,22 +342,13 @@ function isTemplate(rows: readonly { readonly label: string }[]): boolean {
 }
 
 /** A plan with its rows and title, for the board; the JSON's `openPlans` keeps only the `OpenPlan` fields. */
-export interface ScannedPlan extends OpenPlan {
+interface ScannedPlan extends OpenPlan {
 	readonly rows: readonly { readonly done: boolean; readonly label: string }[];
 	readonly title: string;
-	/** The plan's `Summary-ko:` line, which the Korean journey map shows in place of its title. */
-	readonly summaryKo: string | null;
-	/** True when rows are open and every one of them carries an `IMPOSSIBLE:` note; `impossible` is the first reason. */
-	readonly impossibleOnly: boolean;
-	readonly impossible: string | null;
-	/** The plan's north-star table, when it has one. */
-	readonly northStar: NorthStar | null;
-	/** Set when the plan's `Status:` line says dropped, abandoned, superseded or cancelled, even if every row is ticked. */
-	readonly status?: string;
 }
 
 /** A plan's first `#` heading, else its file name without the date prefix and extension, in words. */
-export function planTitle(text: string, file: string): string {
+function planTitle(text: string, file: string): string {
 	const heading = /^#\s+(.+)$/mu
 		.exec(text)?.[1]
 		?.replace(/^(?:plan|계획)\s*[:：]\s*/iu, "")
@@ -379,64 +362,61 @@ export function planTitle(text: string, file: string): string {
 	return words === "" ? file : words;
 }
 
-export interface PlanScan {
+interface PlanScan {
+	/** Plans with open rows, without the dropped ones: those are history, not open work. */
 	readonly open: ScannedPlan[];
-	/** Plans whose `Status:` line says dropped, abandoned, superseded or cancelled: history, not open work. */
-	readonly dropped: (ScannedPlan & { readonly status: string })[];
 	/** Every row ticked; `changedMs` says whether it finished inside the window. */
 	readonly finished: ScannedPlan[];
 	/** Files over the read cap, left unread. */
 	readonly skipped: OpenPlan[];
 }
 
-export function plansOf(
-	path: string,
-	dirs: readonly PlanDir[] = [{ dir: PLANS_DIR, loose: false }],
-	limit = 40,
-): PlanScan {
-	const scan: PlanScan = { open: [], dropped: [], finished: [], skipped: [] };
-	const seen = new Set<string>();
-	for (const { dir, loose } of dirs) {
-		if (!plainDirsOrMissing(path, dir)) continue;
-		for (const file of listDir(join(path, dir), ".md", limit)) {
-			// The same file name in two folders is one plan: the first folder named holds it.
-			if (seen.has(file)) continue;
-			try {
-				const full = join(path, dir, file);
-				const stat = lstatSync(full);
-				if (!stat.isFile()) continue;
-				seen.add(file);
-				if (stat.size > MAX_STATE_BYTES) {
-					scan.skipped.push({ name: file, done: 0, total: 0, gauge: null, changedMs: stat.mtimeMs });
-					continue;
-				}
-				const text = readFileSync(full, "utf8");
-				const detailed = planRowsDetailed(text, loose);
-				const rows = countPlanRows(text, loose);
-				const listed = detailed.map(({ done, label }) => ({ done, label }));
-				if (rows.total === 0 || isTemplate(listed)) continue;
-				const open = detailed.filter((row) => !row.done);
-				const impossibleOnly = open.length > 0 && open.every((row) => row.impossible !== null);
-				const plan: ScannedPlan = {
-					name: file,
-					done: rows.done,
-					total: rows.total,
-					gauge: stackGauge({ n: rows.done, total: rows.total }),
-					changedMs: stat.mtimeMs,
-					rows: listed,
-					title: planTitle(text, file),
-					summaryKo: summaryKoOf(text),
-					impossibleOnly,
-					impossible: impossibleOnly ? (open[0]?.impossible ?? null) : null,
-					northStar: parseNorthStar(text),
-				};
-				const status = droppedStatusOf(text);
-				if (status !== null && rows.done < rows.total) scan.dropped.push({ ...plan, status });
-				else if (rows.done < rows.total) scan.open.push(plan);
-				else scan.finished.push(status === null ? plan : { ...plan, status });
-			} catch {
-				// An unreadable plan is left out.
+/** True when a plan's first 40 lines, code fences left out, hold a `Status: dropped` line or one of its synonyms. */
+function isDropped(text: string): boolean {
+	let fence: string | null = null;
+	for (const line of text.split(/\r?\n/u).slice(0, 40)) {
+		const marker = /^ {0,3}(`{3,}|~{3,})/u.exec(line)?.[1]?.slice(0, 1);
+		if (marker !== undefined && (fence === null || fence === marker)) fence = fence === null ? marker : null;
+		else if (
+			fence === null &&
+			/^\s*(?:[-*>]\s+)?(?:\*\*)?Status:?(?:\*\*)?:?\s*(?:\*\*)?(?:dropped|abandoned|superseded|cancell?ed)\b/iu.test(
+				line,
+			)
+		)
+			return true;
+	}
+	return false;
+}
+
+function plansOf(path: string): PlanScan {
+	const scan: PlanScan = { open: [], finished: [], skipped: [] };
+	if (!plainDirsOrMissing(path, PLANS_DIR)) return scan;
+	for (const file of listDir(join(path, PLANS_DIR), ".md", 40)) {
+		try {
+			const full = join(path, PLANS_DIR, file);
+			const stat = lstatSync(full);
+			if (!stat.isFile()) continue;
+			if (stat.size > MAX_STATE_BYTES) {
+				scan.skipped.push({ name: file, done: 0, total: 0, gauge: null, changedMs: stat.mtimeMs });
+				continue;
 			}
+			const text = readFileSync(full, "utf8");
+			const rows = planRows(text);
+			if (rows.length === 0 || isTemplate(rows)) continue;
+			const done = rows.filter((row) => row.done).length;
+			const plan: ScannedPlan = {
+				name: file,
+				done,
+				total: rows.length,
+				gauge: stackGauge({ n: done, total: rows.length }),
+				changedMs: stat.mtimeMs,
+				rows,
+				title: planTitle(text, file),
+			};
+			if (done === rows.length) scan.finished.push(plan);
+			else if (!isDropped(text)) scan.open.push(plan);
+		} catch {
+			// An unreadable plan is left out.
 		}
 	}
 	return scan;
@@ -476,8 +456,8 @@ function pausedFramesOf(path: string): { session: string; frame: StackFrame }[] 
 	return out;
 }
 
-/** The first `max` bytes (16 KiB by default) of this folder's newest HANDOFF note (by change time, then name), or null. */
-export function handoffText(path: string, max: number = MAX_HANDOFF_BYTES): string | null {
+/** The first 16 KiB of this folder's newest HANDOFF note (by change time, then name), or null. */
+function handoffText(path: string): string | null {
 	const notes: { full: string; mtimeMs: number }[] = [];
 	for (const name of listDir(path, ".md", 200).filter((file) => /^HANDOFF/iu.test(file))) {
 		try {
@@ -491,7 +471,7 @@ export function handoffText(path: string, max: number = MAX_HANDOFF_BYTES): stri
 	const newest = notes.sort((a, b) => b.mtimeMs - a.mtimeMs)[0];
 	if (newest === undefined) return null;
 	try {
-		return readFileSync(newest.full, "utf8").slice(0, max);
+		return readFileSync(newest.full, "utf8").slice(0, MAX_HANDOFF_BYTES);
 	} catch {
 		return null;
 	}
@@ -954,7 +934,6 @@ export function collectRewind(options: RewindOptions): RewindResult {
 			waiting: lanes.waiting,
 			labels: lanes.labels,
 			places: lanes.places,
-			agents: lanes.agents,
 			herdr: herdr.state,
 		},
 		suggestion: suggestionOf(placed, worktrees),
@@ -985,7 +964,7 @@ function activeWorkOf(cwd: string): { readonly file: string; readonly paused: bo
 }
 
 /** A count git prints on its own line, or null when git could not say. */
-export function gitCount(git: GitRunner, cwd: string, args: readonly string[], lines: boolean): number | null {
+function gitCount(git: GitRunner, cwd: string, args: readonly string[], lines: boolean): number | null {
 	const out = git(cwd, args);
 	if (out === null) return null;
 	if (lines) return out.split("\n").filter((line) => line.trim() !== "").length;
@@ -1123,8 +1102,6 @@ interface Lane {
 	readonly label: string;
 	/** The folder it works in, by name. */
 	readonly place: string;
-	/** Set for a herdr agent no session record names: the words the recap shows for it. */
-	agent?: string;
 }
 
 const LANE_LABELS = 3;
@@ -1142,7 +1119,7 @@ function lanesOf(
 	herdr: HerdrAgents,
 	now: number,
 	homed: (path: string) => string,
-): { count: number; waiting: number; labels: string[]; places: string[]; agents: string[] } {
+): { count: number; waiting: number; labels: string[]; places: string[] } {
 	const inRepo = (path: string | null): boolean =>
 		path !== null && isAbsolute(homed(path)) && roots.some((root) => insideDir(homed(path), root));
 	const own = (id: string | null): boolean =>
@@ -1190,15 +1167,8 @@ function lanesOf(
 		const seen = lanes.find(
 			(lane) => (id !== null && lane.session === id) || (agent.pane !== null && lane.pane === agent.pane),
 		);
-		// A session the recap already lists (running or waiting) names this agent's lane; any other lane needs the agent's words.
-		const status = id === null ? undefined : known.get(id);
-		const words =
-			status === "active" || status === "waiting-on-user"
-				? undefined
-				: [agent.agent, agent.title].filter((part) => part !== null && part !== "").join(" · ");
 		if (seen !== undefined) {
 			seen.waiting ||= agent.status === "blocked";
-			if (words !== undefined && seen.agent === undefined) seen.agent = words;
 			continue;
 		}
 		lanes.push({
@@ -1207,7 +1177,6 @@ function lanesOf(
 			waiting: agent.status === "blocked",
 			label: `${agent.agent} in pane ${agent.pane ?? "unknown"}`,
 			place: homeless(agent.foregroundCwd ?? agent.cwd ?? null),
-			...(words === undefined ? {} : { agent: words }),
 		});
 	}
 	const ordered = [...lanes.filter((lane) => lane.waiting), ...lanes.filter((lane) => !lane.waiting)];
@@ -1216,7 +1185,6 @@ function lanesOf(
 		waiting: ordered.filter((lane) => lane.waiting).length,
 		labels: ordered.slice(0, LANE_LABELS).map((lane) => lane.label),
 		places: ordered.slice(0, LANE_LABELS).map((lane) => lane.place),
-		agents: ordered.flatMap((lane) => (lane.agent === undefined ? [] : [lane.agent])),
 	};
 }
 
@@ -1240,7 +1208,7 @@ function placeOf(session: RewindSession): string {
 }
 
 /** The last sentence of a session's final words that ends in a question mark, clipped. */
-export function lastQuestion(text: string | null): string | null {
+function lastQuestion(text: string | null): string | null {
 	const found = [...(text ?? "").matchAll(/[^.!?。？\n]{4,}[?？]/gu)].at(-1)?.[0];
 	return found === undefined ? null : fit(found.replace(/\s+/gu, " ").trim(), 90);
 }

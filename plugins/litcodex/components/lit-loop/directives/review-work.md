@@ -151,6 +151,8 @@ achievability, **checklist atomicity**, **acceptance and evidence**, dependency 
 resolved or gated unknowns, and applicable **failure, decision, and cleanup branches**. Confirm each todo
 states an action, output, verification, and that the Final DoneClaim is objectively observable. Require
 proportionate detail: concise for simple work, SDD-like gates for risky or multi-stage work, never padding.
+A task that adds a write, replace, or delete must say what user data it could destroy and have a check that
+tries it; without both, the verdict is ITERATE.
 
 The draft-plan verdict is exactly **PASS | ITERATE | NEEDS-CONTEXT**. PASS means a capable executor can finish
 without inventing a load-bearing decision. ITERATE names only directly repairable plan defects and, when the
@@ -184,7 +186,11 @@ evidence or completion is blocked.
 
 - PASS requires all five lanes to pass. Timeout, missing evidence, unrun package checks, or an
   inconclusive lane is not approval.
-- Classify findings as BLOCKER, HIGH, MEDIUM, LOW, or NOTE with exact file/command evidence.
+- Classify findings as BLOCKER, HIGH, MEDIUM, LOW, or NOTE with exact file/command evidence. BLOCKER is user
+  data lost or damaged, a security hole, a crash, or a wrong result for a realistic input. BLOCKER and HIGH fail
+  the review.
+- The harm sets the level, not who knew of it. A problem that the author, the plan, or the user already named
+  keeps its level and is listed, marked `known`, until the code prevents it or the user said to leave it.
 - If reviewing LitCodex itself, prefer repo-native checks: `npm run test`, `npm run docs:audit`,
   `npm run check:version`, `npm run pack:final`, and one real `litcodex hook` or `litcodex loop`
   surface probe.

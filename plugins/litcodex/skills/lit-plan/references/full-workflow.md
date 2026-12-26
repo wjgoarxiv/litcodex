@@ -175,6 +175,7 @@ Before delivery, review the plan as an adversary:
 - each task is executable from its named starting state;
 - path, script, and manifest references exist;
 - decision and failure branches name their trigger and next action;
+- a task that adds a write, replace, or delete names the user data it could destroy, and its verification tries that case;
 - every verification observes the changed surface rather than a nearby proxy;
 - stale-state, dirty-worktree, malformed-input, prompt-injection, cancellation/resume, and
   misleading-success risks are either covered or explicitly not applicable;

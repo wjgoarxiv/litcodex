@@ -457,23 +457,19 @@ DONE이라고 알립니다.
 
 ### 쉬었다 돌아왔을 때
 
-`lit adhd`는 여섯 줄 안팎으로 답합니다. 지금 할 일, 어디서 할지, 그리고 왜인지.
+새 세션을 열고 `lit now`라고 치세요. 카드가 여섯 줄 안팎으로 답합니다. 지금 할 일, 어디서 할지, 그리고 왜인지.
+`lit adhd`라고 쳐도 `lit now`와 똑같습니다.
 
-<p align="center"><img src="./assets/gallery/adhd-verdict-ko.webp" width="728" alt="터미널 창에 뜬 한국어 lit adhd 카드. 07:31 이후 1개 끝남, 1개가 너를 기다림. 지금 할 일: payments-api에서 질문에 답하기: Should the cap be 30s or 60s? 입력: 없음, payments-api에서 직접. 이유: 그 세션이 네 답을 기다림, 안 하면 그 세션이 계속 기다림. 읽음 2/2 세션." /></p>
+<p align="center"><img src="./assets/gallery/adhd-verdict-ko.webp" width="728" alt="터미널 창에 뜬 한국어 카드. 07:31 이후 1개 끝남, 1개가 너를 기다림. 지금 할 일: payments-api에서 질문에 답하기: Should the cap be 30s or 60s? 입력: 없음, payments-api에서 직접. 이유: 그 세션이 네 답을 기다림, 안 하면 그 세션이 계속 기다림. 읽음 2/2 세션." /></p>
 
-`lit adhd 자세히`는 더 긴 화면을 엽니다. 먼저 지금 할 일과 한눈에 보는 개수, 이정표, 최근에 한 일, 아직 할 일,
+`lit now 자세히`는 어느 세션에서든 더 긴 화면을 엽니다. 먼저 지금 할 일과 한눈에 보는 개수, 이정표, 최근에 한 일, 아직 할 일,
 잊지 말 것이 나오고, 세션마다의 카드와 상자에 담은 다음 한 걸음이 이어집니다.
 
-<p align="center"><img src="./assets/gallery/adhd-brief.webp" width="720" alt="lit adhd detail 보드를 터미널 창에 뜬 모습. 지금 할 일 줄, 한눈에 보는 개수, 이정표, 최근에 한 일과 아직 할 일, 잊지 말 것, 지금까지 한 일과 지금 하는 일과 다음 줄, 실행 중 하나와 답을 기다리는 하나인 세션 카드 두 개, 상자에 담은 추천 다음 단계가 보인다." /></p>
+<p align="center"><img src="./assets/gallery/adhd-brief.webp" width="720" alt="lit now 자세히 보드를 터미널 창에 뜬 모습. 지금 할 일 줄, 한눈에 보는 개수, 이정표, 최근에 한 일과 아직 할 일, 잊지 말 것, 지금까지 한 일과 지금 하는 일과 다음 줄, 실행 중 하나와 답을 기다리는 하나인 세션 카드 두 개, 상자에 담은 추천 다음 단계가 보인다." /></p>
 
 단계 길은 호스트 상태 줄 명령에 쓸 한 줄로도 나옵니다. `litcodex statusline`.
 
 <p align="center"><img src="./assets/gallery/statusline.webp" width="900" alt="litcodex statusline의 한 줄. LIT 불꽃, lit-loop, 단계 길 interview, plan, work 2/5, review, done, 그리고 Bash 0:00." /></p>
-
-`lit adhd recap`은 지나온 길 전체를 그립니다. 끝낸 계획, 지금 돌아가는 것, 나를 기다리는 것, 목표까지 남은 거리, 그리고
-다음 한 걸음입니다. Codex 채팅에는 같은 지도가 글로 나오고, 터미널에서는 아래처럼 상자로 나옵니다.
-
-<p align="center"><img src="./assets/gallery/recap-ko.webp" width="860" alt="지어낸 csv-tools 프로젝트의 lit adhd recap 화면." /></p>
 
 ### 확장 팩으로 만든 파일
 
@@ -866,8 +862,7 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
 | `lit brainstorm`, `lit ideation` 또는 `lit idea` | **lit-brainstorm** | 서로 다른 선택지를 많이 낸 뒤 고를 수 있는 짧은 목록으로 좁힘, 만들지는 않음 |
 | `lit schematic` 또는 `lit-schematic` | **lit-schematic** | 실제 장비를 SVG, PDF, PNG로 그림 |
 | `lit hijack` 또는 `lit-hijack` | **lit-hijack** | 다른 사람이 공개한 기법을 내 스킬로 옮김 |
-| `lit now`, `lit 지금` 또는 `lit 현황` | **lit-adhd** | 이 세션의 상황과 지금 내가 할 일. 새 세션에서는 최근 세션들을 모은 카드. "내가 뭐하면 돼?"처럼 질문만 보내도 같은 답이 나옴 |
-| `lit adhd` 또는 `lit rewind` | **lit-adhd** | 최근 Codex 세션 전체를 읽고 "그래서 지금 뭘 하지?"에 여섯 줄로 답함. `lit adhd 자세히`는 KPI 보드, `lit adhd recap`은 여정 지도 |
+| `lit now`, `lit 지금`, `lit 현황` 또는 `lit 어디까지` | **lit-adhd** | 이 세션의 상황과 지금 내가 할 일. 새 세션에서는 최근 세션들을 모은 카드. `lit now 자세히`는 전체 세션 보드. `lit adhd`와 `lit rewind`는 `lit now`와 똑같고, "내가 뭐하면 돼?"처럼 질문만 보내도 같은 답이 나옴 |
 | `litgoal` 또는 `lit goal` | **litgoal** | lit-loop와 Start Work가 향해 갈 완료 기준을 정하고 유지 |
 | `lit ultra-brainstorm <topic>` | **ultra-brainstorm** | 값싼 아이디어 에이전트를 몇 개 띄울지 묻고(100개 권장) 펼친 뒤, 심사한 상위 10개를 보여 줌. 만들지는 않음 |
 | `lit team <goal>` | **lit-team** | 이 세션이 지휘함: 일을 나누고 서브에이전트, herdr 창 또는 worktree로 돌린 뒤 검증한 보고 하나를 돌려줌 |
@@ -892,14 +887,14 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
   이 스킬로 이어집니다.
 - **`lit-hijack`:** 게시물, 아티클, 저장소, PDF를 받아 출처와 라이선스를 먼저 적고, 원문 표현 없는 명세를 쓰고, 따로
   구현한 뒤 전후 비교로 증명합니다. `lit` 뒤에 하이재킹, 하이잭도 쓸 수 있습니다.
-- **`lit now`:** `lit-adhd`의 한 화면입니다. 하던 일이 있는 세션인지 새 세션인지는 Codex가 남기는 세션 기록을 보고 프롬프트 훅이
-  가려내어, 짧은 답 형식이나 카드 명령을 Codex에 건넵니다. 뒤에는 언어나 형식을 뜻하는 말, 또는 같은 뜻의 질문만 붙일 수
-  있습니다(`lit now 영어로`). `lit now <할 일>`은 보통의 lit 작업입니다. 따옴표나 코드 블록 안의 질문에는 반응하지 않습니다. 훅이
-  꺼져 있으면 `$litcodex:lit-adhd now`로 같은 화면을 부릅니다.
-- **`lit-adhd`:** "그래서 지금 뭘 하지?"에 여섯 줄 안팎으로 답합니다. 지난번에 본 뒤 바뀐 것(증거가 있는 완료만 셉니다),
-  할 일 하나와 정확한 입력, 이유와 안 하면 생기는 일, 나를 기다리는 다른 일 최대 두 개, 어디까지 읽었는지가 나옵니다.
-  push나 배포는 언제나 `네 확인 필요:` 질문으로만 나옵니다. `lit adhd 자세히`는 전체 KPI 보드를, `lit adhd recap`은
-  끝난 계획부터 다음 한 걸음까지 여정 지도로 보여 줍니다(예전 `lit recap`도 그대로 통합니다). `lit continue`는 멈춘 루프를 그 단계 그대로 되살립니다.
+- **`lit now`:** `lit-adhd` 스킬입니다. `lit adhd`, `lit rewind`, `lit 어디까지`도 똑같은 요청입니다. 하던 일이 있는 세션인지 새
+  세션인지는 Codex가 남기는 세션 기록을 보고 프롬프트 훅이 가려내어, 짧은 답 형식이나 카드 명령을 Codex에 건넵니다. 카드에는
+  지난번에 본 뒤 바뀐 것(증거가 있는 완료만 셉니다), 할 일 하나와 정확한 입력, 이유와 안 하면 생기는 일, 나를 기다리는 다른 일
+  최대 두 개, 어디까지 읽었는지가 나옵니다. push나 배포는 언제나 `네 확인 필요:` 질문으로만 나옵니다. `lit now 자세히`는 어느
+  세션에서든 전체 KPI 보드를, `--here`, `--since 7d`, `--max 5`는 카드를 보여 줍니다. 뒤에는 이런 말이나 언어, 형식, 상황을 묻는
+  질문만 붙일 수 있습니다(`lit now 영어로`). `lit now <할 일>`은 보통의 lit 작업입니다. 답은 평소 답하던 언어로, 언어를 말하면 그
+  언어로 나옵니다. 따옴표나 코드 블록 안의 질문에는 반응하지 않습니다. 훅이 꺼져 있으면 `$litcodex:lit-adhd`로 같은 답을 부릅니다.
+  `lit continue`는 멈춘 루프를 그 단계 그대로 되살립니다.
 - **`litgoal`:** 목표와 기준을 lit-loop와 Start Work가 향해 가는 루프 상태에 연결합니다.
 - **`lit-plan`:** 계획마다 마지막에 `## Done when` 확인 명령이 붙고, 줄마다 누가 하는지 적습니다. 다른 에이전트에게
   줄을 넘기는 계획에는 의존 행렬과 `## Orchestration` 절이 있어야 하며, 없으면 `plan check`가 실패합니다. 계획을

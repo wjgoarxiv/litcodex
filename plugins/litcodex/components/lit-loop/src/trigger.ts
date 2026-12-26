@@ -5,18 +5,15 @@
 // and `litcodex` (case-insensitive), plus sibling mode tokens that are safe to inject directly.
 // Explicit leading `start-work ...` routes execute with the installed skill body, while ordinary
 // discussion stays inert and scoped mentions such as `$litcodex:start-work ...` stay native.
-// Recap aliases (`litrecap` / `recap` / `리캡` / the old `lit-recap`) normalize to the `lit-adhd` token: lit-recap moved
-// into lit-adhd as its recap view (`lit adhd recap`), and the hook names that view from the raw text.
 // The bare `comprehend` alias normalizes to the `lit-comprehend` token. `lit` followed by an ideation
 // word (brainstorm, brainstorming, ideation, ideate, idea, ideas) routes to `lit-brainstorm`; those words
 // never route without the `lit` in front. `lit schematic` and the glued `lit-schematic` route to the drawing
 // skill; a bare `lit` with a P&ID, PFD or cutaway request reaches it through schematic-route.ts. `lit hijack`,
 // `lit hijacking`, `lit 하이재킹`, `lit 하이잭` and the glued `lit-hijack` route to the porting skill; the route
-// word has to sit directly after `lit`, so "lit debug the session hijack" stays elsewhere. `lit adhd`, `lit rewind`
-// and the glued `lit-adhd` / `lit-rewind` route to the cross-session brief; the word has to end at a boundary, so
-// "lit adhder" and "lit rewinding" keep their ordinary routes. Rejects
-// every substring collision (`split`, `literal`, `litmus`, `lithium`, `glitter`, `flit`, `slit`,
-// `litter`, `recapture`, …) while respecting Korean (Hangul) and English boundaries.
+// word has to sit directly after `lit`, so "lit debug the session hijack" stays elsewhere. The status words
+// (`lit now`, `lit adhd`, `lit rewind`, ...) are not read here: now-question.ts takes the whole prompt first, and one
+// with a task in it is an ordinary `lit` prompt. Rejects every substring collision (`split`, `literal`, `litmus`,
+// `lithium`, `glitter`, `flit`, `slit`, `litter`, …) while respecting Korean (Hangul) and English boundaries.
 //
 // This module imports NOTHING from `state-store`, `directive`, `guards`, `markers`, or
 // `codex-hook` (one-way: hook → trigger, never the reverse). It reads no files, touches no state,
@@ -36,7 +33,6 @@ export type LitTriggerToken =
 	| "lit-brainstorm"
 	| "lit-schematic"
 	| "lit-hijack"
-	| "lit-adhd"
 	| "deep-interview"
 	| "lit-crucible"
 	| "lit-init"
@@ -59,7 +55,6 @@ export const LIT_TRIGGER_TOKENS: readonly LitTriggerToken[] = Object.freeze([
 	"lit-brainstorm",
 	"lit-schematic",
 	"lit-hijack",
-	"lit-adhd",
 	"deep-interview",
 	"lit-crucible",
 	"lit-init",
@@ -84,16 +79,15 @@ export const LIT_TRIGGER_TOKENS: readonly LitTriggerToken[] = Object.freeze([
  *
  * MUST NOT carry the /g or /y flag: a global regex retains `lastIndex` between calls and would
  * make `.test()` return alternating results for the same input. Longest-first alternation
- * (`lit-comprehend|lit-brainstorm|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit`)
+ * (`lit-comprehend|lit-brainstorm|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-loop|lit-plan|litcodex|litgoal|litwork|lit`)
  * guarantees a longer family token wins over a bare `lit` at the same start; the trailing-`-`
  * lookahead means `lit work` (space) is a bare `lit` while `litwork` (glued) is the work mode.
- * The `litrecap` / `recap` / `리캡` / `lit-recap` alternatives are ROUTING ALIASES normalized to the
- * `lit-adhd` token (its recap view), bare `comprehend` normalizes to `lit-comprehend`, and `review-plan`
+ * Bare `comprehend` is a ROUTING ALIAS normalized to `lit-comprehend`, and `review-plan`
  * normalizes to `review-work` with plan review forced, by `matchLitTrigger` (they are not members of the token union).
  * No nested quantifiers / no backreferences ⇒ ReDoS-free.
  */
 export const LIT_TRIGGER_PATTERN =
-	/(?:^|[^\p{L}\p{N}_])(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|lit-rewind|lit-adhd|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit)(?![\p{L}\p{N}_-])/iu;
+	/(?:^|[^\p{L}\p{N}_])(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-loop|lit-plan|litcodex|litgoal|litwork|lit)(?![\p{L}\p{N}_-])/iu;
 
 /** Structured result of a successful match. */
 export interface LitTriggerMatch {
@@ -157,11 +151,10 @@ export function matchLitTrigger(prompt: string): LitTriggerMatch | null {
 		return { token: START_WORK, raw: explicitStartWork, index: 0 };
 	}
 	const searchable = maskProductMentions(maskRelayedText(prompt));
-	// `recap` also takes a Korean verb or particle right after it (`recap해줘`), as the other Korean-friendly route words do.
 	const scan =
-		/(?:^|[^\p{L}\p{N}_])(?:(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|lit-rewind|lit-adhd|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-recap|lit-loop|lit-plan|litcodex|litrecap|litgoal|litwork|recap|리캡|lit)(?![\p{L}\p{N}_-])|(recap)(?=해|을|를|좀|보여))/giu;
+		/(?:^|[^\p{L}\p{N}_])(?:(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-loop|lit-plan|litcodex|litgoal|litwork|lit)(?![\p{L}\p{N}_-]))/giu;
 	for (const m of searchable.matchAll(scan)) {
-		const raw = m[1] ?? m[2];
+		const raw = m[1];
 		if (raw === undefined) {
 			continue;
 		}
@@ -171,17 +164,13 @@ export function matchLitTrigger(prompt: string): LitTriggerMatch | null {
 			continue;
 		}
 		const lowered = raw.toLowerCase();
-		// Canonicalize routing aliases: litrecap / recap / 리캡 / lit-recap → lit-adhd; comprehend → lit-comprehend.
+		// Canonicalize routing aliases: comprehend → lit-comprehend; review-plan → review-work.
 		const token: LitTriggerToken =
-			lowered === "litrecap" || lowered === "recap" || lowered === "리캡" || lowered === "lit-recap"
-				? "lit-adhd"
-				: lowered === "comprehend"
-					? "lit-comprehend"
-					: lowered === "lit-rewind"
-						? "lit-adhd"
-						: lowered === "review-plan"
-							? REVIEW_PLAN.token
-							: ((renamedSkillId(lowered) ?? lowered) as LitTriggerToken);
+			lowered === "comprehend"
+				? "lit-comprehend"
+				: lowered === "review-plan"
+					? REVIEW_PLAN.token
+					: ((renamedSkillId(lowered) ?? lowered) as LitTriggerToken);
 		if (isSlashCommandOrPathToken(prompt, index, token)) {
 			if (index === 1) {
 				return null;
@@ -274,7 +263,7 @@ function naturalPhraseAfterLit(
 		return { ...REVIEW_PLAN, raw: prompt.slice(index, start + forced[1].length + forced[2].length), index };
 	}
 	const m =
-		/^(\s+)((?:start\s+work|deep\s+interview|lit-brainstorm|lit-schematic|lit-hijack|lit-adhd|lit-rewind|lit-crucible|crucible|lit-init|hyperplan|init-deep|comprehend|brainstorming|brainstorm|ideation|ideate|ideas?|schematic|hijacking|hijack|adhd|rewind|plan|review|research|goal)(?![\p{L}\p{N}_-])|recap(?:(?![\p{L}\p{N}_-])|(?=해|을|를|좀|보여)))/iu.exec(
+		/^(\s+)((?:start\s+work|deep\s+interview|lit-brainstorm|lit-schematic|lit-hijack|lit-crucible|crucible|lit-init|hyperplan|init-deep|comprehend|brainstorming|brainstorm|ideation|ideate|ideas?|schematic|hijacking|hijack|plan|review|research|goal)(?![\p{L}\p{N}_-]))/iu.exec(
 			rest,
 		);
 	if (m === null || m[1] === undefined || m[2] === undefined) {
@@ -300,10 +289,6 @@ function naturalPhraseAfterLit(
 		"lit-hijack": "lit-hijack",
 		hijacking: "lit-hijack",
 		hijack: "lit-hijack",
-		"lit-adhd": "lit-adhd",
-		"lit-rewind": "lit-adhd",
-		adhd: "lit-adhd",
-		rewind: "lit-adhd",
 		"lit-crucible": "lit-crucible",
 		crucible: "lit-crucible",
 		hyperplan: "lit-crucible",
@@ -320,7 +305,6 @@ function naturalPhraseAfterLit(
 		review: "review-work",
 		research: "litresearch",
 		goal: "litgoal",
-		recap: "lit-adhd",
 	};
 	const token = tokenByPhrase[normalized];
 	if (token === undefined) {
@@ -352,9 +336,6 @@ const ROUTE_WORDS = new Set([
 	"review",
 	"research",
 	"goal",
-	"recap",
-	"adhd",
-	"rewind",
 	"crucible",
 	"hijack",
 	"schematic",
@@ -387,10 +368,9 @@ function tokenAround(text: string, start: number, end: number): string {
 
 /**
  * True when the route word at `[start, end)` is part of a name rather than a word of its own. Joined on the left by a
- * dot, backslash or `@` to a word (`foo.recap`), or by a hyphen: a hyphen alone makes an ordinary compound
- * (`post-merge-review-work`) that keeps its route, except for `recap`, and a token that also has an extension, a
- * slash or an underscore is a name. On the right: a path separator, or a dot that goes on with an ASCII letter, digit,
- * `_` or `-` (`recap/notes`, `recap.md`; `review.고쳐줘` and a sentence-final `recap.` stay words). Slash-joined
+ * dot, backslash or `@` to a word (`foo.comprehend`), or by a hyphen: a hyphen alone makes an ordinary compound
+ * (`post-merge-review-work`) that keeps its route, and a token that also has an extension, a slash or an underscore is a
+ * name. On the right: a path separator, or a dot that goes on with an ASCII letter, digit, `_` or `-` (`review/notes`, `review.md`; `review.고쳐줘` and a sentence-final `review.` stay words). Slash-joined
  * alternatives (`plan/review this`, see `isAlternatives`) stay words. For the phrase check `start === end` and only
  * the right side is read.
  */
@@ -399,7 +379,6 @@ function isJoinedName(text: string, start: number, end: number): boolean {
 	if (start < end && before !== undefined && WORD_CHAR.test(text[start - 2] ?? "")) {
 		if ((before === "." && JOINS.test(text[start] ?? "")) || before === "\\" || before === "@") return true;
 		if (before === "-") {
-			if (/^(?:recap|리캡)$/iu.test(text.slice(start, end))) return true;
 			if (/[_\\@]|\/|\.[A-Za-z0-9_-]/u.test(tokenAround(text, start, end))) return true;
 		}
 	}

@@ -114,8 +114,7 @@ describe("lit-loop, an interjected discipline and lit continue", () => {
 		await fire(s, "lit brainstorm names for the card");
 		const before = JSON.stringify(stackOf(s).frames);
 		const brief = await fire(s, "lit adhd");
-		expect(brief.context.startsWith("<lit-adhd-mode>")).toBe(true);
-		expect(brief.context).toContain("LIT IGNITED · lit-adhd");
+		expect(brief.context).toContain("LIT IGNITED · lit-now");
 		expect(JSON.stringify(stackOf(s).frames)).toBe(before);
 		const back = await fire(s, "lit continue");
 		expect(back.context).toContain("resuming the paused lit-loop at GREEN 2/5");
@@ -152,7 +151,7 @@ describe("lit-loop, an interjected discipline and lit continue", () => {
 		writeNext(s.cwd, s.id, chooseNext(s.cwd, s.id), Date.now() - 121 * 60_000);
 		const go = await fire(s, "go");
 		expect(go.context).toMatch(/older than 2 hours/u);
-		expect(go.context).toContain("lit adhd");
+		expect(go.context).toContain("lit now");
 		expect(go.context).not.toContain("start-work");
 	});
 

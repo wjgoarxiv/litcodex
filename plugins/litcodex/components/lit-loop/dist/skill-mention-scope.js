@@ -49,8 +49,6 @@ function tokenForSkillName(skillName) {
             return "litgoal";
         case "litresearch":
             return "litresearch";
-        case "lit-recap":
-            return "lit-adhd";
         case "lit-comprehend":
             return "lit-comprehend";
         case "lit-brainstorm":
@@ -59,8 +57,6 @@ function tokenForSkillName(skillName) {
             return "lit-schematic";
         case "lit-hijack":
             return "lit-hijack";
-        case "lit-adhd":
-            return "lit-adhd";
         case "lit-crucible":
             return "lit-crucible";
         case "lit-init":

@@ -103,7 +103,6 @@ export const PLAN_CATALOG: Readonly<Record<string, string>> = Object.freeze({
 
 /** Routes that only read. A plan led by one of these keeps only companions from this set. */
 export const READ_ONLY_SKILLS: ReadonlySet<string> = new Set([
-	"lit-adhd",
 	"review-work",
 	"litresearch",
 	"lit-brainstorm",
@@ -112,7 +111,6 @@ export const READ_ONLY_SKILLS: ReadonlySet<string> = new Set([
 	"lit-comprehend",
 ]);
 const READ_ONLY_PRIMARIES: ReadonlySet<string> = new Set([
-	"lit-adhd",
 	"review-work",
 	"litresearch",
 	"lit-brainstorm",

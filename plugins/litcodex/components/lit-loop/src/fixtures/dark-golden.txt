@@ -454,8 +454,8 @@
 == hud ready 110
 00 ╭─  🔥 LIT v9.8.7  · ready ───────────────────────────────────────────────────────────────────────── READY ─╮
    2x983269 1x 1x034972/7dcfff! 2x034172/7cc4fd! 1x022f5e/7cb9fb! 1x032f72/7badf9! 1x032f7c/7aa8f8! 1x042c9a/82a1f7! 1x051cb8/929ff7! 1x1205c7/a39df7! 1x3605c2/b39bf7! 1x54049a/c396ea! 1x620381/ca91dd! 1x6d0350/d988c3! 1x72032e/e87fa8! 1x720318/f7768e! 1x 1x8b949e 1x 5xe6edf3! 1x 5x854a84 8x804f8a 8x7c5591 4x775b98 8x72619e 8x6f6899 4x6b6e94 8x68758f 8x647c8b 4x618286 8x5d8981 1x 5x8b949e! 1x 2x5a8f7c
-01 │ no LIT skill in this thread yet · type lit <task> to start one, or lit adhd after a break       *         │
-   1x983269 1x 2x8b949e 1x 3x8b949e 1x 5x8b949e 1x 2x8b949e 1x 4x8b949e 1x 6x8b949e 1x 3x8b949e 1x 1x8b949e 1x 4x8b949e 1x 3x7cf5b0! 1x 6x7cf5b0! 1x 2x8b949e 1x 5x8b949e 1x 4x8b949e 1x 2x8b949e 1x 3x7cf5b0! 1x 4x7cf5b0! 1x 5x8b949e 1x 1x8b949e 1x 5x8b949e 7x 1x5e577a 9x 1x5a8f7c
+01 │ no LIT skill in this thread yet · type lit <task> to start one, or lit now after a break        *         │
+   1x983269 1x 2x8b949e 1x 3x8b949e 1x 5x8b949e 1x 2x8b949e 1x 4x8b949e 1x 6x8b949e 1x 3x8b949e 1x 1x8b949e 1x 4x8b949e 1x 3x7cf5b0! 1x 6x7cf5b0! 1x 2x8b949e 1x 5x8b949e 1x 4x8b949e 1x 2x8b949e 1x 3x7cf5b0! 1x 3x7cf5b0! 1x 5x8b949e 1x 1x8b949e 1x 5x8b949e 8x 1x5e577a 9x 1x5a8f7c
 02 │                              .     .           .        +          ▁▃▅▆▇████▇▆▅▃▁      *      .     .     │
    1x983269 30x 1x425a6b 5x 1x425a6b 11x 1x425a6b 8x 1x514e69 10x 14x537286 6x 1x49687d 6x 1x444457 5x 1x444457 5x 1x5a8f7c
 03 │                          .               .          .       *     ▅▇▇▇▇▇▇▇▇▇▇▇▇▇▇▅        *      .        │
