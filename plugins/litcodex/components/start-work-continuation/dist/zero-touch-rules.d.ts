@@ -33,6 +33,16 @@ export declare function gitSub(words: readonly string[]): {
 };
 /** The rule a decoded command (program and arguments) breaks by its verb: a git history change, a release or a send. */
 export declare function verbRule(words: readonly string[]): string | null;
+type Feeder = "shell" | "code" | "data";
+interface Body {
+    readonly feeder: Feeder;
+    readonly body: string;
+}
+/** Here-doc bodies apart from the command: `text` keeps each opening line and its end marker. */
+export declare function splitHeredocs(command: string): {
+    readonly text: string;
+    readonly bodies: Body[];
+};
 /** The command with its data taken out (non-shell here-doc bodies, quoted words), or whole when data could run. */
 export declare function dataBlanked(command: string): string;
 /** Whether any running segment, shell body or interpreter body of `command` prints a credential. Both run modes refuse it. */
@@ -41,3 +51,4 @@ export declare function printsCredential(command: string): boolean;
 export declare function deniedByText(raw: string): string | null;
 /** Whether a command carries code the text rules do not read: a here-doc, `-c`/`-e` code, or `eval`. */
 export declare function carriesCode(command: string): boolean;
+export {};

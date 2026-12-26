@@ -402,7 +402,7 @@ function feederOf(words: readonly string[]): Feeder {
 }
 
 /** Here-doc bodies apart from the command: `text` keeps each opening line and its end marker. */
-function splitHeredocs(command: string): { readonly text: string; readonly bodies: Body[] } {
+export function splitHeredocs(command: string): { readonly text: string; readonly bodies: Body[] } {
 	const lines = command.split("\n");
 	const kept: string[] = [];
 	const bodies: Body[] = [];

@@ -395,7 +395,7 @@ function feederOf(words) {
     return words.some((word) => INTERPRETERS.test(word)) ? "code" : "data";
 }
 /** Here-doc bodies apart from the command: `text` keeps each opening line and its end marker. */
-function splitHeredocs(command) {
+export function splitHeredocs(command) {
     const lines = command.split("\n");
     const kept = [];
     const bodies = [];

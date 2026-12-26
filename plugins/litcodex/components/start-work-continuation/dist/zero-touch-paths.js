@@ -1,7 +1,7 @@
 import { existsSync, statSync } from "node:fs";
 import { isAbsolute, relative, resolve, sep } from "node:path";
 import { commandWords, readShell } from "./zero-touch-plain-forms.js";
-import { gitSub, RULE, segmentsOf } from "./zero-touch-rules.js";
+import { gitSub, RULE, segmentsOf, splitHeredocs } from "./zero-touch-rules.js";
 /**
  * The path rules of zero-touch start-work: (b) a secret or a settings file, and (c) a write inside `.git`, the run's
  * state folder, or outside the project and the temp folders. They read every path-like word of a command; only a
@@ -146,6 +146,18 @@ function pathLeadsToRun(command) {
         const folders = (plus ? value.replace(/^:/u, "") : value).split(":");
         return folders.some((folder) => !PROGRAM_FOLDER.test(folder));
     });
+}
+// `export PATH="/opt/homebrew/bin:$PATH"` writes to no folder: such a step names no target when every folder is a program
+// folder. A command that names PATH again, or zsh's `$path`, may hand those folders on, so it is read whole.
+const PATH_STATEMENT = /(^|[\n;&|(){}])[ \t]*(?:export[ \t]+)?PATH=((?:"[^"\n]*"|'[^'\n]*'|[^\s;&|()<>"'`])+)(?=[ \t]*(?:$|[\n;&|]))/gu;
+function withoutPathLine(command) {
+    const rest = command.replace(PATH_STATEMENT, (step, lead, value) => value
+        .replace(/["']/gu, "")
+        .split(":")
+        .every((folder) => PROGRAM_FOLDER.test(folder))
+        ? `${lead} : `
+        : step);
+    return /\bPATH\b|\$(?:\{[^}]*|\S*)path\b/u.test(rest) ? command : rest;
 }
 function canWrite(command) {
     if (WRITE_REDIRECT.test(command.replace(/\d?>&\d/gu, "")) || pathLeadsToRun(command))
@@ -390,14 +402,27 @@ function withoutLooks(command) {
     const looks = ({ bare }) => !/[<>]/u.test(bare.replace(TO_NULL, "")) && bare.split("|").every((part) => LOOK.test(part.trim()));
     return statements.map((one) => (looks(one) ? " : " : one.text) + one.operator).join("");
 }
+// A script handed to an interpreter (a here-doc, `python3 -c "…"`) may keep a path in a variable: `p='/x/a.md'`. The word
+// readers drop a leading `NAME=value` as the shell's own, so inside such a script the name is set apart from its value.
+const SCRIPT_STRING = /((?:^|[\s;&|(])(?:\S*\/)?(?:python[\d.]*|node|nodejs|deno|bun|ruby|perl|php|osascript|lua)(?:\s+[^\s;&|'"]+){0,8}?\s+(?:-[A-Za-z]*[cepr]|--eval|--print|eval)[\s=]*\$?)('[^']*'|"(?:[^"\\]|\\[\s\S])*")/gu;
+const SCRIPT_VARIABLE = /(^|[\n;(|&`'"{])([ \t]*[A-Za-z_]\w*\+?)=(?!=)/gu;
+function withScriptValues(command) {
+    const apart = (script) => script.replace(SCRIPT_VARIABLE, "$1$2 = ");
+    let text = command.replace(SCRIPT_STRING, (_, start, script) => start + apart(script));
+    for (const { feeder, body } of splitHeredocs(text).bodies)
+        if (feeder === "code" && body.includes("="))
+            text = text.split(body).join(apart(body));
+    return text;
+}
 /** The rules (b) and (c) for one command: its secret path words, and, when it can write, the protected and outside ones. */
 export function deniedByPaths(command, cwd, checks) {
-    const { all } = pathWords(command, cwd, checks.home);
+    const read = withScriptValues(command);
+    const { all } = pathWords(read, cwd, checks.home);
     if (all.some((path) => checks.secret(path)))
         return RULE.secret;
     if (!canWrite(command))
         return null;
-    const { targets } = pathWords(withoutLooks(command), cwd, checks.home);
+    const { targets } = pathWords(withoutLooks(withoutPathLine(read)), cwd, checks.home);
     if (targets.some((path) => checks.protectedPath(path)))
         return RULE.protected;
     if (targets.some((path) => !checks.writable(path)))

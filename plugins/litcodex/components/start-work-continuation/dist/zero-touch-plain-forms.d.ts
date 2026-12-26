@@ -62,4 +62,5 @@ export declare const inMadeFolder: (path: string) => boolean;
 export declare const programsAsFiles: (command: string, cwd: string, root?: string) => string | null;
 /** The commands to judge in place of `command`: at least one, and the command itself when nothing can be made plainer. */
 export declare const plainForms: (command: string | null | undefined) => string[];
+export declare function withFolderNamed(command: string, cwd: string): string;
 export {};
