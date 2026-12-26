@@ -316,6 +316,57 @@ function pathWords(command: string, cwd: string, home: string): { all: string[];
 	return { all: [...words, ...reads], targets: words };
 }
 
+const TOKEN =
+	/'[^']*'|"(?:[^"\\`$]|\\[\s\S]|\$\{\w+\}|\$(?![({]))*"|\d?>&\d|&>|&&|\|\||\|&|\$\{\w+\}|\$(?![({'"])|<(?![<(])|(?<=[^\s;&|])#|[^'"\\`(){}#$<]/guy;
+const LOOK = /^(?:\/(?:usr\/)?bin\/)?(?:ls|cat|head|tail|wc|stat|du|grep)(?=\s|$)/u;
+const LEAD = /^\s*(?:(?:command|builtin)\s+(?:-\w+\s+)*|\w+\+?=\S*\s+)*/u;
+const CHANGES_SHELL =
+	/^(?:\S*[\0$]|\w*aliases\[|functions\[|(?:alias|hash|enable|autoload|eval|source|exec|trap|function|coproc|declare|typeset|local|for|while|until|if|case|select|repeat|do|then|else|elif|fi|done|esac|time|!|\.)(?=\s|$))/u;
+const TO_NULL = /[\d&]?>>?\s*\/dev\/null(?![^\s|])/gu;
+
+interface Statement {
+	readonly text: string;
+	/** The text with each quoted piece as one mark, so an operator inside quotes is not one. */
+	readonly bare: string;
+	readonly operator: string;
+}
+
+/** The statements of a flat command line, or null when it holds a substitution, a group, a here-doc or a comment. */
+function statementsOf(command: string): Statement[] | null {
+	const tokens = command.match(TOKEN) ?? [];
+	if (tokens.join("").length !== command.length) return null;
+	const statements: Statement[] = [];
+	let text = "";
+	let bare = "";
+	for (const token of tokens) {
+		// A line that ends in a pipe goes on in the next one.
+		if (/^(?:&&|\|\||[;&\n])$/u.test(token) && !(token === "\n" && /\|\s*$/u.test(bare))) {
+			statements.push({ text, bare, operator: token });
+			text = "";
+			bare = "";
+			continue;
+		}
+		text += token;
+		if (/^['"]/u.test(token)) bare += "\0";
+		else if (/^\d?>&\d$/u.test(token)) bare += " ";
+		else bare += token === "|&" ? "|" : token;
+	}
+	return [...statements, { text, bare, operator: "" }];
+}
+
+/**
+ * The command without the statements that only look (`ls ~/notes`, `cat a.md | head -5`): beside a step that may write,
+ * what they name is still no write target. Unchanged when a later step could take the names up (`$_`, a loop) or when
+ * `ls` may have another meaning by then.
+ */
+function withoutLooks(command: string): string {
+	const statements = /\$_(?!\w)|\$\{_\}|(?<![$\w{])(?:PATH\b|path\+?=)/u.test(command) ? null : statementsOf(command);
+	if (statements === null || statements.some(({ bare }) => CHANGES_SHELL.test(bare.replace(LEAD, "")))) return command;
+	const looks = ({ bare }: Statement): boolean =>
+		!/[<>]/u.test(bare.replace(TO_NULL, "")) && bare.split("|").every((part) => LOOK.test(part.trim()));
+	return statements.map((one) => (looks(one) ? " : " : one.text) + one.operator).join("");
+}
+
 export interface PathChecks {
 	readonly secret: (path: string) => boolean;
 	readonly writable: (path: string) => boolean;
@@ -325,9 +376,10 @@ export interface PathChecks {
 
 /** The rules (b) and (c) for one command: its secret path words, and, when it can write, the protected and outside ones. */
 export function deniedByPaths(command: string, cwd: string, checks: PathChecks): string | null {
-	const { all, targets } = pathWords(command, cwd, checks.home);
+	const { all } = pathWords(command, cwd, checks.home);
 	if (all.some((path) => checks.secret(path))) return RULE.secret;
 	if (!canWrite(command)) return null;
+	const { targets } = pathWords(withoutLooks(command), cwd, checks.home);
 	if (targets.some((path) => checks.protectedPath(path))) return RULE.protected;
 	if (targets.some((path) => !checks.writable(path))) return RULE.outside;
 	return null;

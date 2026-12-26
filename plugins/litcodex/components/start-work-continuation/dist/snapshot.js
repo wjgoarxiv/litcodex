@@ -202,8 +202,11 @@ function stateFolder(stateRoot, ...folders) {
     return path;
 }
 const RUN_REFS = ["refs/runs/", "refs/partial/"];
-/** Keeps the newest `keep` run refs (by the time in their message) and drops the rest. */
-function pruneRuns(git, keep) {
+/**
+ * Keeps the newest `keep` run refs (by the time in their message) and drops the rest. Refs dated after `takenAt`, the
+ * snapshot just taken, are from a clock that ran ahead and have a limit of their own, so the new one stays.
+ */
+function pruneRuns(git, keep, takenAt) {
     const listed = git(["for-each-ref", "--format=%(refname) %(contents:subject)", ...RUN_REFS])
         .split("\n")
         .filter(Boolean);
@@ -213,7 +216,9 @@ function pruneRuns(git, keep) {
         return { ref, at: Number(/at (\d+)/u.exec(subject.join(" "))?.[1] ?? 0) };
     })
         .sort((a, b) => b.at - a.at);
-    for (const { ref } of runs.slice(keep))
+    const later = runs.filter(({ at }) => at > takenAt);
+    const rest = runs.filter(({ at }) => at <= takenAt);
+    for (const { ref } of [...later.slice(keep), ...rest.slice(keep)])
         git(["update-ref", "-d", ref]);
 }
 /** ASCII only: git gives a message back in another Unicode form than the names on disk. */
@@ -263,7 +268,7 @@ export function takeSnapshot(project, stateRoot, workId, options = {}) {
         const ref = `refs/${kind}/${workId}`;
         git(["update-ref", ref, commit]);
         git(["update-ref", "-d", `refs/${other}/${workId}`]);
-        pruneRuns(git, limits.keep);
+        pruneRuns(git, limits.keep, at);
         const bytes = sizeOf(kept);
         const largeIn = bytes + sizeOf(large) > limits.totalBytes
             ? [...new Set(large.map(({ rel }) => (rel.includes("/") ? posix.dirname(rel) : "")))].sort()

@@ -20,7 +20,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { autonomyPath } from "../src/autonomy.js";
 import { loadRun } from "../src/autopilot.js";
@@ -148,6 +148,29 @@ describe("restore point: a project over the limits", () => {
 			"refs/runs/r5",
 			"refs/runs/r6",
 		]);
+	});
+
+	it("keeps what it takes after a clock that ran ahead was put right", () => {
+		const root = files();
+		const ids = (kind: string): string[] =>
+			execFileSync("git", ["--git-dir", storeOf(root), "for-each-ref", "--format=%(refname:lstrip=2)"], {
+				encoding: "utf8",
+			})
+				.split("\n")
+				.filter((id) => id.startsWith(kind));
+		const now = Date.now;
+		const ahead = vi.spyOn(Date, "now").mockImplementation(() => now() + 86_400_000);
+		try {
+			for (const id of ["fast1", "fast2", "fast3", "fast4", "fast5"]) take(root, id);
+		} finally {
+			ahead.mockRestore();
+		}
+		for (const id of ["true1", "true2"]) take(root, id);
+		expect(ids("fast")).toEqual(["fast1", "fast2", "fast3", "fast4", "fast5"]);
+		expect(ids("true")).toEqual(["true1", "true2"]);
+		expect(restoreSnapshot(root, root, "true1").ok).toBe(true);
+		for (const id of ["true3", "true4", "true5", "true6"]) take(root, id);
+		expect(ids("true")).toEqual(["true2", "true3", "true4", "true5", "true6"]);
 	});
 
 	it("names thousands of folders to leave out by the folders that hold them", () => {

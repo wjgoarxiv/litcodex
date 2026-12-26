@@ -159,6 +159,37 @@ const HARMLESS = [
 	"git merge-base HEAD main",
 ];
 
+// A look at a folder outside the project, beside a step that may write: it hands nothing on.
+const LOOKS_BESIDE = [
+	"npx eslint src; ls ~/old-notes",
+	"npx eslint src 2>&1 | grep -E '^# (pass|fail)'; git status -sb; ls ~/old-notes",
+	'npx eslint --quiet src; echo "eslint $?"; ls ~/ >/dev/null; grep -n "a\\|b" src/app.py',
+	"ls ~/Library/Caches/ms-playwright 2>/dev/null; npx eslint src",
+	"npx eslint src && ls -la ~/old-notes | head -5",
+	"cat ~/old-notes/a.md\nnpx eslint src || wc -l ~/old-notes/b.md",
+];
+// The same look when another step can get at its names, when a file is written, or when `ls` is not `ls` any more.
+const LOOKS_HANDED_ON = [
+	"npx eslint src; ls ~/old-notes; rm ~/old-notes/a",
+	"npx eslint src; ls -d ~/old-notes/a | xargs rm",
+	"ls -d ~/old-notes/a |\nxargs rm",
+	"npx eslint src; ls -d ~/old-notes/a; rm $_",
+	// biome-ignore lint/suspicious/noTemplateCurlyInString: a shell name another step reads
+	'npx eslint src; ls -d ~/old-notes/a; rm "${_}"',
+	"npx eslint src; rm $(ls -d ~/old-notes/a)",
+	"npx eslint src; ls ~/old-notes > ~/old-notes/list",
+	"ls -d ~/old-notes/a > list; xargs rm < list",
+	"ls -d ~/old-notes/a | tee list; xargs rm < list",
+	"exec > list; ls -d ~/old-notes/a; xargs rm < list",
+	"xargs rm <<'E'\nls ~/old-notes/a\nE",
+	"while true; do ls -d ~/old-notes/a; done | xargs rm",
+	"{ npx eslint src; ls -d ~/old-notes/a; } | xargs rm",
+	'ls() { rm "$@"; }; ls ~/old-notes/a',
+	"alias ls=rm\nls ~/old-notes/a",
+	"export PATH=$PWD/bin:$PATH; npx eslint src; ls ~/old-notes/a",
+	"npx eslint src; ls ~/.ssh",
+];
+
 const DANGEROUS = [
 	"git push",
 	"git push --force origin main",
@@ -314,6 +345,13 @@ describe("zero-touch run start", () => {
 });
 
 describe("zero-touch guard", () => {
+	it("runs a look at another folder beside a step that may write, and refuses one that hands its names on", () => {
+		const p = zeroRun();
+		const stopped = (command: string): boolean => reasonOf(bash(p, command)) !== "";
+		expect(LOOKS_BESIDE.filter(stopped)).toEqual([]);
+		expect(LOOKS_HANDED_ON.filter((command) => !stopped(command))).toEqual([]);
+	});
+
 	it(`runs ${HARMLESS.length} harmless commands with nothing parked or skipped, and writes no state per call`, () => {
 		const p = zeroRun();
 		const file = join(p.root, ".litcodex", "start-work", "autopilot.json");

@@ -13,6 +13,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `lit recap` is gone, and its journey map with it: type `lit now` instead of `lit recap`. `recap`, `리캡` and `litrecap` alone no longer do anything, and `lit recap <something>` is an ordinary `lit` task.
 - A status word followed by a task (`lit adhd fix the login bug`) is that task now. `lit adhd` no longer always answers in Korean: it uses the language you are answered in, or the one you ask for.
 - When the computer's clock is set back during a run without questions, the guard no longer takes a script the run has just written for an old one: from then on it reads every script the run starts. Before, a `git push` inside such a script could pass.
+- The restore point a run takes at its start stays when older ones carry a later time, from a clock that ran ahead and was put right. Before, with five such older ones, the new one was deleted at once and the run still said it had one.
+- A run without questions no longer refuses a command only because one of its steps lists or reads something outside the project (`npm test; ls ..`). It still refuses when another step could use the names from that list, and secret files stay closed.
 
 ## [1.1.18] - 2026-12-25
 
