@@ -1032,23 +1032,10 @@ export function replaySnapshot(run, tier, options = {}) {
             failedTurns.add(step.turn ?? null);
             continue;
         }
-        const replayOptions = {
-            cwd: step.cwd,
-            env,
-            timeout: left,
-            killSignal: "SIGKILL",
-            // On Windows a detached child opens a console window of its own, and there is no process group to kill.
-            detached: process.platform !== "win32",
-            windowsHide: true,
-            stdio: ["ignore", "pipe", "pipe"],
-            maxBuffer: 1_000_000,
-            encoding: "utf8",
-        };
-        const child = spawnSync(shell, ["-c", step.command], replayOptions);
+        const limits = { cwd: step.cwd, env, timeout: left, maxBuffer: 1_000_000 };
+        const child = runWithLimit(shell, ["-c", step.command], limits);
         const tail = `${child.stdout ?? ""}${child.stderr ?? ""}`.slice(-OUTPUT_TAIL);
         const timedOut = child.error !== undefined && child.error.code === "ETIMEDOUT";
-        if (timedOut)
-            killGroup(child.pid);
         if (timedOut || (child.signal !== null && child.status === null)) {
             ran.push({ step, ok: false, tail, note: "timed out" });
             results.set(step.id, "timed out");
@@ -1112,6 +1099,74 @@ function redraw(run) {
     if (drawn !== null)
         sealSnapshot(run.root, run.work.work_id, drawn);
 }
+/** What the Windows runner may take past the limit to end the tree; the hooks' 60 s still hold it. */
+const RUNNER_GRACE_MS = 5_000;
+/**
+ * `node -e` code that runs a program on Windows and ends its whole tree at the limit. It has to happen while the
+ * program still runs, since Windows finds children only through a living parent. Git's sh breaks that chain when it
+ * starts another program of its own, so those are found by a mark in their environment. The runner exits as the program
+ * did; when there is no exit code to pass on, file 3 gets the error code.
+ */
+const WINDOWS_RUNNER = `
+const { spawn, spawnSync } = require("node:child_process");
+const [, limit, shell, file, ...args] = process.argv;
+const hidden = { windowsHide: true, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] };
+const mark = "litcodex-" + process.pid + "-" + Date.now();
+const end = (code) => {
+	require("node:fs").writeSync(3, code);
+	process.exit(1);
+};
+const marked = () => {
+	const list = "for f in $(/usr/bin/grep -lsF " + mark + " /proc/[0-9]*/environ); do read -r pid < \\"\${f%environ}winpid\\" && echo $pid; done";
+	return shell === "" ? [] : (spawnSync(shell, ["-c", list], hidden).stdout ?? "").split(/\\s+/).filter(Boolean);
+};
+try {
+	const env = { ...process.env, LITCODEX_RUN_MARK: mark };
+	const child = spawn(file, args, { env, windowsHide: true, stdio: ["ignore", "inherit", "inherit"] });
+	child.on("error", (error) => end(error.code));
+	child.on("exit", (status) => process.exit(status ?? 1));
+	setTimeout(() => {
+		let pids = [String(child.pid), ...marked()];
+		for (let round = 0; round < 3 && pids.length > 0; round += 1) {
+			const named = pids.flatMap((pid) => ["/pid", pid]);
+			spawnSync(process.env.SystemRoot + "\\\\System32\\\\taskkill.exe", [...named, "/t", "/f"], hidden);
+			pids = marked();
+		}
+		end("ETIMEDOUT");
+	}, Number(limit));
+} catch (error) {
+	end(error.code);
+}
+`;
+/** Run a program to its end or its limit, as spawnSync does, and at the limit end everything it started as well. */
+export function runWithLimit(file, args, limits, platform = process.platform) {
+    // Node's spawnSync honours `detached` (the child leads a new process group) though its types leave the option out.
+    const options = {
+        ...limits,
+        killSignal: "SIGKILL",
+        // On Windows a detached child opens a console window of its own, and there is no process group to kill.
+        detached: platform !== "win32",
+        windowsHide: true,
+        stdio: ["ignore", "pipe", "pipe"],
+        encoding: "utf8",
+    };
+    if (platform !== "win32") {
+        const child = spawnSync(file, args, options);
+        if (child.error?.code === "ETIMEDOUT")
+            killGroup(child.pid);
+        return child;
+    }
+    const runner = ["-e", WINDOWS_RUNNER, "--", String(limits.timeout), posixShell(limits.env) ?? "", file, ...args];
+    const child = spawnSync(process.execPath, runner, {
+        ...options,
+        timeout: limits.timeout + RUNNER_GRACE_MS,
+        stdio: ["ignore", "pipe", "pipe", "pipe"],
+    });
+    const code = child.error?.code ?? child.output?.[3];
+    if (!code)
+        return child;
+    return { ...child, status: null, error: Object.assign(new Error(`spawnSync ${file} ${code}`), { code }) };
+}
 /**
  * The POSIX shell an approved step replays in, since the guard read it as one: `/bin/sh`, or on Windows the `sh.exe`
  * on PATH or the one Git for Windows ships beside `git.exe` (never WSL's `bash.exe`, which runs in another file
@@ -1142,7 +1197,7 @@ function posixShell(env) {
 }
 /** After a timeout, kill what the step left running in its own process group. */
 function killGroup(pid) {
-    if (pid === undefined || pid <= 0 || process.platform === "win32")
+    if (pid === undefined || pid <= 0)
         return;
     try {
         process.kill(-pid, "SIGKILL");
@@ -1316,21 +1371,11 @@ function runCheck(run, state, turn, work, env) {
         return { outcome: "timeout", command, detail: "timed out" };
     }
     const cap = Math.min(CHECK_CAP_MS, positive(env["LITCODEX_START_WORK_CHECK_TIMEOUT_MS"]) ?? CHECK_CAP_MS);
-    const checkOptions = {
-        cwd: run.project,
-        env,
-        shell: false,
-        timeout: cap,
-        killSignal: "SIGKILL",
-        detached: true,
-        stdio: ["ignore", "pipe", "pipe"],
-        maxBuffer: 4_000_000,
-    };
     const start = checkStart(argv);
-    const child = spawnSync(start[0] ?? "", start.slice(1), checkOptions);
+    const limits = { cwd: run.project, env, timeout: cap, maxBuffer: 4_000_000 };
+    const child = runWithLimit(start[0] ?? "", start.slice(1), limits);
     const timedOut = child.error !== undefined && child.error.code === "ETIMEDOUT";
     if (timedOut) {
-        killGroup(child.pid);
         save(run, (current) => ({ ...current, check: { state, turn, outcome: "timeout" } }));
         return { outcome: "timeout", command, detail: "timed out" };
     }

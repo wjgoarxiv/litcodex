@@ -12,7 +12,7 @@ import {
 	symlinkSync,
 	writeFileSync,
 } from "node:fs";
-import { userInfo } from "node:os";
+import { tmpdir, userInfo } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
@@ -27,6 +27,7 @@ import {
 	loadRun,
 	parseRunWord,
 	REPLAY_BUDGET_MS,
+	runWithLimit,
 } from "../src/autopilot.js";
 import { parkStep, readAutopilot, updateAutopilot, withWork, workOf } from "../src/autopilot-store.js";
 import { runStopHook, runUserPromptSubmitHook } from "../src/codex-hook.js";
@@ -166,6 +167,24 @@ function outsideDir(p: Project, name: string): string {
 	return realpathSync(path);
 }
 
+// A Windows machine under load needs seconds to start three programs; elsewhere the limit can be short.
+const LIMIT_MS = process.platform === "win32" ? 3_000 : 800;
+const LATE_MS = LIMIT_MS + 1_000;
+
+/** `late.mjs` writes `started.txt` at once and `late.txt` when it is still there after the limit. */
+function lateProgram(p: Project): void {
+	writeFileSync(
+		join(p.root, "late.mjs"),
+		`import { writeFileSync } from "node:fs";\nwriteFileSync("started.txt", "x");\nsetTimeout(() => writeFileSync("late.txt", "x"), ${LATE_MS});\n`,
+	);
+}
+
+async function lateProgramEnded(p: Project): Promise<void> {
+	await new Promise((done) => setTimeout(done, LATE_MS + 500));
+	expect(existsSync(join(p.root, "started.txt"))).toBe(true);
+	expect(existsSync(join(p.root, "late.txt"))).toBe(false);
+}
+
 describe("A1 turn-end decision", () => {
 	it("S-A1-01: every row ticked and the check passing closes the run with one line, no typed word", () => {
 		const p = project(TICKED);
@@ -282,6 +301,47 @@ describe("A1 turn-end decision", () => {
 		expect(first.stdout).toContain("timed out");
 		await new Promise((done) => setTimeout(done, 1800));
 		expect(existsSync(join(p.root, "late.txt"))).toBe(false);
+	});
+
+	it("a check past its cap is killed with what it started through a shell", { timeout: 60_000 }, async () => {
+		const p = project(TICKED);
+		lateProgram(p);
+		check(p, 'import { execSync } from "node:child_process";\nexecSync("node late.mjs");\n');
+		startRun(p);
+		const env = { ...process.env, LITCODEX_START_WORK_CHECK_TIMEOUT_MS: String(LIMIT_MS) };
+		const out = driveStop(runOf(p), { sessionId: "s1", turnId: "t1", cwd: p.root, reentry: false }, () => "d", {
+			env,
+		});
+		expect(out.stdout).toContain("timed out");
+		await lateProgramEnded(p);
+	});
+
+	it("the Windows runner ends as the program does: exit code, output and the error of one that cannot start", () => {
+		const p = project();
+		const limits = { cwd: p.root, env: process.env, timeout: 30_000, maxBuffer: 1_000_000 };
+		const code = 'console.log(process.argv[1]); console.error("é"); process.exit(7);';
+		const ended = runWithLimit(process.execPath, ["-e", code, 'a "b" $c\\'], limits, "win32");
+		expect(ended).toMatchObject({ status: 7, signal: null, stdout: 'a "b" $c\\\n', stderr: "é\n" });
+		expect(ended.error).toBeUndefined();
+		for (const [file, cwd] of [
+			["no-such-program", p.root],
+			[process.execPath, join(p.root, "no-such-folder")],
+		] as const) {
+			for (const platform of [process.platform, "win32"] as const) {
+				const failed = runWithLimit(file, [], { ...limits, cwd }, platform);
+				expect(failed.error?.message).toBe(`spawnSync ${file} ENOENT`);
+				expect(failed.status).toBeNull();
+			}
+		}
+	});
+
+	it("a program that ended while its child holds the output open is waited for up to the limit only", () => {
+		const child = `require("node:child_process").spawn(process.execPath, ["-e", "setTimeout(() => {}, 15000)"], { detached: ${process.platform === "win32"}, stdio: ["ignore", "inherit", "inherit"] }).unref();`;
+		const limits = { cwd: tmpdir(), env: process.env, timeout: 1_000, maxBuffer: 1_000_000 };
+		const started = Date.now();
+		const ended = runWithLimit(process.execPath, ["-e", child], limits);
+		expect(ended.error).toMatchObject({ code: "ETIMEDOUT" });
+		expect(Date.now() - started).toBeLessThan(10_000);
 	});
 
 	it("S-A1-07 / S-SEC-36: a check with shell syntax or an unlisted program is never run", () => {
@@ -732,6 +792,23 @@ describe("A3 one inbox and its answers", () => {
 			expect(steps(p)).toMatchObject([{ command, last_result: "timed out" }]);
 		},
 	);
+
+	it("a replay past its budget is killed with everything it started", { timeout: 60_000 }, async () => {
+		const p = project(TWO_ROWS);
+		startRun(p);
+		lateProgram(p);
+		// On Windows, Git's sh starts the second sh in a way that hides it from its parent.
+		writeFileSync(join(p.real, "late.sh"), "node late.mjs\necho done\n");
+		store(p, ["sh late.sh"], "X");
+		drawInbox(p);
+		process.env["LITCODEX_START_WORK_REPLAY_BUDGET_MS"] = String(LIMIT_MS);
+		try {
+			expect(answer(p, "lit approve x")).toContain("timed out");
+		} finally {
+			delete process.env["LITCODEX_START_WORK_REPLAY_BUDGET_MS"];
+		}
+		await lateProgramEnded(p);
+	});
 
 	// Skip on Windows: a replay runs the parked command through /bin/sh, which a Windows host does not have.
 	it.skipIf(process.platform === "win32")(

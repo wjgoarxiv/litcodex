@@ -1,3 +1,4 @@
+import { type SpawnSyncReturns } from "node:child_process";
 import { type AutopilotFile, type ParkedStep, type ParkedTarget, type WorkAutopilot } from "./autopilot-store.js";
 import { type CanonicalPlan, type WorkStateEntry } from "./lifecycle-store.js";
 import { type PlanFacts } from "./plan-rows.js";
@@ -166,6 +167,14 @@ export interface ReplayReport {
  * next snapshot.
  */
 export declare function replaySnapshot(run: RunView, tier: "B" | "X", options?: AutopilotOptions): ReplayReport;
+interface RunLimits {
+    readonly cwd: string;
+    readonly env: NodeJS.ProcessEnv;
+    readonly timeout: number;
+    readonly maxBuffer: number;
+}
+/** Run a program to its end or its limit, as spawnSync does, and at the limit end everything it started as well. */
+export declare function runWithLimit(file: string, args: readonly string[], limits: RunLimits, platform?: NodeJS.Platform): SpawnSyncReturns<string>;
 /** `lit deny`: drop every parked step and refuse those exact commands for the rest of the run. */
 export declare function denySteps(run: RunView): readonly ParkedStep[];
 /**
@@ -221,3 +230,4 @@ export declare function finalizeLane(cwd: string, sessionId: string, lane: strin
 };
 /** A code span long enough for any backticks inside, with control characters written as escapes. */
 export declare function codeSpan(command: string): string;
+export {};
