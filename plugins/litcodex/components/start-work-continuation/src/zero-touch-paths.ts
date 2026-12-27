@@ -225,9 +225,20 @@ const isFolder = (path: string): boolean => {
  * may fail. A later `cd ..` then starts from either folder.
  */
 function possibleFolders(command: string, cwd: string, home: string): string[] | null {
-	if (!/\bcd\b/u.test(command)) return null;
+	const steps = stepFolders(command, cwd, home);
+	return steps === null ? null : [...new Set([cwd, ...steps.flatMap(({ folders }) => folders)])];
+}
+
+/** The same walk, step by step: each step's text with every folder it may run in; a `cd` lists where it may lead. */
+export function stepFolders(
+	command: string,
+	cwd: string,
+	home: string,
+): Array<{ readonly text: string; readonly folders: readonly string[]; readonly moves: boolean }> | null {
+	if (!/\b(?:cd|pushd|popd)\b/u.test(command)) return null;
 	const shell = readShell(command);
 	if (shell === null) return null;
+	const steps: Array<{ text: string; folders: string[]; moves: boolean }> = [];
 	const seen = new Set([cwd]);
 	// Past the limit it may stand anywhere, which the root says.
 	const joined = (left: readonly string[], right: readonly string[]): string[] => {
@@ -270,8 +281,14 @@ function possibleFolders(command: string, cwd: string, home: string): string[] |
 			else if (!/^(?:do|then|else|elif|!|time)$/u.test(text)) break;
 		}
 		const words = commandWords(segment).filter(({ text }) => !ASSIGN.test(text));
-		if (words[0]?.text !== "cd") {
-			wrote ||= canWrite(command.slice(segment.words[0]?.start ?? 0, segment.words.at(-1)?.end ?? 0));
+		const text = command.slice(segment.words[0]?.start ?? 0, segment.words.at(-1)?.end ?? 0);
+		if (words[0]?.text === "popd") {
+			here = [...seen];
+			unsure = true;
+		}
+		if (words[0]?.text !== "cd" && words[0]?.text !== "pushd") {
+			steps.push({ text, folders: here, moves: false });
+			wrote ||= canWrite(text);
 			continue;
 		}
 		const operands = words.slice(1).filter(({ text }) => !/^(?:-[LPq]+|--)$|^\d*[<>]/u.test(text));
@@ -292,8 +309,9 @@ function possibleFolders(command: string, cwd: string, home: string): string[] |
 		if (blocks.includes(true) && !isAbsolute(to)) here = joined(here, [...moved, resolve(cwd, "/")]);
 		else here = mayNotRun ? joined(here, moved) : moved;
 		for (const folder of here) seen.add(folder);
+		steps.push({ text, folders: here, moves: true });
 	}
-	return unsure ? [...seen] : null;
+	return unsure ? steps : null;
 }
 
 function expandHome(word: string, home: string): string {

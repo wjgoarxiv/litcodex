@@ -1,3 +1,9 @@
+/** The same walk, step by step: each step's text with every folder it may run in; a `cd` lists where it may lead. */
+export declare function stepFolders(command: string, cwd: string, home: string): Array<{
+    readonly text: string;
+    readonly folders: readonly string[];
+    readonly moves: boolean;
+}> | null;
 export interface PathChecks {
     readonly secret: (path: string) => boolean;
     readonly writable: (path: string) => boolean;

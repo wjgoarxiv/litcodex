@@ -27,7 +27,7 @@ import {
 } from "./code-shapes.js";
 import { isProtectedFileName, protectedReason, secretFolders } from "./protected-paths.js";
 import { isOpen, lex, REF_CLOSE, REF_OPEN, refsOf, type Step, showText, type Tok, UNKNOWN } from "./shell-words.js";
-import { covers } from "./zero-touch-paths.js";
+import { covers, stepFolders } from "./zero-touch-paths.js";
 import { fromGitBash, inMadeFolder, pathFolders, WINDOWS } from "./zero-touch-plain-forms.js";
 import { dataBlanked, deniedByText, printsCredential, RULE, verbRule } from "./zero-touch-rules.js";
 import { startedCommands } from "./zero-touch-started.js";
@@ -85,6 +85,8 @@ interface Scope {
 	vars: Map<string, string>;
 	/** Files written earlier in this command: the text when it is known, null when it is not. */
 	written: Map<string, string | null>;
+	/** Names this command gave to other files or folders with `ln`, `cp` or `mv`: the new path and where it came from. */
+	renamed: Map<string, string>;
 	/** An earlier step may have created or changed files the later steps run. */
 	taint: boolean;
 	/** `set -4`, `setopt globdots`: `*` matches a dot file too. */
@@ -107,6 +109,7 @@ const copy = (sc: Scope): Scope => ({
 	dirUnknown: sc.dirUnknown,
 	vars: new Map(sc.vars),
 	written: new Map(sc.written),
+	renamed: new Map(sc.renamed),
 	taint: sc.taint,
 	dots: sc.dots,
 	namesOpen: sc.namesOpen,
@@ -538,6 +541,7 @@ export function shapeHit(command: string, ctx: ShapeContext): ShapeHit | null {
 				dirUnknown: false,
 				vars: new Map(),
 				written: new Map(ctx.startedWrites),
+				renamed: new Map(),
 				taint: ctx.startedTaint ?? false,
 				dots: false,
 				namesOpen: ctx.namesOpen ?? false,
@@ -570,6 +574,7 @@ function judgeText(text: string, ctx: ShapeContext, sc: Scope, depth: number): S
 		return hit(RULE.secret, "a zsh glob qualifier matches hidden files");
 	const lexed = lex(text);
 	if (lexed.bad !== null) return hit(RULE.shape, lexed.bad);
+	const start = copy(sc);
 	for (const sub of lexed.subs) {
 		const found = body(sub, ctx, sc, depth);
 		if (found !== null) return found;
@@ -577,6 +582,24 @@ function judgeText(text: string, ctx: ShapeContext, sc: Scope, depth: number): S
 	for (const [at, step] of lexed.steps.entries()) {
 		const found = judgeStep(step, at, lexed.steps, ctx, sc, depth);
 		if (found !== null) return found;
+	}
+	return elsewhereHit(text, ctx, start, depth);
+}
+
+/**
+ * The steps above were read as if every `cd` holds for the rest of the command. One in a subshell, a pipe or a chain that
+ * failed does not (`(cd src); own/ship`), so each step is read again in every folder it may really run in. What such a
+ * reading cannot follow was judged above, with the names the steps before it set.
+ */
+function elsewhereHit(text: string, ctx: ShapeContext, sc: Scope, depth: number): ShapeHit | null {
+	if (sc.dirUnknown) return null;
+	for (const dir of sc.dirs) {
+		for (const step of stepFolders(text, resolve(ctx.cwd, dir), ctx.env["HOME"] ?? "") ?? []) {
+			for (const folder of step.moves ? [] : step.folders) {
+				const found = judgeText(step.text, ctx, { ...copy(sc), dirs: [folder] }, depth + 1);
+				if (found !== null && found.rule !== RULE.shape && found.rule !== RULE.expansion) return found;
+			}
+		}
 	}
 	return null;
 }
@@ -701,6 +724,8 @@ function judgeStep(
 	return outcome;
 }
 
+const DOT: Word = { text: ".", open: false, glob: false };
+
 /** Remember what the step writes so a later step that runs it is judged by the text written. */
 function judgeWrites(
 	step: Step,
@@ -723,17 +748,24 @@ function judgeWrites(
 			for (const path of pathsOf(arg.text, ctx, sc)) sc.written.set(path, null);
 		}
 	}
-	if (program === "cp" || program === "mv") {
+	if (program === "cp" || program === "mv" || program === "ln") {
 		const operands = all.slice(1).filter((word) => !word.text.startsWith("-"));
-		const target = operands.at(-1);
-		const source = operands.at(-2);
-		if (target !== undefined && source !== undefined && !target.open) {
-			const content = source.open
-				? null
-				: (pathsOf(source.text, ctx, sc)
-						.map((path) => readText(path))
-						.find((value) => value !== null) ?? null);
-			for (const path of pathsOf(target.text, ctx, sc)) sc.written.set(path, content);
+		const into = all.findIndex((word) => /^(?:-[a-zA-Z]*t|--target-directory)$/u.test(word.text));
+		const target = into > 0 ? all[into + 1] : program === "ln" && operands.length === 1 ? DOT : operands.at(-1);
+		const sources = operands.filter((word) => word !== target);
+		for (const source of target === undefined || target.open ? [] : sources) {
+			for (const path of pathsOf(target?.text ?? ".", ctx, sc)) {
+				const named = stat(path)?.dir === true ? join(path, basename(source.text)) : path;
+				// What a symbolic link names is read from the folder the link lies in.
+				const symbolic =
+					program === "ln" && all.some((word) => /^(?:-[a-zA-Z]*s[a-zA-Z]*|--symbolic)$/u.test(word.text));
+				const from = symbolic
+					? resolve(dirname(named), expandHome(source.text, ctx.env))
+					: pathsOf(source.text, ctx, sc)[0];
+				if (source.open || from === undefined) sc.written.set(named, null);
+				else if (stat(from)?.dir === true || program === "ln") sc.renamed.set(named, from);
+				else sc.written.set(named, sc.written.get(from) ?? readText(from));
+			}
 		}
 	}
 	if (program === "sed" || program === "perl" || program === "ruby") {
@@ -1724,8 +1756,17 @@ function scriptOperand(
 	return null;
 }
 
+/** A path the command itself made with `ln`, or in a folder it copied or moved, is judged by the file it came from. */
+function cameFrom(named: string, sc: Scope): string {
+	let path = named;
+	for (const [to, from] of [...sc.renamed].reverse())
+		if (path === to || path.startsWith(join(to, sep))) path = join(from, path.slice(to.length));
+	return path;
+}
+
 /** Judge a file about to be run: a file the run wrote or changed is read; an older one runs freely. */
-function scriptFile(path: string, lang: Lang, ctx: ShapeContext, sc: Scope, depth: number): ShapeHit | null {
+function scriptFile(named: string, lang: Lang, ctx: ShapeContext, sc: Scope, depth: number): ShapeHit | null {
+	const path = cameFrom(named, sc);
 	if (sc.written.has(path)) {
 		const text = sc.written.get(path);
 		if (text === null || text === undefined)
@@ -1965,7 +2006,7 @@ function interpreterRun(
 		if (word.open || word.glob) return hit(RULE.shape, "the script to run is built from an expansion or a glob");
 		if (word.text.includes("{}")) return hit(RULE.shape, "the script to run comes from find or xargs");
 		const paths = pathsOf(word.text, ctx, sc);
-		const real = paths.find((path) => stat(path)?.file === true);
+		const real = paths.find((path) => stat(cameFrom(path, sc))?.file === true);
 		if (real !== undefined || sc.written.has(paths[0] ?? "")) {
 			for (const path of paths) {
 				const found = scriptFile(path, langOfFile(path) ?? lang, ctx, sc, depth);

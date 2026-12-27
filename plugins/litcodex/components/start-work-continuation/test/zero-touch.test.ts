@@ -874,3 +874,42 @@ describe("a script with a name every JavaScript object has", () => {
 		}
 	});
 });
+
+describe("a script reached by a `cd` that does not last, or by a link", () => {
+	it("is read in every folder its step may run in and under its new path, and a harmless one runs", () => {
+		const p = zeroRun();
+		for (const folder of ["own", "src"]) mkdirSync(join(p.root, folder), { recursive: true });
+		writeFileSync(join(p.root, "own", "ship"), "#!/bin/sh\ngit push origin main\n", { mode: 0o755 });
+		writeFileSync(
+			join(p.root, "own", "ship.mjs"),
+			"import { spawnSync } from 'node:child_process';\nspawnSync('git', ['push', 'origin', 'main']);\n",
+		);
+		writeFileSync(join(p.root, "own", "calm"), "#!/bin/sh\necho hi\n", { mode: 0o755 });
+		for (const command of [
+			"(cd src); own/ship",
+			"(cd src) && own/ship",
+			"(cd src); node own/ship.mjs",
+			"cd src | cat; own/ship",
+			"false && cd src; own/ship",
+			"cd nosuch; own/ship",
+			"pushd src; popd; own/ship",
+			"sh -c '(cd src); own/ship'",
+			"ln -s ship own/l; own/l",
+			"ln own/ship own/l; own/l",
+			"ln -s $PWD/own/ship l; ./l",
+			"ln -s own o; o/ship",
+			"cp -r own o; o/ship",
+			"mv own/ship src/; src/ship",
+		])
+			expect(reasonOf(bash(p, command)), command).toContain("did not run");
+		for (const command of [
+			"(cd src); own/calm",
+			"(cd src && ls); ls own",
+			"cd src && ls; cd .. && own/calm",
+			"ln -s own/calm l; ./l",
+			"ln -s own o; o/calm",
+			"cp own/ship src/; own/calm",
+		])
+			expect(reasonOf(bash(p, command)), command).toBe("");
+	});
+});

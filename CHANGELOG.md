@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A run without questions no longer refuses harmless commands such as `bin/make all` or `export PATH=$PWD/bin:$PATH; tool` because the project's path holds a space, a `~` or a letter outside A-Z.
 - A run without questions no longer hangs on a command that holds both a `case` and a `cd`.
 - A run without questions now also reads a script the run wrote when its name is one that every JavaScript object has, such as `constructor` or `toString`. Before, a push or publish inside `own/constructor` could pass.
+- A run without questions now also reads a script the run wrote when a `cd` before it does not last, such as `(cd src); own/ship`, and when the same command gives it a new path with `ln`, or by copying or moving its folder. Before, a push or publish inside it could pass.
 
 ## [1.1.19] - 2026-12-26
 

@@ -1054,11 +1054,11 @@ export const plainForms = (command) => {
     return marked === text ? formsOf(text) : [...formsOf(text), ...formsOf(marked)];
 };
 // The shell keeps PWD on the folder it stands in, so `$PWD/x` is `./x`, which every rule can follow. Beside a step that runs
-// from another folder than the shell's (`env -C`) it is the whole path. A command that names PWD itself stays as typed.
+// from another folder than the shell's (`env -C`), or a link, read from the folder it lies in, it is the whole path. A command that names PWD itself stays as typed.
 export function withFolderNamed(command, cwd) {
     if (!/\$\{?PWD\b/u.test(command) || /(?<![$\w]|\$\{)PWD\b/u.test(command))
         return command;
-    const elsewhere = /(?<!\S)-C|--(?:chdir|directory|cwd|prefix)\b|execdir|\bchdir\b/u.test(command);
+    const elsewhere = /(?<!\S)-C|--(?:chdir|directory|cwd|prefix)\b|execdir|\b(?:chdir|ln)\b/u.test(command);
     if (elsewhere && /\b(?:cd|pushd|popd)\b/u.test(command))
         return command;
     const folder = elsewhere ? pathFrom(cwd, ".") : ".";
