@@ -711,6 +711,19 @@ describe("durability and noninterference", () => {
 		expect(readFileSync(path, "utf8").endsWith("\n")).toBe(true);
 	});
 
+	it("keeps saving and finding notes past the first few hundred", () => {
+		const projectRoot = root();
+		const outcomes = new Set<string>();
+		for (let index = 0; index < 400; index += 1) {
+			const text = `Note ${index}: keep the parser of module ${index} bounded and deterministic.`;
+			outcomes.add(captureKnowledgeEvent(event({ text }), { root: projectRoot, now: () => NOW }).outcome);
+		}
+		expect([...outcomes]).toEqual(["captured"]);
+		const last = claims(projectRoot).at(-1);
+		reviewKnowledgeRecord(String(last?.["id"]), "accepted", { root: projectRoot, now: () => NOW });
+		expect(queryKnowledge("parser module 399", { root: projectRoot }).context).toContain("Note 399");
+	});
+
 	it("fails closed for malformed, oversized, and unsafe authorities", () => {
 		const malformedRoot = root();
 		const malformedPath = join(malformedRoot, ".litcodex", "knowledge", "claims.jsonl");
@@ -723,7 +736,7 @@ describe("durability and noninterference", () => {
 		const oversizedRoot = root();
 		const oversizedPath = join(oversizedRoot, ".litcodex", "knowledge", "claims.jsonl");
 		mkdirSync(join(oversizedRoot, ".litcodex", "knowledge"), { recursive: true });
-		writeFileSync(oversizedPath, "x".repeat(70_000), "utf8");
+		writeFileSync(oversizedPath, "x".repeat(4 * 1024 * 1024 + 1), "utf8");
 		expect(() => queryKnowledge("local policy", { root: oversizedRoot })).toThrow(/size limit/u);
 
 		const unsafeRoot = root();
