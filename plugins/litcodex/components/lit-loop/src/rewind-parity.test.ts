@@ -17,7 +17,9 @@ import {
 	shortIdOf,
 	suggestionOf,
 } from "./rewind.js";
+import { renderBoard } from "./rewind-board.js";
 import { parseRollout } from "./rewind-rollout.js";
+import { renderVerdict } from "./rewind-verdict.js";
 import { recordStackEvent } from "./workflow-stack.js";
 
 const NOW = Date.parse("2026-10-25T12:00:00.000Z");
@@ -284,6 +286,28 @@ describe("ended sessions fold into one table", () => {
 		const byId = Object.fromEntries(collect(s).sessions.map((session) => [session.id, session.status]));
 		expect(byId[idOf(1)]).toBe("waiting-on-user");
 		expect(byId[idOf(2)]).toBe("active");
+	});
+
+	const LONG_ANSWER = `Everything is saved. ${"The checks passed and the notes are up to date. ".repeat(12)}\n\n**이제 배포를 시작할까요?** 그래야 사람들이 받을 수 있어요.`;
+
+	it("shows the question that stands at the end of a long answer", () => {
+		const s = scratch();
+		writeSession(s, idOf(1), { title: "Asks", ageMs: 3 * HOUR, reply: LONG_ANSWER });
+		expect(renderVerdict(collect(s), { lang: "en" }).text).toContain("answer: 이제 배포를 시작할까요?");
+	});
+
+	it("lists a question left for days with its age: never the thing to do now, nor a lane at work", () => {
+		const s = scratch();
+		writeSession(s, idOf(1), { title: "Asks", ageMs: 53 * HOUR, reply: LONG_ANSWER });
+		const result = collect(s);
+		expect(result.sessions[0]?.status).toBe("ended");
+		expect(result.lanes.count).toBe(0);
+		const { text, verdict } = renderVerdict(result, { lang: "en" });
+		expect(verdict.action?.kind).not.toBe("answer");
+		expect(verdict.waiting).toBe(0);
+		expect(text).toMatch(/left unanswered in \S+ 2 day\(s\) ago: 이제 배포를 시작할까요\?/u);
+		expect(renderVerdict(result, { lang: "ko" }).text).toContain("2일 전 남은 질문: 이제 배포를 시작할까요?");
+		expect(renderBoard(result.kpi, "ko")).toContain("2일 전 남은 질문: “이제 배포를 시작할까요?”");
 	});
 });
 

@@ -105,7 +105,8 @@ export const RULES: readonly Rule[] = Object.freeze([
 			const now = nowIs(result, "answer") ?? nowIs(result, "answer-lane");
 			const session = waitingSessions(result)[0];
 			if (now === null || session === undefined) return null;
-			const question = now.kind === "answer" ? now.question : null;
+			const asked = result.kpi.reminders.find((item) => item.kind === "waiting" && item.place === now.place);
+			const question = now.kind === "answer" ? now.question : asked?.kind === "waiting" ? asked.question : null;
 			return {
 				kind: "answer",
 				where: clip(now.place),
@@ -386,6 +387,8 @@ const LABELS = {
 			dirty: "변경이 커밋 안 된 채 남음",
 		},
 		waitingAt: (where: string) => `${where} 세션이 답을 기다림`,
+		unanswered: (where: string, days: number, question: string) =>
+			`${where}에 ${days}일 전 남은 질문${question === "" ? "" : `: ${question}`}`,
 		push: (where: string, count: number) => `${where}의 커밋 ${count}개를 push 할까?`,
 		stale: (title: string, days: number) => `${title} 계획이 ${days}일째 그대로 — 계속할지 닫을지`,
 		handoff: (item: string) => `handoff의 다음 항목을 할까? ${item}`,
@@ -447,6 +450,8 @@ const LABELS = {
 			dirty: "the changes stay uncommitted",
 		},
 		waitingAt: (where: string) => `the session in ${where} waits for an answer`,
+		unanswered: (where: string, days: number, question: string) =>
+			`left unanswered in ${where} ${days} day(s) ago${question === "" ? "" : `: ${question}`}`,
 		push: (where: string, count: number) => `push ${count} commit(s) in ${where}?`,
 		stale: (title: string, days: number) => `${title} untouched for ${days} days — keep or close?`,
 		handoff: (item: string) => `do the handoff's next item? ${item}`,
@@ -461,6 +466,8 @@ function queueOf(result: RewindResult, action: VerdictAction | null, lang: Board
 		if (item.kind === "waiting" && !(action?.kind === "answer" && action.where === clip(item.place)))
 			items.push(l.waitingAt(clip(item.place)));
 		if (item.kind === "unpushed") items.push(`${l.confirm}: ${l.push(clip(item.place), item.count)}`);
+		if (item.kind === "unanswered")
+			items.push(l.unanswered(clip(item.place), item.days, item.question === null ? "" : clip(item.question)));
 		if (item.kind === "stale") items.push(l.stale(clip(item.title), item.days));
 		if (item.kind === "handoff") items.push(`${l.confirm}: ${l.handoff(clip(item.item))}`);
 	}

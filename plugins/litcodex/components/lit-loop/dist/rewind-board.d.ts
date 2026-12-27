@@ -126,6 +126,11 @@ export type BoardReminder = {
     readonly kind: "lanes";
     readonly count: number;
 } | {
+    readonly kind: "unanswered";
+    readonly place: string;
+    readonly question: string | null;
+    readonly days: number;
+} | {
     readonly kind: "stale";
     readonly title: string;
     readonly days: number;
@@ -175,6 +180,12 @@ export interface BoardInput {
     readonly waiting: readonly {
         readonly place: string;
         readonly question: string | null;
+    }[];
+    /** Sessions whose question has gone a day or more without an answer: a reminder, never work that waits. */
+    readonly unanswered?: readonly {
+        readonly place: string;
+        readonly question: string | null;
+        readonly days: number;
     }[];
     /** Other lanes still at work, not counting the ones that wait on the person. */
     readonly working: number;

@@ -43,6 +43,10 @@ export interface RewindSession {
     readonly cwd: string | null;
     readonly status: SessionStatus;
     readonly lastAt: number | null;
+    /** The question its last turn closed with, when it asks one. */
+    readonly question?: string;
+    /** Whole days a closing question has gone without an answer; set from one day on, when the session no longer waits. */
+    readonly unansweredDays?: number;
     /** The worktree folder this session runs in (redacted), so the brief can group by it. */
     readonly tree: string | null;
     /** The session's own stage gauge from its workflow stack; null unless both counts are real. */

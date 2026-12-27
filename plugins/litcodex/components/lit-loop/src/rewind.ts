@@ -49,6 +49,7 @@ import {
 export const ADHD_DIR = ".litcodex/adhd";
 /** A session written to in the last quarter hour is still running. */
 export const ACTIVE_MS = 15 * 60 * 1000;
+const DAY_MS = 86_400_000;
 /** How long a briefed next step stays runnable by `go`. */
 export const GO_WINDOW_MS = 2 * 60 * 60 * 1000;
 export const DEFAULT_SINCE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -108,6 +109,10 @@ export interface RewindSession {
 	readonly cwd: string | null;
 	readonly status: SessionStatus;
 	readonly lastAt: number | null;
+	/** The question its last turn closed with, when it asks one. */
+	readonly question?: string;
+	/** Whole days a closing question has gone without an answer; set from one day on, when the session no longer waits. */
+	readonly unansweredDays?: number;
 	/** The worktree folder this session runs in (redacted), so the brief can group by it. */
 	readonly tree: string | null;
 	/** The session's own stage gauge from its workflow stack; null unless both counts are real. */
@@ -241,16 +246,34 @@ export function insideDir(path: string, dir: string): boolean {
 /** The last words ask the person something: a closing question, or a request to approve, confirm or deny. */
 const ASKS = /[?？]\s*$|`?lit approve`?|`?lit deny`?|승인해\s*주|확인해\s*주|괜찮을까요|할까요/iu;
 
+const asksSomething = (facts: RolloutFacts): boolean =>
+	(facts.last === "complete" || facts.last === "agent") && ASKS.test(facts.lastAgent ?? "");
+
+const quietDays = (facts: RolloutFacts, mtimeMs: number, now: number): number =>
+	Math.floor((now - (facts.lastAt ?? mtimeMs)) / DAY_MS);
+
 function statusOf(facts: RolloutFacts, mtimeMs: number, now: number): SessionStatus {
 	const last = facts.lastAt ?? mtimeMs;
 	if (facts.last === null && facts.lastAt === null) return "unknown";
+	// A question nobody answered for a day no longer waits: the person has often settled it elsewhere since.
+	const waits = asksSomething(facts) && quietDays(facts, mtimeMs, now) < 1;
 	// A turn that has finished and asks something no longer runs, however recent it is.
-	if (facts.last === "complete" && ASKS.test(facts.lastAgent ?? "")) return "waiting-on-user";
+	if (facts.last === "complete" && waits) return "waiting-on-user";
 	if (now - Math.max(last, mtimeMs) < ACTIVE_MS) return "active";
 	// A finished turn that asks nothing is history, not something that waits.
-	if ((facts.last === "complete" || facts.last === "agent") && ASKS.test(facts.lastAgent ?? ""))
-		return "waiting-on-user";
-	return "ended";
+	return waits ? "waiting-on-user" : "ended";
+}
+
+/** The question a turn closed with: the last one in its last 400 characters, without Markdown emphasis. */
+function closingQuestion(text: string): string | null {
+	let after = 0;
+	const parts = text.replace(/\*\*|__|`/gu, "").split(/(?<=[.!?？。])\s+|\n+/u);
+	for (const part of parts.reverse()) {
+		if (/[?？]\s*$/u.test(part)) return part.replace(/^[\s>#*-]+/u, "");
+		after += part.length;
+		if (after > 400) return null;
+	}
+	return null;
 }
 
 function snippet(redact: (text: string) => string, text: string | null, width: number): string | null {
@@ -777,6 +800,9 @@ export function collectRewind(options: RewindOptions): RewindResult {
 						? "idle"
 						: seen;
 			const lastAgent = snippet(redact, facts.lastAgent, 160);
+			const asks = asksSomething(facts);
+			const question = asks ? closingQuestion(clean(redact(facts.lastAgent ?? ""))) : null;
+			const unansweredDays = asks && status !== "done" ? quietDays(facts, file.mtimeMs, now) : 0;
 			const gauge = stackGauge(top ?? {});
 			const noted = top === undefined ? "" : frameNote(top);
 			const facted = sessionFacts(facts, redact);
@@ -797,6 +823,8 @@ export function collectRewind(options: RewindOptions): RewindResult {
 				title: snippet(redact, facts.firstUser, 80),
 				lastUser: snippet(redact, facts.lastUser, 120),
 				lastAgent,
+				...(question === null ? {} : { question }),
+				...(unansweredDays >= 1 ? { unansweredDays } : {}),
 				done: doneOf(facts, lastAgent, tools, redact),
 				needs: needsOf(status, doing),
 				tools,
@@ -917,7 +945,14 @@ export function collectRewind(options: RewindOptions): RewindResult {
 		trees: orderedTrees.map((tree) => tree.input),
 		waiting: placed
 			.filter((session) => !session.current && session.status === "waiting-on-user")
-			.map((session) => ({ place: placeOf(session), question: lastQuestion(session.lastAgent) })),
+			.map((session) => ({ place: placeOf(session), question: questionOf(session) })),
+		unanswered: placed
+			.filter((session) => !session.current && session.unansweredDays !== undefined)
+			.map((session) => ({
+				place: placeOf(session),
+				question: questionOf(session),
+				days: session.unansweredDays ?? 1,
+			})),
 		working: Math.max(0, lanes.count - lanes.waiting),
 		unknown,
 	});
@@ -1207,6 +1242,9 @@ function placeOf(session: RewindSession): string {
 	return homeless(session.tree ?? session.cwd);
 }
 
+const questionOf = (session: RewindSession): string | null =>
+	session.question === undefined ? lastQuestion(session.lastAgent) : fit(session.question, 90);
+
 /** The last sentence of a session's final words that ends in a question mark, clipped. */
 function lastQuestion(text: string | null): string | null {
 	const found = [...(text ?? "").matchAll(/[^.!?。？\n]{4,}[?？]/gu)].at(-1)?.[0];
@@ -1254,7 +1292,7 @@ type SuggestionPick =
 function pickSuggestion(sessions: readonly RewindSession[], worktrees: readonly RewindWorktree[]): SuggestionPick {
 	const others = sessions.filter((session) => !session.current);
 	const waiting = others.find((session) => session.status === "waiting-on-user");
-	if (waiting !== undefined) return { kind: "answer", session: waiting, question: lastQuestion(waiting.lastAgent) };
+	if (waiting !== undefined) return { kind: "answer", session: waiting, question: questionOf(waiting) };
 	// Finished work is reviewed, never picked up again as if it were still to do.
 	const finished = others.find((session) => session.status === "done");
 	if (finished !== undefined) return { kind: "review", session: finished };

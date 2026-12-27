@@ -12,6 +12,10 @@ with the words below and never invents a seventh.
 | `ended` | Quiet for longer than 15 minutes and asking nothing: a finished turn without a question, or an interrupted or closed session | ended | 끝남 |
 | `unknown` | The record held no timestamp or event the collector understands | unknown | 모름 |
 
+A question nobody answered for 24 hours no longer makes its session `waiting-on-user`: the session reads as `idle` or `ended`
+and carries `unansweredDays`. The card lists it under `Next waiting` and the board under its reminders, both with its age; it is
+never the thing to do now and never a lane at work.
+
 ## Board buckets
 
 The KPI board shows no status code. Everything it counts falls into one of four buckets, each with a

@@ -127,6 +127,8 @@ export function buildBoard(input) {
             reminders.push({ kind: "unpushed", place: tree.name, count: tree.unpushed });
     if (input.working > 0)
         reminders.push({ kind: "lanes", count: input.working });
+    for (const session of input.unanswered ?? [])
+        reminders.push({ kind: "unanswered", ...session });
     for (const tree of input.trees)
         for (const plan of tree.stale)
             reminders.push({
@@ -377,6 +379,10 @@ function reminderLine(item, lang) {
             return ko
                 ? `- 🏃 아직 일하는 레인 ${item.count}개 → 끝날 때까지 \`go\` 치지 않기`
                 : `- 🏃 ${item.count} lane(s) still working → do not type \`go\` until they finish`;
+        case "unanswered":
+            return ko
+                ? `- 🕰️ ${md(item.place, 30)}에 ${item.days}일 전 남은 질문${item.question === null ? "" : `: “${md(item.question, 60)}”`} → 아직 필요하면 그 세션을 열어 답하기`
+                : `- 🕰️ Left unanswered in ${md(item.place, 30)} ${item.days} day(s) ago${item.question === null ? "" : `: “${md(item.question, 60)}”`} → open it and answer if it still matters`;
         case "stale":
             return ko
                 ? `- 🕰️ ${item.days}일째 멈춘 계획: ${md(item.title, 50)} → 이어 할지, 접을지 정하기`
