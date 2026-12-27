@@ -20,6 +20,7 @@ import {
 	ANSWER_MAX_CHARS,
 	CHECK_CAP_MS,
 	checkArgv,
+	checkStart,
 	driveStop,
 	INBOX_MAX_CHARS,
 	inboxText,
@@ -319,6 +320,17 @@ describe("A1 turn-end decision", () => {
 	it("every check shape the approval question accepts is one the turn-end runs, and no looser form", () => {
 		expect(checkArgv("npx vitest run test/a.test.ts")).toEqual(["npx", "vitest", "run", "test/a.test.ts"]);
 		expect(checkArgv("bash scripts/check.sh")).toEqual(["bash", "scripts/check.sh"]);
+		// On Windows npm is a `.cmd` file, which only cmd.exe starts.
+		expect(checkStart(["npm", "run", "test:unit"], "win32")).toEqual([
+			"cmd.exe",
+			"/d",
+			"/s",
+			"/c",
+			"npm run test:unit",
+		]);
+		expect(checkStart(["npm", "test"], "linux")).toEqual(["npm", "test"]);
+		expect(checkStart(["npm", "test", "%PATH%"], "win32")).toEqual(["npm", "test", "%PATH%"]);
+		expect(checkStart(["node", "ok.mjs"], "win32")).toEqual(["node", "ok.mjs"]);
 		expect(checkArgv("sh scripts/ci/check.sh")).toEqual(["sh", "scripts/ci/check.sh"]);
 		for (const line of [
 			"npx cowsay hi",

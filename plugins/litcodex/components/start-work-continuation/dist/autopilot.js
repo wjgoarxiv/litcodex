@@ -1326,7 +1326,8 @@ function runCheck(run, state, turn, work, env) {
         stdio: ["ignore", "pipe", "pipe"],
         maxBuffer: 4_000_000,
     };
-    const child = spawnSync(argv[0] ?? "", argv.slice(1), checkOptions);
+    const start = checkStart(argv);
+    const child = spawnSync(start[0] ?? "", start.slice(1), checkOptions);
     const timedOut = child.error !== undefined && child.error.code === "ETIMEDOUT";
     if (timedOut) {
         killGroup(child.pid);
@@ -1347,7 +1348,14 @@ function runCheck(run, state, turn, work, env) {
     }
     return failed(`exited ${child.status ?? `on ${child.signal ?? "a signal"}`}`);
 }
-/** One program from the allowlist with plain arguments, or null. No shell ever runs a check. */
+/** How a check starts here: npm and its like are `.cmd` files on Windows, which only cmd.exe starts. */
+export function checkStart(argv, platform = process.platform) {
+    const plain = argv.slice(1).every((word) => /^[\w./:=@,+-]+$/u.test(word));
+    if (platform !== "win32" || !plain || !/^(?:npm|npx|pnpm|yarn)$/u.test(argv[0] ?? ""))
+        return argv;
+    return ["cmd.exe", "/d", "/s", "/c", argv.join(" ")];
+}
+/** One program from the allowlist with plain arguments, or null. Only `checkStart` puts a shell before it. */
 export function checkArgv(command) {
     if (/[;|&$`<>(){}\\'"*?[\]~\n\r\t]/u.test(command))
         return null;

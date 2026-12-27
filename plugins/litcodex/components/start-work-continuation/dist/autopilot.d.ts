@@ -197,7 +197,9 @@ export declare function recordStartConsent(root: string, sessionId: string, at: 
 export declare function openPlanNames(root: string): string[];
 /** The plan file (`.litcodex/plans/<name>.md`) a typed start-work selects, or null when none exists or none is chosen. */
 export declare function selectedPlan(root: string, sessionId: string, selector: string | null): string | null;
-/** One program from the allowlist with plain arguments, or null. No shell ever runs a check. */
+/** How a check starts here: npm and its like are `.cmd` files on Windows, which only cmd.exe starts. */
+export declare function checkStart(argv: readonly string[], platform?: NodeJS.Platform): readonly string[];
+/** One program from the allowlist with plain arguments, or null. Only `checkStart` puts a shell before it. */
 export declare function checkArgv(command: string): string[] | null;
 /** What counts as progress: row ticks and notes, parked steps, parked path boundaries and stuck lanes. */
 export declare function planState(facts: PlanFacts, work: WorkAutopilot, stuck: readonly string[], boundaries?: readonly string[]): string;
