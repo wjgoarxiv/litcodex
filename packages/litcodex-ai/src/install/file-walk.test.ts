@@ -11,7 +11,31 @@ afterEach(() => {
 	for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
 });
 
+/** Node 22.15 on Windows: `lstat` gives device 0, `fstat` the volume serial, for the same file. */
+function onPlatform<T>(platform: NodeJS.Platform, body: () => T): T {
+	const real = Object.getOwnPropertyDescriptor(process, "platform") as PropertyDescriptor;
+	Object.defineProperty(process, "platform", { ...real, value: platform });
+	try {
+		return body();
+	} finally {
+		Object.defineProperty(process, "platform", real);
+	}
+}
+
 describe("readRegularFileBuffer", () => {
+	it("reads a file whose lstat names no device on Windows, and refuses it elsewhere", () => {
+		const root = mkdtempSync(join(tmpdir(), "litcodex-file-read-"));
+		roots.push(root);
+		const target = join(root, "payload.json");
+		writeFileSync(target, "{}\n");
+		const oldNode = {
+			...nodeFs,
+			lstatSync: (path: nodeFs.PathLike) => Object.assign(nodeFs.lstatSync(path, { bigint: true }), { dev: 0n }),
+		} as unknown as StableFileReadFs;
+		expect(Buffer.from(onPlatform("win32", () => readRegularFileBuffer(target, oldNode))).toString()).toBe("{}\n");
+		expect(() => onPlatform("linux", () => readRegularFileBuffer(target, oldNode))).toThrow(/identity changed/);
+	});
+
 	it.runIf(process.platform !== "win32")("rejects a same-size replacement after the initial file stat", () => {
 		const root = mkdtempSync(join(tmpdir(), "litcodex-file-read-"));
 		roots.push(root);

@@ -519,10 +519,13 @@ function assertOpenedAuthorityFile(path, descriptor, expectedParent, phase) {
         current.isSymbolicLink() ||
         !current.isFile() ||
         current.nlink !== 1 ||
-        current.dev !== opened.dev ||
-        current.ino !== opened.ino) {
+        !sameEntry(current, opened)) {
         throw new Error("Knowledge authority is not the same regular file after open.");
     }
+}
+/** On Windows an older Node gives device 0 from `lstat` and the volume serial from `fstat`; the file index decides there. */
+function sameEntry(left, right) {
+    return (process.platform === "win32" || left.dev === right.dev) && left.ino === right.ino;
 }
 function pinAuthorityParent(path) {
     const parent = lstatIfPresent(dirname(path));
@@ -573,7 +576,7 @@ function removeTemporaryAuthority(path, expected) {
     if (expected === undefined)
         return;
     const current = lstatIfPresent(path);
-    if (current === undefined || current.dev !== expected.dev || current.ino !== expected.ino)
+    if (current === undefined || !sameEntry(current, expected))
         return;
     try {
         unlinkSync(path);

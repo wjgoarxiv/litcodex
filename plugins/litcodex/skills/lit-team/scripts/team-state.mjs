@@ -252,7 +252,8 @@ export async function readTeam(dir, { beforeRead } = {}) {
 		if (!opened.isFile()) throw new TeamError(`refused: team.json is not a file: ${target}`, 65);
 		if (
 			!before ||
-			before.dev !== opened.dev ||
+			// On Windows an older Node gives `lstat` device 0 for the file whose handle names the volume.
+			(process.platform !== "win32" && before.dev !== opened.dev) ||
 			before.ino !== opened.ino ||
 			before.size !== opened.size ||
 			before.ctimeMs !== opened.ctimeMs ||

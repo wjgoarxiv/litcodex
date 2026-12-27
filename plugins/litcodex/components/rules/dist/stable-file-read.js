@@ -105,10 +105,12 @@ export function sameDirectoryIdentity(left, right) {
         left.ctimeNs === right.ctimeNs &&
         left.birthtimeNs === right.birthtimeNs);
 }
+// `lstat` and `fstat` disagree about the device on Windows with an older Node (0 against the volume serial), so there the
+// file index decides.
 function sameRegularIdentity(left, right) {
     return (left.isFile() &&
         right.isFile() &&
-        left.dev === right.dev &&
+        (process.platform === "win32" || left.dev === right.dev) &&
         left.ino === right.ino &&
         left.ctimeNs === right.ctimeNs &&
         left.birthtimeNs === right.birthtimeNs);

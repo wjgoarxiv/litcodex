@@ -28,7 +28,31 @@ function rewriteSameSize(path: string, replacement: string): void {
 	utimesSync(path, before.atimeMs / 1000, before.mtimeMs / 1000);
 }
 
+/** Node 22.15 on Windows: `lstat` gives device 0, `fstat` the volume serial, for the same file. */
+function onPlatform<T>(platform: NodeJS.Platform, body: () => T): T {
+	const real = Object.getOwnPropertyDescriptor(process, "platform") as PropertyDescriptor;
+	Object.defineProperty(process, "platform", { ...real, value: platform });
+	try {
+		return body();
+	} finally {
+		Object.defineProperty(process, "platform", real);
+	}
+}
+
 describe("stable regular-file reads", () => {
+	it("reads a file whose lstat names no device on Windows, and refuses it elsewhere", () => {
+		const root = mkdtempSync(join(tempBase, "litcodex-stable-read-"));
+		roots.push(root);
+		const target = join(root, "rule.md");
+		writeFileSync(target, "Keep it short.\n");
+		const oldNode: StableReadFileSystem = {
+			...NODE_STABLE_READ_FS,
+			lstat: (path) => Object.assign(NODE_STABLE_READ_FS.lstat(path), { dev: 0n }),
+		};
+		expect(onPlatform("win32", () => readStableRegularUtf8(target, 4096, oldNode))).toBe("Keep it short.\n");
+		expect(onPlatform("linux", () => readStableRegularUtf8(target, 4096, oldNode))).toBeUndefined();
+	});
+
 	it("rejects a same-size replacement installed after the initial stat", () => {
 		const root = mkdtempSync(join(tempBase, "litcodex-stable-read-"));
 		roots.push(root);

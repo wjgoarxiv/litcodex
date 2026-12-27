@@ -284,10 +284,11 @@ export function readRegularFileBuffer(path: string, fs: StableFileReadFs = NODE_
 	if (!before.isFile()) throw new Error("payload entry is not a regular file");
 	const fd = fs.openSync(path, fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW ?? 0));
 	try {
+		// An older Node on Windows gives device 0 for a path and the volume serial for a descriptor: only the index counts.
 		const opened = fs.fstatSync(fd, { bigint: true });
 		if (
 			!opened.isFile() ||
-			opened.dev !== before.dev ||
+			(process.platform !== "win32" && opened.dev !== before.dev) ||
 			opened.ino !== before.ino ||
 			opened.ctimeNs !== before.ctimeNs ||
 			opened.birthtimeNs !== before.birthtimeNs
@@ -309,7 +310,7 @@ export function readRegularFileBuffer(path: string, fs: StableFileReadFs = NODE_
 		const after = fs.lstatSync(path, { bigint: true });
 		if (
 			!after.isFile() ||
-			after.dev !== opened.dev ||
+			(process.platform !== "win32" && after.dev !== opened.dev) ||
 			after.ino !== opened.ino ||
 			after.ctimeNs !== opened.ctimeNs ||
 			after.birthtimeNs !== opened.birthtimeNs

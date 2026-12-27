@@ -43,6 +43,28 @@ afterEach(() => {
 	for (const dir of workspaces.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+describe("lit-team on a Windows Node whose lstat names no device", () => {
+	it("reads the team state there, and refuses it elsewhere", () => {
+		const cwd = workspace();
+		seedTeam(cwd);
+		const status = (platform: string) => {
+			const preload = `data:text/javascript,${encodeURIComponent(`
+				import fs from "node:fs";
+				import { syncBuiltinESMExports } from "node:module";
+				Object.defineProperty(process, "platform", { value: "${platform}" });
+				const real = fs.promises.lstat;
+				fs.promises.lstat = async (...args) => Object.assign(await real(...args), { dev: 0 });
+				syncBuiltinESMExports();`)}`;
+			const args = ["--import", preload, SCRIPT, "status", "--team", "team-1"];
+			return spawnSync(process.execPath, args, { cwd, encoding: "utf8" });
+		};
+		const windows = status("win32");
+		expect(windows.stderr).toBe("");
+		expect(windows.status).toBe(0);
+		expect(status("linux").stderr).toMatch(/changed during read/);
+	});
+});
+
 describe("lit-team archive gate #given/#when/#then", () => {
 	it("refuses to archive a team whose members have not reported or blocked", () => {
 		const cwd = workspace();
