@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.20] - 2026-12-27
 
 - On Windows, a run without questions now also reads a script the run wrote before it runs when `PATH` leads to it by name, when it carries a known program's name (`bin/node`), or when it is called by its whole path, in Git Bash's spelling too (`/c/work/app/bin/ship`). Before, a push or publish inside such a script could pass there. A write to `/c/...` outside the project is refused like one to `C:/...`.
 - A run without questions no longer refuses harmless commands such as `bin/make all` or `export PATH=$PWD/bin:$PATH; tool` because the project's path holds a space, a `~` or a letter outside A-Z.
