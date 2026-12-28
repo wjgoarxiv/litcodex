@@ -62,9 +62,10 @@ export async function checkCiRun(input: CiRunVerdictInput): Promise<CiRunVerdict
 	if (git(["rev-parse", "HEAD"]) !== sha) return { ok: false, summary: `checkout is not ${sha}` };
 	if (git(["status", "--porcelain"]) !== "") return { ok: false, summary: "checkout has local changes" };
 
+	// No `status` filter: GitHub's filtered list has missed a finished green run for over half an hour.
 	const url =
 		`https://api.github.com/repos/${repository}/actions/workflows/ci.yml/runs` +
-		`?head_sha=${sha}&status=success&event=push&per_page=1`;
+		`?head_sha=${sha}&event=push&per_page=20`;
 	const headers: Record<string, string> = { accept: "application/vnd.github+json" };
 	const token = input.env["GITHUB_TOKEN"];
 	if (token) headers["authorization"] = `Bearer ${token}`;
@@ -79,8 +80,10 @@ export async function checkCiRun(input: CiRunVerdictInput): Promise<CiRunVerdict
 	}
 
 	const runs = (body as { workflow_runs?: unknown } | null)?.workflow_runs;
-	const run = Array.isArray(runs) ? (runs[0] as WorkflowRun | undefined) : undefined;
-	if (run?.head_sha !== sha || run?.conclusion !== "success") {
+	const run = Array.isArray(runs)
+		? (runs as (WorkflowRun | null)[]).find((item) => item?.head_sha === sha && item.conclusion === "success")
+		: undefined;
+	if (!run) {
 		return { ok: false, summary: `no successful ci.yml push run for ${sha}` };
 	}
 	return { ok: true, summary: `ci.yml run ${String(run.id)} passed on ${sha}` };

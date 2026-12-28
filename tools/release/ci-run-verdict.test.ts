@@ -30,7 +30,7 @@ function reply(body: unknown, status = 200) {
 }
 
 describe("#given a publish.yml run #when ci.yml passed on the same clean commit #then the ci-run step passes", () => {
-	it("asks for the successful push runs of ci.yml on this sha with the Actions token", async () => {
+	it("asks for the push runs of ci.yml on this sha with the Actions token", async () => {
 		const requests: { url: string; authorization: string | undefined }[] = [];
 		const verdict = await checkCiRun({
 			env: CI_ENV,
@@ -43,10 +43,16 @@ describe("#given a publish.yml run #when ci.yml passed on the same clean commit 
 		expect(verdict).toEqual({ ok: true, summary: `ci.yml run 314 passed on ${SHA}` });
 		expect(requests).toEqual([
 			{
-				url: `https://api.github.com/repos/wjgoarxiv/litcodex/actions/workflows/ci.yml/runs?head_sha=${SHA}&status=success&event=push&per_page=1`,
+				url: `https://api.github.com/repos/wjgoarxiv/litcodex/actions/workflows/ci.yml/runs?head_sha=${SHA}&event=push&per_page=20`,
 				authorization: "Bearer actions-token",
 			},
 		]);
+	});
+
+	it("finds the green run behind a newer one that is still going", async () => {
+		const runs = [{ id: 315, head_sha: SHA, conclusion: null }, ...GREEN.workflow_runs];
+		const verdict = await checkCiRun({ env: CI_ENV, git: cleanGit, fetchRun: reply({ workflow_runs: runs }) });
+		expect(verdict).toEqual({ ok: true, summary: `ci.yml run 314 passed on ${SHA}` });
 	});
 });
 
@@ -61,6 +67,11 @@ describe("#given a publish.yml run #when no green ci.yml run matches #then the c
 		[
 			"a failure conclusion",
 			reply({ workflow_runs: [{ id: 1, head_sha: SHA, conclusion: "failure" }] }),
+			/no successful/u,
+		],
+		[
+			"a run that is still going",
+			reply({ workflow_runs: [{ id: 1, head_sha: SHA, conclusion: null }] }),
 			/no successful/u,
 		],
 		["an HTTP error", reply({ message: "Not Found" }, 404), /answered 404/u],
