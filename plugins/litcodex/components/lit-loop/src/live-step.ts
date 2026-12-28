@@ -310,7 +310,7 @@ export function endLiveStep(
 }
 
 /** The last words ask the person something: a closing question, or a request to approve, confirm or deny. */
-const ASKS = /[?？]\s*$|`?lit approve`?|`?lit deny`?|승인해\s*주|확인해\s*주|괜찮을까요|할까요/iu;
+const ASKS = /[?？][\s*_]*$|`?lit approve`?|`?lit deny`?|승인해\s*주|확인해\s*주|괜찮을까요|할까요/iu;
 const BLOCKED_RE = /^BLOCKED:/mu;
 const WAITING_ON_USER_RE = /^WAITING-ON-USER:/mu;
 

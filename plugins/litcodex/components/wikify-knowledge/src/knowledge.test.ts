@@ -711,17 +711,20 @@ describe("durability and noninterference", () => {
 		expect(readFileSync(path, "utf8").endsWith("\n")).toBe(true);
 	});
 
-	it("keeps saving and finding notes past the first few hundred", () => {
+	it("keeps saving and finding notes past the first 64 KiB", () => {
 		const projectRoot = root();
 		const outcomes = new Set<string>();
-		for (let index = 0; index < 400; index += 1) {
-			const text = `Note ${index}: keep the parser of module ${index} bounded and deterministic.`;
+		// Long notes reach the former 64 KiB limit in few saves, which keeps this quick on a slow machine.
+		for (let index = 0; index < 100; index += 1) {
+			const text = `Note ${index}: keep the parser of module ${index} bounded. ${"Reason. ".repeat(55)}`.trim();
 			outcomes.add(captureKnowledgeEvent(event({ text }), { root: projectRoot, now: () => NOW }).outcome);
 		}
 		expect([...outcomes]).toEqual(["captured"]);
+		const stored = readFileSync(join(projectRoot, ".litcodex", "knowledge", "claims.jsonl"), "utf8");
+		expect(Buffer.byteLength(stored)).toBeGreaterThan(64 * 1024);
 		const last = claims(projectRoot).at(-1);
 		reviewKnowledgeRecord(String(last?.["id"]), "accepted", { root: projectRoot, now: () => NOW });
-		expect(queryKnowledge("parser module 399", { root: projectRoot }).context).toContain("Note 399");
+		expect(queryKnowledge("parser module 99", { root: projectRoot }).context).toContain("Note 99");
 	});
 
 	it("fails closed for malformed, oversized, and unsafe authorities", () => {

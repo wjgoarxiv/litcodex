@@ -9,6 +9,12 @@ describe("detectWaitReason", () => {
 		expect(detectWaitReason("Should I proceed?")).toBe("question");
 	});
 
+	it("returns 'question' when the closing question is bold or italic", () => {
+		expect(detectWaitReason("Saved.\n\n**Should I proceed?**")).toBe("question");
+		expect(detectWaitReason("Saved.\n\n_Should I proceed?_ ")).toBe("question");
+		expect(detectWaitReason("Should I proceed? **Yes.**")).toBeNull();
+	});
+
 	it("returns 'question' for a full-width question mark", () => {
 		expect(detectWaitReason("다음 단계는？")).toBe("question");
 	});

@@ -296,6 +296,20 @@ describe("ended sessions fold into one table", () => {
 		expect(renderVerdict(collect(s), { lang: "en" }).text).toContain("answer: 이제 배포를 시작할까요?");
 	});
 
+	it("takes a closing question set in bold or italics for a question, and shows it without the marks", () => {
+		for (const mark of ["**", "*", "__"]) {
+			const s = scratch();
+			writeSession(s, idOf(1), {
+				title: "Asks",
+				ageMs: 3 * HOUR,
+				reply: `All saved.\n\n${mark}Shall I start it now?${mark}`,
+			});
+			const result = collect(s);
+			expect(result.sessions[0]?.status).toBe("waiting-on-user");
+			expect(renderVerdict(result, { lang: "en" }).text).toContain("answer: Shall I start it now? #");
+		}
+	});
+
 	it("lists a question left for days with its age: never the thing to do now, nor a lane at work", () => {
 		const s = scratch();
 		writeSession(s, idOf(1), { title: "Asks", ageMs: 53 * HOUR, reply: LONG_ANSWER });

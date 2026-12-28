@@ -67,7 +67,7 @@ export function insideDir(path, dir) {
 }
 // ── Sessions ─────────────────────────────────────────────────────────────────
 /** The last words ask the person something: a closing question, or a request to approve, confirm or deny. */
-const ASKS = /[?？]\s*$|`?lit approve`?|`?lit deny`?|승인해\s*주|확인해\s*주|괜찮을까요|할까요/iu;
+const ASKS = /[?？][\s*_]*$|`?lit approve`?|`?lit deny`?|승인해\s*주|확인해\s*주|괜찮을까요|할까요/iu;
 const asksSomething = (facts) => (facts.last === "complete" || facts.last === "agent") && ASKS.test(facts.lastAgent ?? "");
 const quietDays = (facts, mtimeMs, now) => Math.floor((now - (facts.lastAt ?? mtimeMs)) / DAY_MS);
 function statusOf(facts, mtimeMs, now) {
@@ -89,8 +89,8 @@ function closingQuestion(text) {
     let after = 0;
     const parts = text.replace(/\*\*|__|`/gu, "").split(/(?<=[.!?？。])\s+|\n+/u);
     for (const part of parts.reverse()) {
-        if (/[?？]\s*$/u.test(part))
-            return part.replace(/^[\s>#*-]+/u, "");
+        if (/[?？][\s*_]*$/u.test(part))
+            return part.replace(/^[\s>#*_-]+|[\s*_]+$/gu, "");
         after += part.length;
         if (after > 400)
             return null;
@@ -588,7 +588,7 @@ export function collectRewind(options) {
                     : seen;
             const lastAgent = snippet(redact, facts.lastAgent, 160);
             const asks = asksSomething(facts);
-            const question = asks ? closingQuestion(clean(redact(facts.lastAgent ?? ""))) : null;
+            const question = asks ? closingQuestion(cleanLines(redact(facts.lastAgent ?? ""))) : null;
             const unansweredDays = asks && status !== "done" ? quietDays(facts, file.mtimeMs, now) : 0;
             const gauge = stackGauge(top ?? {});
             const noted = top === undefined ? "" : frameNote(top);

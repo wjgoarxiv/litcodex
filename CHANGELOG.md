@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- `lit now` now sees a question the assistant closed with when it is set in bold or italics (`**Shall I push it?**`). Before, that session did not count as waiting for you. The status card says it is your turn there too.
+- The question on the `lit now` card no longer has the sentence before it stuck to its front.
+
 ## [1.1.22] - 2026-12-28
 
 - The task wiki keeps far more notes: up to 4 MiB in one project, about 15,000 short ones. Before, it stopped at 64 KiB: after a few hundred notes every further one was refused with "Knowledge authority exceeds the size limit".
