@@ -1,0 +1,11 @@
+# The chat starts after the window: its file arrives with no change of focus, and the card opens the widget bar itself.
+size 1100 700
+ready
+run "true" done
+wait 1500
+expect-node "html:not(.tn-widgets)"
+run "(sleep 2; cp {dir}/seed/*.json {dir}/state/; echo LA\"\"TE) &"
+expect "LATE"
+wait 1500
+expect-node "html.tn-widgets [data-plugin='litcodex'] .card[data-look='work']"
+shot late

@@ -1,0 +1,22 @@
+# Three panes: work, your turn, and one without a chat. Then the command of the first pane ends.
+size 1100 700
+ready
+split right
+ready
+split right
+ready
+run "cp {dir}/seed/*.json {dir}/state/" done
+wait 1500
+expect-node "html:not(.tn-widgets)"
+shot no-chat
+focus left
+wait 1500
+expect-node "[data-plugin='litcodex'] .card[data-look='turn']"
+shot split
+focus left
+wait 1500
+expect-node "[data-plugin='litcodex'] .card[data-look='work']"
+run "true" done
+wait 1500
+expect-node "html:not(.tn-widgets):not(:has([data-plugin='litcodex']))"
+shot command-ended

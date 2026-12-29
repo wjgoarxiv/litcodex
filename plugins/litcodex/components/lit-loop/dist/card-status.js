@@ -263,6 +263,11 @@ export function usageFromRollout(text, now) {
     }
     return null;
 }
+/** Context and quota use of the thread whose transcript a hook names; null when it has none yet. */
+export function usageFromTranscript(path, now) {
+    const text = typeof path === "string" && isAbsolute(path) ? tail(path, MAX_ROLLOUT_TAIL_BYTES) : null;
+    return text === null ? null : usageFromRollout(text, now);
+}
 function lastPromptFromRollout(text) {
     const lines = text.split("\n");
     for (let index = lines.length - 1; index >= 0; index--) {

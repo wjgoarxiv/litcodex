@@ -1,0 +1,6 @@
+# One look of the card in Tern's own layout.
+size 1100 700
+ready
+wait 1500
+expect-node "[data-plugin='litcodex'] .card[data-look='{look}'] .state"
+shot {name}

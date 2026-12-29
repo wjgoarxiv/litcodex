@@ -1,0 +1,18 @@
+# Another plugin of the same kind serves the pane beside ours: one card at a time, and the room goes with it.
+size 1100 700
+ready
+plugins load "{dir}/both"
+split right
+ready
+wait 1500
+expect-node "[data-plugin='other'] .card[data-look='turn']"
+expect-node "html:not(:has([data-plugin='litcodex']))"
+focus left
+wait 1500
+expect-node "[data-plugin='litcodex'] .card[data-look='work']"
+expect-node "html:not(:has([data-plugin='other']))"
+shot two-products
+split right
+ready
+wait 1500
+expect-node "html:not(.tn-widgets)"

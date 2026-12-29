@@ -1,0 +1,12 @@
+schema = 1
+id = "litcodex"
+name = "LitCodex"
+version = "1.0.0"
+description = "The LIT card of the Codex chat in the focused pane, at the foot of the window"
+icon = "sparkle"
+host = "host.luau"
+window = "window.luau"
+
+[ui.card]
+entry = "card.luau"
+styles = ["card.css"]

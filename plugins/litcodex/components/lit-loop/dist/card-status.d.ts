@@ -99,6 +99,8 @@ export declare function resolveThreadCwd(threadId: string | null, env: NodeJS.Pr
 export declare function resetTime(window: Record<string, unknown> | null): number | null;
 /** Context and quota use from the newest token count in a rollout tail, without the windows reset by `now`; null when there is none. */
 export declare function usageFromRollout(text: string, now: number): Usage | null;
+/** Context and quota use of the thread whose transcript a hook names; null when it has none yet. */
+export declare function usageFromTranscript(path: unknown, now: number): Usage | null;
 declare function readUsage(threadId: string, env: NodeJS.ProcessEnv, now: number): Usage | null;
 /**
  * The newest usage of a thread for a caller that asks every second: the rollout is looked at once in five

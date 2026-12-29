@@ -166,6 +166,7 @@ function isRuntimeFile(path) {
 		return isRuntimeSkillPath(rel.slice("skills/".length));
 	}
 	if (rel.startsWith("vendor/")) return isRuntimeVendorPath(rel.slice("vendor/".length));
+	if (rel.startsWith("tern/")) return true;
 	if (!rel.startsWith("components/")) return false;
 	const componentRel = rel.slice("components/".length);
 	if (/^[^/]+\/dist\//.test(componentRel) || /^[^/]+\/package\.json$/.test(componentRel)) return true;

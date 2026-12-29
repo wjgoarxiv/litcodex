@@ -46,6 +46,7 @@ import { evaluateSkillPlanStop, evaluateSkillPlanWrite, recordSkillPlan } from "
 import { applyPromptToStack, frameToResume } from "./stack-hook.js";
 import { recordSuggestion, suggestionDecision } from "./suggest.js";
 import { takeSunsetHint } from "./sunset-settings.js";
+import { recordTernHelpers, recordTernPane, recordTernTool } from "./tern-pane.js";
 import { maskMarkdownCode, maskProductMentions } from "./trigger.js";
 import { continuingWork, recordWorkflowTurn, runOrGoalActive, workflowStopLine, workflowTurn } from "./workflow-map.js";
 /** Hard cap on stdin to bound memory / ReDoS exposure inside the 5 s Codex hook budget. 8 MB. */
@@ -115,6 +116,7 @@ export async function runUserPromptSubmitHookCli(stdin, stdout, stderr, repoRoot
     if (event.exit !== null)
         return event.exit;
     const code = answerPrompt(event.parsed, stdout, repoRoot, auto);
+    recordTernPane(event.parsed, auto.env ?? process.env, auto.now);
     return code;
 }
 function answerPrompt(parsed, stdout, repoRoot, auto) {
@@ -589,6 +591,7 @@ export async function runStopPlanPersistenceHookCli(stdin, stdout, stderr, repoR
     if (event.exit !== null)
         return event.exit;
     const code = answerStop(event.parsed, stdout, repoRoot, auto);
+    recordTernPane(event.parsed, auto.env ?? process.env, auto.now);
     return code;
 }
 function answerStop(parsed, stdout, repoRoot, auto) {
@@ -758,6 +761,7 @@ export async function runSessionStartHookCli(stdin, stdout, stderr, repoRoot = p
     sweepGoalState(hookCwd(event.parsed, repoRoot), auto.now ?? Date.now());
     const sweepScope = hookSessionScope(event.parsed, repoRoot);
     sweepSessionState(sweepScope?.cwd ?? hookCwd(event.parsed, repoRoot), sweepScope?.sessionId ?? null, auto.now ?? Date.now());
+    recordTernPane(event.parsed, auto.env ?? process.env, auto.now);
     const record = event.parsed;
     if (typeof record === "object" &&
         record !== null &&
@@ -915,6 +919,7 @@ export async function runPreToolUseLiveHookCli(stdin, stdout, _stderr, options =
         return 0;
     recordLiveStepStart(scope.cwd, scope.sessionId, scope, now);
     writeThreadPointer(options.env ?? process.env, scope.sessionId, scope.cwd, now);
+    recordTernTool(event.parsed, scope.tool, options.env ?? process.env, now);
     return 0;
 }
 /**
@@ -948,6 +953,7 @@ export async function runPostToolUseLiveHookCli(stdin, stdout, _stderr, options 
             recordLiveness(scope.cwd, scope.sessionId, "alive", now);
     }
     recordLanes(event.parsed, toolLaneEvents, now);
+    recordTernPane(event.parsed, options.env ?? process.env, now);
     return 0;
 }
 /** Fold a hook payload's lane events into the session's lane records; only a LIT thread has lanes to draw. */
@@ -976,6 +982,7 @@ export async function runSubagentHookCli(kind, stdin, options = {}) {
         const laneEvent = subagentEvent(parsed, kind);
         return laneEvent === null ? [] : [laneEvent];
     }, now);
+    recordTernHelpers(event.parsed, options.env ?? process.env, now);
     return 0;
 }
 /** Swallows the parse errors the shared reader reports; the live-step hooks stay silent. */

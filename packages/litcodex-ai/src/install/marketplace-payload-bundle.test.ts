@@ -1,11 +1,22 @@
 import { execFileSync } from "node:child_process";
-import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import {
+	copyFileSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	symlinkSync,
+	writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error This test deliberately exercises the dependency-free runtime .mjs surface.
 import { assertPackage, loadPayloadManifest } from "../../../../tools/assert-pack-payload.mjs";
+import { materializeDevelopmentMarketplace } from "./development-marketplace.js";
 import {
 	AUTOCONFERENCE_PAYLOAD_HASHES,
 	AUTORESEARCH_PAYLOAD_HASHES,
@@ -45,6 +56,21 @@ describe("marketplace payload bundle", () => {
 				}),
 			]),
 		});
+	});
+
+	it("ships every file of the Tern card, in the package and in a development install", async () => {
+		const names = readdirSync(join(REPO_ROOT, "plugins/litcodex/tern")).map(
+			(name) => `plugins/litcodex/tern/${name}`,
+		);
+		expect(names).toContain("plugins/litcodex/tern/plugin.toml");
+		const module = await import(BUNDLE_SCRIPT_URL);
+		expect(module.selectRuntimeFiles(names)).toEqual(expect.arrayContaining(names));
+		const source = materializeDevelopmentMarketplace(join(REPO_ROOT, "packages/litcodex-ai"));
+		try {
+			for (const name of names) expect(existsSync(join(source?.root ?? "", name))).toBe(true);
+		} finally {
+			source?.cleanup();
+		}
 	});
 
 	it("discovers the reader's local module closure when git only reports the entry module", () => {

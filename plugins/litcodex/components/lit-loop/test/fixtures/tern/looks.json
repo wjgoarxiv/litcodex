@@ -1,0 +1,43 @@
+{
+	"work": {
+		"look": "work", "state": "WORK", "title": "tern-hud", "done": 1, "total": 2, "next": "Draw the card",
+		"stages": [["interview", "done"], ["plan", "done"], ["work 1/2", "now"], ["review", "todo"], ["done", "todo"]],
+		"tool": { "name": "thinking", "ago": 5 }, "skills": [{ "id": "start-work", "now": true }]
+	},
+	"idle": {
+		"look": "idle", "state": "idle", "title": "ready", "note": "no skill yet · type `lit <task>` to start one", "stages": []
+	},
+	"turn": {
+		"look": "turn", "state": "YOUR TURN", "title": "signup-page", "done": 2, "total": 5,
+		"waiting": "`lit approve` runs 2 steps · `lit deny` drops them",
+		"stages": [["plan", "done"], ["work 2/5", "now"], ["review", "todo"], ["done", "todo"]],
+		"skills": [{ "id": "start-work" }, { "id": "lit-plan" }]
+	},
+	"done": {
+		"look": "done", "state": "DONE", "title": "start-work", "done": 5, "total": 5,
+		"stages": [["plan", "done"], ["work 5/5", "done"], ["review", "done"], ["done", "done"]],
+		"skills": [{ "id": "start-work" }]
+	},
+	"paused": {
+		"look": "paused", "state": "PAUSED", "title": "signup-page", "done": 2, "total": 5, "waiting": "`lit resume` goes on",
+		"stages": [["plan", "done"], ["work paused 2/5", "now"], ["review", "todo"], ["done", "todo"]],
+		"skills": [{ "id": "start-work" }]
+	},
+	"review": {
+		"look": "review", "state": "REVIEW", "title": "review-work", "lanes": ["pass", "pass", "running", "fail", "todo"],
+		"stages": [["plan", "done"], ["work", "todo"], ["review", "now"], ["done", "todo"]],
+		"tool": { "name": "Bash", "ago": 74 }, "skills": [{ "id": "review-work", "now": true }]
+	},
+	"helpers": {
+		"look": "work", "state": "WORK", "title": "a plan whose name is far too long to fit into the upper edge of the card at any width",
+		"done": 2, "total": 5, "next": "Show a clear error under each field of the form, also for a screen reader",
+		"stages": [["interview", "done"], ["plan", "done"], ["work 2/5", "now"], ["review", "todo"], ["done", "todo"]],
+		"helpers": [
+			{ "name": "explorer", "state": "running", "done": 3, "total": 6 },
+			{ "name": "librarian", "state": "waiting" },
+			{ "name": "reviewer", "state": "running" }
+		],
+		"more": 1, "tool": { "name": "wait_agent", "ago": 300 },
+		"skills": [{ "id": "start-work", "now": true }, { "id": "lit-loop" }]
+	}
+}

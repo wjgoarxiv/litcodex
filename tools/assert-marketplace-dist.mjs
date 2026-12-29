@@ -240,7 +240,8 @@ function isRuntimePath(path) {
 	if (path === `${PLUGIN_REL}/hooks/hooks.json` || path === `${PLUGIN_REL}/.mcp.json`) return true;
 	return (
 		new RegExp(`^${PLUGIN_REL}/components/[^/]+/dist/`).test(path) ||
-		path.startsWith(`${PLUGIN_REL}/components/rules/node_modules/`)
+		path.startsWith(`${PLUGIN_REL}/components/rules/node_modules/`) ||
+		path.startsWith(`${PLUGIN_REL}/tern/`)
 	);
 }
 

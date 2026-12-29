@@ -1,0 +1,14 @@
+# A file that is no JSON, one older than a day and one with fields of the wrong kind: no card and no message.
+size 1100 700
+ready
+wait 1500
+expect-node "html:not(.tn-widgets)"
+split right
+ready
+wait 1500
+expect-node "html:not(.tn-widgets)"
+split right
+ready
+wait 1500
+expect-node "html:not(.tn-widgets):not(:has(.toast))"
+shot bad-files
