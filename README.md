@@ -1,4 +1,4 @@
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/assets/cover-motion-still.webp" /><img src="./docs/assets/cover-motion.webp" width="100%" alt="LitFamily motion cover: a terminal in a sunset look. LitCodex's hud card sits at the top with its stage map, task line and lanes, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of seven product names lights CODEX, and a shell prompt with litcodex hud waits at the bottom." /></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="./docs/assets/cover-motion-still.webp" /><img src="./docs/assets/cover-motion.webp" width="100%" alt="LitFamily motion cover: a terminal in a sunset look. LitCodex's hud card sits at the top with its stage map, task line and lanes, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of eight product names lights CODEX, and a shell prompt with litcodex hud waits at the bottom." /></picture></p>
 
 # LitCodex
 
@@ -248,7 +248,7 @@ looks wrong, start with [troubleshooting](./docs/reference.md#troubleshooting).
 
 ## LitFamily
 
-LitCodex is one of seven LitFamily products. Each is made for one coding agent and works on its own, so install only the
+LitCodex is one of eight LitFamily products. Each is made for its own coding agent and works on its own, so install only the
 one you use. The [LitFamily page](https://github.com/wjgoarxiv/litfamily) shows them side by side.
 
 <p align="center"><img src="./docs/assets/readme/ascii-readme.svg" width="320" alt="LitCodex ASCII logo" /></p>

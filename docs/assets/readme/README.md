@@ -20,12 +20,12 @@ Their strokes use the Ignition lime color. The complete upstream
 Only these three icons are used and distributed here.
 
 The landing pages lead with the motion cover at `../cover-motion.webp`
-(SHA-256 `188e6efe87d893c1e148a981691c42c7ba413cc7b35718b5a446e67b76a132d2`,
-848,918 bytes). It is a looping 960x640 animated WebP: a terminal in the sunset look with the LitCodex
+(SHA-256 `255a64071770665f454747530e496a3bfc7580fd3a72daf4a9b6f9262bcc0d99`,
+1,151,050 bytes). It is a looping 960x640 animated WebP: a terminal in the sunset look with the LitCodex
 hud card, a pixel LITFAMILY wordmark and a striped half-sunk sun. When reduced motion is
 preferred, the READMEs show `../cover-motion-still.webp`
-(SHA-256 `e64c82448126ed097bab8e7a33b5fbfb0473e4462feabe47821379f6d80172a4`,
-53,588 bytes), a still of the same picture. The package README loads identical
+(SHA-256 `c4631f03d65abc3e4db10b5c2983d37993d00ed36662d79f25a77c7924a7944c`,
+65,618 bytes), a still of the same picture. The package README loads identical
 copies from the published package's `readme-assets/` directory. The cover is
 documentation artwork, not a registry-availability claim.
 

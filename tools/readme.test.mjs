@@ -108,15 +108,15 @@ function runAuditCli(args, opts = {}) {
 describe("readme content invariants", () => {
 	test("README cover and native icon match the product asset pins", () => {
 		for (const [path, expected] of [
-			["docs/assets/cover-motion.webp", "188e6efe87d893c1e148a981691c42c7ba413cc7b35718b5a446e67b76a132d2"],
-			["docs/assets/cover-motion-still.webp", "e64c82448126ed097bab8e7a33b5fbfb0473e4462feabe47821379f6d80172a4"],
+			["docs/assets/cover-motion.webp", "255a64071770665f454747530e496a3bfc7580fd3a72daf4a9b6f9262bcc0d99"],
+			["docs/assets/cover-motion-still.webp", "c4631f03d65abc3e4db10b5c2983d37993d00ed36662d79f25a77c7924a7944c"],
 			[
 				"packages/litcodex-ai/readme-assets/cover-motion.webp",
-				"188e6efe87d893c1e148a981691c42c7ba413cc7b35718b5a446e67b76a132d2",
+				"255a64071770665f454747530e496a3bfc7580fd3a72daf4a9b6f9262bcc0d99",
 			],
 			[
 				"packages/litcodex-ai/readme-assets/cover-motion-still.webp",
-				"e64c82448126ed097bab8e7a33b5fbfb0473e4462feabe47821379f6d80172a4",
+				"c4631f03d65abc3e4db10b5c2983d37993d00ed36662d79f25a77c7924a7944c",
 			],
 			["plugins/litcodex/assets/logo.png", "bb718ab43988aa059b17dea1ef9e83262f0cfe2c3c9679092eb3f03e327a7674"],
 		]) {
@@ -331,8 +331,8 @@ describe("readme content invariants", () => {
 			assert.ok(
 				source.includes(
 					path === README_KO_PATH || path === PKG_README_KO_PATH
-						? 'alt="LitFamily 모션 커버: 노을빛 터미널 화면입니다. 위쪽에는 LitCodex의 hud 카드가 단계 지도, 작업 줄, 레인과 함께 있고, 가운데는 픽셀 글자 LITFAMILY와 줄무늬 해가 채우며, 일곱 제품 이름 줄에서 CODEX가 켜지고, 아래에서는 litcodex hud 셸 프롬프트가 기다립니다."'
-						: 'alt="LitFamily motion cover: a terminal in a sunset look. LitCodex\'s hud card sits at the top with its stage map, task line and lanes, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of seven product names lights CODEX, and a shell prompt with litcodex hud waits at the bottom."',
+						? 'alt="LitFamily 모션 커버: 노을빛 터미널 화면입니다. 위쪽에는 LitCodex의 hud 카드가 단계 지도, 작업 줄, 레인과 함께 있고, 가운데는 픽셀 글자 LITFAMILY와 줄무늬 해가 채우며, 여덟 제품 이름 줄에서 CODEX가 켜지고, 아래에서는 litcodex hud 셸 프롬프트가 기다립니다."'
+						: 'alt="LitFamily motion cover: a terminal in a sunset look. LitCodex\'s hud card sits at the top with its stage map, task line and lanes, a pixel LITFAMILY wordmark and a striped half-sunk sun fill the middle, the row of eight product names lights CODEX, and a shell prompt with litcodex hud waits at the bottom."',
 				),
 				"README describes the motion cover",
 			);
