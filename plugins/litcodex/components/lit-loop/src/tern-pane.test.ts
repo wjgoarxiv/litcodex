@@ -109,6 +109,7 @@ describe("the pane file", () => {
 			state: "idle",
 			title: "ready",
 			stages: [],
+			lit: null,
 		});
 		await hook("UserPromptSubmit", root, env, { prompt: "lit-loop fix the secret parser" });
 		expect(read(env)).toMatchObject({
@@ -119,6 +120,7 @@ describe("the pane file", () => {
 			tool: { name: "thinking" },
 			waiting: null,
 			last: "lit-loop fix the secret parser",
+			lit: { name: "lit-loop", at: expect.any(Number) },
 		});
 		run(root, 2, 5);
 		const tool = { tool_name: "Bash", tool_use_id: "u1", tool_input: { command: "ls" } };
@@ -193,19 +195,24 @@ describe("the pane file", () => {
 		expect(read(env)["foot"]).toEqual([]);
 		mkdirSync(join(root, ".git"));
 		writeFileSync(join(root, ".git", "HEAD"), "ref: refs/heads/main\n");
-		const window = (used_percent: number, window_minutes: number) => ({ used_percent, window_minutes });
+		const [soon, later] = [2, 60].map((hours) => Math.floor(Date.now() / 1000) + hours * 3600) as [number, number];
+		const window = (used_percent: number, window_minutes: number, resets_at: number) => ({
+			used_percent,
+			window_minutes,
+			resets_at,
+		});
 		const info = { last_token_usage: { total_tokens: 135_000 }, model_context_window: 258_000 };
 		const payload = {
 			type: "token_count",
 			info,
-			rate_limits: { primary: window(20, 300), secondary: window(53, 10_080) },
+			rate_limits: { primary: window(20, 300, soon), secondary: window(53, 10_080, later) },
 		};
 		writeFileSync(join(root, "rollout.jsonl"), `${JSON.stringify({ type: "event_msg", payload })}\n`);
 		await hook("Stop", root, env, { transcript_path: join(root, "rollout.jsonl"), model: "gpt-6-luna" });
 		expect(read(env)["foot"]).toEqual([
 			{ kind: "ctx", percent: 50, size: "258k" },
-			{ kind: "limit", name: "5h", percent: 20 },
-			{ kind: "limit", name: "1w", percent: 53 },
+			{ kind: "limit", name: "5h", percent: 20, until: soon * 1000, resets: soon * 1000 },
+			{ kind: "limit", name: "1w", percent: 53, until: soon * 1000, resets: later * 1000 },
 			{ kind: "git", text: "main" },
 			{ kind: "model", text: "gpt-6-luna" },
 		]);

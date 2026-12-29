@@ -219,6 +219,8 @@ export function usageFromRollout(text, now) {
         let weekRunOutMs = null;
         let weekLabel = null;
         let until = null;
+        let fiveHourResets = null;
+        let weekResets = null;
         let expired = false;
         const limits = isRecord(payload["rate_limits"]) ? payload["rate_limits"] : null;
         for (const key of ["primary", "secondary"]) {
@@ -238,10 +240,12 @@ export function usageFromRollout(text, now) {
             if (minutes <= 24 * 60) {
                 fiveHour = used;
                 fiveHourRunOutMs = runOut;
+                fiveHourResets = reset;
             }
             else {
                 week = used;
                 weekRunOutMs = runOut;
+                weekResets = reset;
                 weekLabel = limitLabel(minutes);
             }
         }
@@ -259,6 +263,8 @@ export function usageFromRollout(text, now) {
             ...(weekRunOutMs === null ? {} : { weekRunOutMs }),
             ...(weekLabel === null || weekLabel === "1w" ? {} : { weekLabel }),
             ...(until === null ? {} : { until }),
+            ...(fiveHourResets === null ? {} : { fiveHourResets }),
+            ...(weekResets === null ? {} : { weekResets }),
         };
     }
     return null;

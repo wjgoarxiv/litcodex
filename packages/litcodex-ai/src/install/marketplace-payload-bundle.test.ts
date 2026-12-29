@@ -59,10 +59,11 @@ describe("marketplace payload bundle", () => {
 	});
 
 	it("ships every file of the Tern card, in the package and in a development install", async () => {
-		const names = readdirSync(join(REPO_ROOT, "plugins/litcodex/tern")).map(
-			(name) => `plugins/litcodex/tern/${name}`,
+		const names = ["tern", "tern-phone"].flatMap((plugin) =>
+			readdirSync(join(REPO_ROOT, "plugins/litcodex", plugin)).map((name) => `plugins/litcodex/${plugin}/${name}`),
 		);
 		expect(names).toContain("plugins/litcodex/tern/plugin.toml");
+		expect(names).toContain("plugins/litcodex/tern-phone/plugin.toml");
 		const module = await import(BUNDLE_SCRIPT_URL);
 		expect(module.selectRuntimeFiles(names)).toEqual(expect.arrayContaining(names));
 		const source = materializeDevelopmentMarketplace(join(REPO_ROOT, "packages/litcodex-ai"));

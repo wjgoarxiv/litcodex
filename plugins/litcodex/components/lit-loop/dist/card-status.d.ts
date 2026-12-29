@@ -90,6 +90,9 @@ export interface Usage {
     readonly weekLabel?: string;
     /** When the first of the quota windows shown resets (epoch ms); its figure is wrong from then on. */
     readonly until?: number;
+    /** When each of them resets (epoch ms), where Codex says so. */
+    readonly fiveHourResets?: number;
+    readonly weekResets?: number;
 }
 /** A usage window by its length: `5h`, `3d`, `1w`, `1mo`. */
 export declare function limitLabel(minutes: number): string;

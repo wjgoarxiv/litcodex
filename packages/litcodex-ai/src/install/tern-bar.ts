@@ -6,6 +6,10 @@
 // setting is touched. The digests of what went in are kept in ~/.litcodex/tern-bar.json once Tern reports success; only a
 // copy that still matches them is replaced or removed. A plugin of the same name that is not ours, a linked one, or a
 // copy the user changed stays, and its place is named.
+//
+// A phone connected to this computer runs none of its plugins, but Tern hands it their style files. So a second small
+// plugin, `plugins/litcodex/tern-phone/`, carries the cards there. Its style file is a link to a sheet beside the pane
+// files, because Tern starts every plugin again when a file in its own folder changes.
 
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -18,11 +22,14 @@ import {
 	mkdtempSync,
 	readdirSync,
 	readFileSync,
+	readlinkSync,
 	renameSync,
 	rmSync,
 	statSync,
+	symlinkSync,
 	writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { delimiter, dirname, join } from "node:path";
 import { resolveCodexHome } from "./codex.js";
@@ -33,7 +40,10 @@ import { CardAbort } from "./install-cards.js";
 import { managedMarketplaceRoot } from "./marketplace.js";
 import { resolveBundledMarketplaceSource } from "./package-root.js";
 
+const PACKAGE_VERSION = (createRequire(import.meta.url)("../../package.json") as { version: string }).version;
 const PLUGIN_ID = "litcodex";
+const PHONE_ID = "litcodex-phone";
+const PHONE_SHEET = "phone.css";
 const PLUGIN_DIR = join("plugins", "litcodex", "tern");
 const TERN_APP = "/Applications/Tern.app/Contents/MacOS/tern";
 /** Tern waits up to 60 s for its running copy to load a changed plugin. */
@@ -41,7 +51,7 @@ const TERN_TIMEOUT_MS = 90_000;
 const USAGE = "Usage: litcodex tern install|remove [--yes] | litcodex tern status";
 const ADD_LATER = "`litcodex tern install`";
 
-/** Seams for tests: the plugin's source folder and the app's own command. */
+/** Seams for tests: the plugin's source folder, with the phone's beside it as `<source>-phone`, and the app's own command. */
 export interface TernDeps {
 	readonly source?: string;
 	readonly app?: string;
@@ -52,6 +62,8 @@ type Files = Readonly<Record<string, string>>;
 interface BarRecord {
 	/** Digests of the installed copy, absent when LitCodex has none in Tern. */
 	readonly files?: Files;
+	/** The same for the phone's plugin, absent where it could not go in. */
+	readonly phone?: Files;
 	/** The user said no, or took the line out: updates do not ask again. */
 	readonly declined?: boolean;
 }
@@ -109,14 +121,18 @@ function runTern(tern: string, env: NodeJS.ProcessEnv, args: readonly string[]):
 	throw new Error(`Tern did not do it: ${said}`);
 }
 
-/** Digest of every file below `dir` by its path; null when anything there is not a plain file or folder. */
+const linkTo = (target: string): string => `link to ${target}`;
+
+/** Digest of every file below `dir` by its path, and where a link goes; null when anything else is there. */
 function digests(dir: string): Files | null {
 	const files: Record<string, string> = {};
 	for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
 		if (entry.isDirectory()) continue;
-		if (!entry.isFile()) return null;
 		const path = join(entry.parentPath, entry.name);
-		files[path.slice(dir.length + 1)] = createHash("sha256").update(readFileSync(path)).digest("hex");
+		const name = path.slice(dir.length + 1);
+		if (entry.isSymbolicLink()) files[name] = linkTo(readlinkSync(path));
+		else if (entry.isFile()) files[name] = createHash("sha256").update(readFileSync(path)).digest("hex");
+		else return null;
 	}
 	return files;
 }
@@ -135,10 +151,10 @@ function pluginId(dir: string): string | null {
 	}
 }
 
-/** Where a plugin with our id stands in Tern's plugins folder, and whether it is the copy LitCodex put there. */
-function findPlace(tern: string, env: NodeJS.ProcessEnv): Place {
+/** Where a plugin with our id stands in Tern's plugins folder, and whether it is the copy with the recorded `files`. */
+function findPlace(tern: string, env: NodeJS.ProcessEnv, id = PLUGIN_ID, files = readRecord(env).files): Place {
 	const { dir } = JSON.parse(runTern(tern, env, ["dir", "--json"])) as { dir: string };
-	const own = join(dir, PLUGIN_ID);
+	const own = join(dir, id);
 	let names: string[] = [];
 	try {
 		names = readdirSync(dir).sort();
@@ -149,16 +165,15 @@ function findPlace(tern: string, env: NodeJS.ProcessEnv): Place {
 		const path = join(dir, name);
 		if (name.endsWith(".path") && lstatSync(path).isFile()) {
 			const target = readFileSync(path, "utf8").trim();
-			if (name === `${PLUGIN_ID}.path` || pluginId(target) === PLUGIN_ID)
+			if (name === `${id}.path` || pluginId(target) === id)
 				return { kind: "theirs", path: target, why: "a plugin you linked" };
-		} else if (path !== own && pluginId(path) === PLUGIN_ID) {
+		} else if (path !== own && pluginId(path) === id) {
 			return { kind: "theirs", path, why: "a plugin of the same name that LitCodex did not install" };
 		}
 	}
 	const stat = lstatSync(own, { throwIfNoEntry: false });
 	if (stat === undefined) return { kind: "absent", path: own };
 	if (stat.isSymbolicLink()) return { kind: "theirs", path: own, why: "a plugin you linked" };
-	const { files } = readRecord(env);
 	if (stat.isDirectory() && sameFiles(digests(own), files)) return { kind: "ours", path: own };
 	const why =
 		files === undefined ? "a plugin of the same name that LitCodex did not install" : "a copy that was changed";
@@ -168,16 +183,25 @@ function findPlace(tern: string, env: NodeJS.ProcessEnv): Place {
 const keptLine = (place: Theirs): string =>
 	`Tern already has ${place.why} at ${place.path}. LitCodex left it as it is; move it away first if you want LitCodex's own.\n`;
 
-/** Run `use` on a temporary copy of the plugin whose `config.json` names the folder of the pane files. */
-function withCopy<Value>(env: NodeJS.ProcessEnv, deps: TernDeps, panes: string, use: (copy: string) => Value): Value {
+/** Run `use` on a temporary copy of one of the two plugins, with a `config.json` where `config` is given. */
+function withCopy<Value>(
+	env: NodeJS.ProcessEnv,
+	deps: TernDeps,
+	id: string,
+	config: object | null,
+	use: (copy: string) => Value,
+): Value {
 	const installed = join(managedMarketplaceRoot(resolveCodexHome(env)), PLUGIN_DIR);
-	const bundled =
-		deps.source === undefined && pluginId(installed) !== PLUGIN_ID ? resolveBundledMarketplaceSource() : null;
+	const suffix = id.slice(PLUGIN_ID.length);
+	// A release from before the phone's plugin has only the first one, and the two have to be of one release.
+	const whole = pluginId(installed) === PLUGIN_ID && pluginId(`${installed}-phone`) === PHONE_ID;
+	const bundled = deps.source === undefined && !whole ? resolveBundledMarketplaceSource() : null;
 	const work = mkdtempSync(join(tmpdir(), "litcodex-tern-"));
 	try {
-		const copy = join(work, PLUGIN_ID);
-		cpSync(deps.source ?? (bundled === null ? installed : join(bundled.root, PLUGIN_DIR)), copy, { recursive: true });
-		writeFileSync(join(copy, "config.json"), `${JSON.stringify({ dir: panes })}\n`);
+		const copy = join(work, id);
+		const source = deps.source ?? (bundled === null ? installed : join(bundled.root, PLUGIN_DIR));
+		cpSync(source + suffix, copy, { recursive: true });
+		if (config !== null) writeFileSync(join(copy, "config.json"), `${JSON.stringify(config)}\n`);
 		return use(copy);
 	} finally {
 		rmSync(work, { recursive: true, force: true });
@@ -187,15 +211,80 @@ function withCopy<Value>(env: NodeJS.ProcessEnv, deps: TernDeps, panes: string, 
 
 const panesFolder = (env: NodeJS.ProcessEnv): string => join(resolveCodexHome(env), "litcodex", "tern");
 
+/**
+ * Put the phone's plugin into Tern, over our own copy only. Its digests, or undefined where it cannot go in: the card on
+ * this computer does not depend on it.
+ */
+function putPhoneIn(
+	tern: string,
+	env: NodeJS.ProcessEnv,
+	deps: TernDeps,
+	panes: string,
+	recorded: Files | undefined,
+): Files | undefined {
+	let place: Place | undefined;
+	try {
+		place = findPlace(tern, env, PHONE_ID, recorded);
+		if (place.kind === "theirs") return undefined;
+		const { kind, path } = place;
+		return withCopy(env, deps, PHONE_ID, null, (copy) => {
+			const sheet = join(panes, PHONE_SHEET);
+			const files = { ...digests(copy), [PHONE_SHEET]: linkTo(sheet) };
+			if (kind === "ours" && sameFiles(files, recorded)) return recorded;
+			runTern(tern, env, ["install", copy, ...(kind === "ours" ? ["--force"] : [])]);
+			mkdirSync(panes, { recursive: true, mode: 0o700 });
+			writeFileSync(sheet, readFileSync(join(copy, PHONE_SHEET)), { mode: 0o600 });
+			// Tern copied what stands there; the link takes its place.
+			rmSync(join(path, PHONE_SHEET));
+			symlinkSync(sheet, join(path, PHONE_SHEET));
+			return files;
+		});
+	} catch {
+		if (place !== undefined && place.kind !== "theirs") takePhoneOut(tern, env, place.path);
+		return undefined;
+	}
+}
+
+function takePhoneOut(tern: string, env: NodeJS.ProcessEnv, path: string): void {
+	try {
+		if (lstatSync(path, { throwIfNoEntry: false }) !== undefined) runTern(tern, env, ["remove", PHONE_ID]);
+	} catch {
+		// Without the first plugin it draws nothing.
+	}
+}
+
 /** Put the plugin into Tern, over our own copy only. False when that very copy is already there. */
 function putIn(tern: string, env: NodeJS.ProcessEnv, deps: TernDeps, place: Place, panes: string): boolean {
-	return withCopy(env, deps, panes, (copy) => {
+	const before = readRecord(env);
+	const phone = putPhoneIn(tern, env, deps, panes, before.phone);
+	const config = {
+		dir: panes,
+		version: PACKAGE_VERSION,
+		...(phone === undefined ? {} : { phone: join(panes, PHONE_SHEET), tern }),
+	};
+	return withCopy(env, deps, PLUGIN_ID, config, (copy) => {
 		const files = digests(copy) ?? {};
-		if (place.kind === "ours" && sameFiles(files, readRecord(env).files)) return false;
-		runTern(tern, env, ["install", copy, ...(place.kind === "ours" ? ["--force"] : [])]);
-		writeRecord(env, { files });
+		const current = place.kind === "ours" && sameFiles(files, before.files);
+		if (current && phone === before.phone) return false;
+		if (!current) {
+			try {
+				runTern(tern, env, ["install", copy, ...(place.kind === "ours" ? ["--force"] : [])]);
+			} catch (error) {
+				if (phone !== undefined && place.kind === "absent")
+					takePhoneOut(tern, env, join(place.path, "..", PHONE_ID));
+				throw error;
+			}
+		}
+		writeRecord(env, { files, ...(phone === undefined ? {} : { phone }) });
 		return true;
 	});
+}
+
+/** Take our own copies out of Tern. */
+function takeOut(tern: string, env: NodeJS.ProcessEnv): void {
+	const phone = findPlace(tern, env, PHONE_ID, readRecord(env).phone);
+	if (phone.kind === "ours") runTern(tern, env, ["remove", PHONE_ID]);
+	runTern(tern, env, ["remove", PLUGIN_ID]);
 }
 
 const NO_TERN = "Tern is not on this computer (no `tern` on PATH and no Tern app), so there is nothing to do.\n";
@@ -246,8 +335,8 @@ export async function ternCommand(
 		}
 		io.stdout.write(
 			verb === "install"
-				? `Copies the LIT card plugin into ${place.path} with \`tern plugin install\`. It reads ${panesFolder(env)} and runs inside Tern with your rights. No Tern setting changes.\n`
-				: `Removes ${place.path} with \`tern plugin remove\`. Nothing else in Tern changes.\n`,
+				? `Copies the LIT card plugin into ${place.path} with \`tern plugin install\`. It reads ${panesFolder(env)} and runs inside Tern with your rights. A second small plugin, ${PHONE_ID}, shows the cards on a phone that is connected to this computer. No Tern setting changes.\n`
+				: `Removes ${place.path}, and the phone's part beside it, with \`tern plugin remove\`. Nothing else in Tern changes.\n`,
 		);
 		if (!flags.includes("--yes")) {
 			if (!prompt.interactive) {
@@ -272,7 +361,7 @@ export async function ternCommand(
 				changed ? `The LIT card is in Tern. ${WHERE}\n` : "The LIT card in Tern is already up to date.\n",
 			);
 		} else {
-			if (now.kind === "ours") runTern(tern, env, ["remove", PLUGIN_ID]);
+			if (now.kind === "ours") takeOut(tern, env);
 			writeRecord(env, { declined: true });
 			io.stdout.write(`The LIT card is out of Tern. ${ADD_LATER} brings it back.\n`);
 		}
@@ -329,7 +418,7 @@ export async function offerTernBar(input: TernOfferInput, deps: TernDeps = {}): 
 			writeRecord(env, { declined: true });
 			return "remembered";
 		}
-		const note = `Tern shows Codex chats without the LIT card and status line. Add them inside each chat? This copies a small plugin into ${place.path}; it runs inside Tern with your rights, and no Tern setting changes.`;
+		const note = `Tern shows Codex chats without the LIT card and status line. Add them inside each chat, also on a phone that is connected to this computer? This copies a small plugin into ${place.path} and one for the phone beside it; they run inside Tern with your rights, and no Tern setting changes.`;
 		if (!(await input.confirm({ title: "LIT card in Tern", note, question: `${note} [y/N] ` }))) {
 			writeRecord(env, { declined: true });
 			write(`Skipped. Add it later with ${ADD_LATER}; LitCodex will not ask again here.\n`);
@@ -361,7 +450,7 @@ export function removeTernBar(env: NodeJS.ProcessEnv, deps: TernDeps = {}): stri
 	try {
 		const place = findPlace(tern, env);
 		if (place.kind === "theirs") return keptLine(place).trimEnd();
-		if (place.kind === "ours") runTern(tern, env, ["remove", PLUGIN_ID]);
+		if (place.kind === "ours") takeOut(tern, env);
 		rmSync(ternBarRecordPath(env), { force: true });
 		return place.kind === "ours" ? `Removed the LIT card from Tern (${place.path})` : null;
 	} catch (error) {

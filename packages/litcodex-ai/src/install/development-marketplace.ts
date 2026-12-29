@@ -60,7 +60,7 @@ function isRuntimeFile(path: string): boolean {
 	const relativePath = path.slice(PLUGIN_PREFIX.length);
 	if (relativePath.startsWith("skills/")) return isRuntimeSkillPath(relativePath.slice("skills/".length));
 	if (relativePath.startsWith("vendor/")) return isRuntimeVendorPath(relativePath.slice("vendor/".length));
-	if (relativePath.startsWith("tern/")) return true;
+	if (relativePath.startsWith("tern/") || relativePath.startsWith("tern-phone/")) return true;
 	if (!relativePath.startsWith("components/")) return false;
 	const componentPath = relativePath.slice("components/".length);
 	if (/^[^/]+\/dist\//.test(componentPath) || /^[^/]+\/package\.json$/.test(componentPath)) return true;

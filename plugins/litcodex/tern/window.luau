@@ -8,22 +8,20 @@ local card = require("./card")
 local MAX_BYTES = 64 * 1024
 local PICTURES_MS = 150 -- what Tern needs to read new pictures
 local INPUT_MS = 5000 -- how often the numbers in a chat's own input are looked up
+local TELL_MS = 60000 -- how often the other half hears them again
 
-type Input = { at: number, five: number?, week: number? }
+type Input = { at: number, five: number?, week: number?, five_reset: number?, week_reset: number? }
 type Drawn = { key: string, css: string, pictures: { string } }
 type Work = { names: { [string]: boolean }, fresh: { [string]: boolean }, round: number }
 
-local function folder(): string
-	local ok, dir = pcall(function()
-		return tern.json.decode(tern.fs.read("config.json", MAX_BYTES)).dir
-	end)
-	if ok and type(dir) == "string" and dir ~= "" then
-		return dir
-	end
-	return (tern.getenv("HOME") or "") .. "/.codex/litcodex/tern"
+local ok, config = pcall(function()
+	return tern.json.decode(tern.fs.read("config.json", MAX_BYTES))
+end)
+if not ok or type(config) ~= "table" then
+	config = {}
 end
-
-local dir = folder()
+local dir = if type(config.dir) == "string" and config.dir ~= "" then config.dir else (tern.getenv("HOME") or "") .. "/.codex/litcodex/tern"
+local version: string? = if type(config.version) == "string" then config.version else nil
 local inputs: { [number]: Input } = {}
 local drawn: { [number]: Drawn } = {}
 local works: { [number]: Work } = {} -- the badges each chat works at
@@ -31,6 +29,7 @@ local evenings: { [string]: boolean } = {} -- the evenings the page has
 local wanted: { [string]: { look: string, moves: boolean } } = {}
 local sheet, clock = "", ""
 local coming: string? = nil -- the sheet whose pictures Tern is reading
+local told = { at = 0, limits = "" }
 
 -- Tern writes no pane id on the page, only which edges of the window a pane touches. Two chats that touch the same ones
 -- cannot be told apart, so neither gets a card: none is better than the card of another chat.
@@ -83,8 +82,9 @@ local function chats(session): { { pane: number, where: string } }
 	return out
 end
 
-local function words(node: any, found: { string })
-	local p = node.p or {}
+-- The words in a node, and by them the help text Tern shows over it.
+local function words(node: any, found: { string }, help: { [string]: string })
+	local p, from = node.p or {}, #found + 1
 	if type(p.text) == "string" then
 		table.insert(found, p.text)
 	end
@@ -94,7 +94,10 @@ local function words(node: any, found: { string })
 		end
 	end
 	for _, child in node.c or {} do
-		words(child, found)
+		words(child, found, help)
+	end
+	if type(p.title) == "string" then
+		help[table.concat(found, " ", from)] = p.title
 	end
 end
 
@@ -106,15 +109,62 @@ local function input(session, pane: number, now: number): Input
 	end
 	local fresh: Input = { at = 0 } -- a chat without an input yet is asked again at the next look
 	pcall(function()
-		local found = {}
-		words(session:surface(pane, { root = "dock" }).main, found)
+		local found, help = {}, {}
+		words(session:surface(pane, { root = "dock" }).main, found, help)
 		local all = table.concat(found, " ")
 		fresh.five = tonumber(string.match(all, "5h%s+(%d+)%%"))
 		fresh.week = tonumber(string.match(all, "7d%s+(%d+)%%") or string.match(all, "1w%s+(%d+)%%"))
+		for shown, text in help do
+			if string.match(shown, "^5h%s") then
+				fresh.five_reset = facts.reset(text, now)
+			elseif string.match(shown, "^7d%s") or string.match(shown, "^1w%s") then
+				fresh.week_reset = facts.reset(text, now)
+			end
+		end
 		fresh.at = now
 	end)
 	inputs[pane] = fresh
 	return fresh
+end
+
+-- Until the first prompt a chat has nothing but Tern's greeting with the program's name, and what Tern itself sets up.
+local function is_empty(session, pane: number): boolean
+	local good, answer = pcall(function()
+		local entries = session:surface(pane, { root = "main", nodes = 40 }).main.c
+		for _, entry in entries do
+			if entry.p.role ~= "omp.welcome" and entry.p.role ~= "omp.custom" then
+				return false
+			end
+		end
+		local found = {}
+		words(entries[1], found, {})
+		return found[1] == "Codex"
+	end)
+	return good and answer
+end
+
+-- The cards for phones are drawn by the host half, which sees no chat. The limits are the same in every one.
+local function tell(cx, now: number)
+	local limits: Input = { at = 0 }
+	for _, one in inputs do
+		if one.five or one.week then
+			limits = one
+		end
+	end
+	local empty = {}
+	for _, info in cx.session:panes() do
+		if info.kind == "agent" and is_empty(cx.session, info.pane) then
+			table.insert(empty, info.pane)
+		end
+	end
+	local news = { five = limits.five, week = limits.week, five_reset = limits.five_reset, week_reset = limits.week_reset, empty = empty }
+	local text = tern.json.encode(news)
+	if text ~= told.limits or now - told.at >= TELL_MS then
+		told = { at = now, limits = text }
+		pcall(function()
+			cx.hosts:send("local", news)
+		end)
+	end
 end
 
 -- Badges that came last open with a flash. Every change of badges begins a new round, because an animation that runs
@@ -154,17 +204,23 @@ local function look(cx)
 		local pane = chat.pane
 		local ok, raw = pcall(tern.fs.read, string.format("%s/%d.json", dir, pane), MAX_BYTES)
 		local m = if ok and raw then facts.read(raw, now) else nil
+		if not (m and m.last) and is_empty(session, pane) then
+			m = m or if ok and raw then nil else facts.read(facts.blank(now, version), now)
+			if m then
+				m.empty = true
+			end
+		end
 		if m then
 			local status = facts.status(m, function()
 				return input(session, pane, now)
-			end)
+			end, now)
 			local work = work_of(pane, m)
 			working[pane] = work
 			wanted[m.look .. tostring(card.moves(m))] = { look = m.look, moves = card.moves(m) }
 			-- Most looks find nothing new, and drawing is the dear part. The clock of the tool is not in the pictures.
 			local tool = m.tool
 			m.tool = tool and { name = tool.name }
-			local key = string.format("%s %s %s %d %s", chat.where, tostring(status.five.percent), tostring(status.week.percent), work.round, tern.json.encode(m))
+			local key = string.format("%s %s %d %s", chat.where, tern.json.encode({ status.five.percent or "", status.five.left or "", status.week.percent or "", status.week.left or "" }), work.round, tern.json.encode(m))
 			m.tool = tool
 			local one = drawn[pane]
 			if not one or one.key ~= key then
@@ -223,6 +279,9 @@ local function tick(cx)
 	pcall(look, cx)
 	tern.timer(20, function()
 		pcall(dusk)
+	end)
+	tern.timer(40, function(later)
+		pcall(tell, later, os.time() * 1000)
 	end)
 	tern.timer(1000, tick)
 end

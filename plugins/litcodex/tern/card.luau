@@ -6,9 +6,12 @@
 
 local evening = require("./evening")
 local glow = require("./glow")
+local mark = require("./mark")
 
 local CELL = 7.2 -- px, the width of a letter at 12 px in Tern's own mono face
 local ROW = 20 -- px
+local INDENT = 2 -- cells between the border and the words
+local PHONE = 43 -- cells, what a row of a phone holds
 local CARD = 720 -- px, the most a card is wide; the chat's input is as wide
 local RIGHT = 380 -- px, the picture at the right end of the card
 local FRAME = 52 -- px, how much wider a chat is than its card
@@ -55,7 +58,6 @@ local LOOKS: { [string]: Look } = {
 local PILL = { "#7dcfff", "#7aa2f7", "#bb9af7", "#f7768e" }
 local STATE_SIGNS = { idle = " ○", done = " ✓", rewind = "" }
 local HELPERS = { running = { "●", "green" }, waiting = { "○", "dim" }, back = { "✓", "green" }, failed = { "✗", "red" }, blocked = { "!", "amber" } }
-local MOONS = { "◔", "◑", "◕", "●" }
 local EMPTY_PATH = { "○ PLAN", "○ WORK", "○ REVIEW" }
 local SPINNER = { "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
 
@@ -129,18 +131,18 @@ function Row.sentence(self: any, text: string, ink: string, bright: string)
 	return self
 end
 
-local ENTITIES = { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;" }
+local ENTITIES = { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;", ['"'] = "&quot;" }
 local function safe(text: string): string
-	return (string.gsub(string.gsub(text, "%c", " "), "[&<>]", ENTITIES))
+	return (string.gsub(string.gsub(text, "%c", " "), '[&<>"]', ENTITIES))
 end
 
-local URL = { ["%"] = "%25", ["#"] = "%23", ["<"] = "%3C", [">"] = "%3E", ['"'] = "%22" }
+local URL = { ["%"] = "%25", ["#"] = "%23", ['"'] = "'" } -- letters come here with their quotes escaped
 local function picture(wide: number, high: number, body: string): string
 	local svg = string.format(
 		'<svg xmlns="http://www.w3.org/2000/svg" width="%.1f" height="%d" font-family="Ioskeley Mono Term, SF Mono, Menlo, Consolas, monospace" font-size="12" font-weight="500" xml:space="preserve">%s</svg>',
 		wide, high, body
 	)
-	return 'url("data:image/svg+xml,' .. string.gsub(svg, '[%%#<>"]', URL) .. '")'
+	return 'url("data:image/svg+xml,' .. string.gsub(svg, '[%%#"]', URL) .. '")'
 end
 
 local function gradient(id: string, colours: { string }): string
@@ -153,16 +155,23 @@ end
 
 -- The rows as shapes: pills and gauges first, the letters over them. A badge that moves is a film of its own below them.
 local function draw(rows: { any }, ink: any, look: Look, moving: boolean?): string
-	local shapes = { "<defs>", gradient("lit", look.pill or PILL), gradient("now", look.chip), gradient("task", look.task or NEON), gradient("ctx", { "#8f6bff", "#b48cff" }), "</defs>" }
+	local gradients: { [string]: { string }? } = { lit = look.pill or PILL, now = look.chip, task = look.task or NEON, ctx = { "#8f6bff", "#b48cff" } }
+	local shapes = {}
 	local letters = {}
 	for k, one in rows do
 		local y = (k - 1) * ROW
 		for n, part in one.parts do
 			local x, wide = part.at * CELL, part.wide * CELL
 			local fill = part.fill and (ink[part.fill] or part.fill)
+			local id = fill and string.match(fill, "^url%(#(%a+)%)$")
+			local colours = id and gradients[id]
+			if colours then
+				table.insert(shapes, gradient(id, colours)) -- once, and only where a pill or a gauge uses it
+				gradients[id] = nil
+			end
 			if part.share then
-				local id = k .. "-" .. n
-				table.insert(shapes, string.format('<clipPath id="%s"><rect x="%.1f" y="%d" width="%.1f" height="11" rx="5.5"/></clipPath><g clip-path="url(#%s)">', id, x, y + 5, wide, id))
+				local clip = string.format("g%d-%d", k, n)
+				table.insert(shapes, string.format('<clipPath id="%s"><rect x="%.1f" y="%d" width="%.1f" height="11" rx="5.5"/></clipPath><g clip-path="url(#%s)">', clip, x, y + 5, wide, clip))
 				table.insert(shapes, string.format('<rect x="%.1f" y="%d" width="%.1f" height="11" fill="%s"/>', x, y + 5, wide, ink.track))
 				table.insert(shapes, string.format('<rect x="%.1f" y="%d" width="%.1f" height="11" fill="%s"/></g>', x, y + 5, wide * part.share / 100, fill))
 			else
@@ -187,7 +196,10 @@ local function widest(rows: { any }): number
 	return wide * CELL + 40
 end
 
-local function path(one: any, stages: { any }?)
+-- How far the work is. On a `phone` the stages that find no place in one row go on in the next.
+local function path(stages: { any }?, phone: boolean?): { any }
+	local one = row(INDENT)
+	local rows = { one }
 	if not stages then
 		for k, name in EMPTY_PATH do
 			if k > 1 then
@@ -195,13 +207,19 @@ local function path(one: any, stages: { any }?)
 			end
 			one:put(name, "dim")
 		end
-		return one
+		return rows
 	end
 	for k, stage in stages do
 		local before = if k > 1 then stages[k - 1] else nil
 		if before then
 			local passed = before.state == "done"
-			one:gap():put(if passed then "━━" else "──", if passed then STAGE_INKS[(k - 2) % #STAGE_INKS + 1] else "rail", nil, nil, if stage.state == "now" then "rail" else nil):gap()
+			if phone and one.at + 4 + cells(stage.name) + (if stage.state == "now" or stage.state == "done" then 2 else 0) > PHONE then
+				one = row(INDENT)
+				table.insert(rows, one)
+			else
+				one:gap()
+			end
+			one:put(if passed then "━━" else "──", if passed then STAGE_INKS[(k - 2) % #STAGE_INKS + 1] else "rail", nil, nil, if stage.state == "now" then "rail" else nil):gap()
 		end
 		if stage.state == "now" then
 			one:chip(stage.name, "night", "url(#now)", "stage")
@@ -211,7 +229,7 @@ local function path(one: any, stages: { any }?)
 			one:put(stage.name, "dim")
 		end
 	end
-	return one
+	return rows
 end
 
 local function step(one: any, m: any, lead: string)
@@ -224,22 +242,26 @@ local function step(one: any, m: any, lead: string)
 	if m.waiting then
 		one:sentence(m.waiting, "ink", lead)
 	elseif m.next then
-		one:put("next ▸", "dim"):gap():put(m.next, "ink")
+		one:put(if m.phone then "▸" else "next ▸", "dim"):gap():put(if m.phone then cut(m.next, PHONE + 3 - one.at) else m.next, "ink")
 	elseif m.note and m.skills then
 		one:sentence(m.note, "dim", lead)
 	end
 	return one
 end
 
-local function helper(one: any, h: any, last: boolean, more: number)
+local function helper(one: any, h: any, last: boolean, more: number, counted: boolean, phone: boolean?)
 	local sign = HELPERS[h.state] or HELPERS.running
 	one:put(if last then "└─" else "├─", "dim"):gap():put(sign[1], sign[2]):gap():put(cut(h.name, 20), "ink"):to(28)
-	if h.total then
-		one:bar(100 * h.done / h.total, 6, "#45c46f"):gap():put(string.format("%d/%d", h.done, h.total), "ink")
+	if phone then
+		if h.total then
+			one:put(string.format("%d/%d", h.done, h.total), "ink"):gap()
+		end
+	elseif h.total then
+		one:bar(100 * h.done / h.total, 4, "green"):gap():put(string.format("%d/%d", h.done, h.total), "ink")
 	else
-		one:put("━━━━━━━━━━", "rail", nil, nil, if h.state == "running" then "rail" else nil)
+		one:put("━━━━", if h.state == "back" then "green" else "rail", nil, nil, if h.state == "running" then "rail" else nil)
 	end
-	one:to(40):put(h.state, sign[2])
+	one:to(if phone then 28 elseif counted then 39 else 33):put(h.state, sign[2])
 	if last and more > 0 then
 		one:gap(2):put(string.format("+%d more", more), "dim")
 	end
@@ -263,16 +285,19 @@ local function skills(one: any, m: any)
 	return one
 end
 
-local INDENT = 2 -- cells between the border and the words
-
 -- The rows between the two edges of the card.
 local function body(m: any, lead: string): { any }
-	local rows = { path(row(INDENT), m.stages) }
+	local rows = path(m.stages, m.phone)
 	if m.total or m.waiting or m.next or m.tool or (m.note and m.skills) then
 		table.insert(rows, step(row(INDENT), m, lead))
 	end
+	-- The states stand under each other, behind the rails or behind the counts when any helper has one.
+	local counted = false
+	for _, one in m.helpers do
+		counted = counted or one.total ~= nil
+	end
 	for k, one in m.helpers do
-		table.insert(rows, helper(row(INDENT), one, k == #m.helpers, m.more))
+		table.insert(rows, helper(row(INDENT), one, k == #m.helpers, m.more, counted, m.phone))
 	end
 	table.insert(rows, skills(row(INDENT), m))
 	if #rows == 2 then
@@ -282,10 +307,10 @@ local function body(m: any, lead: string): { any }
 end
 
 -- The first `most` facts of the card's lower edge.
-local function foot(m: any, most: number)
-	local one = row(INDENT + 0.4) -- clear of the corner
+local function foot(told: { any }, most: number)
+	local one = row(INDENT)
 	for k = 1, most do
-		local fact = m.foot[k]
+		local fact = told[k]
 		if k > 1 then
 			one:put(" · ", "dim")
 		end
@@ -294,9 +319,6 @@ local function foot(m: any, most: number)
 			if fact.size then
 				one:gap():put(fact.size, "dim")
 			end
-		elseif fact.kind == "limit" then
-			local warm = heat(fact.percent, "green")
-			one:put(MOONS[math.clamp(math.ceil(fact.percent / 25), 1, 4)], warm):gap():put(fact.name .. " ", "dim"):put(fact.percent .. "%", warm)
 		elseif fact.kind == "git" then
 			one:put("git ", "dim"):put(cut(fact.text, 28), "cyan")
 		else
@@ -306,23 +328,27 @@ local function foot(m: any, most: number)
 	return one:gap()
 end
 
--- The status line: what the terminal's says, in its order. `most` parts of it, with gauges or without.
-local function status(line: any, most: number, gauges: boolean)
+-- The status line: what the terminal's says, in its order. `wrapped` puts the limits and what comes after them
+-- in a second row, for a chat too narrow for one. On a phone a part that finds no place in its row begins the next one.
+local function status(line: any, wrapped: boolean, phone: boolean?): { any }
 	local parts = {}
 	if line.model then
 		table.insert(parts, function(one)
 			one:put(line.model.text, "violet")
 		end)
 	end
-	local function meter(name: string, percent: number?, calm: string, fill: string, size: string?)
+	local function meter(name: string, percent: number?, calm: string, fill: string, size: string?, left: string?)
 		table.insert(parts, function(one)
 			one:put(name .. " ", "violet")
-			if gauges then
-				one:bar(percent or 0, 3, heat(percent or 0, fill)):gap()
+			if percent then
+				one:bar(percent, 4, heat(percent, fill)):gap()
 			end
-			one:put(if percent then percent .. "%" else "--%", if percent then heat(percent, calm) else "dim")
+			one:put(if percent then percent .. "%" else "--%", if percent then heat(percent, calm) else "violet")
 			if size then
 				one:put("/" .. size, "violet")
+			end
+			if left then
+				one:put(" ↻ " .. left, "dim")
 			end
 		end)
 	end
@@ -333,19 +359,28 @@ local function status(line: any, most: number, gauges: boolean)
 			one:put(string.format("handoff@%d%%", line.handoff), "violet")
 		end)
 	end
-	meter(line.five.name, line.five.percent, "green", "green")
-	meter(line.week.name, line.week.percent, "green", "green")
+	local turn = if wrapped and not phone then #parts + 1 else nil
+	meter(line.five.name, line.five.percent, "green", "green", nil, line.five.left)
+	meter(line.week.name, line.week.percent, "green", "green", nil, line.week.left)
 	if line.git then
 		table.insert(parts, function(one)
 			one:put("git ", "dim"):put(cut(line.git.text, 28), "cyan")
 		end)
 	end
 	local one = row():chip(if line.version then "🔥LIT " .. line.version.text else "🔥LIT", "night", "url(#lit)")
-	for k = 1, math.min(most, #parts) do
-		one:put(" │ ", STAGE_INKS[(k - 1) % #STAGE_INKS + 1])
-		parts[k](one)
+	local rows = { one }
+	for k, part in parts do
+		local probe = row()
+		part(probe)
+		if k == turn or wrapped and phone and one.at + 3 + probe.at > PHONE + 6 then
+			one = row(1)
+			table.insert(rows, one)
+		else
+			one:put(" │ ", STAGE_INKS[(k - 1) % #STAGE_INKS + 1])
+		end
+		part(one)
 	end
-	return one, #parts
+	return rows
 end
 
 -- The line in the upper edge: the border's colours, or the five lanes of a review.
@@ -445,21 +480,22 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 		short:gap():put(string.format("%d/%d", m.done, m.total), "ink")
 	end
 
-	-- In a narrow chat the facts of both lines go one by one, each as a whole and the last first.
-	local feet = {}
-	for most = #m.foot, math.min(1, #m.foot), -1 do
-		table.insert(feet, foot(m, most))
+	-- In a narrow chat the facts of the lower edge go one by one, each as a whole and the last first.
+	-- The limits stand in the status line only.
+	local feet, told = {}, {}
+	for _, fact in m.foot do
+		if fact.kind ~= "limit" then
+			table.insert(told, fact)
+		end
 	end
-	local lines = {}
-	local first, parts = status(line, math.huge, true)
-	table.insert(lines, first)
-	for most = parts, 1, -1 do
-		table.insert(lines, (status(line, most, false)))
+	for most = #told, math.min(1, #told), -1 do
+		table.insert(feet, foot(told, most))
 	end
-	while #lines > 1 and lines[1].at * CELL > CARD do
-		table.remove(lines, 1)
-	end
-	local last = if m.last then row(2):put("└─ ", "dim"):put(m.last, "dim") else nil
+	-- The status line goes on in a second row where the chat is too narrow for one; one longer than a card always does.
+	local single, double = status(line, m.phone == true, m.phone), status(line, true, m.phone)
+	local need = single[1].at * CELL + 16 -- its last 16 px fade out
+	local two = if m.phone or need > CARD then 99999 else need + 24
+	local last = if m.last then row(2):put("└─ ", "dim"):put(cut(m.last, if m.phone then PHONE else 89), "dim") else nil
 	local under = if last then 2 * ROW else ROW
 
 	-- A picture is named once, as a property of the chat: more than one rule uses it.
@@ -531,11 +567,17 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 		end
 
 		local request = if last then ", " .. own(theme, widest({ last }), ROW, draw({ last }, ink, look)) else ""
-		for k, one in lines do
-			rule(if k > 1 then lines[k - 1].at * CELL + FRAME else nil, string.format("%s { background-image: %s%s; }", below, own(theme, widest({ one }), ROW, draw({ one }, ink, look)), request))
-		end
+		rule(nil, string.format("%s { background-image: %s%s; }", below, own(theme, widest(single), ROW, draw(single, ink, look)), request))
+		table.insert(out, string.format("@container litcodex (width < %.0fpx) and (height >= %dpx) { %s { background-image: %s%s; } }", two, LOW, below, own(theme, widest(double), #double * ROW, draw(double, ink, look)), request))
 		rule(nil, string.format("%s { background-image: var(--litcodex-%s-%s-%s); }", sky, m.look, if moves then "film" else "still", theme))
 		table.insert(out, string.format("@container litcodex (height < %dpx) { %s { background-image: %s, %s; } }", LOW, above, own(theme, widest({ short }), ROW, draw({ short }, ink, look)), own(theme, RIGHT, ROW, says(CELL))))
+		-- The LIT picture stands in the room above the card, over its left end. On a phone Tern sets that room with a
+		-- stronger rule of its own, so this one is marked.
+		if m.empty or m.began then
+			local w, h, shapes = mark.draw(theme, ink.ink, line.version and line.version.text, if m.empty then nil else safe(m.began))
+			table.insert(out, string.format("@container litcodex (height >= %dpx) { %s { --litcodex-rise: %dpx; }", mark.LEAST, chat, h + mark.SPACE))
+			table.insert(out, string.format("%s { padding-top: calc(var(--litcodex-rise) / var(--sf-zoom, 1)) !important; background: %s max(12px, calc(50%% - %s)) 0 / %s %s no-repeat; } }", dock, own(theme, w, h, shapes), px((CARD - w) / 2), px(w), px(h)))
+		end
 		return table.concat(out, "\n")
 	end
 
@@ -567,7 +609,7 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 		string.format("%s .tn-body { container: litcodex / size; } %s { --litcodex-aside: %dpx; %s }", where, chat, evening.SIDE, table.concat(named.dark, " ")),
 		string.format("@media (prefers-color-scheme: light) { %s { %s } }", chat, table.concat(named.light, " ")),
 		-- Tern leaves room above the input's part; the card stands there, so the evening and the card start at one height.
-		string.format("%s { padding-top: 0; }", dock),
+		string.format("%s { padding-top: calc(var(--litcodex-rise, 0px) / var(--sf-zoom, 1)); }", dock),
 		string.format("%s { %s width: calc(100%% - 24px); max-width: %s; height: %s; margin: 0 auto %s;", above, BOX, px(CARD), px(high), px(14)),
 		string.format(
 			"background-size: %s; background-position: %s; %s",
@@ -580,9 +622,10 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 			if moves then glow.play(round, opens) else ""
 		),
 		string.format("mask-image: %s; mask-size: %s; mask-position: %s; mask-repeat: no-repeat; }", table.concat(masks, ", "), table.concat(sizes, ", "), table.concat(places, ", ")),
-		string.format("%s { %s position: absolute; pointer-events: none; top: %dpx; right: max(12px, calc(50%% - %dpx)); width: min(%dpx, calc(100%% - 24px)); height: %dpx;", sky, BOX, low - 60, CARD / 2, CARD, evening.HIGH),
+		string.format("%s { %s position: absolute; pointer-events: none; top: calc(%dpx + var(--litcodex-rise, 0px)); right: max(12px, calc(50%% - %dpx)); width: min(%dpx, calc(100%% - 24px)); height: %dpx;", sky, BOX, low - 60, CARD / 2, CARD, evening.HIGH),
 		string.format("background-position: 100%% 0; mask-image: %s; mask-size: 100%% %dpx; mask-position: %s; mask-repeat: no-repeat; %s }", table.concat(dusk, ", "), ROW, table.concat(dusk_places, ", "), if moves then evening.PLAY else ""),
-		string.format("%s { %s width: calc(100%% - 24px); max-width: %s; height: %s; margin: %s auto 0; background-size: auto %s; background-position: 0 0, 0 %s; mask-image: %s, %s; mask-size: 100%% %s; mask-position: 0 0, 0 %s; mask-repeat: no-repeat; }", below, BOX, px(CARD), px(under), px(6), px(ROW), px(ROW), WHOLE, FADE, px(ROW), px(ROW)),
+		string.format("%s { %s width: calc(100%% - 24px); max-width: %s; height: %s; margin: %s auto 0; background-size: auto %s; background-position: 0 0, 0 %s; mask-image: %s; }", below, BOX, px(CARD), px(under), px(6), px(ROW), px(ROW), FADE),
+		string.format("@container litcodex (width < %.0fpx) and (height >= %dpx) { %s { height: %s; background-size: auto %s, auto %s; background-position: 0 0, 0 %s; } }", two, LOW, below, px(under + (#double - 1) * ROW), px(#double * ROW), px(ROW), px(#double * ROW)),
 		dark,
 		string.format("@media (prefers-color-scheme: light) { %s }", light),
 		string.format("@container litcodex (width < %dpx) { %s { --litcodex-aside: 16px; } %s { display: none; } }", NARROW, chat, sky),
@@ -618,7 +661,7 @@ function card.clock(where: string, m: any, now: number): string
 	end
 	local live = where .. " .tv-dock::after"
 	return string.format(
-		'%s { content: "%s %s · %s"; position: absolute; z-index: 1; pointer-events: none; top: %dpx; right: calc(max(12px, calc(50%% - %dpx)) + %s); white-space: pre; font: 500 12px/20px var(--mono); color: transparent; background: %s; background-clip: text; } @media (prefers-color-scheme: light) { %s { background: %s; background-clip: text; } }',
+		'%s { content: "%s %s · %s"; position: absolute; z-index: 1; pointer-events: none; top: calc(%dpx + var(--litcodex-rise, 0px)); right: calc(max(12px, calc(50%% - %dpx)) + %s); white-space: pre; font: 500 12px/20px var(--mono); color: transparent; background: %s; background-clip: text; } @media (prefers-color-scheme: light) { %s { background: %s; background-clip: text; } }',
 		live, SPINNER[now // 1000 % #SPINNER + 1], (string.gsub(name, '[\\"]', "\\%0")), since(now - m.tool.at), 2 * ROW, CARD / 2, tool_aside(m), inks("dark"), live, inks("light")
 	)
 end

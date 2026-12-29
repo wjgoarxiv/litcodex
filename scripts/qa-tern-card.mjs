@@ -6,7 +6,17 @@
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+	chmodSync,
+	cpSync,
+	existsSync,
+	mkdirSync,
+	mkdtempSync,
+	readdirSync,
+	readFileSync,
+	rmSync,
+	writeFileSync,
+} from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -59,13 +69,13 @@ const write = (dir, files) => {
 };
 
 /** A copy of the plugin that reads `panes`, under another id when asked. */
-function plugin(to, panes, id = "litcodex") {
+function plugin(to, panes, id = "litcodex", config = {}) {
 	cpSync(join(repo, "plugins/litcodex/tern"), to, { recursive: true });
 	for (const name of readdirSync(to)) {
 		const path = join(to, name);
 		writeFileSync(path, readFileSync(path, "utf8").replaceAll("litcodex", id));
 	}
-	writeFileSync(join(to, "config.json"), JSON.stringify({ dir: panes }));
+	writeFileSync(join(to, "config.json"), JSON.stringify({ dir: panes, ...config }));
 }
 
 /** How high the input's part of each chat is in a picture, from left to right and from top to bottom. */
@@ -77,8 +87,19 @@ function heights(folder, shot) {
 		.map(({ rect }) => Math.round(rect[3]));
 }
 
-/** Draw one scene; `state` is what the pane files hold from the start, `seed` what the scene copies there itself. */
-function scene(name, { seed = {}, state = {}, look = "", other, check }) {
+/** Stands in for the command the plugin asks who is connected, and says that a phone is. */
+const STAND_IN = `#!/bin/sh
+echo "$@" >> "$0.log"
+# The last sheet with a new chat in it.
+[ "$1" = plugin ] && grep -q "codex cli" "$(dirname "$0")/phone.css" && cp "$(dirname "$0")/phone.css" "$0.new"
+echo '{"clients":[{"kind":"remote","identity":{"hops":[{"method":"local"}]}}]}'
+`;
+
+/**
+ * Draw one scene; `state` is what the pane files hold from the start, `seed` what the scene copies there itself. With `phone`,
+ * the sheet for phones, only the small phone plugin runs.
+ */
+function scene(name, { seed = {}, state = {}, look = "", other, phone, check }) {
 	// Tern's sockets sit below this folder and a socket path must stay short.
 	const dir = mkdtempSync("/tmp/lcq-");
 	try {
@@ -86,7 +107,19 @@ function scene(name, { seed = {}, state = {}, look = "", other, check }) {
 		write(join(dir, "state"), state);
 		mkdirSync(join(dir, "tern"));
 		cpSync(join(fixtures, "chat.sh"), join(dir, "chat.sh"));
-		plugin(join(dir, "both/litcodex"), join(dir, "state"));
+		if (phone === undefined) {
+			const program = join(dir, "tern-command");
+			writeFileSync(program, STAND_IN);
+			chmodSync(program, 0o755);
+			plugin(join(dir, "both/litcodex"), join(dir, "state"), "litcodex", {
+				phone: join(dir, "phone.css"),
+				tern: program,
+				version: "9.9.9",
+			});
+		} else {
+			cpSync(join(repo, "plugins/litcodex/tern-phone"), join(dir, "both/litcodex"), { recursive: true });
+			writeFileSync(join(dir, "both/litcodex/phone.css"), phone);
+		}
 		if (other !== undefined) {
 			write(join(dir, "other"), other);
 			plugin(join(dir, "both/other"), join(dir, "other"), "other");
@@ -118,9 +151,11 @@ function scene(name, { seed = {}, state = {}, look = "", other, check }) {
 	}
 }
 
-const BARE = 61; // px, the input's part of the stand-in chat without us
+const BARE = 69; // px, the input's part of the stand-in chat without us
+/** On a phone Tern has no room to give back, and 8 px more stand between the card and what is above it. */
+const onPhone = (rows, lines) => rows * 20 + 14 + 6 + lines * 20 + 8;
 /** The same with a card of `rows` rows above and `lines` lines below; Tern's own room above it (16 px) goes. */
-const withCard = (rows, lines = 2) => BARE + rows * 20 + 14 + 6 + lines * 20 - 16;
+const withCard = (rows, lines = 3) => BARE + rows * 20 + 14 + 6 + lines * 20 - 16;
 const LOW = withCard(1, 1);
 
 // Tern numbers the panes of a fresh window 2, 4, 6; the first is a shell.
@@ -143,7 +178,7 @@ const done = [
 			"8.json": JSON.stringify({ version: 1, at: now, look: 7, state: ["x"], stages: "no", foot: { ctx: 1 } }),
 		},
 		check: (high) => {
-			assert.deepEqual(high("two"), [withCard(8), withCard(5, 1)], "each chat shows its own file");
+			assert.deepEqual(high("two"), [withCard(8), withCard(5, 2)], "each chat shows its own file");
 			assert.deepEqual(high("from-the-shell"), high("two"), "nothing jumps when the focus moves");
 			assert.deepEqual(high("broken"), [withCard(8), LOW, BARE], "a broken file draws nothing");
 		},
@@ -181,4 +216,77 @@ const done = [
 		check: (high) => assert.deepEqual(high("two-products"), [withCard(5), withCard(8)]),
 	}),
 ];
+
+/** The LIT picture over the card: rows of pixels, the words under them and the gap. */
+const [START, BEGAN] = [14 * 8 + 15 + 21 + 8, 12 * 8 + 15 + 5 + 8];
+let firstSheet = "";
+done.push(
+	scene("new", {
+		seed: {
+			"4.json": file("work", { lit: { name: "lit-loop", at: 0 } })
+				.replaceAll(String(now), "NOW")
+				.replace('"at":0', '"at":NOW'),
+			"began.sh":
+				'cd "$(dirname "$0")" && { [ -n "$1" ] || exec rm ../state/4.json; } && sed "s/NOW/$(( ($(date +%s) - $1) * 1000 ))/g" 4.json > ../state/4.json\n',
+		},
+		check: (high, dir) => {
+			firstSheet = readFileSync(join(dir, "tern-command.new"), "utf8");
+			assert.deepEqual(
+				high("new"),
+				[withCard(5, 1) + START],
+				"a chat without a prompt has the picture, without any file",
+			);
+			assert.deepEqual(high("new-narrow"), [withCard(5, 2) + START]);
+			assert.deepEqual(high("new-low"), [withCard(5, 1)], "a low window has no room for it");
+			assert.deepEqual(high("began"), [withCard(5) + BEGAN], "a lit prompt shows it");
+			assert.deepEqual(high("after"), [withCard(5)], "for a moment");
+			assert.deepEqual(high("other").at(-1), BARE - 24, "the empty chat of another program is left alone");
+		},
+	}),
+);
+
+// The sheet for phones, as the host half writes it, and then a phone that has nothing but that.
+let sheet = "";
+done.push(
+	scene("chats", {
+		state: {
+			"4.json": file("work", { foot: [FOOT[0]] }),
+			"6.json": file("idle", { last: null }),
+			"8.json": "{ broken",
+		},
+		check: (_high, dir) => {
+			sheet = readFileSync(join(dir, "phone.css"), "utf8");
+			const asked = readFileSync(join(dir, "tern-command.log"), "utf8").split("\n");
+			assert.ok(asked.filter((line) => line === "plugin reload litcodex-phone").length > 1, "news goes out at once");
+			assert.ok(sheet.includes("12%") || sheet.includes("12%25"), "the limits come from the chat's input");
+			assert.ok(sheet.includes("2h10m") && sheet.includes("3d6h"), "and so does the time until each is reset");
+			assert.ok(sheet.length < 80 * 1024, `the sheet stays small: ${sheet.length}`);
+		},
+	}),
+);
+done.push(
+	scene("phone", {
+		phone: sheet,
+		check: (high) => {
+			const bare = high("broken")[0];
+			assert.deepEqual(
+				high("phone"),
+				[bare + onPhone(6, 3)],
+				"the chat in front has its card, with two rows of stages and two status rows",
+			);
+			assert.deepEqual(high("typing"), [bare + onPhone(1, 1)], "over the keyboard one row of each is left");
+			assert.deepEqual(high("second"), [bare + onPhone(5, 3)], "the next chat has its own");
+		},
+	}),
+);
+done.push(
+	scene("phone-new", {
+		phone: firstSheet,
+		check: (high) =>
+			assert.ok(
+				high("new")[0] > BARE + onPhone(5, 1) + START - 12,
+				"a phone shows the picture above the card of a new chat",
+			),
+	}),
+);
 process.exit(done.includes(false) ? 1 : 0);

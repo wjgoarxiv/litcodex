@@ -138,6 +138,9 @@ export interface Usage {
 	readonly weekLabel?: string;
 	/** When the first of the quota windows shown resets (epoch ms); its figure is wrong from then on. */
 	readonly until?: number;
+	/** When each of them resets (epoch ms), where Codex says so. */
+	readonly fiveHourResets?: number;
+	readonly weekResets?: number;
 }
 
 /** A usage window by its length: `5h`, `3d`, `1w`, `1mo`. */
@@ -307,6 +310,8 @@ export function usageFromRollout(text: string, now: number): Usage | null {
 		let weekRunOutMs: number | null = null;
 		let weekLabel: string | null = null;
 		let until: number | null = null;
+		let fiveHourResets: number | null = null;
+		let weekResets: number | null = null;
 		let expired = false;
 		const limits = isRecord(payload["rate_limits"]) ? payload["rate_limits"] : null;
 		for (const key of ["primary", "secondary"]) {
@@ -324,9 +329,11 @@ export function usageFromRollout(text: string, now: number): Usage | null {
 			if (minutes <= 24 * 60) {
 				fiveHour = used;
 				fiveHourRunOutMs = runOut;
+				fiveHourResets = reset;
 			} else {
 				week = used;
 				weekRunOutMs = runOut;
+				weekResets = reset;
 				weekLabel = limitLabel(minutes);
 			}
 		}
@@ -343,6 +350,8 @@ export function usageFromRollout(text: string, now: number): Usage | null {
 			...(weekRunOutMs === null ? {} : { weekRunOutMs }),
 			...(weekLabel === null || weekLabel === "1w" ? {} : { weekLabel }),
 			...(until === null ? {} : { until }),
+			...(fiveHourResets === null ? {} : { fiveHourResets }),
+			...(weekResets === null ? {} : { weekResets }),
 		};
 	}
 	return null;

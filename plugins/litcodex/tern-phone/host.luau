@@ -1,0 +1,1 @@
+-- Tern asks for a program in every plugin. Here only the style file counts, and ../tern/phone.luau writes that.

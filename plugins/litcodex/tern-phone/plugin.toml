@@ -1,0 +1,8 @@
+schema = 1
+id = "litcodex-phone"
+name = "LitCodex on a phone"
+version = "1.0.0"
+description = "Hands the LIT cards of this computer's Codex chats to a phone that is connected"
+icon = "sparkle"
+host = "host.luau"
+styles = ["phone.css"]

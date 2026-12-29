@@ -1,6 +1,7 @@
 -- What the card and the status line say, read from a pane file. The file is data from outside: only what has the right
 -- type passes, and a missing fact stays missing.
 local tern = require("tern")
+local mark = require("./mark")
 
 local KEPT_MS = 24 * 60 * 60 * 1000
 local QUIET_MS = 30 * 60 * 1000 -- Codex tells no hook that a turn was interrupted, so a chat without news is not at work
@@ -68,7 +69,7 @@ local function read_fact(item: any)
 	if kind == "ctx" and used then
 		return { kind = kind, percent = used, size = text(item.size) }
 	elseif kind == "limit" and used and text(item.name) then
-		return { kind = kind, percent = used, name = text(item.name), ends = number(item["until"]) }
+		return { kind = kind, percent = used, name = text(item.name), ends = number(item["until"]), again = number(item.resets) }
 	elseif (kind == "git" or kind == "model") and text(item.text) then
 		return { kind = kind, text = text(item.text) }
 	end
@@ -77,8 +78,8 @@ end
 
 local facts = {}
 
---- The facts of a pane file; nil when the file is not one of ours or a day old.
-function facts.read(raw: string, now: number): any
+--- The facts of a pane file and when it was written; nil when the file is not one of ours or a day old.
+function facts.read(raw: string, now: number): (any, number?)
 	local good, file = pcall(tern.json.decode, raw)
 	if not good or type(file) ~= "table" or file.version ~= 1 or not LOOKS[file.look] then
 		return nil
@@ -94,6 +95,8 @@ function facts.read(raw: string, now: number): any
 		tool = { name = text(file.tool.name), at = file.tool.at }
 	end
 	local plugin = text(file.plugin)
+	local lit = if type(file.lit) == "table" then file.lit else {}
+	local began = if number(lit.at) and now - lit.at < mark.SHOWN_MS then text(lit.name) else nil
 	local foot = {}
 	for _, fact in list(file.foot, 6, read_fact) do
 		-- A quota figure is wrong once its window has started again.
@@ -106,8 +109,8 @@ function facts.read(raw: string, now: number): any
 	end
 	return {
 		look = file.look,
-		state = state,
-		title = text(file.title) or "LitCodex",
+		state = if state == "idle" then "READY" else state,
+		title = text(file.title) or "ready",
 		stages = some(list(file.stages, 8, read_stage)),
 		done = done,
 		total = total,
@@ -123,11 +126,52 @@ function facts.read(raw: string, now: number): any
 		still = quiet or file.still == true,
 		handoff = percent(file.handoff),
 		last = text(file.last),
-	}
+		began = began, -- the workflow a prompt just started
+	}, at
 end
 
---- What the status line says beside the last request. `input` reads the chat's own input, for a limit no hook has told.
-function facts.status(m: any, input: () -> { five: number?, week: number? }): any
+--- A file for a chat that is still empty: Codex runs its first hook only with the first prompt.
+function facts.blank(now: number, version: string?): string
+	return tern.json.encode({ version = 1, at = now, look = "idle", state = "idle", note = "no skill yet · type `lit <task>` to start one", plugin = version })
+end
+
+local WEEK = { Sun = 1, Mon = 2, Tue = 3, Wed = 4, Thu = 5, Fri = 6, Sat = 7 }
+
+--- The moment a limit is reset, in ms, from the help text of the chat's input: `Resets at Sat 22:00`, in this computer's time.
+function facts.reset(help: string, now: number): number?
+	local hours, minutes, tail = string.match(help, "(%d%d?):(%d%d)%s*(%a?)")
+	if not hours then
+		return nil
+	end
+	local date = os.date("*t", now // 1000)
+	local hour = tonumber(hours) :: number
+	tail = string.lower(tail)
+	if string.match(help, "%d%s*[AaPp]%.?[Mm]") then
+		hour = hour % 12 + (if tail == "p" then 12 else 0)
+	end
+	local day: number? = nil
+	for name, number_of in WEEK do
+		if string.match(help, "%f[%a]" .. name .. "%f[%A]") then
+			day = number_of
+		end
+	end
+	local round = if day then 7 * 1440 else 1440
+	local wait = (hour - date.hour) * 60 + (tonumber(minutes) :: number) - date.min + (if day then (day - date.wday) * 1440 else 0)
+	return (now // 1000 - date.sec + ((wait - 1) % round + 1) * 60) * 1000
+end
+
+-- How long it is until then: `3d6h`, `2h5m`, `45m`; `step` is the number of minutes it moves by.
+local function time_until(moment: number?, now: number, step: number): string?
+	if not moment or moment <= now then
+		return nil
+	end
+	local all = math.ceil((moment - now) // 60000 / step) * step
+	local days, hours = all // 1440, all // 60
+	return if days > 0 then string.format("%dd%dh", days, hours % 24) elseif hours > 0 then string.format("%dh%dm", hours, all % 60) else all .. "m"
+end
+
+--- What the status line says beside the last request. `input` reads the chat's own input, for what no hook has told of the limits.
+function facts.status(m: any, input: () -> { [string]: number? }, now: number, step: number?): any
 	local line: any = { handoff = m.handoff, five = { name = "5h" }, week = { name = "1w" } }
 	for _, fact in m.foot do
 		if fact.kind == "limit" then
@@ -136,11 +180,15 @@ function facts.status(m: any, input: () -> { five: number?, week: number? }): an
 			line[fact.kind] = fact
 		end
 	end
-	if not line.five.percent or not line.week.percent then
+	if not (line.five.percent and line.week.percent and line.five.again and line.week.again) then
 		local seen = input()
 		line.five.percent = line.five.percent or seen.five
 		line.week.percent = line.week.percent or seen.week
+		line.five.again = line.five.again or seen.five_reset
+		line.week.again = line.week.again or seen.week_reset
 	end
+	line.five.left = time_until(line.five.again, now, step or 1)
+	line.week.left = time_until(line.week.again, now, step or 1)
 	return line
 end
 

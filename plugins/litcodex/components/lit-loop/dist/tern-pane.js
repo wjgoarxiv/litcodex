@@ -88,12 +88,12 @@ function helpersOf(status) {
 const tokens = (count) => count >= 1_000_000 ? `${Math.round(count / 100_000) / 10}m` : `${Math.round(count / 1000)}k`;
 function footOf(usage, branch, model) {
     const until = usage?.until === undefined ? {} : { until: usage.until };
-    const limit = (name, percent) => percent == null ? [] : [{ kind: "limit", name, percent, ...until }];
+    const limit = (name, percent, resets) => percent == null ? [] : [{ kind: "limit", name, percent, ...until, ...(resets === undefined ? {} : { resets }) }];
     const size = usage?.contextWindow == null ? {} : { size: tokens(usage.contextWindow) };
     return [
         ...(usage?.ctx == null ? [] : [{ kind: "ctx", percent: usage.ctx, ...size }]),
-        ...limit("5h", usage?.fiveHour),
-        ...limit(usage?.weekLabel ?? "1w", usage?.week),
+        ...limit("5h", usage?.fiveHour, usage?.fiveHourResets),
+        ...limit(usage?.weekLabel ?? "1w", usage?.week, usage?.weekResets),
         ...(branch === null ? [] : [{ kind: "git", text: branch }]),
         ...(typeof model === "string" && model !== "" ? [{ kind: "model", text: model }] : []),
     ];
@@ -149,6 +149,8 @@ function paneFacts(event, session, env, now) {
         plugin: loadedPluginVersion(),
         still: screen.motion !== "full" || screen.look !== "on",
         handoff: cwd === null ? null : handoffPercent(handoffBadge(cwd, env)),
+        // The workflow the last prompt started: the LIT picture shows for a moment.
+        lit: status.mode === null || status.ignitedAt == null ? null : { name: status.mode, at: status.ignitedAt },
     };
 }
 /**

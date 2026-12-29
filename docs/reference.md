@@ -648,17 +648,23 @@ appear by themselves. One small plugin puts both inside each chat:
 
 - The card stands above the input: the state (`WORK`, `REVIEW`, `YOUR TURN`, `DONE`), the stages, the plan with its count
   and next task, what waits for you, the running tool with its time, up to three helpers, the skills, and at the bottom
-  context, limits, branch and model. While Codex works it moves as in a terminal: the badge of the stage breathes, a light
+  context, branch and model. While Codex works it moves as in a terminal: the badge of the stage breathes, a light
   sweeps over it and over the skill in use, a comet runs along the edges, stars twinkle and the sea rolls. It holds still
   at rest, when your system or Tern reduces motion, after `litcodex config motion subtle` or `off`, and after
   `litcodex config look still`.
 - The status line stands below the input: version, model, context, `handoff@40%` once you chose a percent for the
-  [automatic handoff](#let-litcodex-save-the-handoff-for-you), the 5-hour and weekly limits, the branch, and under it your last request.
+  [automatic handoff](#let-litcodex-save-the-handoff-for-you), the 5-hour and weekly limits with the time until the reset (`↻ 2h5m`), the branch, and under it your last request.
+- A new chat shows the big LIT picture above the card. A `lit` prompt brings it back for six seconds and names the workflow. Not in
+  a chat less than 560 px high.
 
-Both move with the input, so they cover nothing, and every chat has its own, also side by side. A chat less than 460 px
-high keeps one row of each. A number LitCodex does not know reads `--%`; context and limits come after the first answer.
+Both move with the input, so they cover nothing, and every chat has its own, also side by side. A long status line
+goes on in the next row. A chat less than 460 px high keeps one row of each. A number LitCodex does not know reads `--%`; context and limits come after the first answer.
 In a crowded split, two chats that touch the same edges of the window (the middle ones of four in a column) cannot be
 told apart, so neither shows a card.
+
+A phone connected to this computer shows both too, with nothing to install there. They follow within about ten seconds and
+hold still, without the running tool. Over the keyboard one row of each is left, and about the latest eight chats have a
+card. A Tern window on another computer shows none.
 
 ```bash
 litcodex tern install
@@ -675,9 +681,13 @@ takes it out too. A Tern plugin runs with your rights, so LitCodex installs it t
 and changes no Tern setting. A plugin of the same name that LitCodex did not install, a linked one, or a copy you edited
 is never replaced or removed; the command names its place instead.
 
-It shows chats on this computer only, not ones in a pane connected to another machine. The hooks keep one small file per
+It shows chats that run on this computer, not ones in a pane connected to another machine. The hooks keep one small file per
 pane in `$CODEX_HOME/litcodex/tern/`, which only you can read: names, counts, times and the first 120 characters of your
 last request without its keys and passwords, and nothing else of the chat. It goes when the chat ends. With more than one `CODEX_HOME`, the card follows the one `litcodex tern install` ran with.
+
+A phone takes only the style files of your plugins. So a second small one, `litcodex-phone`, goes in and out with the first
+and carries the cards, in `phone.css` beside the files above. They go to a connected phone or computer over Tern's own
+connection.
 
 </details>
 
