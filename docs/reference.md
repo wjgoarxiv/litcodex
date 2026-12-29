@@ -644,10 +644,11 @@ status line.
 ### In the Tern terminal
 
 [Tern](https://docs.stencil.so/tern) opens `codex` in a chat window of its own, where the LIT card and the footer do not
-appear. One small plugin puts the card at the foot of that window instead: the state (`WORK`, `REVIEW`, `YOUR TURN`,
-`DONE`), the stages, the plan with its count and next task, what waits for you, the running tool with its time, up to
-three helpers, the skills, and at the bottom context, limits, branch and model. It follows the pane you are in, and a
-pane without a Codex chat shows nothing. A click on `🔥 LIT` folds it to one row; in a low window it is one row anyway.
+appear. One small plugin puts the card at the foot of that window instead, under its own chat: the state (`WORK`,
+`REVIEW`, `YOUR TURN`, `DONE`), the stages, the plan with its count and next task, what waits for you, the running tool
+with its time, up to three helpers, the skills, and at the bottom context, limits, branch and model. It follows the chat
+you are in and stays while you work in a shell or file beside it; another agent's chat, or a tab without a Codex chat,
+shows nothing. A click on `🔥 LIT` folds it to one row; in a low window it is one row anyway.
 
 ```bash
 litcodex tern install

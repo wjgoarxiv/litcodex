@@ -1,16 +1,18 @@
--- The LIT card of the focused pane. LitCodex's hooks leave one small file per pane; this reads the focused pane's file
--- when the focus moves and once a second, and draws only when something on the card changed. No file, a broken one or
--- one older than a day: no card, and no room taken for one.
+-- The LIT card of the chat in use, under that chat's pane. LitCodex's hooks leave one small file per pane; this reads
+-- one when the focus or a split moves and once a second, and draws only when something on the card changed. No file, a
+-- broken one or one older than a day: no card, and no room taken for one.
 local tern = require("tern")
 
 local MAX_BYTES = 64 * 1024
 local KEPT_MS = 24 * 60 * 60 * 1000
 local ROW = 20 -- px, the height of a row in card.css
+local AIR = 6 -- px above and below the open card, beside what the bar itself leaves
 local LOOKS = { work = true, idle = true, turn = true, done = true, paused = true, review = true, rewind = true }
 
 -- The bar's own row is 26 px high; the variable is Tern's own for the room under the panes. Should Tern rename it, or the
--- window be low, the bar keeps its one row and the card shows its first line there.
+-- window be low, the bar keeps its one row and the card shows its first line there. card.css reads the first line.
 local ROOM = [[
+html.tn-widgets { --litcodex-at: %.4f; --litcodex-share: %.4f; }
 html.tn-widgets:not(.lay-dock) { --litcodex-room: %dpx; --tn-wg-lift: calc(var(--litcodex-room) * var(--tn-zoom, 1)); }
 @media (max-height: 519px) { html.tn-widgets:not(.lay-dock) { --litcodex-room: 0px; } }
 html.tn-widgets #widgetbar:has(.plugin-mount[data-plugin='litcodex']):not(.editing) {
@@ -139,13 +141,15 @@ local ends = 0
 local due = math.huge -- when the next quota figure on the card goes stale
 local mounted = false
 local drawn = 0 -- the second the clock on the card stands at
-local height = -1
+local sheet = ""
+local chat: number? = nil -- the pane the card is of
+local at, share = 0.5, 1 -- the middle and the width of that pane, as parts of the window
 
 local function room(rows: number)
-	local px = if folded then 0 else rows * ROW - 20
-	if px ~= height then
-		height = px
-		tern.css("room", string.format(ROOM, px))
+	local css = string.format(ROOM, at, share, if folded then 0 else (rows - 1) * ROW + AIR)
+	if css ~= sheet then
+		sheet = css
+		tern.css("room", css)
 	end
 end
 
@@ -170,7 +174,7 @@ local function model(now: number)
 end
 
 local function hide()
-	mounted, height = false, -1
+	mounted, sheet = false, ""
 	tern.ui.unmount("card")
 	tern.css("room", "")
 	tern.chrome.refresh() -- the widget bar opens and closes only when Tern draws it again
@@ -203,13 +207,73 @@ local function draw(now: number)
 	tern.chrome.refresh()
 end
 
-local function look(cx)
-	local pane = cx.session:focused()
-	local ok, raw = false, nil
-	if pane then
-		ok, raw = pcall(tern.fs.read, string.format("%s/%d.json", dir, pane), MAX_BYTES)
+local function pane_file(pane: number): string?
+	local ok, raw = pcall(tern.fs.read, string.format("%s/%d.json", dir, pane), MAX_BYTES)
+	return if ok then raw else nil
+end
+
+-- The pane whose card is due, and its file. A shell or a file beside the chat keeps the chat's card, or the panes would
+-- change their height with every change of focus. Another chat does not: it has a card of its own, or none.
+local function chosen(session): (number?, string?)
+	local pane = session:focused()
+	if not pane then
+		return nil, nil
 	end
-	raw = if ok then raw else nil
+	local raw = pane_file(pane)
+	if raw then
+		return pane, raw
+	end
+	if chat and chat ~= pane and session:tab_of(chat) == session:tab_of(pane) then
+		local info = session:pane(pane)
+		if not info or info.kind ~= "agent" then
+			raw = pane_file(chat)
+		end
+	end
+	return if raw then chat else nil, raw
+end
+
+-- Where a pane stands in a split tree: its left edge and its width, as parts of the window.
+local function span(tree, pane: number, left: number, width: number): (number?, number?)
+	if tree.pane then
+		if tree.pane == pane then
+			return left, width
+		end
+		return nil, nil
+	end
+	local beside = tree.split == "right"
+	local first = if beside then width * tree.ratio else width
+	local x, w = span(tree[1], pane, left, first)
+	if x then
+		return x, w
+	end
+	if beside then
+		return span(tree[2], pane, left + first, width - first)
+	end
+	return span(tree[2], pane, left, width)
+end
+
+-- The middle and the width of the chat's pane. A zoomed tab shows one pane, and a floating one stands in no tree.
+local function place(session, pane: number): (number, number)
+	local tab = session:tab_of(pane)
+	local layout = tab and session:layout(tab)
+	if layout and not layout.zoomed then
+		local left, width = span(layout.root, pane, 0, 1)
+		if left and width then
+			return left + width / 2, width
+		end
+	end
+	return 0.5, 1
+end
+
+local function look(cx)
+	local pane, raw = chosen(cx.session)
+	chat = pane
+	local moved = false
+	if pane then
+		local middle, width = place(cx.session, pane)
+		moved = middle ~= at or width ~= share
+		at, share = middle, width
+	end
 	local now = os.time() * 1000
 	local changed = raw ~= seen
 	if changed then
@@ -225,7 +289,7 @@ local function look(cx)
 		if mounted then
 			hide()
 		end
-	elseif changed or not mounted or now >= due or (shown.tool and drawn ~= now) then
+	elseif changed or moved or not mounted or now >= due or (shown.tool and drawn ~= now) then
 		drawn = now
 		draw(now)
 	end
@@ -236,6 +300,8 @@ local function tick(cx)
 	tern.timer(1000, tick)
 end
 tern.timer(0, tick)
-tern.on("focus", function(_, cx)
-	pcall(look, cx)
-end)
+for _, name in { "focus", "split_resized" } do
+	tern.on(name, function(_, cx)
+		pcall(look, cx)
+	end)
+end

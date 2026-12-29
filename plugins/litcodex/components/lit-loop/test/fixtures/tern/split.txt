@@ -1,6 +1,7 @@
 # Three panes: work, your turn, and one without a chat. Then the command of the first pane ends.
 size 1100 700
 ready
+run "rm -f {dir}/state/4.json" done
 split right
 ready
 split right

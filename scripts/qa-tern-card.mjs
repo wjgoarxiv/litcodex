@@ -103,6 +103,7 @@ const codes = [
 	scene("low", { state: { "2.json": file("turn") } }),
 	scene("fold", { state: { "2.json": file("work") } }),
 	scene("split", { seed: { "2.json": file("work"), "4.json": file("turn") } }),
+	scene("beside", { look: "work", state: { "2.json": file("work") } }),
 	scene("late", { seed: { "2.json": file("work") } }),
 	scene("bad-files", {
 		state: {
@@ -111,6 +112,6 @@ const codes = [
 			"6.json": JSON.stringify({ version: 1, at: now, look: 7, state: ["x"], stages: "no", foot: { ctx: 1 } }),
 		},
 	}),
-	scene("two-products", { state: { "2.json": file("work") }, other: { "4.json": file("turn") } }),
+	scene("two-products", { state: { "4.json": file("work") }, other: { "6.json": file("turn") } }),
 ];
 process.exit(Math.max(...codes));

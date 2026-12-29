@@ -1697,6 +1697,7 @@
 		"plugins/litcodex/components/lit-loop/test/fixtures/suggest-eval/heldout.json",
 		"plugins/litcodex/components/lit-loop/test/fixtures/suggest-eval/heldout.sha256",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/bad-files.txt",
+		"plugins/litcodex/components/lit-loop/test/fixtures/tern/beside.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/fold.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/late.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/look.txt",

@@ -4,7 +4,6 @@ local kit = tern.kit
 local view = kit.view()
 
 local EMPTY_PATH = { { name = "○ PLAN" }, { name = "○ WORK" }, { name = "○ REVIEW" } }
-local STAGE_SIGNS = { done = " ✓", todo = " ·" }
 local HELPER_SIGNS = { running = "●", waiting = "○", back = "✓", failed = "✗", blocked = "!" }
 local STATE_SIGNS = { idle = " ○", done = " ✓", rewind = "" }
 local MOONS = { "◔", "◑", "◕", "●" }
@@ -13,11 +12,20 @@ local EVENING = [[<svg viewBox="0 0 170 60" width="170" height="60">
 <path class="sun1" d="M39 23A62 52 0 0 1 131 23Z"/>
 <path class="sun2" d="M36 26H134A62 52 0 0 1 143.6 41H26.4A62 52 0 0 1 36 26Z"/>
 <path class="sun3" d="M25.3 44H144.7A62 52 0 0 1 147 58H23A62 52 0 0 1 25.3 44Z"/>
-<path class="star" d="M12 8V16M8 12H16M156 6V14M152.5 8L159.5 12M159.5 8L152.5 12M150 27V31M148 29H152"/>
-<path class="star far" d="M22 28H23.5M4 33H5.5M166 20H167.5M160 36H161.5M28 6H29.5"/>
+<path class="star before" d="M12 8V16M8 12H16"/><path class="star far before" d="M22 28H23.5M4 33H5.5M28 6H29.5"/>
+<path class="star" d="M156 6V14M152.5 8L159.5 12M159.5 8L152.5 12M150 27V31M148 29H152"/>
+<path class="star far" d="M166 20H167.5M160 36H161.5"/>
 <path class="sea" d="M0 51H5M8 51Q10 48 12 51T16 51M150 51Q152 48 154 51T158 51M161 51H165M168 51H169"/>
 </svg>]]
-local WAVES = string.rep(".       .-~.     ---~~~~-.    .      -----.    ", 3)
+-- The same sea out to the words on its left, seven stretches of 96 px.
+local WAVES = '<svg viewBox="0 0 672 20" width="672" height="20">'
+for k = 0, 6 do
+	WAVES ..= string.format(
+		'<path class="sea" transform="translate(%d 0)" d="M0 11H5M14 11q3.5 -4 7 0t7 0t7 0M43 11H57M66 11q2.5 -3 5 0t5 0M85 11H88"/>',
+		k * 96
+	)
+end
+WAVES ..= "</svg>"
 
 local function span(parent, key, class, text)
 	return kit.el(parent, key, "span", { class = class, text = text })
@@ -91,7 +99,7 @@ local function path(parent, stages)
 		kit.el(row, "stage" .. k, "span", {
 			class = "stage k" .. k,
 			["data-state"] = stage.state or "rest",
-			text = stage.name .. (STAGE_SIGNS[stage.state] or ""),
+			text = if stage.state == "done" then stage.name .. " ✓" else stage.name,
 		})
 	end
 end
@@ -99,10 +107,10 @@ end
 local function step(parent, m)
 	local row = kit.el(parent, "step", "div", { class = "row step" })
 	if m.total or m.waiting or m.next or (m.note and m.skills) then
-		span(row, "lead", "dim", "└")
+		span(row, "lead", "dim lead", "└")
 	end
 	if m.total then
-		span(row, "task", "dim", "task")
+		span(row, "task", "dim unit", "task")
 		span(row, "count", "count", string.format("%d/%d", m.done, m.total))
 		bar(row, "bar", "task", 100 * m.done / m.total)
 	end
@@ -139,8 +147,7 @@ local function helper(parent, k, one, last, more)
 	end
 end
 
-local function skills(parent, m)
-	local row = kit.el(parent, "skills", "div", { class = "row skills" })
+local function skills(row, m)
 	if m.skills then
 		span(row, "name", "dim", "skills")
 		for k, skill in m.skills do
@@ -149,7 +156,6 @@ local function skills(parent, m)
 	elseif m.note then
 		sentence(row, "note", "dim", m.note)
 	end
-	kit.el(row, "waves", "span", { class = "waves", text = WAVES, ["aria-hidden"] = "true" })
 end
 
 local function foot(parent, m)
@@ -194,11 +200,21 @@ local function render(ui, m)
 		local body = kit.el(card, "body", "div", { class = "body" })
 		kit.el(body, "evening", "div", { class = "evening", svg = EVENING, ["aria-hidden"] = "true" })
 		path(body, m.stages or EMPTY_PATH)
-		step(body, m)
+		-- Without a task to tell of, the skills or the note take its row and leave the last one to the sea.
+		local quiet = not (m.total or m.waiting or m.next or m.tool or (m.note and m.skills))
+		if quiet then
+			skills(kit.el(body, "quiet", "div", { class = "row" }), m)
+		else
+			step(body, m)
+		end
 		for k, one in m.helpers do
 			helper(body, k, one, k == #m.helpers, m.more)
 		end
-		skills(body, m)
+		local shore = kit.el(body, "shore", "div", { class = "row" })
+		if not quiet then
+			skills(shore, m)
+		end
+		kit.el(shore, "waves", "span", { class = "waves", svg = WAVES, ["aria-hidden"] = "true" })
 		foot(card, m)
 	end)
 end
