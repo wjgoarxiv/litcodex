@@ -26,6 +26,8 @@ import {
 	writeHomeRecord,
 } from "./live-step.js";
 import { loadedPluginVersion } from "./restart-chip.js";
+import { makeRedactor } from "./rewind-redact.js";
+import { readScreenSettings } from "./screen-settings.js";
 import type { ThreadRow } from "./threads.js";
 import { clipLastPrompt, handoffBadge, handoffPercent } from "./turn-usage.js";
 import { sessionWork, stageName } from "./workflow-map.js";
@@ -136,6 +138,7 @@ function paneFacts(event: Record<string, unknown>, session: string, env: NodeJS.
 	const running = stack?.running.name ?? status.mode;
 	const skills = [running, ...(stack?.paused.map((frame) => frame.name) ?? []).reverse()];
 	const started = status.turnStartedAt;
+	const screen = readScreenSettings(env);
 	return {
 		look,
 		state: status.mode === null ? "idle" : state,
@@ -170,6 +173,7 @@ function paneFacts(event: Record<string, unknown>, session: string, env: NodeJS.
 			event["model"],
 		),
 		plugin: loadedPluginVersion(),
+		still: screen.motion !== "full" || screen.look !== "on",
 		handoff: cwd === null ? null : handoffPercent(handoffBadge(cwd, env)),
 	};
 }
@@ -201,13 +205,12 @@ function paneOf(event: unknown, env: NodeJS.ProcessEnv, helpers = false): Pane |
 	return { home, name, session, event: event as Record<string, unknown>, last: last as Pane["last"] };
 }
 
-/** The start of the chat's last request, for the end of the status line; a hook without a prompt keeps the one before. */
-function lastRequest({ event, last, session }: Pane): string | null {
+/** The start of the last request without its secrets, for the status line; a hook without a prompt keeps the one before. */
+function lastRequest({ event, last, session }: Pane, env: NodeJS.ProcessEnv): string | null {
 	const said = event["hook_event_name"] === "UserPromptSubmit" ? event["prompt"] : null;
 	const kept = last?.["session"] === session ? last["last"] : null;
-	return (
-		clipLastPrompt(typeof said === "string" ? said : null, REQUEST_CHARS) ?? (typeof kept === "string" ? kept : null)
-	);
+	const plain = typeof said === "string" ? makeRedactor(env, env["HOME"] ?? null)(said) : null;
+	return clipLastPrompt(plain, REQUEST_CHARS) ?? (typeof kept === "string" ? kept : null);
 }
 
 /** After a hook of a chat in a Tern pane: write what the card shows, when it changed. Never throws. */
@@ -218,7 +221,7 @@ export function recordTernPane(event: unknown, env: NodeJS.ProcessEnv, now = Dat
 		if (pane.event["hook_event_name"] === "SessionStart") sweepHomeRecords(pane.home, PANE_DIR, PANE_KEPT_MS, now);
 		const written = pane.last?.["at"];
 		const at = typeof written === "number" && now - written < REFRESH_MS ? written : now;
-		const facts = { ...paneFacts(pane.event, pane.session, env, now), last: lastRequest(pane) };
+		const facts = { ...paneFacts(pane.event, pane.session, env, now), last: lastRequest(pane, env) };
 		const record = { version: 1, session: pane.session, at, ...facts };
 		if (JSON.stringify(pane.last) === JSON.stringify(record)) return;
 		writeHomeRecord(pane.home, PANE_DIR, pane.name, { ...record, at: now });

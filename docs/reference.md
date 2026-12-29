@@ -648,7 +648,10 @@ appear by themselves. One small plugin puts both inside each chat:
 
 - The card stands above the input: the state (`WORK`, `REVIEW`, `YOUR TURN`, `DONE`), the stages, the plan with its count
   and next task, what waits for you, the running tool with its time, up to three helpers, the skills, and at the bottom
-  context, limits, branch and model.
+  context, limits, branch and model. While Codex works it moves as in a terminal: the badge of the stage breathes, a light
+  sweeps over it and over the skill in use, a comet runs along the edges, stars twinkle and the sea rolls. It holds still
+  at rest, when your system or Tern reduces motion, after `litcodex config motion subtle` or `off`, and after
+  `litcodex config look still`.
 - The status line stands below the input: version, model, context, `handoff@40%` once you chose a percent for the
   [automatic handoff](#let-litcodex-save-the-handoff-for-you), the 5-hour and weekly limits, the branch, and under it your last request.
 
@@ -674,7 +677,7 @@ is never replaced or removed; the command names its place instead.
 
 It shows chats on this computer only, not ones in a pane connected to another machine. The hooks keep one small file per
 pane in `$CODEX_HOME/litcodex/tern/`, which only you can read: names, counts, times and the first 120 characters of your
-last request, and nothing else of the chat. It goes when the chat ends. With more than one `CODEX_HOME`, the card follows the one `litcodex tern install` ran with.
+last request without its keys and passwords, and nothing else of the chat. It goes when the chat ends. With more than one `CODEX_HOME`, the card follows the one `litcodex tern install` ran with.
 
 </details>
 

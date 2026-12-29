@@ -118,6 +118,7 @@ function facts.read(raw: string, now: number): any
 		lanes = some(list(file.lanes, 5, text)),
 		skills = some(list(file.skills, 4, read_skill)),
 		foot = foot,
+		still = file.still == true,
 		handoff = percent(file.handoff),
 		last = text(file.last),
 	}

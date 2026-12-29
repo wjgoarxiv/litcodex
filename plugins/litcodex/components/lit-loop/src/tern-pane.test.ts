@@ -149,6 +149,29 @@ describe("the pane file", () => {
 		expect(read(env)["last"]).toBeNull();
 	});
 
+	it.each([
+		["TOKEN=abcdef123456", "abcdef123456"],
+		["PASSWORD=hunter22", "hunter22"],
+		["SECRET='two words'", "two words"],
+		["the key npm_abcdefghijkl", "npm_abcdefghijkl"],
+	])("keeps no secret of the last request: %s", async (said, secret) => {
+		const env = inPane("7");
+		await hook("UserPromptSubmit", workspace(), env, { prompt: `use ${said} for it` });
+		expect(read(env)["last"]).toMatch(/^use .* for it$/u);
+		expect(readFileSync(paneFile(env), "utf8")).not.toContain(secret);
+	});
+
+	it.each([
+		[{}, false],
+		[{ LITCODEX_HUD_MOTION: "subtle" }, true],
+		[{ LITCODEX_HUD_MOTION: "off" }, true],
+		[{ LITCODEX_HUD_LOOK: "still" }, true],
+	])("with the screen settings %o the card stands still: %s", async (settings, still) => {
+		const env = { ...inPane("7"), ...settings };
+		await hook("SessionStart", workspace(), env, { source: "startup" });
+		expect(read(env)["still"]).toBe(still);
+	});
+
 	it("tells the percent of the automatic handoff once the user set one", async () => {
 		const root = workspace();
 		const env = inPane("7");

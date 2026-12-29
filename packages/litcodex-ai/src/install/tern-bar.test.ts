@@ -284,7 +284,15 @@ describe("the question at the end of install and update", () => {
 		expect(await offer(w, null)).toMatchObject({ outcome: "current", text: "" });
 		const newer = join(w.root, "newer");
 		mkdirSync(newer);
-		for (const name of ["plugin.toml", "host.luau", "window.luau", "facts.luau", "card.luau"])
+		for (const name of [
+			"plugin.toml",
+			"host.luau",
+			"window.luau",
+			"facts.luau",
+			"card.luau",
+			"evening.luau",
+			"glow.luau",
+		])
 			writeFileSync(join(newer, name), `${readFileSync(join(SOURCE, name), "utf8")}\n`);
 		const next: World = { ...w, deps: { ...w.deps, source: newer } };
 		const other = { ...w.env, CODEX_HOME: join(w.root, "other") };

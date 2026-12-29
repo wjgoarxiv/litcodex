@@ -11,6 +11,7 @@ local INPUT_MS = 5000 -- how often the numbers in a chat's own input are looked 
 
 type Input = { at: number, five: number?, week: number? }
 type Drawn = { key: string, css: string, pictures: { string } }
+type Work = { names: { [string]: boolean }, fresh: { [string]: boolean }, round: number }
 
 local function folder(): string
 	local ok, dir = pcall(function()
@@ -25,6 +26,9 @@ end
 local dir = folder()
 local inputs: { [number]: Input } = {}
 local drawn: { [number]: Drawn } = {}
+local works: { [number]: Work } = {} -- the badges each chat works at
+local evenings: { [string]: boolean } = {} -- the evenings the page has
+local wanted: { [string]: { look: string, moves: boolean } } = {}
 local sheet, clock = "", ""
 local coming: string? = nil -- the sheet whose pictures Tern is reading
 
@@ -113,10 +117,39 @@ local function input(session, pane: number, now: number): Input
 	return fresh
 end
 
+-- Badges that came last open with a flash. Every change of badges begins a new round, because an animation that runs
+-- already would go on over the opening. A count that goes on (`work 3/5`) is no new badge.
+local function work_of(pane: number, m: any): Work
+	local before = works[pane]
+	local names, fresh, changed = {}, {}, false
+	local function add(text: string)
+		local name = string.gsub(text, " %d+/%d+$", "")
+		names[name] = true
+		if before and not before.names[name] then
+			fresh[text], changed = true, true
+		end
+	end
+	for _, stage in m.stages or {} do
+		if stage.state == "now" then
+			add(stage.name)
+		end
+	end
+	for _, skill in m.skills or {} do
+		if skill.now then
+			add(skill.id)
+		end
+	end
+	if before and not changed then
+		return { names = names, fresh = before.fresh, round = before.round }
+	end
+	return { names = names, fresh = fresh, round = if before then before.round + 1 else 0 }
+end
+
 local function look(cx)
 	local session, now = cx.session, os.time() * 1000
 	local sheets, ticks, pictures = {}, {}, {}
-	local kept: { [number]: Drawn } = {}
+	local kept: { [number]: Drawn }, working: { [number]: Work } = {}, {}
+	wanted = {}
 	for _, chat in chats(session) do
 		local pane = chat.pane
 		local ok, raw = pcall(tern.fs.read, string.format("%s/%d.json", dir, pane), MAX_BYTES)
@@ -125,11 +158,17 @@ local function look(cx)
 			local status = facts.status(m, function()
 				return input(session, pane, now)
 			end)
-			-- Most looks find nothing new, and drawing is the dear part.
-			local key = string.format("%s %s %s %d %s", chat.where, tostring(status.five.percent), tostring(status.week.percent), #m.foot, raw)
+			local work = work_of(pane, m)
+			working[pane] = work
+			wanted[m.look .. tostring(card.moves(m))] = { look = m.look, moves = card.moves(m) }
+			-- Most looks find nothing new, and drawing is the dear part. The clock of the tool is not in the pictures.
+			local tool = m.tool
+			m.tool = tool and { name = tool.name }
+			local key = string.format("%s %s %s %d %s", chat.where, tostring(status.five.percent), tostring(status.week.percent), work.round, tern.json.encode(m))
+			m.tool = tool
 			local one = drawn[pane]
 			if not one or one.key ~= key then
-				local css, own = card.sheet(chat.where, m, status)
+				local css, own = card.sheet(chat.where, m, status, string.format("litcodex-%d-%d", pane, work.round), work.fresh)
 				one = { key = key, css = css, pictures = own }
 			end
 			kept[pane] = one
@@ -140,7 +179,7 @@ local function look(cx)
 			end
 		end
 	end
-	drawn = kept
+	drawn, works = kept, working
 	for pane in inputs do
 		if not kept[pane] then
 			inputs[pane] = nil
@@ -166,8 +205,25 @@ local function look(cx)
 	end
 end
 
+-- An evening takes a while to draw, and Tern gives a plugin little time at once: one each second, until all are there.
+local function dusk()
+	for name, one in wanted do
+		for _, theme in { "dark", "light" } do
+			local key = name .. theme
+			if not evenings[key] then
+				evenings[key] = true
+				tern.css("evening-" .. string.lower(key), card.evening(one.look, theme, one.moves))
+				return
+			end
+		end
+	end
+end
+
 local function tick(cx)
 	pcall(look, cx)
+	tern.timer(20, function()
+		pcall(dusk)
+	end)
 	tern.timer(1000, tick)
 end
 tern.timer(0, tick)
