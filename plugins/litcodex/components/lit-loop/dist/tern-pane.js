@@ -199,12 +199,12 @@ export function recordTernPane(event, env, now = Date.now()) {
         // The card only mirrors the chat; a hook never fails because of it.
     }
 }
-/** Change some fields of the file this chat already has, and nothing else. */
-function patchPane(pane, fields) {
+/** Change some fields of the file this chat already has, and when it was written: the card rests without news. */
+function patchPane(pane, now, fields) {
     try {
         if (pane?.last == null || pane.last["session"] !== pane.session)
             return;
-        writeHomeRecord(pane.home, PANE_DIR, pane.name, { ...pane.last, ...fields() });
+        writeHomeRecord(pane.home, PANE_DIR, pane.name, { ...pane.last, ...fields(), at: now });
     }
     catch {
         // As above.
@@ -212,10 +212,10 @@ function patchPane(pane, fields) {
 }
 /** Before a tool of a LIT thread runs: name it on the card, without reading anything else, so the tool is not held up. */
 export function recordTernTool(event, tool, env, now = Date.now()) {
-    patchPane(paneOf(event, env), () => ({ tool: { name: toolDisplayName(tool), at: now } }));
+    patchPane(paneOf(event, env), now, () => ({ tool: { name: toolDisplayName(tool), at: now } }));
 }
 /** A helper began or ended: its rows change even while the chat only waits for it. */
 export function recordTernHelpers(event, env, now = Date.now()) {
     const pane = paneOf(event, env, true);
-    patchPane(pane, () => ({ ...helpersOf(cardOf(pane?.session ?? "", env, now)) }));
+    patchPane(pane, now, () => ({ ...helpersOf(cardOf(pane?.session ?? "", env, now)) }));
 }

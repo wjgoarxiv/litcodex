@@ -237,6 +237,16 @@ describe("the pane file", () => {
 		expect(statSync(paneFile(env)).ino).toBe(before);
 	});
 
+	it("counts a tool that begins as news of the chat", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("UserPromptSubmit", root, env, { prompt: "lit-loop fix it" });
+		writeFileSync(paneFile(env), JSON.stringify({ ...read(env), at: 1 }));
+		const before = Date.now();
+		await hook("PreToolUse", root, env, { tool_name: "Bash", tool_use_id: "u1", tool_input: { command: "ls" } });
+		expect(read(env)["at"]).toBeGreaterThanOrEqual(before);
+	});
+
 	it("keeps two chats in one folder apart", async () => {
 		const root = workspace();
 		const home = workspace();

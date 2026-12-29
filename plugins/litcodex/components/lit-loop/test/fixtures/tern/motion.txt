@@ -1,0 +1,9 @@
+# Two moments of one chat. The same picture twice means that nothing on the card moves and no clock runs.
+size 1400 900
+ready
+agent-command "{dir}/chat.sh"
+block agent
+wait 5500
+shot {name}-one
+wait 1300
+shot {name}-two

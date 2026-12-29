@@ -108,7 +108,7 @@ function scene(name, { seed = {}, state = {}, look = "", other, check }) {
 		assert.equal(run.status, 0, "Tern failed");
 		// `tern plugin test` keeps a scene's pictures in a folder of its name, `tern shot` beside the others.
 		const folder = existsSync(join(resolve(out), name)) ? name : ".";
-		for (const theme of ["", "-dark"]) check((shot) => heights(folder, `${shot}${theme}`), dir);
+		for (const theme of ["", "-dark"]) check((shot) => heights(folder, `${shot}${theme}`), dir, theme);
 		return true;
 	} catch (error) {
 		console.error(`qa-tern-card: ${name} ${look}: ${error.message}`);
@@ -160,6 +160,21 @@ const done = [
 			assert.equal(existsSync(join(dir, "state/2.json")), false, "a pane's file goes when its command ends");
 		},
 	}),
+	...[
+		["fresh", 0, false],
+		["quiet", 31 * 60 * 1000, true],
+	].map(([look, age, still]) =>
+		scene("motion", {
+			look,
+			state: { "4.json": file("work", { at: now - age }) },
+			check: (_high, _dir, theme) => {
+				const [one, two] = ["one", "two"].map((moment) =>
+					readFileSync(join(resolve(out), "motion", `${look}-${moment}${theme}.png`)),
+				);
+				assert.equal(one.equals(two), still, still ? "a chat without news moves" : "a chat at work stands still");
+			},
+		}),
+	),
 	scene("two-products", {
 		state: { "4.json": file("work") },
 		other: { "6.json": file("helpers") },

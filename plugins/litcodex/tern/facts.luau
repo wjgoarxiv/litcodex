@@ -3,6 +3,7 @@
 local tern = require("tern")
 
 local KEPT_MS = 24 * 60 * 60 * 1000
+local QUIET_MS = 30 * 60 * 1000 -- Codex tells no hook that a turn was interrupted, so a chat without news is not at work
 local LOOKS = { work = true, idle = true, turn = true, done = true, paused = true, review = true, rewind = true }
 
 local function text(value: any): string?
@@ -87,8 +88,9 @@ function facts.read(raw: string, now: number): any
 		return nil
 	end
 	local done, total = counts(file)
+	local quiet = now - at >= QUIET_MS
 	local tool = nil
-	if type(file.tool) == "table" and text(file.tool.name) and number(file.tool.at) then
+	if not quiet and type(file.tool) == "table" and text(file.tool.name) and number(file.tool.at) then
 		tool = { name = text(file.tool.name), at = file.tool.at }
 	end
 	local plugin = text(file.plugin)
@@ -118,7 +120,7 @@ function facts.read(raw: string, now: number): any
 		lanes = some(list(file.lanes, 5, text)),
 		skills = some(list(file.skills, 4, read_skill)),
 		foot = foot,
-		still = file.still == true,
+		still = quiet or file.still == true,
 		handoff = percent(file.handoff),
 		last = text(file.last),
 	}

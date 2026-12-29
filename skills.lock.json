@@ -1702,6 +1702,7 @@
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/late.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/look.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/looks.json",
+		"plugins/litcodex/components/lit-loop/test/fixtures/tern/motion.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/two-products.txt",
 		"plugins/litcodex/components/lit-loop/test/gpt56-authored-roles.test.ts",
 		"plugins/litcodex/components/lit-loop/test/route-output.ts",
