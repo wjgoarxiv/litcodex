@@ -99,6 +99,7 @@ const ROUTES: Readonly<Record<string, RouteHandler>> = {
 	install: (rest, dryRun) => (dryRun ? ok(renderInstallDryRun(rest)) : ok("litcodex install\n")),
 	doctor: () => ok("litcodex doctor\n"),
 	extensions: () => ok("litcodex extensions\n"),
+	tern: () => ok("litcodex tern\n"),
 	uninstall: () => ok("litcodex uninstall\n"),
 	"agent-file": (rest) => {
 		if (rest[0] === "--help" || rest[0] === "-h" || rest[0] === "project") {
@@ -216,6 +217,7 @@ function renderHelp(): string {
 		"  litcodex workflow-check [--json]         Report whether Codex has hooks, plugins, goals and helper agents on",
 		"  litcodex workflow-stage <family> <stage> Move the LIT card's workflow map (families: main, research, loop)",
 		`  litcodex extensions list|check|install|update|remove|prune-backups|prune-versions  Manage the ${EXTENSION_IDS.length} LitFamily extensions (dry run until --yes)`,
+		"  litcodex tern install|remove|status      Show the LIT card for Codex chats at the foot of the Tern terminal (asks first)",
 		"  litcodex config                          Show every setting, its value and its choices (writes nothing)",
 		"  litcodex config migrate                  Migrate Codex config for LitCodex",
 		"  litcodex config mark on|meta|off         Mark files the extension engines make: visible mark and metadata, metadata only, or none",
@@ -425,18 +427,22 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 				const result = await addIconFont({ env: process.env, codexHome: resolveCodexHome(process.env) });
 				return result.status === "present" ? null : result.line;
 			},
-			// After a successful update: one y/N offer of the extension pack in a terminal, one line anywhere else.
+			// After a successful update: one y/N offer of the extension pack in a terminal, one line anywhere else; then
+			// the LIT card in Tern, brought up to date where it is in and asked about once where it is not.
 			afterUpdated: async () => {
 				const { offerExtensionPack } = await import("./install/extensions-offer.js");
 				const { terminalPrompt } = await import("./install/extensions.js");
+				const { offerTernBar } = await import("./install/tern-bar.js");
 				const prompt = terminalPrompt(process.env);
-				await offerExtensionPack({
+				const asking = {
 					env: process.env,
-					cwd: process.cwd(),
 					interactive: prompt.interactive,
-					write: (text) => process.stdout.write(text),
-					confirm: async ({ question }) => /^y(es)?$/iu.test((await prompt.ask(question)).trim()),
-				});
+					write: (text: string) => process.stdout.write(text),
+					confirm: async ({ question }: { question: string }) =>
+						/^y(es)?$/iu.test((await prompt.ask(question)).trim()),
+				};
+				await offerExtensionPack({ ...asking, cwd: process.cwd() });
+				await offerTernBar(asking);
 			},
 			payloadVersion: () => managedPluginVersion(realFs, managedMarketplaceRoot(resolveCodexHome(process.env))),
 			reinstall: () => runInstallCli(["--yes", "--no-auto-update"]),
@@ -468,6 +474,16 @@ export async function runCli(rawArgv: readonly string[]): Promise<number> {
 			args,
 			{ stdout: process.stdout, stderr: process.stderr, env: process.env, cwd: process.cwd() },
 			{},
+			terminalPrompt(process.env, !dryRun),
+		);
+	}
+
+	if (head === "tern" && !isHelp) {
+		const { ternCommand } = await import("./install/tern-bar.js");
+		const { terminalPrompt } = await import("./install/extensions.js");
+		return ternCommand(
+			rest.slice(1).filter((token) => !(dryRun && token === "--yes")),
+			{ stdout: process.stdout, stderr: process.stderr, env: process.env },
 			terminalPrompt(process.env, !dryRun),
 		);
 	}

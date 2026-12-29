@@ -53,7 +53,7 @@ import { exitCodeForInstallError, InstallError, toErrorJson } from "./errors.js"
 import { type ExecuteDeps, executeInstallPlan } from "./execute.js";
 import { extensionsDoctorLine, extensionsNoticeLine } from "./extensions.js";
 import { announceExtensions } from "./extensions-notice.js";
-import { offerExtensionPack } from "./extensions-offer.js";
+import { type OfferInput, offerExtensionPack } from "./extensions-offer.js";
 import { listPayloadEntries, readRegularFileBuffer } from "./file-walk.js";
 import { hudColourLine } from "./hud-colour.js";
 import { addIconFont, type IconFontResult, iconFontPlanLine, removeIconFont } from "./icon-font.js";
@@ -93,6 +93,7 @@ import { buildInstallPlan } from "./plan.js";
 import { renderInstallPlan } from "./render-plan.js";
 import { roundEndsLine } from "./round-ends.js";
 import { createBlockingSpinnerMotion } from "./spinner-motion.js";
+import { offerTernBar, removeTernBar } from "./tern-bar.js";
 import type { InstallOptions, InstallResult } from "./types.js";
 import { runUninstall, uninstallPlanSteps } from "./uninstall.js";
 
@@ -849,6 +850,10 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 		const writeNotice = (text: string): void => {
 			io.stdout.write(cards === undefined ? text : cards.notice(text));
 		};
+		const confirm: OfferInput["confirm"] =
+			cards === undefined
+				? ({ question }) => askPlain(opts, io, async (rl) => /^\s*y/iu.test(await rl.question(question)))
+				: ({ title, note }) => cards.confirm({ title, note, initial: false, yes: "install", no: "skip" });
 		let asked = false;
 		// The pack offer comes with a new payload; LitCodex's own --yes is not consent to it.
 		if (marketplacePayload?.changed === true && interactiveInstall(opts, io)) {
@@ -858,10 +863,7 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 					cwd: io.repoRoot,
 					interactive: true,
 					write: writeNotice,
-					confirm:
-						cards === undefined
-							? ({ question }) => askPlain(opts, io, async (rl) => /^\s*y/iu.test(await rl.question(question)))
-							: ({ title, note }) => cards.confirm({ title, note, initial: false, yes: "install", no: "skip" }),
+					confirm,
 				});
 				asked = outcome === "installed" || outcome === "declined" || outcome === "failed";
 			} catch (err) {
@@ -878,6 +880,21 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 			asked,
 			...checkLineFor(io),
 		});
+		// The LIT card in Tern goes with the payload: ours is brought up to date, and a person is asked once.
+		if (marketplacePayload?.changed === true) {
+			try {
+				await offerTernBar({
+					env: homeEnv(io, opts.codexHome),
+					interactive: interactiveInstall(opts, io),
+					write: opts.json ? () => {} : writeNotice,
+					confirm,
+				});
+			} catch (err) {
+				if (!(err instanceof CardAbort)) throw err;
+				stopOnInterrupt(err, decorate);
+				return emitError(io, err);
+			}
+		}
 	}
 	if (ends !== undefined && !opts.json) {
 		const lines = [font?.status === "present" ? undefined : font?.line, ends]
@@ -998,16 +1015,23 @@ export function runUninstallCli(args: readonly string[], io: RouteIo = defaultIo
 	const agentRemoval = removeGlobalAgentFile(codexHome, PACKAGE_VERSION);
 	clearAttributionMode(codexHome);
 	let fontRemoval: string | null = null;
+	let ternRemoval: string | null = null;
 	if (result.ok) {
 		const own = homeEnv(io, codexHome);
 		fontRemoval = removeIconFont({ env: own, codexHome });
 		removeGlyphs(own);
 		forgetFontTry(own);
 		removeUserAutoHandoff(own);
+		ternRemoval = removeTernBar(own);
 	}
 
 	if (json) {
-		const report = { ...result, agentFile: agentRemoval, ...(fontRemoval === null ? {} : { iconFont: fontRemoval }) };
+		const report = {
+			...result,
+			agentFile: agentRemoval,
+			...(fontRemoval === null ? {} : { iconFont: fontRemoval }),
+			...(ternRemoval === null ? {} : { ternBar: ternRemoval }),
+		};
 		io.stdout.write(`${JSON.stringify(report)}\n`);
 	} else {
 		if (cards !== undefined) {
@@ -1017,6 +1041,7 @@ export function runUninstallCli(args: readonly string[], io: RouteIo = defaultIo
 		}
 		io.stdout.write(`${agentRemoval}\n`);
 		if (fontRemoval !== null) io.stdout.write(`${fontRemoval}\n`);
+		if (ternRemoval !== null) io.stdout.write(`${ternRemoval}\n`);
 		if (result.ok) {
 			io.stdout.write("litcodex uninstall: complete\n");
 		} else {

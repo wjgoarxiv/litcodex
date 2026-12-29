@@ -628,6 +628,33 @@ litcodex screen-status on
 
 </details>
 
+### Tern 터미널에서
+
+[Tern](https://docs.stencil.so/tern)은 `codex`를 자기 채팅창으로 엽니다. 그 창에는 LIT 카드도 푸터도 나오지 않습니다. 대신 작은 플러그인
+하나가 창 맨 아래에 카드를 보여 줍니다. 상태(`WORK`, `REVIEW`, `YOUR TURN`, `DONE`), 단계, 계획의 진행 수와 다음 할 일, 기다리는 일, 지금
+도는 도구와 시간, 도우미 셋까지, 스킬이 나오고, 맨 아랫줄에 컨텍스트, 한도, 브랜치, 모델이 나옵니다. 보고 있는 칸을 따라가고, Codex 채팅이 없는
+칸에는 아무것도 나오지 않습니다. `🔥 LIT`를 누르면 한 줄로 접히고, 낮은 창에서는 처음부터 한 줄입니다.
+
+```bash
+litcodex tern install
+```
+
+무엇을 하는지 보여 준 뒤 물어보고, `--yes`를 붙이면 바로 합니다. Tern이 있는 컴퓨터에서는 `litcodex install`과 `litcodex update`가 한 번
+묻고, 아니오라고 하면 기억합니다. 한 번 넣으면 그다음부터는 업데이트할 때 함께 새 판으로 바뀝니다.
+
+<details>
+<summary>빼는 법과 읽는 파일</summary>
+
+`litcodex tern remove`로 빼고, `litcodex tern status`로 들어 있는지 확인합니다. `litcodex uninstall`도 이 카드를 함께 뺍니다. Tern 플러그인은
+사용자와 같은 권한으로 돌기 때문에, LitCodex는 Tern의 `tern plugin install`로만 넣고 Tern 설정은 바꾸지 않습니다. LitCodex가 넣지 않은
+같은 이름의 플러그인, 링크로 걸어 둔 것, 직접 고친 사본은 바꾸지도 지우지도 않고 자리만 알려 줍니다.
+
+이 카드는 이 컴퓨터의 채팅만 보여 줍니다. 다른 컴퓨터에 연결한 칸의 상태는 나오지 않습니다. 칸마다 `$CODEX_HOME/litcodex/tern/`의 작은 파일
+하나를 읽으며, 그 파일에는 이름, 숫자, 시각만 있고 프롬프트 글이나 경로는 없습니다. `CODEX_HOME`이 여러 개면 `litcodex tern install`을
+실행할 때의 것을 따라갑니다.
+
+</details>
+
 ### Codex 맨 아래에
 
 ```bash
@@ -931,6 +958,7 @@ Codex 홈, `.git/hooks`, `.git/config`, 실행 자신의 상태 파일은 계속
 | --- | --- |
 | `litcodex install` | LitCodex 플러그인과 훅 등록 |
 | `litcodex doctor` | 설치, 루프 상태, 호스트 기능, 실제 적용된 설정 진단 |
+| `litcodex tern install`, `remove` 또는 `status` | Tern 터미널의 맨 아래에 Codex 채팅의 LIT 카드를 넣거나 빼기. 먼저 물어봄 |
 | `litcodex uninstall` | 플러그인과 LitCodex가 관리하는 설정 제거 |
 | `litcodex update` | npm 레지스트리를 지금 확인해 가장 새 LitCodex를 설치. 검사를 통과하지 못한 사본은 되돌림 |
 | `litcodex path` | 설치된 플러그인 폴더를 출력. 설치 전에는 설치 명령을 출력하고 종료 코드 1 |

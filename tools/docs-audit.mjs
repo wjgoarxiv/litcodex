@@ -268,6 +268,7 @@ function classifyInvocation(first, tail) {
 	}
 	const TOP = [
 		"install",
+		"tern",
 		"doctor",
 		"uninstall",
 		"hud",

@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - A conversation you resume in another folder (`codex resume` there, or `-C`) keeps its automatic handoff. LitCodex brings the handoff saved in the old folder into the conversation once, names where it is, and does not ask for a second one. Before, it looked only in the new folder, found nothing and asked again. The old folder is only read, and another conversation's `HANDOFF.md` in the new folder stays untouched.
+- In the Tern terminal, which opens Codex in a chat window without the LIT card, the card now stands at the foot of the window: the state, the stages, the plan with its count and next task, what waits for you, the running tool with its time, helpers, skills, and context and limits. It makes its own room, so it covers nothing; a click on `🔥 LIT` folds it to one row. `litcodex tern install` adds it after a y/N, `litcodex tern remove` takes it out, and install and update ask once when Tern is on your computer.
 
 ## [1.1.23] - 2026-12-28
 

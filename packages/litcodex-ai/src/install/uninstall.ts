@@ -75,6 +75,7 @@ export function uninstallPlanSteps(codexHome: string): readonly string[] {
 		`Remove the LIT sunset footer from ${join(codexHome, "config.toml")} when it is on`,
 		`Remove the icon font files LitCodex added, while they are unchanged, and the notes in ${join(codexHome, "litcodex", "glyphs.json")} (an older install's pill-end choice) and ${join(codexHome, "litcodex", "icon-font-try.json")} (the daily font look); other products on this machine may then draw square ends`,
 		`Remove the automatic handoff default in ${join(codexHome, "litcodex", "auto-handoff.json")}; a project's own \`lit-handoff auto\` setting stays`,
+		"Take the LIT card out of Tern when LitCodex put it there and it is unchanged; Tern's settings stay",
 		`Remove the LitFamily block from ${join(codexHome, "AGENTS.md")} (your own text stays; a file the block alone created is deleted)`,
 		`If the marketplace root or config.toml is a symlink or otherwise unsafe, uninstall refuses to change anything`,
 	];

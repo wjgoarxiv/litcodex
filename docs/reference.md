@@ -641,6 +641,35 @@ status line.
 
 </details>
 
+### In the Tern terminal
+
+[Tern](https://docs.stencil.so/tern) opens `codex` in a chat window of its own, where the LIT card and the footer do not
+appear. One small plugin puts the card at the foot of that window instead: the state (`WORK`, `REVIEW`, `YOUR TURN`,
+`DONE`), the stages, the plan with its count and next task, what waits for you, the running tool with its time, up to
+three helpers, the skills, and at the bottom context, limits, branch and model. It follows the pane you are in, and a
+pane without a Codex chat shows nothing. A click on `🔥 LIT` folds it to one row; in a low window it is one row anyway.
+
+```bash
+litcodex tern install
+```
+
+It shows what it does and asks first; `--yes` does it at once. `litcodex install` and `litcodex update` ask once when
+Tern is on your computer, and a no is remembered. After that an update keeps the plugin current.
+
+<details>
+<summary>Taking it out, and what it reads</summary>
+
+`litcodex tern remove` takes the card out, `litcodex tern status` says whether it is there, and `litcodex uninstall`
+takes it out too. A Tern plugin runs with your rights, so LitCodex installs it through Tern's own `tern plugin install`
+and changes no Tern setting. A plugin of the same name that LitCodex did not install, a linked one, or a copy you edited
+is never replaced or removed; the command names its place instead.
+
+The card shows chats on this computer only, not ones in a pane connected to another machine. It reads one small file per
+pane in `$CODEX_HOME/litcodex/tern/`, which holds names, counts and times, no prompt text and no path. With more
+than one `CODEX_HOME`, the card follows the one `litcodex tern install` ran with.
+
+</details>
+
 ### In the Codex footer
 
 ```bash
@@ -953,6 +982,7 @@ always sends its full activation, because its prompt carries the grant.
 | --- | --- |
 | `litcodex install` | Registers the LitCodex plugin and hook |
 | `litcodex doctor` | Diagnoses the install, loop state, host capabilities and effective config |
+| `litcodex tern install`, `remove` or `status` | Puts the LIT card for Codex chats at the foot of the Tern terminal, or takes it out; asks first |
 | `litcodex uninstall` | Removes the plugin and the config LitCodex manages |
 | `litcodex update` | Checks the npm registry now and installs the newest LitCodex; a copy that fails its check is rolled back |
 | `litcodex path` | Prints the installed plugin folder; before install it prints the install line and exits 1 |

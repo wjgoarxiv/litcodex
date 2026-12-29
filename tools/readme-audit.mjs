@@ -24,6 +24,7 @@ export const TOP_LEVEL_ROUTES = Object.freeze([
 	"doctor",
 	"uninstall",
 	"extensions",
+	"tern",
 	"agent-file",
 	"config",
 	"loop",

@@ -475,6 +475,7 @@ const PLAN_LABELS = [
 	"Footer",
 	"Round ends",
 	"Auto handoff",
+	"Tern card",
 	"AGENTS.md",
 	"Safety",
 ];

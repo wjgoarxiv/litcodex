@@ -942,6 +942,7 @@ describe("uninstall on a card", () => {
 			"Footer",
 			"Round ends",
 			"Auto handoff",
+			"Tern card",
 			"AGENTS.md",
 			"Safety",
 		])
