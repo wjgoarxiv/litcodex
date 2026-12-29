@@ -1,18 +1,11 @@
-# Another plugin of the same kind serves the chat beside ours: one card at a time, and the room goes with it.
-size 1100 700
+# Another plugin of the same kind serves the chat beside ours: both draw, each in its own chat.
+size 2100 900
 ready
 plugins load "{dir}/both"
-agent-command "printf '> '; sleep 600"
+agent-command "{dir}/chat.sh"
 new-blocks agent
 split right
-ready
+wait 1500
 split right
-ready
-wait 1500
-expect-node "[data-plugin='other'] .card[data-look='turn']"
-expect-node "html:not(:has([data-plugin='litcodex']))"
-focus left
-wait 1500
-expect-node "[data-plugin='litcodex'] .card[data-look='work']"
-expect-node "html:not(:has([data-plugin='other']))"
+wait 2500
 shot two-products

@@ -217,7 +217,7 @@ function renderHelp(): string {
 		"  litcodex workflow-check [--json]         Report whether Codex has hooks, plugins, goals and helper agents on",
 		"  litcodex workflow-stage <family> <stage> Move the LIT card's workflow map (families: main, research, loop)",
 		`  litcodex extensions list|check|install|update|remove|prune-backups|prune-versions  Manage the ${EXTENSION_IDS.length} LitFamily extensions (dry run until --yes)`,
-		"  litcodex tern install|remove|status      Show the LIT card for Codex chats at the foot of the Tern terminal (asks first)",
+		"  litcodex tern install|remove|status      Show the LIT card and status line inside Tern's Codex chats (asks first)",
 		"  litcodex config                          Show every setting, its value and its choices (writes nothing)",
 		"  litcodex config migrate                  Migrate Codex config for LitCodex",
 		"  litcodex config mark on|meta|off         Mark files the extension engines make: visible mark and metadata, metadata only, or none",

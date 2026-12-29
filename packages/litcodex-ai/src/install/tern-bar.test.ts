@@ -214,7 +214,7 @@ describe("litcodex tern install and remove", () => {
 			"a copy the user edited",
 			async (w) => {
 				await tern(w, ["install", "--yes"]);
-				writeFileSync(join(w.plugin, "card.css"), ".lit { color: red; }\n");
+				writeFileSync(join(w.plugin, "card.luau"), "-- mine\n");
 				return w.plugin;
 			},
 		],
@@ -284,12 +284,12 @@ describe("the question at the end of install and update", () => {
 		expect(await offer(w, null)).toMatchObject({ outcome: "current", text: "" });
 		const newer = join(w.root, "newer");
 		mkdirSync(newer);
-		for (const name of ["plugin.toml", "host.luau", "window.luau", "card.luau", "card.css"])
+		for (const name of ["plugin.toml", "host.luau", "window.luau", "facts.luau", "card.luau"])
 			writeFileSync(join(newer, name), `${readFileSync(join(SOURCE, name), "utf8")}\n`);
 		const next: World = { ...w, deps: { ...w.deps, source: newer } };
 		const other = { ...w.env, CODEX_HOME: join(w.root, "other") };
 		expect(await offer(next, null, other)).toMatchObject({ outcome: "updated", asked: 0 });
-		expect(readFileSync(join(w.plugin, "card.css"), "utf8")).toBe(readFileSync(join(newer, "card.css"), "utf8"));
+		expect(readFileSync(join(w.plugin, "card.luau"), "utf8")).toBe(readFileSync(join(newer, "card.luau"), "utf8"));
 		expect(paneFolder(w)).toBe(join(w.root, "home", ".codex", "litcodex", "tern"));
 	});
 

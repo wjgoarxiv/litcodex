@@ -1,15 +1,16 @@
-// src/tern-pane.ts — the facts behind the LIT card in the Tern terminal.
+// src/tern-pane.ts — the facts behind the LIT card and the status line in the Tern terminal.
 //
 // Tern shows a Codex chat in its own window, where neither the footer nor the drawn card appears. A chat in a Tern pane
 // has `TERN_PANE` in its environment, so the hooks leave the facts of the LIT card in
-// `<CODEX_HOME>/litcodex/tern/<pane>.json`, and the plugin under `plugins/litcodex/tern/` draws the file of the pane in
-// focus. The file holds names, counts and times only: no prompt text and no path. What the hooks do not know is null or
-// left out. Codex has no session-end hook, so the plugin removes a pane's file when its command ends; a new session
+// `<CODEX_HOME>/litcodex/tern/<pane>.json`, and the plugin under `plugins/litcodex/tern/` draws them inside that chat. The
+// file holds names, counts, times and the start of the last request, no path and no answer, and only its owner can read
+// it. What the hooks do not know is null or left out. Codex has no session-end hook, so the plugin removes a pane's file when its command ends; a new session
 // clears what a crash left. Without a pane nothing runs.
 import { basename, join } from "node:path";
 import { readBranch, readCardStatus, resolveThreadCwd, toolDisplayName, usageFromTranscript, } from "./card-status.js";
 import { codexHomeFrom, homeDirsOrMissing, readLiveStep, readSmallJson, sweepHomeRecords, writeHomeRecord, } from "./live-step.js";
 import { loadedPluginVersion } from "./restart-chip.js";
+import { clipLastPrompt, handoffBadge, handoffPercent } from "./turn-usage.js";
 import { sessionWork, stageName } from "./workflow-map.js";
 const PANE_DIR = "litcodex/tern";
 const MAX_PANE_BYTES = 64 * 1024;
@@ -18,6 +19,7 @@ const PANE_KEPT_MS = 24 * 60 * 60 * 1000;
 const REFRESH_MS = 60 * 60 * 1000;
 const HELPER_ROWS = 3;
 const SKILL_CHIPS = 4;
+const REQUEST_CHARS = 120;
 const STAGE_WORDS = {
     interview: "PLAN",
     plan: "PLAN",
@@ -142,6 +144,7 @@ function paneFacts(event, session, env, now) {
             .map((id) => ({ id, now: id === running && status.working })),
         foot: footOf(usageFromTranscript(event["transcript_path"], now), cwd === null ? null : readBranch(cwd), event["model"]),
         plugin: loadedPluginVersion(),
+        handoff: cwd === null ? null : handoffPercent(handoffBadge(cwd, env)),
     };
 }
 /**
@@ -165,6 +168,12 @@ function paneOf(event, env, helpers = false) {
     const last = readSmallJson(join(home, PANE_DIR, name), MAX_PANE_BYTES);
     return { home, name, session, event: event, last: last };
 }
+/** The start of the chat's last request, for the end of the status line; a hook without a prompt keeps the one before. */
+function lastRequest({ event, last, session }) {
+    const said = event["hook_event_name"] === "UserPromptSubmit" ? event["prompt"] : null;
+    const kept = last?.["session"] === session ? last["last"] : null;
+    return (clipLastPrompt(typeof said === "string" ? said : null, REQUEST_CHARS) ?? (typeof kept === "string" ? kept : null));
+}
 /** After a hook of a chat in a Tern pane: write what the card shows, when it changed. Never throws. */
 export function recordTernPane(event, env, now = Date.now()) {
     try {
@@ -175,7 +184,8 @@ export function recordTernPane(event, env, now = Date.now()) {
             sweepHomeRecords(pane.home, PANE_DIR, PANE_KEPT_MS, now);
         const written = pane.last?.["at"];
         const at = typeof written === "number" && now - written < REFRESH_MS ? written : now;
-        const record = { version: 1, session: pane.session, at, ...paneFacts(pane.event, pane.session, env, now) };
+        const facts = { ...paneFacts(pane.event, pane.session, env, now), last: lastRequest(pane) };
+        const record = { version: 1, session: pane.session, at, ...facts };
         if (JSON.stringify(pane.last) === JSON.stringify(record))
             return;
         writeHomeRecord(pane.home, PANE_DIR, pane.name, { ...record, at: now });

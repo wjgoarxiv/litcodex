@@ -1,4 +1,4 @@
-// src/tern-pane.test.ts — the per-pane state file the LIT bar in Tern reads.
+// src/tern-pane.test.ts — the per-pane state file the LIT card and the status line in Tern read.
 
 import {
 	existsSync,
@@ -118,6 +118,7 @@ describe("the pane file", () => {
 			skills: [{ id: "lit-loop", now: true }],
 			tool: { name: "thinking" },
 			waiting: null,
+			last: "lit-loop fix the secret parser",
 		});
 		run(root, 2, 5);
 		const tool = { tool_name: "Bash", tool_use_id: "u1", tool_input: { command: "ls" } };
@@ -133,9 +134,33 @@ describe("the pane file", () => {
 		});
 		expect(read(env)).toMatchObject({ look: "turn", state: "YOUR TURN", done: 2, total: 5, tool: null });
 		expect(read(env)["waiting"]).toEqual(expect.stringMatching(/\S/u));
-		const text = readFileSync(paneFile(env), "utf8");
-		expect(text).not.toContain("secret");
-		expect(text).not.toContain(root);
+		expect(read(env)["last"]).toBe("lit-loop fix the secret parser");
+		expect(readFileSync(paneFile(env), "utf8")).not.toContain(root);
+	});
+
+	it("keeps only the start of the last request, on one line, and forgets it with the session", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("UserPromptSubmit", root, env, { prompt: `make\n\tit \u0007red ${"가".repeat(200)} the end` });
+		const last = String(read(env)["last"]);
+		expect(last).toMatch(/^make it red 가+…$/u);
+		expect(last.length).toBeLessThanOrEqual(120);
+		await hook("SessionStart", root, env, { source: "startup", session_id: "sess-b" });
+		expect(read(env)["last"]).toBeNull();
+	});
+
+	it("tells the percent of the automatic handoff once the user set one", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("SessionStart", root, env, { source: "startup" });
+		expect(read(env)["handoff"]).toBeNull();
+		await hook(
+			"SessionStart",
+			root,
+			{ ...env, LITCODEX_AUTO_HANDOFF: "1", LITCODEX_AUTO_HANDOFF_PERCENT: "35" },
+			{ source: "startup" },
+		);
+		expect(read(env)["handoff"]).toBe(35);
 	});
 
 	it("carries the context and quota figures, the branch and the model, and nothing it does not know", async () => {
@@ -182,7 +207,7 @@ describe("the pane file", () => {
 	it("is private to the user and left alone while nothing changes", async () => {
 		const root = workspace();
 		const env = inPane("7");
-		await hook("SessionStart", root, env, { source: "startup" });
+		await hook("UserPromptSubmit", root, env, { prompt: "hello there" });
 		expect(statSync(paneFile(env)).mode & 0o777).toBe(0o600);
 		const before = statSync(paneFile(env)).ino;
 		await hook("UserPromptSubmit", root, env, { prompt: "hello there" });

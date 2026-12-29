@@ -1,0 +1,12 @@
+# A shell and three chats in a column: the page does not tell the middle ones apart, so they get no card.
+size 1100 2000
+ready
+agent-command "{dir}/chat.sh"
+new-blocks agent
+split down
+wait 1500
+split down
+wait 1500
+split down
+wait 2500
+shot column

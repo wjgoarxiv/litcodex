@@ -1,6 +1,0 @@
-# Under 520 px one row is left.
-size 1100 430
-ready
-wait 1500
-expect-node "[data-plugin='litcodex'] .card"
-shot low

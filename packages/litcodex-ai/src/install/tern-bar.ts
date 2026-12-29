@@ -1,4 +1,4 @@
-// `litcodex tern install|remove|status`: the LIT card at the foot of the Tern terminal, and its one y/N question.
+// `litcodex tern install|remove|status`: the LIT card and status line inside Tern's Codex chats, and their one y/N question.
 //
 // Tern draws a Codex chat in its own window, so the LIT card and footer do not appear there. The plugin in
 // `plugins/litcodex/tern/` draws it from the small files the hooks leave (lit-loop's tern-pane.ts). A Tern plugin
@@ -329,7 +329,7 @@ export async function offerTernBar(input: TernOfferInput, deps: TernDeps = {}): 
 			writeRecord(env, { declined: true });
 			return "remembered";
 		}
-		const note = `Tern shows Codex chats without the LIT card. Add the card to the foot of its window? This copies a small plugin into ${place.path}; it runs inside Tern with your rights, and no Tern setting changes.`;
+		const note = `Tern shows Codex chats without the LIT card and status line. Add them inside each chat? This copies a small plugin into ${place.path}; it runs inside Tern with your rights, and no Tern setting changes.`;
 		if (!(await input.confirm({ title: "LIT card in Tern", note, question: `${note} [y/N] ` }))) {
 			writeRecord(env, { declined: true });
 			write(`Skipped. Add it later with ${ADD_LATER}; LitCodex will not ask again here.\n`);
