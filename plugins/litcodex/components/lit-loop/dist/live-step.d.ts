@@ -33,11 +33,15 @@ export declare function readSmallJson(path: string, maxBytes?: number): unknown;
 export declare function plainDirsOrMissing(base: string, rel: string): boolean;
 /** `plainDirsOrMissing` for a path that starts with `litcodex/` under a Codex home (see `homeRoot`). */
 export declare function homeDirsOrMissing(home: string, rel: string): boolean;
+/** A record only its owner may read, in the `litcodex/…` folder `rel` of a Codex home; false when it was not written. */
+export declare function writeHomeRecord(home: string, rel: string, name: string, value: unknown): boolean;
+/** Remove the plain `.json` files in the `litcodex/…` folder `rel` that nobody wrote for `maxAgeMs`. Never throws. */
+export declare function sweepHomeRecords(home: string, rel: string, maxAgeMs: number, now?: number): void;
 /**
  * Write `text` to `path` through a new temp file beside it and a rename. The temp name is random and
  * opened exclusively, so a file or symlink planted at a guessable name is never written through.
  */
-export declare function writeFileAtomic(path: string, text: string): void;
+export declare function writeFileAtomic(path: string, text: string, mode?: number): void;
 export declare function liveStepPath(repoRoot: string, sessionId: string): string | null;
 /** True when every folder of `rel` under `base` is a real directory (no symlink on the way). */
 export declare function plainDirs(base: string, rel: string): boolean;

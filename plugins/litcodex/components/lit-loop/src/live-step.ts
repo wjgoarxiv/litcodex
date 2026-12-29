@@ -17,6 +17,7 @@ import {
 	lstatSync,
 	mkdirSync,
 	openSync,
+	readdirSync,
 	readSync,
 	realpathSync,
 	renameSync,
@@ -139,15 +140,44 @@ export function homeDirsOrMissing(home: string, rel: string): boolean {
 	return root !== null && plainDirOrMissing(root) && plainDirsOrMissing(root, rel.slice("litcodex/".length));
 }
 
-/** Write `value` as JSON through a temp file and a rename, inside `dir` under `base`. Never throws. */
-function writeRecord(base: string, rel: string, name: string, value: unknown, allowed = plainDirsOrMissing): void {
+/** Write `value` as JSON through a temp file and a rename, inside `dir` under `base`; false when it was not written. Never throws. */
+function writeRecord(
+	base: string,
+	rel: string,
+	name: string,
+	value: unknown,
+	allowed = plainDirsOrMissing,
+	mode?: number,
+): boolean {
 	try {
-		if (!allowed(base, rel)) return;
+		if (!allowed(base, rel)) return false;
 		const dir = join(base, rel);
 		mkdirSync(dir, { recursive: true });
-		writeFileAtomic(join(dir, name), `${JSON.stringify(value)}\n`);
+		writeFileAtomic(join(dir, name), `${JSON.stringify(value)}\n`, mode);
+		return true;
 	} catch {
 		// The card shows the last good record; a hook never fails because of it.
+		return false;
+	}
+}
+
+/** A record only its owner may read, in the `litcodex/…` folder `rel` of a Codex home; false when it was not written. */
+export function writeHomeRecord(home: string, rel: string, name: string, value: unknown): boolean {
+	return writeRecord(home, rel, name, value, homeDirsOrMissing, 0o600);
+}
+
+/** Remove the plain `.json` files in the `litcodex/…` folder `rel` that nobody wrote for `maxAgeMs`. Never throws. */
+export function sweepHomeRecords(home: string, rel: string, maxAgeMs: number, now = Date.now()): void {
+	try {
+		if (!homeDirsOrMissing(home, rel)) return;
+		const dir = join(home, rel);
+		for (const name of readdirSync(dir)) {
+			if (!name.endsWith(".json")) continue;
+			const stat = lstatSync(join(dir, name), { throwIfNoEntry: false });
+			if (stat?.isFile() === true && now - stat.mtimeMs > maxAgeMs) rmSync(join(dir, name), { force: true });
+		}
+	} catch {
+		// No folder yet, or not ours to read.
 	}
 }
 
@@ -155,10 +185,10 @@ function writeRecord(base: string, rel: string, name: string, value: unknown, al
  * Write `text` to `path` through a new temp file beside it and a rename. The temp name is random and
  * opened exclusively, so a file or symlink planted at a guessable name is never written through.
  */
-export function writeFileAtomic(path: string, text: string): void {
+export function writeFileAtomic(path: string, text: string, mode = 0o666): void {
 	const tmp = `${path}.${process.pid}.${randomBytes(8).toString("hex")}.tmp`;
 	try {
-		writeFileSync(tmp, text, { flag: "wx" });
+		writeFileSync(tmp, text, { flag: "wx", mode });
 		renameSync(tmp, path);
 	} catch (error) {
 		if ((error as NodeJS.ErrnoException).code !== "EEXIST") rmSync(tmp, { force: true });

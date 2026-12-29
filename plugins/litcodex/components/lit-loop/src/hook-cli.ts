@@ -10,7 +10,13 @@
 import { isAbsolute } from "node:path";
 import { Writable } from "node:stream";
 import { adhdSuggestion } from "./adhd-suggest.js";
-import { claimReloadContext, evaluateAutoHandoffStop, recordCompaction, takeReloadContext } from "./auto-handoff.js";
+import {
+	claimMovedHandoff,
+	claimReloadContext,
+	evaluateAutoHandoffStop,
+	recordCompaction,
+	takeReloadContext,
+} from "./auto-handoff.js";
 import {
 	applyAutoHandoffRoute,
 	clearManagedCompactionWhenOff,
@@ -173,29 +179,18 @@ export async function runUserPromptSubmitHookCli(
 	repoRoot = process.cwd(),
 	auto: AutoHandoffHookOptions = {},
 ): Promise<number> {
-	const decoded = await readStdin(stdin);
-	if (decoded === null) {
-		stderr.write(errorLine("LIT_HOOK_STDIN_TOO_LARGE", TOO_LARGE_MESSAGE));
-		return 2;
-	}
+	const event = await readHookEvent(stdin, stderr);
+	if (event.exit !== null) return event.exit;
+	const code = answerPrompt(event.parsed, stdout, repoRoot, auto);
+	return code;
+}
 
-	// A3 A4 ordering: strip ONE leading BOM, then empty-check, then parse.
-	let raw = decoded;
-	if (raw.charCodeAt(0) === 0xfeff) {
-		raw = raw.slice(1);
-	}
-	if (raw.trim().length === 0) {
-		return 0;
-	}
-
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(raw);
-	} catch {
-		stderr.write(errorLine("LIT_HOOK_STDIN_INVALID_JSON", INVALID_JSON_MESSAGE));
-		return 2;
-	}
-
+function answerPrompt(
+	parsed: unknown,
+	stdout: NodeJS.WritableStream,
+	repoRoot: string,
+	auto: AutoHandoffHookOptions,
+): number {
 	const route = autoHandoffRouteOutput(parsed, repoRoot, auto);
 	if (route !== "") {
 		stdout.write(hookJson(route));
@@ -463,13 +458,10 @@ function withAutoHandoffReload(
 ): string {
 	const scope = hookSessionScope(parsed, repoRoot);
 	if (scope === null) return stdout;
-	const claim = claimReloadContext(
-		scope.cwd,
-		scope.sessionId,
-		options.env ?? process.env,
-		false,
-		runOrGoalActive(scope.cwd, scope.sessionId),
-	);
+	const env = options.env ?? process.env;
+	const claim =
+		(isSubagent(parsed) ? null : claimMovedHandoff(scope.cwd, scope.sessionId, env)) ??
+		claimReloadContext(scope.cwd, scope.sessionId, env, false, runOrGoalActive(scope.cwd, scope.sessionId));
 	// A compaction between turns (`/compact`) has no SessionStart to carry the pre-compaction note, so it comes here once.
 	const note = takePrecompactNote(scope.cwd, scope.sessionId, options.now ?? Date.now());
 	if (claim === null && note === null) return stdout;
@@ -732,21 +724,18 @@ export async function runStopPlanPersistenceHookCli(
 	repoRoot = process.cwd(),
 	auto: AutoHandoffHookOptions = {},
 ): Promise<number> {
-	const decoded = await readStdin(stdin);
-	if (decoded === null) {
-		stderr.write(errorLine("LIT_HOOK_STDIN_TOO_LARGE", TOO_LARGE_MESSAGE));
-		return 2;
-	}
-	let raw = decoded;
-	if (raw.charCodeAt(0) === 0xfeff) raw = raw.slice(1);
-	if (raw.trim().length === 0) return 0;
-	let parsed: unknown;
-	try {
-		parsed = JSON.parse(raw);
-	} catch {
-		stderr.write(errorLine("LIT_HOOK_STDIN_INVALID_JSON", INVALID_JSON_MESSAGE));
-		return 2;
-	}
+	const event = await readHookEvent(stdin, stderr);
+	if (event.exit !== null) return event.exit;
+	const code = answerStop(event.parsed, stdout, repoRoot, auto);
+	return code;
+}
+
+function answerStop(
+	parsed: unknown,
+	stdout: NodeJS.WritableStream,
+	repoRoot: string,
+	auto: AutoHandoffHookOptions,
+): number {
 	clearManagedCompactionWhenOff(hookCwd(parsed, repoRoot), auto.env ?? process.env);
 	const scope = hookSessionScope(parsed, repoRoot);
 	if (scope !== null) {
@@ -916,7 +905,7 @@ async function readHookEvent(
 	}
 }
 
-/** SessionStart: after a compaction inside a turn, bring this session's fresh handoff back once. */
+/** SessionStart: after a compaction inside a turn, or in another folder, bring this session's fresh handoff back once. */
 export async function runSessionStartHookCli(
 	stdin: NodeJS.ReadableStream,
 	stdout: NodeJS.WritableStream,
@@ -947,7 +936,13 @@ export async function runSessionStartHookCli(
 		const offer = opened === null ? null : adhdSuggestion(opened.cwd, opened.sessionId);
 		// The newest open plan, found from a nested folder too, unless this session already runs a plan (X23).
 		const planNotice = opened === null || isSubagent(record) ? null : newestPlanNotice(opened.cwd, opened.sessionId);
-		const context = [offer, planNotice].filter((part): part is string => part !== null).join("\n\n");
+		const moved =
+			opened === null || isSubagent(record)
+				? null
+				: claimMovedHandoff(opened.cwd, opened.sessionId, auto.env ?? process.env);
+		const context = [moved?.text ?? null, offer, planNotice]
+			.filter((part): part is string => part !== null)
+			.join("\n\n");
 		if (context !== "") {
 			stdout.write(
 				hookJson(
@@ -962,13 +957,10 @@ export async function runSessionStartHookCli(
 	if (isSubagent(record)) return 0;
 	const scope = hookSessionScope(record, repoRoot);
 	if (scope === null) return 0;
-	const handoff = takeReloadContext(
-		scope.cwd,
-		scope.sessionId,
-		auto.env ?? process.env,
-		true,
-		runOrGoalActive(scope.cwd, scope.sessionId),
-	);
+	const env = auto.env ?? process.env;
+	const handoff =
+		claimMovedHandoff(scope.cwd, scope.sessionId, env)?.text ??
+		takeReloadContext(scope.cwd, scope.sessionId, env, true, runOrGoalActive(scope.cwd, scope.sessionId));
 	const note = takePrecompactNote(scope.cwd, scope.sessionId, auto.now ?? Date.now());
 	const reload = [handoff, note].filter((part): part is string => part !== null).join("\n\n") || null;
 	if (reload !== null) {
@@ -1193,13 +1185,14 @@ export async function runSubagentHookCli(
 ): Promise<number> {
 	const event = await readHookEvent(stdin, nullSink());
 	if (event.exit !== null) return 0;
+	const now = options.now ?? Date.now();
 	recordLanes(
 		event.parsed,
 		(parsed) => {
 			const laneEvent = subagentEvent(parsed, kind);
 			return laneEvent === null ? [] : [laneEvent];
 		},
-		options.now ?? Date.now(),
+		now,
 	);
 	return 0;
 }

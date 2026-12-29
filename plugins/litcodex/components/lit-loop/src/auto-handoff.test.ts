@@ -5,6 +5,7 @@ import {
 	existsSync,
 	mkdirSync,
 	mkdtempSync,
+	readdirSync,
 	readFileSync,
 	realpathSync,
 	rmSync,
@@ -1128,6 +1129,114 @@ describe("during a start-work run or lit-loop goal: the handoff turn goes on and
 		const reply = applyAutoHandoffRoute(root, NO_ENV, { action: "status" });
 		expect(reply).toContain(RUN_RESUME_NOTE);
 		expect(applyAutoHandoffRoute(root, OFF_ENV, { action: "status" })).not.toContain(RUN_RESUME_NOTE);
+	});
+});
+
+describe("a session that goes on in another folder", () => {
+	const good = `# Handoff\n${HANDOFF_MARKER_LABEL} sess-a\n\nNext step: row 2 half done.\n`;
+	const foreign = `# Handoff\n${HANDOFF_MARKER_LABEL} sess-b\n\nB-ONLY words\n`;
+
+	/** A asked for its handoff and got it; B is another project that holds another conversation's handoff. */
+	async function movedWorld(lit: boolean) {
+		const [a, b] = [workspace(), workspace()];
+		const env = { ...ON_60, CODEX_HOME: workspace() };
+		if (lit) await submit(a, "lit fix the parser", env);
+		const rollout = transcript(workspace(), 65_000);
+		expect((await stop(a, rollout, {}, "sess-a", env)).stdout).toContain("block");
+		writeHandoff(a, good, 2_000_000);
+		writeHandoff(b, foreign, 2_000_000);
+		return { a, b, env, rollout };
+	}
+
+	const tree = (root: string): string =>
+		readdirSync(root, { recursive: true, withFileTypes: true })
+			.filter((entry) => entry.isFile())
+			.map((entry) => join(entry.parentPath, entry.name))
+			.sort()
+			.map((path) => `${path}\n${readFileSync(path, "utf8")}`)
+			.join("\n");
+
+	it.each([
+		["never used lit", false],
+		["used lit", true],
+	])(
+		"brings the old folder's handoff once on resume and does not ask again, in a session that %s",
+		async (_n, lit) => {
+			const { a, b, env, rollout } = await movedWorld(lit);
+			const before = tree(a);
+			const opened = context(await sessionStart(b, "resume", env));
+			expect(opened).toContain(join(a, "HANDOFF.md"));
+			expect(opened).toContain("row 2 half done");
+			expect(opened).not.toContain("B-ONLY");
+			expect(opened).not.toContain("just compacted");
+			expect((await sessionStart(b, "resume", env)).stdout).not.toContain("row 2 half done");
+			expect((await submit(b, "go on please", env)).stdout).not.toContain("row 2 half done");
+			expect((await stop(b, rollout, {}, "sess-a", env)).stdout).not.toContain("block");
+			expect(tree(a)).toBe(before);
+			expect(readFileSync(join(b, "HANDOFF.md"), "utf8")).toBe(foreign);
+		},
+	);
+
+	it("does the same at the next prompt when the folder changed with no session start", async () => {
+		const { a, b, env, rollout } = await movedWorld(false);
+		const text = context(await submit(b, "go on please", env));
+		expect(text).toContain(join(a, "HANDOFF.md"));
+		expect(text).toContain("row 2 half done");
+		expect((await submit(b, "and again", env)).stdout).not.toContain("row 2 half done");
+		expect((await stop(b, rollout, {}, "sess-a", env)).stdout).not.toContain("block");
+	});
+
+	it("keeps the handoff waiting when the first prompt in the new folder is answered by the hook itself", async () => {
+		const { b, env, rollout } = await movedWorld(false);
+		expect((await submit(b, "lit approve", env)).stdout).not.toContain("row 2 half done");
+		expect((await stop(b, rollout, {}, "sess-a", env)).stdout).not.toContain("block");
+		expect(context(await submit(b, "go on please", env))).toContain("row 2 half done");
+	});
+
+	it("tells the user nothing new when the session comes back before the handoff was brought along", async () => {
+		const { a, b, env, rollout } = await movedWorld(false);
+		await stop(b, rollout, {}, "sess-a", env);
+		expect((await submit(a, "go on please", env)).stdout).not.toContain("row 2 half done");
+		expect((await stop(a, rollout, {}, "sess-a", env)).stdout).not.toContain("block");
+		await postCompact(a);
+		expect(context(await submit(a, "go on please", env))).toContain("just compacted");
+	});
+
+	it("asks again in the new folder once the context has been under the percent there", async () => {
+		const { b, env, rollout } = await movedWorld(false);
+		await sessionStart(b, "resume", env);
+		setTranscriptTokens(rollout, 20_000);
+		await stop(b, rollout, {}, "sess-a", env);
+		setTranscriptTokens(rollout, 70_000);
+		expect((await stop(b, rollout, {}, "sess-a", env)).stdout).toContain("block");
+	});
+
+	it("leaves a helper's hooks, another session and a switched-off feature alone", async () => {
+		const { b, env } = await movedWorld(false);
+		const before = tree(b);
+		const helper = {
+			hook_event_name: "SessionStart",
+			session_id: "sess-a",
+			agent_id: "h1",
+			cwd: b,
+			source: "resume",
+		};
+		expect((await drive(runSessionStartHookCli, helper, b, { env })).stdout).not.toContain("row 2 half done");
+		expect((await sessionStart(b, "resume", env, "sess-c")).stdout).not.toContain("row 2 half done");
+		const off = { ...env, LITCODEX_AUTO_HANDOFF: "0" };
+		expect((await sessionStart(b, "resume", off)).stdout).not.toContain("row 2 half done");
+		expect(tree(b)).toBe(before);
+	});
+
+	it("forgets a session's folder after 30 days", async () => {
+		const { env } = await movedWorld(false);
+		const dir = join(env.CODEX_HOME, "litcodex", "auto-handoff-roots");
+		const old = join(dir, "old.json");
+		writeFileSync(old, "{}");
+		utimesSync(old, Date.now() / 1000 - 31 * 86_400, Date.now() / 1000 - 31 * 86_400);
+		const other = workspace();
+		await stop(other, transcript(workspace(), 65_000), {}, "sess-b", env);
+		expect(readdirSync(dir).sort()).toEqual(["sess-a.json", "sess-b.json"]);
 	});
 });
 

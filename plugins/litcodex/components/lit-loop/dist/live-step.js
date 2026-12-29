@@ -9,7 +9,7 @@
 // also keeps when the newest card of the thread opened, so an older card can fold itself away. Every write
 // is atomic, skips symlinked folders and never throws; every read is size-capped and refuses symlinks.
 import { randomBytes } from "node:crypto";
-import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readSync, realpathSync, renameSync, rmSync, writeFileSync, } from "node:fs";
+import { closeSync, constants, fstatSync, lstatSync, mkdirSync, openSync, readdirSync, readSync, realpathSync, renameSync, rmSync, writeFileSync, } from "node:fs";
 import { basename, isAbsolute, join } from "node:path";
 import { clipped } from "./control-chars.js";
 import { normalizeSessionId } from "./state-paths.js";
@@ -101,27 +101,51 @@ export function homeDirsOrMissing(home, rel) {
     const root = homeRoot(home);
     return root !== null && plainDirOrMissing(root) && plainDirsOrMissing(root, rel.slice("litcodex/".length));
 }
-/** Write `value` as JSON through a temp file and a rename, inside `dir` under `base`. Never throws. */
-function writeRecord(base, rel, name, value, allowed = plainDirsOrMissing) {
+/** Write `value` as JSON through a temp file and a rename, inside `dir` under `base`; false when it was not written. Never throws. */
+function writeRecord(base, rel, name, value, allowed = plainDirsOrMissing, mode) {
     try {
         if (!allowed(base, rel))
-            return;
+            return false;
         const dir = join(base, rel);
         mkdirSync(dir, { recursive: true });
-        writeFileAtomic(join(dir, name), `${JSON.stringify(value)}\n`);
+        writeFileAtomic(join(dir, name), `${JSON.stringify(value)}\n`, mode);
+        return true;
     }
     catch {
         // The card shows the last good record; a hook never fails because of it.
+        return false;
+    }
+}
+/** A record only its owner may read, in the `litcodex/…` folder `rel` of a Codex home; false when it was not written. */
+export function writeHomeRecord(home, rel, name, value) {
+    return writeRecord(home, rel, name, value, homeDirsOrMissing, 0o600);
+}
+/** Remove the plain `.json` files in the `litcodex/…` folder `rel` that nobody wrote for `maxAgeMs`. Never throws. */
+export function sweepHomeRecords(home, rel, maxAgeMs, now = Date.now()) {
+    try {
+        if (!homeDirsOrMissing(home, rel))
+            return;
+        const dir = join(home, rel);
+        for (const name of readdirSync(dir)) {
+            if (!name.endsWith(".json"))
+                continue;
+            const stat = lstatSync(join(dir, name), { throwIfNoEntry: false });
+            if (stat?.isFile() === true && now - stat.mtimeMs > maxAgeMs)
+                rmSync(join(dir, name), { force: true });
+        }
+    }
+    catch {
+        // No folder yet, or not ours to read.
     }
 }
 /**
  * Write `text` to `path` through a new temp file beside it and a rename. The temp name is random and
  * opened exclusively, so a file or symlink planted at a guessable name is never written through.
  */
-export function writeFileAtomic(path, text) {
+export function writeFileAtomic(path, text, mode = 0o666) {
     const tmp = `${path}.${process.pid}.${randomBytes(8).toString("hex")}.tmp`;
     try {
-        writeFileSync(tmp, text, { flag: "wx" });
+        writeFileSync(tmp, text, { flag: "wx", mode });
         renameSync(tmp, path);
     }
     catch (error) {

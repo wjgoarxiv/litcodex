@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- A conversation you resume in another folder (`codex resume` there, or `-C`) keeps its automatic handoff. LitCodex brings the handoff saved in the old folder into the conversation once, names where it is, and does not ask for a second one. Before, it looked only in the new folder, found nothing and asked again. The old folder is only read, and another conversation's `HANDOFF.md` in the new folder stays untouched.
+
 ## [1.1.23] - 2026-12-28
 
 - `lit now` now sees a question the assistant closed with when it is set in bold or italics (`**Shall I push it?**`). Before, that session did not count as waiting for you. The status card says it is your turn there too.

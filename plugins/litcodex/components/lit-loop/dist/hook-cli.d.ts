@@ -37,7 +37,7 @@ export declare const CARD_OFFER_CONTEXT = "LIT card: if the `lit_card` tool (lit
 export declare const CARD_OFFER_CONTINUE_CONTEXT = "LIT card: if the `lit_card` tool is available, call it once now with no arguments; it updates by itself.";
 /** Enforce lit-plan persistence when a Stop hook event arrives. */
 export declare function runStopPlanPersistenceHookCli(stdin: NodeJS.ReadableStream, stdout: NodeJS.WritableStream, stderr: NodeJS.WritableStream, repoRoot?: string, auto?: AutoHandoffHookOptions): Promise<number>;
-/** SessionStart: after a compaction inside a turn, bring this session's fresh handoff back once. */
+/** SessionStart: after a compaction inside a turn, or in another folder, bring this session's fresh handoff back once. */
 export declare function runSessionStartHookCli(stdin: NodeJS.ReadableStream, stdout: NodeJS.WritableStream, stderr: NodeJS.WritableStream, repoRoot?: string, auto?: AutoHandoffHookOptions): Promise<number>;
 /**
  * PreCompact (manual or auto): write this session's pre-compaction note (plan, current row, working tree). A helper's

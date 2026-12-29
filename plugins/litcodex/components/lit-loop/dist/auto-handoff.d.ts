@@ -21,6 +21,8 @@ export interface AutoHandoffSession {
     readonly firedAt: number | null;
     readonly firedPercent: number | null;
     readonly lastPercent: number | null;
+    /** The folder the session came from while the handoff it saved there has not been brought back. */
+    readonly cameFrom?: string;
 }
 export interface ContextReading {
     readonly percent: number;
@@ -79,6 +81,11 @@ export interface ReloadClaim {
  * the text into its hook output calls `release` so the next prompt can try again.
  */
 export declare function claimReloadContext(repoRoot: string, sessionId: string, env: NodeJS.ProcessEnv, allowFired: boolean, runActive?: boolean): ReloadClaim | null;
+/**
+ * Claim the handoff this session saved in the folder it worked in before, or null when it did not move or nothing is
+ * waiting there. The session works in `repoRoot` from now on, so the old folder is only read.
+ */
+export declare function claimMovedHandoff(repoRoot: string, sessionId: string, env: NodeJS.ProcessEnv): ReloadClaim | null;
 /**
  * Exclusive create of `<record>.reload` (or `<record><suffix>`): its remover for the one caller that made it, null for
  * everyone else. Another one-shot, the `go` note, takes its claim the same way.
