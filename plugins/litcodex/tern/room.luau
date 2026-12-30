@@ -1,0 +1,47 @@
+-- The room a card has. Tern enlarges the input's part of a chat with the user's font: 13 px is its own size. The card lies in
+-- that part and is enlarged with it, and it is as wide as the input in each of Tern's looks. The evening and the running
+-- tool lie beside that part, so they are given the scale, and so are the limits of a chat's width and height.
+export type Room = {
+	scale: number,
+	most: number, -- px the card is wide at most; these and `side` are before the scale
+	side: number, -- px of a chat that its card never gets
+	outer: string, -- the width of the card in the chat
+	inner: string, -- the same width in the input's part
+}
+
+local room = {}
+
+--- Nobody tells the font of a phone, so its card has one size.
+room.PHONE = { scale = 1, most = 720, side = 44, outer = "min(720px, 100% - 24px)", inner = "min(720px / var(--sf-zoom, 1), 100% - 24px)" } :: Room
+
+local EDGE = 20 -- px Tern keeps free beside every chat
+-- The widest card at Tern's chat widths Standard, Wide and Full.
+local READER = { Standard = "720px", Wide = "840px", Full = "max(720px, 100% - 160px)" }
+local SPINE = { Standard = 824, Wide = 1144, Full = 9999 }
+
+function room.of(style: string?, width: string?, font: number?): Room
+	local scale = (font or 13) / 13
+	if style == "Console" then
+		return { scale = scale, most = 1040, side = EDGE, outer = "min(1040px, 100%)", inner = "min(1040px, 100%)" }
+	end
+	if style == "Spine" then
+		local most = SPINE[width or ""] or SPINE.Standard
+		return { scale = scale, most = most, side = EDGE + 96, outer = string.format("min(%dpx, 100%% - 2 * max(16px, min(40px, 4%%)) - 16px)", most), inner = "calc(100% - 2 * var(--sp-side) - 16px)" }
+	end
+	local most = READER[width or ""] or READER.Standard
+	local wide = string.format("min(%s, 100%% - 32px)", most)
+	return { scale = scale, most = if width == "Full" then 9999 elseif width == "Wide" then 840 else 720, side = EDGE + (if width == "Full" then 160 else 32), outer = wide, inner = wide }
+end
+
+--- What the user chose in Tern's settings. A Tern without one of them has its usual look.
+function room.chosen(settings: any): Room
+	local function ask(name: string): any
+		local ok, answer = pcall(function()
+			return settings:get(name)
+		end)
+		return if ok then answer else nil
+	end
+	return room.of(ask("surface_chat"), ask("chat_width"), tonumber(ask("ui_font_size") or ask("font_size")))
+end
+
+return room

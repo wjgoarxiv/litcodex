@@ -106,6 +106,7 @@
         "marketplace/plugins/litcodex/tern/mark.luau",
         "marketplace/plugins/litcodex/tern/phone.luau",
         "marketplace/plugins/litcodex/tern/plugin.toml",
+        "marketplace/plugins/litcodex/tern/room.luau",
         "marketplace/plugins/litcodex/tern/window.luau",
         "marketplace/plugins/litcodex/tern-phone/host.luau",
         "marketplace/plugins/litcodex/tern-phone/phone.css",

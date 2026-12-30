@@ -4,6 +4,7 @@
 local tern = require("tern")
 local facts = require("./facts")
 local card = require("./card")
+local room = require("./room")
 
 local MAX_BYTES = 64 * 1024
 local PICTURES_MS = 150 -- what Tern needs to read new pictures
@@ -201,6 +202,7 @@ local function look(cx)
 	local sheets, ticks, pictures = {}, {}, {}
 	local kept: { [number]: Drawn }, working: { [number]: Work } = {}, {}
 	wanted = {}
+	local size = room.chosen(cx.settings)
 	for _, chat in chats(session) do
 		local pane = chat.pane
 		local ok, raw = pcall(tern.fs.read, string.format("%s/%d.json", dir, pane), MAX_BYTES)
@@ -212,6 +214,7 @@ local function look(cx)
 			end
 		end
 		if m then
+			m.room = size
 			local status = facts.status(m, function()
 				return input(session, pane, now)
 			end, now)

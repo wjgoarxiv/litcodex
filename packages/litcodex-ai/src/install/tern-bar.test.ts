@@ -427,6 +427,7 @@ describe("the question at the end of install and update", () => {
 			"glow.luau",
 			"mark.luau",
 			"phone.luau",
+			"room.luau",
 		])
 			writeFileSync(join(newer, name), `${readFileSync(join(SOURCE, name), "utf8")}\n`);
 		cpSync(`${SOURCE}-phone`, `${newer}-phone`, { recursive: true });

@@ -181,6 +181,11 @@ const done = [
 			assert.deepEqual(high("two"), [withCard(8), withCard(5, 2)], "each chat shows its own file");
 			assert.deepEqual(high("from-the-shell"), high("two"), "nothing jumps when the focus moves");
 			assert.deepEqual(high("broken"), [withCard(8), LOW, BARE], "a broken file draws nothing");
+			const [work, , bare] = high("large");
+			assert.ok(
+				Math.abs(bare - (BARE * 15) / 13) <= 2 && Math.abs(work - (withCard(8) * 15) / 13) <= 2,
+				`the card grows with the font as the input does: ${work}, ${bare}`,
+			);
 		},
 	}),
 	scene("column", {

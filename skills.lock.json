@@ -2569,6 +2569,7 @@
 		"plugins/litcodex/tern/mark.luau",
 		"plugins/litcodex/tern/phone.luau",
 		"plugins/litcodex/tern/plugin.toml",
+		"plugins/litcodex/tern/room.luau",
 		"plugins/litcodex/tern/window.luau",
 		"plugins/litcodex/test/fixtures/codex-schema-contract.json",
 		"plugins/litcodex/test/fixtures/metadata-invariants.json",
