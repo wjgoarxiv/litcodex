@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.25] - 2026-12-30
 
 - LitCodex now finds the Tern terminal on Windows and Linux as well as on macOS, also in Tern's own folder when `tern` is not on `PATH`, and offers the LIT card for its chats there. If you add Tern later, the next `litcodex install` asks too, even when LitCodex itself is already current. Another program that happens to be called `tern` is passed over, and without Tern `litcodex --help` no longer mentions it.
 
