@@ -19,8 +19,8 @@ it asks one more: whether to add the short LitFamily block to the global `~/.cod
 it, no leaves the file alone and remembers off, `install --yes` answers yes, and `--no-agent-file` skips it. If you
 say yes and have not chosen before, a last question asks whether the block should also ask for no AI attribution.
 On a fresh install the lead is
-`gpt-6.3-astra` at `xhigh` and ordinary helpers use `gpt-6-luna` at `max`. Pick another supported model
-and effort if you prefer.
+`gpt-6.3-astra` at `xhigh` and ordinary helpers use `gpt-6-luna` at `max`. You can pick any other model
+and effort that your installed Codex lists.
 
 Everything comes in the npm package, so there is nothing to clone and no GitHub sign-in. You need your
 Codex sign-in and model access once real model work starts.
@@ -101,7 +101,8 @@ from Codex CLI 0.162 and 0.163; other Codex versions may word or place hook line
 Run interactively, the installer asks four questions: which model leads, which model helps, which output style
 you like, and at what percent of the context window LIT saves a handoff (a dial; see
 [automatic handoff](./auto-handoff.md#choose-the-default-when-you-install)). Each one is a card. Move with the arrow keys, or type a row's number, and press Enter; Enter alone keeps the
-highlighted default: the recommended models and your current output style. Answered cards fold to one line each. The
+highlighted default: the recommended models and your current output style. The model cards list what your installed Codex
+offers; a model newer than your LitCodex carries the note "new in your Codex". Answered cards fold to one line each. The
 last card lists the route the installer is about to write, and nothing is written until you press Enter there. After
 the steps it asks about the short LitFamily block for the global `~/.codex/AGENTS.md`, with `y` and `n` or the arrow
 keys. Ctrl+C stops at any card, and Esc never answers one.

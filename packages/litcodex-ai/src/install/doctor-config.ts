@@ -1,9 +1,5 @@
 import { modelDefinition } from "../config-migration/catalog.js";
-import {
-	EXPLICIT_GPT56_SOL_MODEL,
-	type ReasoningEffort,
-	unsafeEffectiveRoute,
-} from "../config-migration/gpt56-policy.js";
+import { EXPLICIT_GPT56_SOL_MODEL, unsafeEffectiveRoute } from "../config-migration/gpt56-policy.js";
 import { hasReservedSpawnSchemaMismatch } from "../config-migration/multi-agent-v2-guard.js";
 import { readRootSettings } from "../config-migration/root-settings.js";
 import type { ReadonlyFsLike } from "./codex.js";
@@ -57,7 +53,7 @@ export function inspectEffectiveConfig(fs: ReadonlyFsLike, configPath: string): 
 function isManagedRoute(model: string, effort: string): boolean {
 	const definition = modelDefinition(model);
 	return (
-		definition?.configurableEfforts.includes(effort as ReasoningEffort) === true &&
+		definition?.configurableEfforts.includes(effort) === true &&
 		unsafeEffectiveRoute({ model, model_reasoning_effort: effort }) === null
 	);
 }

@@ -178,8 +178,7 @@ function managedRoute(
 	configPath: string,
 ): Partial<ReasoningProfile> | null {
 	try {
-		const state: unknown = JSON.parse(deps.fs.readFileSync?.(resolveStatePath(env), "utf8") ?? "");
-		const files = typeof state === "object" && state !== null ? (state as { files?: unknown }).files : undefined;
+		const files = readMigrationState(deps, env)?.files;
 		const entry =
 			typeof files === "object" && files !== null ? (files as Record<string, unknown>)[configPath] : undefined;
 		if (typeof entry !== "object" || entry === null) return null;
@@ -192,10 +191,24 @@ function managedRoute(
 	}
 }
 
+/** The migration state as it was read, unchecked; null when there is none. */
+function readMigrationState(
+	deps: UninstallDeps,
+	env: NodeJS.ProcessEnv,
+): { readonly files?: unknown; readonly helper?: unknown } | null {
+	try {
+		const state: unknown = JSON.parse(deps.fs.readFileSync?.(resolveStatePath(env), "utf8") ?? "");
+		return typeof state === "object" ? state : null;
+	} catch {
+		return null;
+	}
+}
+
 function removeManagedAgents(deps: UninstallDeps): void {
 	if (!isDirectoryNonSymlink(deps, deps.codexHome)) return;
 	const managedDefault = join(deps.codexHome, "litcodex-default.toml");
-	if (isManagedNativeDefault(deps, managedDefault) && removeNativeDefaultBinding(deps, managedDefault)) {
+	const helper = deps.env === undefined ? undefined : readMigrationState(deps, deps.env)?.helper;
+	if (isManagedNativeDefault(deps, managedDefault, helper) && removeNativeDefaultBinding(deps, managedDefault)) {
 		try {
 			deps.fs.rmSync(managedDefault);
 		} catch {
@@ -267,12 +280,12 @@ const MANAGED_DEFAULT_EFFORTS: Readonly<Record<string, readonly string[]>> = Obj
 	]),
 );
 
-function isManagedNativeDefault(deps: UninstallDeps, path: string): boolean {
+function isManagedNativeDefault(deps: UninstallDeps, path: string, helper: unknown): boolean {
 	if (!deps.fs.existsSync(path) || !isRegularNonSymlink(deps, path) || deps.fs.readFileSync === undefined) {
 		return false;
 	}
 	try {
-		return isManagedNativeDefaultContent(deps.fs.readFileSync(path, "utf8"));
+		return isManagedNativeDefaultContent(deps.fs.readFileSync(path, "utf8"), helper);
 	} catch {
 		return false;
 	}
@@ -296,7 +309,8 @@ function isRegularNonSymlink(deps: UninstallDeps, path: string): boolean {
 	}
 }
 
-function isManagedNativeDefaultContent(content: string): boolean {
+/** `helper` is the route the migration state says LitCodex wrote: a model or effort our own list does not have. */
+function isManagedNativeDefaultContent(content: string, helper: unknown): boolean {
 	const lines = content.split("\n");
 	if (
 		lines.slice(0, MANAGED_DEFAULT_HEADER.length).join("\n") !== MANAGED_DEFAULT_HEADER.join("\n") ||
@@ -308,8 +322,10 @@ function isManagedNativeDefaultContent(content: string): boolean {
 	const model = lines[3]?.match(/^model = "([^"\r\n]+)"$/u)?.[1] ?? "";
 	const effort = lines[4]?.match(/^model_reasoning_effort = "([^"\r\n]+)"$/u)?.[1] ?? "";
 	const body = lines.slice(6).join("\n");
+	const written = (helper ?? {}) as Partial<ReasoningProfile>;
 	return (
-		MANAGED_DEFAULT_EFFORTS[model]?.includes(effort) === true &&
+		(MANAGED_DEFAULT_EFFORTS[model]?.includes(effort) === true ||
+			(written.model === model && written.model_reasoning_effort === effort)) &&
 		createHash("sha256").update(body).digest("hex") === MANAGED_DEFAULT_BODY_SHA256
 	);
 }

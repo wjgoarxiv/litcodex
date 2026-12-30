@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { hostReportedContextPressure } from "./context-pressure.js";
-import { managedGpt56Slug, resolveModelMetadata } from "./model-metadata.js";
+import { managedGpt56Slug, modelNamesSlug, resolveModelMetadata } from "./model-metadata.js";
 const DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT = 95;
 const ESTIMATED_TRANSCRIPT_CHARS_PER_TOKEN = 3;
 const PROJECTED_INJECTION_CHARS_PER_TOKEN = 2;
@@ -48,38 +48,23 @@ function dynamicPostCompactMaxResultChars(context) {
     return Math.max(POST_COMPACT_MIN_GUIDE_CHARS, Math.floor(injectableTokens * PROJECTED_INJECTION_CHARS_PER_TOKEN));
 }
 function resolveModelContextBudget(context) {
-    const gpt56Slug = managedGpt56Slug(context.model);
-    if (gpt56Slug === null) {
-        return modelContextBudgetFor(context.model) ?? fallbackModelContextBudget();
+    const preset = MODEL_CONTEXT_BUDGETS.find((budget) => modelNamesSlug(context.model, budget.slug));
+    if (preset !== undefined) {
+        return preset;
     }
-    if (context.modelMetadata !== undefined) {
-        return context.modelMetadata !== null && context.modelMetadata.slug === gpt56Slug
-            ? {
-                slug: gpt56Slug,
-                contextWindowTokens: context.modelMetadata.contextWindow,
-                effectivePercent: DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT,
-            }
-            : null;
-    }
-    const resolved = resolveModelMetadata(context.model);
-    return resolved.state === "available"
-        ? {
-            slug: resolved.metadata.slug,
-            contextWindowTokens: resolved.metadata.contextWindow,
+    const metadata = context.modelMetadata === undefined ? hostModelMetadata(context.model) : context.modelMetadata;
+    if (metadata !== null && modelNamesSlug(context.model, metadata.slug)) {
+        return {
+            slug: metadata.slug,
+            contextWindowTokens: metadata.contextWindow,
             effectivePercent: DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT,
-        }
-        : null;
-}
-function modelContextBudgetFor(model) {
-    const normalizedModel = model.trim().toLowerCase();
-    for (const budget of MODEL_CONTEXT_BUDGETS) {
-        if (normalizedModel === budget.slug ||
-            normalizedModel.endsWith(`.${budget.slug}`) ||
-            normalizedModel.endsWith(`/${budget.slug}`)) {
-            return budget;
-        }
+        };
     }
-    return undefined;
+    return managedGpt56Slug(context.model) === null ? fallbackModelContextBudget() : null;
+}
+function hostModelMetadata(model) {
+    const resolved = resolveModelMetadata(model);
+    return resolved.state === "available" ? resolved.metadata : null;
 }
 function fallbackModelContextBudget() {
     return {

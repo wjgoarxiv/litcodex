@@ -562,10 +562,23 @@ These are facts about Codex that the Start Work autopilot works around. It canno
 On fresh installs, the default lead route is `gpt-6.3-astra` with `xhigh` effort and the default helper route is
 `gpt-6-luna` with `max`. An explicit managed `--reconfigure` applies the selected route and does not override an
 explicit model choice. This is the product's selected route, not a claim about host metadata, entitlement, or model
-execution. The shipped `model-catalog.json` is authoritative: GPT-6 Astra and Sol support
-`low|medium|high|xhigh|max|ultra`, GPT-6.3 Astra supports `low` through `max`, and GPT-6 Luna intentionally omits `ultra`; the listed GPT-5.6 ids remain
-selectable with their catalog bounds. The installer's lead and helper menus list every effort Codex accepts for
-each model: GPT-5.6 Sol and Terra offer `low` through `ultra`, and GPT-5.6 Luna offers `low` through `max`. `--model luna` keeps the legacy `model = "gpt-5.6-luna"` route and max effort.
+execution.
+
+The models and efforts themselves come from your installed Codex. The installer asks it with
+`codex debug models --bundled` and `codex debug models`, which also works offline and without a login. Whatever Codex
+lists can be picked in the menu or with `--model`, `--effort`, `--subagent-model` and `--subagent-effort`. A new model
+therefore needs a newer Codex, not a new LitCodex release. It shows in the menu with the note "new in your Codex".
+If you name it without `--effort`, it gets `xhigh` when Codex lists that effort for it, and Codex's own default otherwise.
+Models that Codex hides from its own picker are not offered. The default route does not change by itself when a new
+model appears.
+
+LitCodex still ships its own `model-catalog.json`. It holds what Codex does not know: the default and recommended
+routes, the short names `astra`, `sol`, `terra` and `luna`, and the safety limits for old models. It is also the
+fallback list when Codex cannot answer. A model name that neither list knows is refused.
+
+Efforts differ by model, and a few limits for old models stay whatever Codex lists: `gpt-5.5` takes `high` and `xhigh`,
+`gpt-5.6` takes `high` to `max`, `gpt-5.6-terra` takes `low` to `ultra`, and `gpt-5.6-luna` takes `low` to `max`. The
+first two are not in the menu; name them with `--model`. `--model luna` keeps the legacy `model = "gpt-5.6-luna"` route and max effort.
 The recommended coding-lead alternative is `gpt-6.2-sol` with `xhigh`; `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol` and GPT-5.6 Sol remain selectable as previous-generation options, and a config that already names one of them keeps it. The catalog has no retirement metadata for the GPT-5.6 Sol, Terra, or Luna ids.
 The catalog marks `gpt-5.5` as retiring on 2026-10-14 with an upgrade to `gpt-5.6-sol`; users need no recurring
 `-m gpt-5.5` workaround.
@@ -585,21 +598,29 @@ unsafe routes, such as `gpt-5.6-luna` or `gpt-6-luna` with `ultra`.
 
 Since 0.4.2 the interactive installer asks for the LEAD model (plans and reviews) and the HELPER
 model (spawned/delegated agents) with numbered menus, drawn as question cards on a terminal, and shows the model
-route before any write. Normal install accepts every canonical id and alias listed by `model-catalog.json` (including
-`gpt-6.3-astra`, `gpt-6.2-sol`, `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna`, and the selectable GPT-5.6 entries) with model-specific `--effort` bounds; the matching
-`--subagent-model` and effort flags select an explicit helper route. The fresh/default helper is GPT-6 Luna/max even
+route before any write. Both menus and the flags take the models and efforts that your installed Codex lists, plus the
+short names from `model-catalog.json`; `--subagent-model` and `--subagent-effort` select an explicit helper route. The fresh/default helper is GPT-6 Luna/max even
 when the lead is Astra. The native Codex `[agents.default].config_file`
 binding points to the installed model-only generic role at `<CODEX_HOME>/litcodex-default.toml`, outside the
 autodiscovered `<CODEX_HOME>/agents/` directory; the six named roles remain under `agents/`. An explicit
 `--subagent-model gpt-6.3-astra --subagent-effort low` may select Astra/low for that native generic role. The direct
-`litcodex config migrate --model` parser uses the same catalog ids and effort bounds. LitCodex writes no unsupported global
+`litcodex config migrate --model` parser takes the same models and efforts. LitCodex writes no unsupported global
 `default_subagent_model` or `default_subagent_reasoning_effort` keys. Existing valid role/default bindings are
 reported as preserved on ordinary reinstall; `--reconfigure` is the explicit permission to update managed route
 headers. A receipt or doctor route summary does not claim child execution without a native JSONL child receipt.
 
 ### Refreshing the model catalog
 
-`packages/litcodex-ai/model-catalog.json` is the authored source for accepted model ids and aliases, supported and configurable effort lists, defaults, role routes, legacy profile mappings, host-context probe membership, and installer model/effort rows. `packages/litcodex-ai/src/config-migration/catalog.ts` validates and exposes that JSON; route-policy profile constants and the host-context probe list are derived from the catalog. Native Codex role configs are shipped as TOML under `plugins/litcodex/components/lit-loop/agents/`, so their route headers are static mirrors of `roles` in the JSON; update those headers with the matching catalog route when a role default changes. Edit the JSON directly, run `npm run build`, and verify every shipped role header against it with `npm run test:vitest -- plugins/litcodex/components/lit-loop/test/gpt56-authored-roles.test.ts`; there is no separate catalog generator. `packages/litcodex-ai/src/install/install-model-choice.test.ts` pins accepted ids, defaults, effort bounds, profile mappings, and menu rows, while `node --test tools/readme.test.mjs` checks this documentation. If bundled skill prose changes, regenerate its hashes with `npm run generate:skill-payload-hashes` and verify them with `npm run check:skill-payload-hashes`.
+To use a new Codex model, update Codex and run `litcodex install --reconfigure`. The installer reads the model list
+from Codex, so nothing in LitCodex has to change first. An ordinary install or update leaves a model that is already
+set as it is.
+
+The rest of this section is for people who work on LitCodex itself. `packages/litcodex-ai/model-catalog.json` needs an
+edit only when LitCodex's own advice changes: the default and recommended routes, role routes, short names, the safety limits
+for old models, legacy profile mappings, or the list used when Codex cannot answer.
+`packages/litcodex-ai/src/config-migration/catalog.ts` validates and exposes that JSON.
+
+Native Codex role configs are shipped as TOML under `plugins/litcodex/components/lit-loop/agents/`, so their route headers are static mirrors of `roles` in the JSON; update those headers with the matching catalog route when a role default changes. Edit the JSON directly, run `npm run build`, and verify every shipped role header against it with `npm run test:vitest -- plugins/litcodex/components/lit-loop/test/gpt56-authored-roles.test.ts`; there is no separate catalog generator. `packages/litcodex-ai/src/install/install-model-choice.test.ts` checks the installer's model choice, while `node --test tools/readme.test.mjs` checks this documentation. If bundled skill prose changes, regenerate its hashes with `npm run generate:skill-payload-hashes` and verify them with `npm run check:skill-payload-hashes`.
 
 </details>
 

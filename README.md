@@ -42,7 +42,8 @@ npm exec --yes --package @litfamily/litcodex@1.1.26 -- litcodex install
 The installer asks which model leads, which one helps, how replies should read and at what context percent LIT saves a
 handoff, then shows what it will write and waits for your Enter. After that come three short questions: a LitFamily block in your global `AGENTS.md`, a line that asks for
 no AI attribution in commits, and the sunset footer. At the end it offers the extension pack once. Enter takes the marked
-answer each time ([every screen](./docs/install.md)).
+answer each time ([every screen](./docs/install.md)). The models on offer come from your installed Codex, so a new one
+needs only a Codex update.
 
 **Then restart Codex and approve the LitCodex hooks when it asks.** Until you do, `lit` does nothing.
 

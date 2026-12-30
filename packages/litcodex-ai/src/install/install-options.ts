@@ -1,9 +1,8 @@
 import {
-	acceptedModelIds,
-	canonicalModelId,
+	askedModelDefinition,
 	FALLBACK_CATALOG,
 	type ModelDefinition,
-	modelDefinition,
+	unknownModelMessage,
 } from "../config-migration/catalog.js";
 import type { Gpt56Profile, ReasoningEffort } from "../config-migration/gpt56-policy.js";
 import { unsafeEffectiveRoute } from "../config-migration/gpt56-policy.js";
@@ -121,7 +120,7 @@ function modelChoice(args: readonly string[]): ModelChoice {
 		);
 	}
 	const value = args[index + 1];
-	if (value === undefined) throw badFlag(`--model requires one of: ${acceptedModelIds().join(", ")}`, "--model");
+	if (value === undefined) throw badFlag(unknownModelMessage("--model"), "--model");
 	return choiceForModel(value, "--model");
 }
 
@@ -136,20 +135,19 @@ function subagentModelChoice(args: readonly string[]): ModelChoice {
 	}
 	const value = args[index + 1];
 	if (value === undefined) {
-		throw badFlag(`--subagent-model requires one of: ${acceptedModelIds().join(", ")}`, "--subagent-model");
+		throw badFlag(unknownModelMessage("--subagent-model"), "--subagent-model");
 	}
 	return choiceForModel(value, "--subagent-model");
 }
 
 function choiceForModel(value: string, flag = "", defaultEffort?: ReasoningEffort): ModelChoice {
-	const id = canonicalModelId(value);
-	const definition = modelDefinition(value);
-	if (id === undefined || definition === undefined) {
-		if (flag !== "") throw badFlag(`${flag} requires one of: ${acceptedModelIds().join(", ")}`, flag);
+	const definition = askedModelDefinition(value);
+	if (definition === undefined) {
+		if (flag !== "") throw badFlag(unknownModelMessage(flag), flag);
 		throw new Error(`Unknown bundled model ${value}`);
 	}
 	return {
-		id,
+		id: definition.id,
 		profile: definition.configProfile,
 		defaultEffort: defaultEffort ?? definition.recommendedEffort,
 		definition,
@@ -174,13 +172,11 @@ function pairedEffort(
 	let effort: ReasoningEffort = model.defaultEffort;
 	if (index !== -1) {
 		const value = args[index + 1];
-		if (!model.definition.configurableEfforts.includes(value as ReasoningEffort)) {
-			throw badFlag(
-				`${flag} for ${model.id} requires one of: ${formatEfforts(model.definition.configurableEfforts)}`,
-				flag,
-			);
+		const { configurableEfforts } = askedModelDefinition(model.id, value) ?? model.definition;
+		if (value === undefined || !configurableEfforts.includes(value)) {
+			throw badFlag(`${flag} for ${model.id} requires one of: ${formatEfforts(configurableEfforts)}`, flag);
 		}
-		effort = value as ReasoningEffort;
+		effort = value;
 	}
 	const unsafe = unsafeEffectiveRoute({ model: model.id, model_reasoning_effort: effort });
 	if (unsafe !== null) {

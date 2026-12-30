@@ -6,13 +6,6 @@ import { statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { runForegroundAutoUpdate } from "./auto-update.js";
-import {
-	readEffortChoice,
-	readLeadModelChoice,
-	readModelChoice,
-	readSubagentEffortChoice,
-	readSubagentModelChoice,
-} from "./cli-model-route.js";
 import { acceptedModelIds, FALLBACK_CATALOG } from "./config-migration/catalog.js";
 import { runConfigMigrateCli } from "./config-migration/cli.js";
 import { runAgentFileProjectCli, runConfigAgentFileCli, runConfigAttributionCli } from "./install/agent-file/cli.js";
@@ -21,9 +14,10 @@ import { parseHandoffChoice, runConfigAutoHandoffCli } from "./install/auto-hand
 import { runConfigAutonomyCli } from "./install/autonomy-setting.js";
 import { resolveCodexHome } from "./install/codex.js";
 import { managedPluginVersion } from "./install/doctor.js";
+import { InstallError } from "./install/errors.js";
 import { EXTENSION_IDS } from "./install/extensions-catalogue.js";
 import { realFs, realSpawn, renderDryRunPlan, runDoctorCli, runInstallCli, runUninstallCli } from "./install/index.js";
-import { VALUE_FLAGS } from "./install/install-options.js";
+import { parseInstallOptions, VALUE_FLAGS } from "./install/install-options.js";
 import { managedMarketplaceRoot } from "./install/marketplace.js";
 import { runConfigParkNoticeCli } from "./install/park-notice-setting.js";
 import { buildInstallPlan } from "./install/plan.js";
@@ -64,29 +58,16 @@ const ok = (stdout: string): DispatchResult => ({ stdout, stderr: "", exitCode: 
 
 /**
  * Pure dry-run install plan renderer for the synchronous router. Resolves typed options from the
- * process env WITHOUT any spawn or fs write, then renders the ordered LitCodex plan text.
+ * process env WITHOUT any spawn or fs write, then renders the ordered LitCodex plan text, or the refusal of a bad flag.
  */
-function renderInstallDryRun(rest: readonly string[]): string {
-	const codexHome = resolveCodexHome(process.env);
-	const plan = buildInstallPlan({
-		dryRun: true,
-		noTui: rest.includes("--no-tui"),
-		autonomous: rest.includes("--codex-autonomous"),
-		force: rest.includes("--force"),
-		json: rest.includes("--json"),
-		yes: rest.includes("--yes"),
-		noAgentFile: rest.includes("--no-agent-file"),
-		profile: readModelChoice(rest),
-		leadModel: readLeadModelChoice(rest),
-		effort: readEffortChoice(rest),
-		subagentModel: readSubagentModelChoice(rest),
-		subagentEffort: readSubagentEffortChoice(rest),
-		reconfigure: rest.includes("--reconfigure") || rest.includes("--managed-upgrade"),
-		codexHome,
-		repoUrl: managedMarketplaceRoot(codexHome),
-		repoRoot: process.cwd(),
-	});
-	return `${renderInstallPlan(plan)}\n`;
+function renderInstallDryRun(rest: readonly string[]): DispatchResult {
+	try {
+		const opts = parseInstallOptions([...rest, "--dry-run"], { env: process.env, repoRoot: process.cwd() });
+		return ok(`${renderInstallPlan(buildInstallPlan(opts), opts)}\n`);
+	} catch (error) {
+		if (!(error instanceof InstallError)) throw error;
+		return { stdout: "", stderr: `[litcodex] ${error.message}\n`, exitCode: 1 };
+	}
 }
 
 const SCREEN_STATUS_VERB = /^(?:on|off|status|light|dark|truecolor|256)$/u;
@@ -97,7 +78,7 @@ const SCREEN_STATUS_VERB = /^(?:on|off|status|light|dark|truecolor|256)$/u;
  * routing-level contract (known route ≠ exit 1, no forwarder token) is unit-testable without I/O.
  */
 const ROUTES: Readonly<Record<string, RouteHandler>> = {
-	install: (rest, dryRun) => (dryRun ? ok(renderInstallDryRun(rest)) : ok("litcodex install\n")),
+	install: (rest, dryRun) => (dryRun ? renderInstallDryRun(rest) : ok("litcodex install\n")),
 	doctor: () => ok("litcodex doctor\n"),
 	extensions: () => ok("litcodex extensions\n"),
 	tern: () => ok("litcodex tern\n"),
@@ -260,9 +241,10 @@ function renderHelp(tern: boolean): string {
 		"",
 		"Install model options:",
 		`  --model <${modelIds}> Select the LEAD model (default: ${FALLBACK_CATALOG.current.model})`,
-		"  --effort <low|medium|high|xhigh|max|ultra> Select LEAD reasoning effort (catalog validated)",
+		"  --effort <low|medium|high|xhigh|max|ultra> Select LEAD reasoning effort (any effort your Codex lists for the model)",
 		`  --subagent-model <${modelIds}> Select the helper route (default: ${FALLBACK_CATALOG.roles["default"]?.model ?? FALLBACK_CATALOG.current.model})`,
-		"  --subagent-effort <low|medium|high|xhigh|max|ultra> Select helper effort (catalog validated)",
+		"  --subagent-effort <low|medium|high|xhigh|max|ultra> Select helper effort (any effort your Codex lists for the model)",
+		"                                           Both model flags also take any model your installed Codex lists",
 		"  --yes                                    Keep defaults; never prompt",
 		"  --no-agent-file                        Skip the global AGENTS.md block for this run",
 		"  --allow-downgrade                        Put this copy in place even when a newer LitCodex is installed",

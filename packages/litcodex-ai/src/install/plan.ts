@@ -14,9 +14,8 @@ export function buildInstallPlan(opts: InstallOptions): readonly InstallStep[] {
 	// `--no-tui` CLI flag is now a no-op kept for habit/compat (VERIFY-LIVE finding vs codex 0.139.0).
 	const pluginAddArgs = ["codex", "plugin", "add", LITCODEX_PLUGIN_REF];
 
-	const profileLabel = opts.profile.toUpperCase();
 	const consentLabel = opts.reconfigure ? ", explicit managed reconfigure" : "";
-	const configTitle = `Update Codex config.toml (${profileLabel} / ${opts.effort}${consentLabel}, hard concurrency 20, context and auto-compaction unset for host defaults, non-destructive)`;
+	const configTitle = `Update Codex config.toml (${opts.leadModel} / ${opts.effort}${consentLabel}, hard concurrency 20, context and auto-compaction unset for host defaults, non-destructive)`;
 
 	return [
 		{

@@ -55,6 +55,7 @@ import { extensionsDoctorLine, extensionsNoticeLine } from "./extensions.js";
 import { announceExtensions } from "./extensions-notice.js";
 import { type OfferInput, offerExtensionPack } from "./extensions-offer.js";
 import { listPayloadEntries, readRegularFileBuffer } from "./file-walk.js";
+import { askInstalledCodex } from "./host-capabilities.js";
 import { hudColourLine } from "./hud-colour.js";
 import { addIconFont, type IconFontResult, iconFontPlanLine, removeIconFont } from "./icon-font.js";
 import {
@@ -543,6 +544,7 @@ function newerInstalledVersion(codexHome: string, env: NodeJS.ProcessEnv): strin
 
 export async function runInstallCli(args: readonly string[], io: RouteIo = defaultIo()): Promise<number> {
 	let opts: InstallOptions;
+	askInstalledCodex(io.env, realFs, realSpawn);
 	try {
 		opts = parseInstallOptions(args, io);
 	} catch (err) {
@@ -614,8 +616,8 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 	const plan = buildInstallPlan(opts);
 
 	if (opts.dryRun) {
-		// ZERO spawns, ZERO fs writes: render and return.
-		io.stdout.write(`${renderInstallPlan(plan)}\n`);
+		// ZERO fs writes: render and return. Codex was started only if a flag named a model or effort we do not list.
+		io.stdout.write(`${renderInstallPlan(plan, opts)}\n`);
 		io.stdout.write(`${agentFileDryRunLine(opts.codexHome)}\n`);
 		for (const line of choiceDryRunLines(opts, io)) io.stdout.write(`${line}\n`);
 		return 0;
@@ -919,6 +921,7 @@ export function runDoctorCli(args: readonly string[], io: RouteIo = defaultIo())
 	const json = args.includes("--json");
 	writeCommandBanner(io, args);
 	const scope = doctorScopeFor(io.env);
+	askInstalledCodex(io.env, realFs, realSpawn);
 	const report = runDoctor({ spawn: realSpawn, fs: realFs, env: io.env, repoRoot: io.repoRoot, scope });
 	const roundEnds = roundEndsLine({
 		env: homeEnv(io, resolveCodexHome(io.env)),

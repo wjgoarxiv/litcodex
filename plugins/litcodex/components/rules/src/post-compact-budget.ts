@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 
 import { hostReportedContextPressure } from "./context-pressure.js";
-import { type ModelMetadata, managedGpt56Slug, resolveModelMetadata } from "./model-metadata.js";
+import { type ModelMetadata, managedGpt56Slug, modelNamesSlug, resolveModelMetadata } from "./model-metadata.js";
 import type { PiRulesConfig } from "./rules/types.js";
 
 export interface PostCompactBudgetContext {
@@ -72,41 +72,24 @@ function dynamicPostCompactMaxResultChars(context: PostCompactBudgetContext | un
 }
 
 function resolveModelContextBudget(context: PostCompactBudgetContext): ModelContextBudget | null {
-	const gpt56Slug = managedGpt56Slug(context.model);
-	if (gpt56Slug === null) {
-		return modelContextBudgetFor(context.model) ?? fallbackModelContextBudget();
+	const preset = MODEL_CONTEXT_BUDGETS.find((budget) => modelNamesSlug(context.model, budget.slug));
+	if (preset !== undefined) {
+		return preset;
 	}
-	if (context.modelMetadata !== undefined) {
-		return context.modelMetadata !== null && context.modelMetadata.slug === gpt56Slug
-			? {
-					slug: gpt56Slug,
-					contextWindowTokens: context.modelMetadata.contextWindow,
-					effectivePercent: DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT,
-				}
-			: null;
+	const metadata = context.modelMetadata === undefined ? hostModelMetadata(context.model) : context.modelMetadata;
+	if (metadata !== null && modelNamesSlug(context.model, metadata.slug)) {
+		return {
+			slug: metadata.slug,
+			contextWindowTokens: metadata.contextWindow,
+			effectivePercent: DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT,
+		};
 	}
-	const resolved = resolveModelMetadata(context.model);
-	return resolved.state === "available"
-		? {
-				slug: resolved.metadata.slug,
-				contextWindowTokens: resolved.metadata.contextWindow,
-				effectivePercent: DEFAULT_EFFECTIVE_CONTEXT_WINDOW_PERCENT,
-			}
-		: null;
+	return managedGpt56Slug(context.model) === null ? fallbackModelContextBudget() : null;
 }
 
-function modelContextBudgetFor(model: string): ModelContextBudget | undefined {
-	const normalizedModel = model.trim().toLowerCase();
-	for (const budget of MODEL_CONTEXT_BUDGETS) {
-		if (
-			normalizedModel === budget.slug ||
-			normalizedModel.endsWith(`.${budget.slug}`) ||
-			normalizedModel.endsWith(`/${budget.slug}`)
-		) {
-			return budget;
-		}
-	}
-	return undefined;
+function hostModelMetadata(model: string): ModelMetadata | null {
+	const resolved = resolveModelMetadata(model);
+	return resolved.state === "available" ? resolved.metadata : null;
 }
 
 function fallbackModelContextBudget(): ModelContextBudget {

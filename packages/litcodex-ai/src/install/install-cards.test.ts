@@ -1,6 +1,7 @@
 import { EventEmitter } from "node:events";
 import { displayWidth } from "@litcodex/lit-loop/dist/hud.js";
 import { describe, expect, it } from "vitest";
+import { setModelSources } from "../config-migration/catalog.js";
 import { AGENT_POINTER } from "./agent-guide.js";
 import { CardAbort, type CardTerminal, cardsAvailable, InstallCards, wrapCells } from "./install-cards.js";
 import { chooseModelRoute, confirmModelRoute, HELPER_MENU_ROWS, LEAD_MENU_ROWS } from "./install-model-prompt.js";
@@ -651,6 +652,36 @@ describe("the installer's own questions", () => {
 			subagentEffort: last?.effort,
 		});
 	}, 60_000);
+
+	it("offers a model only the installed Codex lists right after the recommended one", async () => {
+		const row = (slug: string, efforts: readonly string[]) => ({
+			slug,
+			visibility: "list",
+			supported_reasoning_levels: efforts.map((effort) => ({ effort })),
+		});
+		setModelSources([
+			() => JSON.stringify({ models: [row("gpt-6-luna", ["ultra"]), row("gpt-7-astra", ["hyper"])] }),
+		]);
+		try {
+			const fake = setup();
+			const pending = chooseModelRoute(fake.cards);
+			await fake.ready();
+			expect(fake.output.screen).toMatch(/ 5 gpt-7-astra +· hyper +new in your Codex/u);
+			fake.input.key("5");
+			fake.input.key("\r");
+			await fake.ready();
+			for (const key of ["6", "\r"]) fake.input.key(key);
+			expect(await pending).toEqual({
+				profile: "astra",
+				leadModel: "gpt-7-astra",
+				effort: "hyper",
+				subagentModel: "gpt-7-astra",
+				subagentEffort: "hyper",
+			});
+		} finally {
+			setModelSources([]);
+		}
+	});
 
 	it("answers both model questions on a slow machine, where a card takes longer than 8 ms to listen", async () => {
 		const fake = setup({ settleMs: 60 });

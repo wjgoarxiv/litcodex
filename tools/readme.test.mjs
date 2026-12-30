@@ -683,8 +683,19 @@ describe("readme content invariants", () => {
 			);
 			assert.match(
 				prose,
-				/GPT-6 Astra and Sol support.*low.*medium.*high.*xhigh.*max.*ultra.*GPT-6 Luna intentionally omits.*ultra/i,
-				`${name} documents model-specific effort bounds`,
+				/models and efforts themselves come from your installed Codex.*`codex debug models --bundled`.*needs a newer Codex, not a new LitCodex release.*"new in your Codex"/i,
+				`${name} says the installed Codex decides which models and efforts exist`,
+			);
+			assert.match(
+				prose,
+				/`model-catalog\.json`.*default and recommended routes.*safety limits for old models.*fallback list when Codex cannot answer.*neither list knows is refused/i,
+				`${name} says what the shipped list is still for`,
+			);
+			assert.doesNotMatch(prose, /`model-catalog\.json` is authoritative/i);
+			assert.match(
+				prose,
+				/`gpt-5\.5` takes `high` and `xhigh`.*`gpt-5\.6-luna` takes `low` to `max`/i,
+				`${name} documents the effort limits that stay`,
 			);
 			assert.match(
 				prose,
@@ -746,7 +757,7 @@ describe("readme content invariants", () => {
 			);
 			assert.match(
 				prose,
-				/direct `litcodex config migrate --model`.*same catalog ids and effort bounds/i,
+				/direct `litcodex config migrate --model`.*same models and efforts/i,
 				`${name} distinguishes direct migration and install aliases`,
 			);
 		}
@@ -764,8 +775,18 @@ describe("readme content invariants", () => {
 		);
 		assert.match(
 			koreanProse,
-			/Astra.*low.*medium.*high.*xhigh.*max.*ultra.*GPT-6 Luna.*ultra/,
-			"Korean README documents model-specific effort bounds",
+			/모델과 effort는 설치된 Codex에서 가져옵니다.*`codex debug models --bundled`.*Codex만 업데이트하면 되고.*"new in your Codex"/,
+			"Korean README says the installed Codex decides which models and efforts exist",
+		);
+		assert.match(
+			koreanProse,
+			/`model-catalog\.json`.*기본 경로와 권장 경로.*오래된 모델의 안전 제한.*Codex가 답하지 못할 때.*두 목록 어디에도 없는 모델 이름은 거부/,
+			"Korean README says what the shipped list is still for",
+		);
+		assert.match(
+			koreanProse,
+			/`gpt-5\.5`는 `high`와 `xhigh`.*`gpt-5\.6-luna`는 `low`부터 `max`까지/,
+			"Korean README documents the effort limits that stay",
 		);
 		assert.match(koreanProse, /`--model luna`[^.]*`model = "gpt-5\.6-luna"`/, "Korean README maps the LUNA selector");
 		assert.match(
@@ -801,12 +822,12 @@ describe("readme content invariants", () => {
 		);
 		assert.match(
 			koreanProse,
-			/직접.*config migrate.*같은 catalog id와 effort 범위/,
+			/직접.*config migrate.*같은 모델과 effort를 받습니다/,
 			"Korean README documents the direct migration whitelist",
 		);
 		assert.match(
 			koreanProse,
-			/일반 설치는[\s\S]*model-catalog\.json[\s\S]*gpt-6-sol[\s\S]*gpt-6-luna[\s\S]*GPT-5\.6 항목/,
+			/메뉴와 플래그는 모두 설치된 Codex의 모델과 effort, 그리고 `model-catalog\.json`의 짧은 이름을 받습니다/,
 			"Korean README documents the normal install aliases",
 		);
 		assert.match(

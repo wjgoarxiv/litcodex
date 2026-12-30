@@ -1,9 +1,9 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { resolveModelMetadata } from "../src/model-metadata.js";
+import { resetModelMetadataCacheForTests, resolveModelMetadata } from "../src/model-metadata.js";
 import { withPostCompactBudget } from "../src/post-compact-budget.js";
 import type { PiRulesConfig } from "../src/rules/types.js";
 
@@ -23,6 +23,8 @@ const CONFIG: PiRulesConfig = {
 };
 
 afterEach(() => {
+	vi.unstubAllEnvs();
+	resetModelMetadataCacheForTests();
 	for (const directory of tempDirectories.splice(0)) {
 		rmSync(directory, { recursive: true, force: true });
 	}
@@ -136,6 +138,34 @@ describe("post-compact context budget", () => {
 		expect(result).toEqual({ state: "unavailable", reason: "model-not-found" });
 	});
 
+	it.each(["gpt-7-astra", "openai/gpt-7-astra", "openai.gpt-7-astra", " GPT-7-Astra "])(
+		"#given %s, which only Codex's list names #when resolved #then it reads the listed context window",
+		(model) => {
+			const catalog = '{"models":[{"slug":"gpt-7-astra","context_window":640000}]}';
+			expect(resolveModelMetadata(model, catalog)).toEqual({
+				state: "available",
+				metadata: { slug: "gpt-7-astra", contextWindow: 640_000 },
+			});
+		},
+	);
+
+	it.each(["gpt-7-astra-mini", "gpt-7", "my-gpt-7-astra", "gpt-7-astra/other", ""])(
+		"#given %j beside a listed gpt-7-astra #when resolved #then it is not taken for that model",
+		(model) => {
+			const catalog = '{"models":[{"slug":"gpt-7-astra","context_window":640000},{"slug":"","context_window":1}]}';
+			expect(resolveModelMetadata(model, catalog)).toEqual({ state: "unavailable", reason: "model-not-found" });
+		},
+	);
+
+	it("#given two listed names that both end the model #when resolved #then the longer one wins", () => {
+		const catalog =
+			'{"models":[{"slug":"astra","context_window":1000000},{"slug":"lab.astra","context_window":300000}]}';
+		expect(resolveModelMetadata("openai/lab.astra", catalog)).toEqual({
+			state: "available",
+			metadata: { slug: "lab.astra", contextWindow: 300_000 },
+		});
+	});
+
 	it("#given known model near its context window #when resolving post-compact budget #then shrinks projected rule injection", () => {
 		// given
 		const transcriptPath = writeCompactedTranscript("A".repeat(760_000));
@@ -153,7 +183,7 @@ describe("post-compact context budget", () => {
 		const transcriptPath = writeCompactedTranscript("A".repeat(760_000));
 
 		// when
-		const budget = withPostCompactBudget(CONFIG, { model: "unknown-model", transcriptPath });
+		const budget = withPostCompactBudget(CONFIG, { model: "unknown-model", transcriptPath, modelMetadata: null });
 
 		// then
 		expect(budget.maxResultChars).toBeLessThan(1_000);
@@ -197,7 +227,7 @@ describe("post-compact context budget", () => {
 		const transcriptPath = writeCompactedTranscript("A".repeat(600_000));
 
 		// when
-		const budget = withPostCompactBudget(CONFIG, { model: "gpt-5.4", transcriptPath });
+		const budget = withPostCompactBudget(CONFIG, { model: "gpt-5.4", transcriptPath, modelMetadata: null });
 
 		// then
 		expect(budget.maxResultChars).toBeLessThan(1_000);
@@ -268,7 +298,102 @@ describe("post-compact context budget", () => {
 			expect(budget.maxRuleChars).toBe(CONFIG.postCompactMaxRuleChars);
 		},
 	);
+
+	describe.skipIf(process.platform === "win32")("with the model list of the installed Codex", () => {
+		it("#given a new model Codex lists #when resolving post-compact budget #then its own context window counts", () => {
+			fakeCodex({ live: [{ slug: "gpt-7-astra", context_window: 640_000 }] });
+			const transcriptPath = writeCompactedTranscript("A".repeat(700_000));
+
+			const budget = withPostCompactBudget(CONFIG, { model: "openai/gpt-7-astra", transcriptPath });
+
+			expect(budget.maxResultChars).toBe(CONFIG.postCompactMaxResultChars);
+		});
+
+		it("#given a new model with a small context window #when resolving post-compact budget #then it gets less than the fallback", () => {
+			fakeCodex({ live: [{ slug: "gpt-7-mini", context_window: 64_000 }] });
+			const transcriptPath = writeCompactedTranscript("A".repeat(170_000));
+
+			expect(withPostCompactBudget(CONFIG, { model: "gpt-7-mini", transcriptPath }).maxResultChars).toBe(500);
+			expect(withPostCompactBudget(CONFIG, { model: "gpt-7-other", transcriptPath }).maxResultChars).toBe(
+				CONFIG.postCompactMaxResultChars,
+			);
+		});
+
+		it("#given a model neither list names #when resolving post-compact budget #then the 200K fallback stays", () => {
+			fakeCodex({ live: [{ slug: "gpt-7-astra", context_window: 640_000 }] });
+			const transcriptPath = writeCompactedTranscript("A".repeat(600_000));
+
+			expect(withPostCompactBudget(CONFIG, { model: "gpt-7-astral", transcriptPath }).maxResultChars).toBe(500);
+		});
+
+		it.each(["gpt-7-astra", "gpt-6.3-astra", "gpt-5.6"])(
+			"#given a live list without %s #when resolved #then Codex's built-in list answers",
+			(model) => {
+				fakeCodex({
+					live: [{ slug: "gpt-6-luna", context_window: 272_000 }],
+					bundled: [{ slug: model, context_window: 500_000 }],
+				});
+				expect(resolveModelMetadata(model)).toEqual({
+					state: "available",
+					metadata: { slug: model, contextWindow: 500_000 },
+				});
+			},
+		);
+
+		it("#given a model in the live list #when resolved #then the live number wins and the built-in list is not asked", () => {
+			const calls = fakeCodex({
+				live: [{ slug: "gpt-7-astra", context_window: 640_000 }],
+				bundled: [{ slug: "gpt-7-astra", context_window: 272_000 }],
+			});
+			expect(resolveModelMetadata("gpt-7-astra")).toMatchObject({ metadata: { contextWindow: 640_000 } });
+			expect(resolveModelMetadata("gpt-7-astra")).toMatchObject({ metadata: { contextWindow: 640_000 } });
+			expect(readFileSync(calls, "utf8")).toBe("debug models\n");
+		});
+
+		it("#given a live row without a usable window #when resolved #then it fails closed", () => {
+			fakeCodex({ live: [{ slug: "gpt-6-sol" }], bundled: [{ slug: "gpt-6-sol", context_window: 272_000 }] });
+			expect(resolveModelMetadata("gpt-6-sol")).toEqual({ state: "unavailable", reason: "malformed-metadata" });
+		});
+
+		it("#given a Codex that cannot answer #when resolving post-compact budget #then results stay as before", () => {
+			fakeCodex({});
+			const transcriptPath = writeCompactedTranscript("A".repeat(100_000));
+
+			expect(resolveModelMetadata("gpt-6-sol")).toEqual({ state: "unavailable", reason: "host-probe-failed" });
+			expect(withPostCompactBudget(CONFIG, { model: "gpt-6-sol", transcriptPath }).maxResultChars).toBe(500);
+			expect(withPostCompactBudget(CONFIG, { model: "gpt-7-astra", transcriptPath }).maxResultChars).toBe(
+				CONFIG.postCompactMaxResultChars,
+			);
+		});
+
+		it("#given a model with a preset window #when resolving post-compact budget #then Codex is not asked", () => {
+			const calls = fakeCodex({ live: [{ slug: "gpt-5.5", context_window: 1 }] });
+			const transcriptPath = writeCompactedTranscript("small compacted summary");
+
+			withPostCompactBudget(CONFIG, { model: "gpt-5.5", transcriptPath });
+
+			expect(existsSync(calls)).toBe(false);
+		});
+	});
 });
+
+/** Puts a `codex` first on PATH that prints these lists (a missing one fails) and logs each call's arguments. */
+function fakeCodex(lists: { readonly live?: readonly unknown[]; readonly bundled?: readonly unknown[] }): string {
+	const root = mkdtempSync(path.join(tmpdir(), "post-compact-codex-"));
+	tempDirectories.push(root);
+	for (const [name, models] of Object.entries(lists)) {
+		writeFileSync(path.join(root, `${name}.json`), JSON.stringify({ models }));
+	}
+	const calls = path.join(root, "calls");
+	const codex = path.join(root, "codex");
+	writeFileSync(
+		codex,
+		`#!/bin/sh\necho "$*" >> "${calls}"\ncase "$*" in\n"debug models") exec cat "${root}/live.json" ;;\n"debug models --bundled") exec cat "${root}/bundled.json" ;;\nesac\nexit 2\n`,
+	);
+	chmodSync(codex, 0o755);
+	vi.stubEnv("PATH", `${root}${path.delimiter}${process.env["PATH"] ?? ""}`);
+	return calls;
+}
 
 function writeCompactedTranscript(retainedText: string): string {
 	const root = mkdtempSync(path.join(tmpdir(), "post-compact-budget-"));

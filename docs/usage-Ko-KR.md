@@ -130,10 +130,22 @@ postinstall 출력을 숨기므로 그 줄이 보이지 않을 수 있습니다.
 
 새로 설치하면 기본 리드 경로는 `gpt-6.3-astra`와 `xhigh`이고 기본 helper 경로는 `gpt-6-luna`와 `max`입니다. 명시적으로 관리되는 `--reconfigure`는 선택한
 경로를 적용하며 명시적인 모델 선택을 덮어쓰지 않습니다. 이는 제품이 선택하는 경로이지 호스트 메타데이터·사용
-권한·모델 실행을 주장하는 것이 아닙니다. GPT-6 Astra와 Sol은
-`low|medium|high|xhigh|max|ultra`를 지원하고, GPT-6.3 Astra는 `low`부터 `max`까지, GPT-6 Luna에는 `ultra`가 없습니다. 기존 `sol|gpt-5.6|luna|terra`
-별칭과 모델별 effort 범위도 유지됩니다. 설치기의 lead·helper 메뉴는 Codex가 모델마다 받아들이는 effort를 모두
-보여 줍니다. GPT-5.6 Sol과 Terra는 `low`부터 `ultra`까지, GPT-5.6 Luna는 `low`부터 `max`까지 고를 수 있습니다.
+권한·모델 실행을 주장하는 것이 아닙니다.
+
+고를 수 있는 모델과 effort는 설치된 Codex에서 가져옵니다. 설치기가 `codex debug models --bundled`와 `codex debug models`로
+물어보며, 인터넷이나 로그인이 없어도 됩니다. Codex 목록에 있는 것이면 메뉴에서도, `--model`, `--effort`, `--subagent-model`,
+`--subagent-effort`로도 고를 수 있습니다. 그래서 새 모델을 쓰려면 Codex만 업데이트하면 되고, LitCodex 새 버전을 기다릴 필요가
+없습니다. 새 모델은 메뉴에 "new in your Codex"라는 표시와 함께 나옵니다. `--effort` 없이 고르면 Codex가 그 모델에 `xhigh`를
+지원할 때는 `xhigh`로, 아니면 Codex의 기본값으로 정해집니다. Codex가 자기 메뉴에서 숨긴 모델은 고를 수 없습니다.
+새 모델이 나와도 LitCodex의 기본 경로가 저절로 바뀌지는 않습니다.
+
+LitCodex에는 자체 목록인 `model-catalog.json`도 계속 들어 있습니다. 여기에는 Codex가 알려 주지 않는 것, 곧 기본 경로와 권장
+경로, 짧은 이름 `astra`, `sol`, `terra`, `luna`, 오래된 모델의 안전 제한이 있습니다. Codex가 답하지 못할 때는 이 목록을
+대신 씁니다. 두 목록 어디에도 없는 모델 이름은 거부합니다.
+
+effort 범위는 모델마다 다르고, 오래된 모델 몇 개의 제한은 Codex 목록과 상관없이 그대로입니다. `gpt-5.5`는 `high`와 `xhigh`,
+`gpt-5.6`은 `high`부터 `max`까지, `gpt-5.6-terra`는 `low`부터 `ultra`까지, `gpt-5.6-luna`는 `low`부터 `max`까지 받습니다.
+앞의 두 모델은 메뉴에 나오지 않으므로 `--model`로 지정하세요.
 권장 coding-lead 대안은 `gpt-6.2-sol`과 `xhigh`이며 `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, GPT-5.6 Sol도 이전 세대 선택지로 계속 사용할 수 있습니다. 이미 이 가운데 하나를 쓰는 설정은 그대로 둡니다.
 카탈로그에는 GPT-5.6 Sol, Terra, Luna의 지원 종료일이 등록되어 있지 않습니다.
 `--model luna`는 `model = "gpt-5.6-luna"`를 작성하며 LitCodex는 `model_reasoning_effort = "max"`를 작성합니다.
@@ -153,12 +165,12 @@ postinstall 출력을 숨기므로 그 줄이 보이지 않을 수 있습니다.
 여섯 named-role 모두에서 그대로 복사되며 지시문 안의 라우트처럼 보이는 텍스트는 데이터로만 처리합니다. 알 수 없거나
 안전하지 않은 라우트(예: `gpt-5.6-luna`나 `gpt-6-luna`와 `ultra`)는 거부합니다.
 
-일반 설치는 `model-catalog.json`에 있는 모든 canonical id와 alias(새 `gpt-6.3-astra`, `gpt-6.2-sol`과 `gpt-6.2-astra`, `gpt-6-astra`, `gpt-6.1-sol`, `gpt-6-sol`, `gpt-6-luna` 및 선택 가능한
-GPT-5.6 항목 포함), 모델별 `--effort` 범위를 사용합니다. `--subagent-model`과 대응하는 effort는 명시적 helper
-경로를 고릅니다. 새 기본 helper는 리드가 Astra여도 GPT-6 Luna/max입니다. 네이티브 `[agents.default].config_file`은 자동 검색되는
+메뉴와 플래그는 모두 설치된 Codex의 모델과 effort, 그리고 `model-catalog.json`의 짧은 이름을 받습니다. helper 경로를
+직접 정하려면 `--subagent-model`과 `--subagent-effort`를 쓰세요. 새 기본 helper는 리드가 Astra여도 GPT-6 Luna/max입니다.
+네이티브 `[agents.default].config_file`은 자동 검색되는
 `<CODEX_HOME>/agents/` 밖의 `<CODEX_HOME>/litcodex-default.toml` 모델 전용 generic 역할을 가리키며, 여섯 named-role은
 `agents/` 아래에 남습니다. `--subagent-model gpt-6.3-astra --subagent-effort low`를 명시하면 그 generic 역할에 Astra/low를
-선택할 수 있습니다. 직접 `litcodex config migrate --model` 파서도 같은 catalog id와 effort 범위를 사용합니다. 지원되지 않는 `default_subagent_model` 전역 키는 작성하지 않습니다. 영수증이나 doctor의
+선택할 수 있습니다. 직접 `litcodex config migrate --model` 파서도 같은 모델과 effort를 받습니다. 지원되지 않는 `default_subagent_model` 전역 키는 작성하지 않습니다. 영수증이나 doctor의
 라우트 요약은 네이티브 JSONL child 영수증 없이는 child 실행을 주장하지 않습니다.
 
 ### Windows / PowerShell
@@ -182,16 +194,19 @@ Lit-loop의 디스크립터 기반 파일 시스템 보장은 POSIX에서만 됩
 
 ### 모델 카탈로그 갱신
 
-허용된 모델 ID와 alias, 지원·설정 가능 effort 목록, 기본값, 역할 경로, legacy profile 매핑, 호스트 context probe 포함 여부,
-설치 모델/effort 메뉴 행의 원본은
-`packages/litcodex-ai/model-catalog.json`입니다. `packages/litcodex-ai/src/config-migration/catalog.ts`는
-이 JSON을 검증하고 읽습니다. 라우트 정책의 profile 상수와 호스트 context probe 목록도 catalog에서 파생되며 별도의 모델 표를 두지 않습니다.
+새 Codex 모델을 쓰려면 Codex를 업데이트한 뒤 `litcodex install --reconfigure`를 실행하세요. 설치기가 모델 목록을 Codex에서
+읽으므로 LitCodex를 먼저 고칠 일은 없습니다. 일반 설치와 업데이트는 이미 설정된 모델을 그대로 둡니다.
+
+아래는 LitCodex를 직접 고치는 사람을 위한 내용입니다. `packages/litcodex-ai/model-catalog.json`은 LitCodex가 정하는 내용이
+바뀔 때만 고칩니다. 기본 경로와 권장 경로, 역할 경로, 짧은 이름, 오래된 모델의 안전 제한, legacy profile 매핑, Codex가
+답하지 못할 때 쓰는 목록이 여기에 해당합니다. `packages/litcodex-ai/src/config-migration/catalog.ts`가 이 JSON을 검증하고 읽습니다.
+
 네이티브 Codex 역할 설정은 `plugins/litcodex/components/lit-loop/agents/`의 TOML로 배포되므로,
 각 파일의 라우트 헤더는 JSON `roles`의 정적 미러입니다. 역할 기본값을 바꾸면 대응하는 TOML 헤더도 같은 catalog 경로로 맞춥니다.
 JSON을 직접 수정한 뒤 `npm run build`와
 `npm run test:vitest -- plugins/litcodex/components/lit-loop/test/gpt56-authored-roles.test.ts`를 실행해
-모든 배포 TOML의 역할 목록과 model/effort 값을 검증합니다. 별도 카탈로그 생성 단계는 없습니다. 허용 ID·기본값·effort 범위·메뉴 행은
-`packages/litcodex-ai/src/install/install-model-choice.test.ts`가 profile 매핑까지 확인하고, 이 문서 내용은
+모든 배포 TOML의 역할 목록과 model/effort 값을 검증합니다. 별도 카탈로그 생성 단계는 없습니다. 설치기의 모델 선택은
+`packages/litcodex-ai/src/install/install-model-choice.test.ts`가 확인하고, 이 문서 내용은
 `node --test tools/readme.test.mjs`가 확인합니다. 번들 skill prose도 바꾸면
 `npm run generate:skill-payload-hashes`로 hash를 다시 만들고
 `npm run check:skill-payload-hashes`로 확인합니다.

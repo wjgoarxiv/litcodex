@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { learnModels } from "../config-migration/catalog.js";
 import { EXPLICIT_GPT56_SOL_MODEL, GPT56_MODELS } from "../config-migration/gpt56-policy.js";
 import { isNewer } from "../update-check.js";
 import { instructionFileState } from "./agent-file/apply.js";
@@ -171,6 +172,8 @@ export function runDoctor(deps: DoctorDeps): DoctorReport {
 				modelContexts: modelContextsForWrites(),
 			}
 		: probeHostCapabilities(codexBin, deps.spawn, { env: deps.env });
+	// The probe has just read Codex's built-in model list, so a model only Codex knows costs no further start.
+	if (!postInstall) learnModels();
 	if (!marketplaceRegistered) {
 		issues.push("LitCodex managed local marketplace is not registered. Run `litcodex install`.");
 	}

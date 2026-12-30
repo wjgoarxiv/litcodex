@@ -1,15 +1,17 @@
 // M13 — model catalog reader (S13 catalog.ts).
 //
-// The packaged model-catalog.json is the single source for selectable models,
-// effort bounds, defaults, role routes, and installer menu entries.
+// The packaged model-catalog.json holds our advice (defaults, role routes, recommended rows, aliases, safety limits)
+// and the models to fall back on. What the installed Codex lists is added to it for one run (`learnModels`).
 
 import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
+import { withCodexModels } from "./codex-models.js";
 
 const bundledCatalog: unknown = createRequire(import.meta.url)("../../model-catalog.json");
 
 export const REASONING_EFFORTS = ["low", "medium", "high", "xhigh", "max", "ultra"] as const;
-export type ReasoningEffortId = (typeof REASONING_EFFORTS)[number];
+/** Any word: Codex names new efforts. `REASONING_EFFORTS` only checks our own file. */
+export type ReasoningEffortId = string;
 export const MODEL_CONFIG_PROFILES = ["astra", "sol", "terra", "luna"] as const;
 export type ModelConfigProfile = (typeof MODEL_CONFIG_PROFILES)[number];
 
@@ -76,6 +78,40 @@ function loadBundledCatalog(): ModelCatalog {
 
 export const FALLBACK_CATALOG = loadBundledCatalog();
 
+/** Runs Codex and returns the text of one model list; "" when it gave none. */
+export type ModelSource = () => string;
+
+let knownModels = FALLBACK_CATALOG.models;
+let unreadSources: ModelSource[] = [];
+
+/** Where this run may ask for more models. Nothing is read yet, and what an earlier source added is dropped. */
+export function setModelSources(sources: readonly ModelSource[]): void {
+	knownModels = FALLBACK_CATALOG.models;
+	unreadSources = [...sources];
+}
+
+/** Read the next source, each at most once per run. False when none is left. */
+export function learnModels(): boolean {
+	const source = unreadSources.shift();
+	if (source === undefined) return false;
+	knownModels = withCodexModels(knownModels, source());
+	return true;
+}
+
+/** As `modelDefinition`, but asks the installed Codex while the model, or this effort of it, is not known. */
+export function askedModelDefinition(modelId: string, effort?: string): ModelDefinition | undefined {
+	for (;;) {
+		const found = modelDefinition(modelId);
+		if (found !== undefined && (effort === undefined || found.configurableEfforts.includes(effort))) return found;
+		if (!learnModels()) return found;
+	}
+}
+
+/** The refusal of an id nobody lists. */
+export function unknownModelMessage(flag: string): string {
+	return `${flag} requires one of: ${acceptedModelIds().join(", ")}. The installed Codex adds the models it lists to these, so update Codex to get newer ones`;
+}
+
 /** Read the catalog. Never throws — returns FALLBACK_CATALOG on any failure. */
 export async function readModelCatalog(env: NodeJS.ProcessEnv = process.env): Promise<ModelCatalog> {
 	const override = env["LITCODEX_MODEL_CATALOG_PATH"]?.trim();
@@ -97,7 +133,7 @@ export function modelDefinition(
 ): ModelDefinition | undefined {
 	const normalized = terminalModelId(modelId);
 	if (normalized === null) return undefined;
-	return catalog.models.find((entry) => entry.id === normalized || entry.aliases.includes(normalized));
+	return modelsOf(catalog).find((entry) => entry.id === normalized || entry.aliases.includes(normalized));
 }
 
 /** Return the canonical id for a user-supplied id or alias. */
@@ -110,7 +146,12 @@ export function canonicalModelId(
 
 /** All ids accepted by installer/config-migration boundaries, canonical ids first. */
 export function acceptedModelIds(catalog: ModelCatalog = FALLBACK_CATALOG): readonly string[] {
-	return [...new Set(catalog.models.flatMap((entry) => [entry.id, ...entry.aliases]))];
+	return [...new Set(modelsOf(catalog).flatMap((entry) => [entry.id, ...entry.aliases]))];
+}
+
+/** Every model this run knows: our list, and what Codex added to it. */
+export function modelsOf(catalog: ModelCatalog = FALLBACK_CATALOG): readonly ModelDefinition[] {
+	return catalog === FALLBACK_CATALOG ? knownModels : catalog.models;
 }
 
 export function supportedEffortsForModel(

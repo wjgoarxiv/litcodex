@@ -1,16 +1,27 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { win32 } from "node:path";
-let memoizedCatalog;
+/** `live` is the list of the user's account and can be narrow; `bundled` is the one built into Codex, read offline. */
+const CATALOG_PROBES = {
+    live: { args: ["debug", "models"], timeout: 750 },
+    bundled: { args: ["debug", "models", "--bundled"], timeout: 250 },
+};
+const memoizedCatalogs = new Map();
 export function resetModelMetadataCacheForTests() {
-    memoizedCatalog = undefined;
+    memoizedCatalogs.clear();
 }
 export function resolveModelMetadata(model, structuredCatalog) {
-    const slug = managedGpt56Slug(model);
-    if (slug === null) {
-        return { state: "unavailable", reason: "model-not-found" };
+    if (structuredCatalog !== undefined) {
+        return resolveFromCatalog(model, structuredCatalog);
     }
-    const raw = structuredCatalog ?? readCatalogOnce();
+    const live = resolveFromCatalog(model, readCatalogOnce("live"));
+    if (live.state === "available" || live.reason === "malformed-metadata") {
+        return live;
+    }
+    const bundled = resolveFromCatalog(model, readCatalogOnce("bundled"));
+    return bundled.state === "available" ? bundled : live;
+}
+function resolveFromCatalog(model, raw) {
     if (raw === null) {
         return { state: "unavailable", reason: "host-probe-failed" };
     }
@@ -18,6 +29,10 @@ export function resolveModelMetadata(model, structuredCatalog) {
         const parsed = JSON.parse(raw);
         if (!isRecord(parsed) || !Array.isArray(parsed["models"])) {
             return { state: "unavailable", reason: "malformed-metadata" };
+        }
+        const slug = managedGpt56Slug(model) ?? listedSlug(model, parsed["models"]);
+        if (slug === null) {
+            return { state: "unavailable", reason: "model-not-found" };
         }
         if (slug === "gpt-5.6") {
             return resolveAliasMetadata(parsed["models"]);
@@ -40,7 +55,6 @@ export function resolveModelMetadata(model, structuredCatalog) {
     }
 }
 export function managedGpt56Slug(model) {
-    const normalized = model.trim().toLowerCase();
     for (const slug of [
         "gpt-6.3-astra",
         "gpt-6.2-astra",
@@ -54,11 +68,29 @@ export function managedGpt56Slug(model) {
         "gpt-5.6-luna",
         "gpt-5.6",
     ]) {
-        if (normalized === slug || normalized.endsWith(`.${slug}`) || normalized.endsWith(`/${slug}`)) {
+        if (modelNamesSlug(model, slug)) {
             return slug;
         }
     }
     return null;
+}
+/** Whether `model` is `slug` itself or `slug` behind a provider prefix (`provider/slug`, `provider.slug`). */
+export function modelNamesSlug(model, slug) {
+    const normalized = model.trim().toLowerCase();
+    const name = slug.toLowerCase();
+    return normalized === name || normalized.endsWith(`.${name}`) || normalized.endsWith(`/${name}`);
+}
+/** The listed slug that `model` names; the longest one when a shorter slug also ends it. */
+function listedSlug(model, models) {
+    let found = null;
+    for (const entry of models) {
+        const slug = isRecord(entry) ? entry["slug"] : undefined;
+        if (typeof slug !== "string" || slug === "" || !modelNamesSlug(model, slug))
+            continue;
+        if (found === null || slug.length > found.length)
+            found = slug;
+    }
+    return found;
 }
 function resolveAliasMetadata(models) {
     const aliasRows = matchingRows(models, "gpt-5.6");
@@ -97,26 +129,32 @@ function positiveContextWindow(entry) {
         ? contextWindow
         : null;
 }
-function readCatalogOnce() {
-    if (memoizedCatalog !== undefined) {
-        return memoizedCatalog;
+function readCatalogOnce(source) {
+    const memoized = memoizedCatalogs.get(source);
+    if (memoized !== undefined) {
+        return memoized;
     }
+    const catalog = readCatalog(source);
+    memoizedCatalogs.set(source, catalog);
+    return catalog;
+}
+function readCatalog(source) {
+    const { args, timeout } = CATALOG_PROBES[source];
     let codex;
     try {
-        codex = shellFreeCommand("codex", ["debug", "models"]);
+        codex = shellFreeCommand("codex", args);
     }
     catch {
-        memoizedCatalog = null;
-        return memoizedCatalog;
+        return null;
     }
     const result = spawnSync(codex.command, [...codex.args], {
         encoding: "utf8",
-        timeout: 750,
-        maxBuffer: 2 * 1024 * 1024,
+        timeout,
+        // The list carries every model's instructions: 1 MB on Codex 0.180.
+        maxBuffer: 64 * 1024 * 1024,
         stdio: ["ignore", "pipe", "ignore"],
     });
-    memoizedCatalog = result.status === 0 && result.error === undefined ? result.stdout : null;
-    return memoizedCatalog;
+    return result.status === 0 && result.error === undefined ? result.stdout : null;
 }
 /**
  * How to spawn a user-installed CLI without a shell. On Windows npm installs Codex as a codex.cmd

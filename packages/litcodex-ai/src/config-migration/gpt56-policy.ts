@@ -1,5 +1,6 @@
 import {
 	acceptedModelIds,
+	askedModelDefinition,
 	canonicalModelId,
 	FALLBACK_CATALOG,
 	type ModelCatalog,
@@ -93,7 +94,8 @@ export function unsafeEffectiveRoute(current: Partial<ReasoningProfile>): string
 	const model = terminalModelId(current.model);
 	const effort = current.model_reasoning_effort;
 	if (model === null || effort === undefined) return null;
-	const definition = modelDefinition(model);
+	let definition = modelDefinition(model);
+	if (definition?.generation === "gpt-6") definition = askedModelDefinition(model, effort);
 	if (definition === undefined) return null;
 	if (definition.generation === "gpt-6" && !definition.supportedEfforts.includes(effort as ReasoningEffortId)) {
 		return `${model} requires ${formatEfforts(definition.supportedEfforts)} reasoning effort`;

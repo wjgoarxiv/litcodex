@@ -72,7 +72,9 @@ describe("GPT-5.6 installer preflight", () => {
 			repoUrl: "/repo",
 			repoRoot: "/repo",
 		};
-		expect(renderInstallPlan(buildInstallPlan(options))).toContain("LUNA / max, explicit managed reconfigure");
+		expect(renderInstallPlan(buildInstallPlan(options))).toContain(
+			"gpt-5.6-luna / max, explicit managed reconfigure",
+		);
 		expect(renderCapability({ status: "hard", limit: 20, reason: "verified", observedSource: "codex 0.144.0" })).toBe(
 			"hard; reason=verified; source=codex 0.144.0",
 		);

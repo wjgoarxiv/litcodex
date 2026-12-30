@@ -11,18 +11,31 @@ export type ModelMetadataResult =
 	| { readonly state: "available"; readonly metadata: ModelMetadata }
 	| { readonly state: "unavailable"; readonly reason: "model-not-found" | "malformed-metadata" | "host-probe-failed" };
 
-let memoizedCatalog: string | null | undefined;
+/** `live` is the list of the user's account and can be narrow; `bundled` is the one built into Codex, read offline. */
+const CATALOG_PROBES = {
+	live: { args: ["debug", "models"], timeout: 750 },
+	bundled: { args: ["debug", "models", "--bundled"], timeout: 250 },
+} as const;
+
+const memoizedCatalogs = new Map<keyof typeof CATALOG_PROBES, string | null>();
 
 export function resetModelMetadataCacheForTests(): void {
-	memoizedCatalog = undefined;
+	memoizedCatalogs.clear();
 }
 
 export function resolveModelMetadata(model: string, structuredCatalog?: string): ModelMetadataResult {
-	const slug = managedGpt56Slug(model);
-	if (slug === null) {
-		return { state: "unavailable", reason: "model-not-found" };
+	if (structuredCatalog !== undefined) {
+		return resolveFromCatalog(model, structuredCatalog);
 	}
-	const raw = structuredCatalog ?? readCatalogOnce();
+	const live = resolveFromCatalog(model, readCatalogOnce("live"));
+	if (live.state === "available" || live.reason === "malformed-metadata") {
+		return live;
+	}
+	const bundled = resolveFromCatalog(model, readCatalogOnce("bundled"));
+	return bundled.state === "available" ? bundled : live;
+}
+
+function resolveFromCatalog(model: string, raw: string | null): ModelMetadataResult {
 	if (raw === null) {
 		return { state: "unavailable", reason: "host-probe-failed" };
 	}
@@ -30,6 +43,10 @@ export function resolveModelMetadata(model: string, structuredCatalog?: string):
 		const parsed: unknown = JSON.parse(raw);
 		if (!isRecord(parsed) || !Array.isArray(parsed["models"])) {
 			return { state: "unavailable", reason: "malformed-metadata" };
+		}
+		const slug = managedGpt56Slug(model) ?? listedSlug(model, parsed["models"]);
+		if (slug === null) {
+			return { state: "unavailable", reason: "model-not-found" };
 		}
 		if (slug === "gpt-5.6") {
 			return resolveAliasMetadata(parsed["models"]);
@@ -64,7 +81,6 @@ export type ManagedModelSlug =
 	| "gpt-5.6-luna";
 
 export function managedGpt56Slug(model: string): ManagedModelSlug | null {
-	const normalized = model.trim().toLowerCase();
 	for (const slug of [
 		"gpt-6.3-astra",
 		"gpt-6.2-astra",
@@ -78,11 +94,29 @@ export function managedGpt56Slug(model: string): ManagedModelSlug | null {
 		"gpt-5.6-luna",
 		"gpt-5.6",
 	] as const) {
-		if (normalized === slug || normalized.endsWith(`.${slug}`) || normalized.endsWith(`/${slug}`)) {
+		if (modelNamesSlug(model, slug)) {
 			return slug;
 		}
 	}
 	return null;
+}
+
+/** Whether `model` is `slug` itself or `slug` behind a provider prefix (`provider/slug`, `provider.slug`). */
+export function modelNamesSlug(model: string, slug: string): boolean {
+	const normalized = model.trim().toLowerCase();
+	const name = slug.toLowerCase();
+	return normalized === name || normalized.endsWith(`.${name}`) || normalized.endsWith(`/${name}`);
+}
+
+/** The listed slug that `model` names; the longest one when a shorter slug also ends it. */
+function listedSlug(model: string, models: readonly unknown[]): string | null {
+	let found: string | null = null;
+	for (const entry of models) {
+		const slug = isRecord(entry) ? entry["slug"] : undefined;
+		if (typeof slug !== "string" || slug === "" || !modelNamesSlug(model, slug)) continue;
+		if (found === null || slug.length > found.length) found = slug;
+	}
+	return found;
 }
 
 function resolveAliasMetadata(models: readonly unknown[]): ModelMetadataResult {
@@ -125,25 +159,32 @@ function positiveContextWindow(entry: Readonly<Record<string, unknown>>): number
 		: null;
 }
 
-function readCatalogOnce(): string | null {
-	if (memoizedCatalog !== undefined) {
-		return memoizedCatalog;
+function readCatalogOnce(source: keyof typeof CATALOG_PROBES): string | null {
+	const memoized = memoizedCatalogs.get(source);
+	if (memoized !== undefined) {
+		return memoized;
 	}
+	const catalog = readCatalog(source);
+	memoizedCatalogs.set(source, catalog);
+	return catalog;
+}
+
+function readCatalog(source: keyof typeof CATALOG_PROBES): string | null {
+	const { args, timeout } = CATALOG_PROBES[source];
 	let codex: ShellFreeCommand;
 	try {
-		codex = shellFreeCommand("codex", ["debug", "models"]);
+		codex = shellFreeCommand("codex", args);
 	} catch {
-		memoizedCatalog = null;
-		return memoizedCatalog;
+		return null;
 	}
 	const result = spawnSync(codex.command, [...codex.args], {
 		encoding: "utf8",
-		timeout: 750,
-		maxBuffer: 2 * 1024 * 1024,
+		timeout,
+		// The list carries every model's instructions: 1 MB on Codex 0.180.
+		maxBuffer: 64 * 1024 * 1024,
 		stdio: ["ignore", "pipe", "ignore"],
 	});
-	memoizedCatalog = result.status === 0 && result.error === undefined ? result.stdout : null;
-	return memoizedCatalog;
+	return result.status === 0 && result.error === undefined ? result.stdout : null;
 }
 
 export interface ShellFreeCommand {

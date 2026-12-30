@@ -10,7 +10,9 @@ import { configPathExists, readConfigFile, writeConfigFile } from "./config-file
 import { configPaths } from "./config-paths.js";
 import { CodexConfigMigrationError } from "./errors.js";
 import {
+	chatgptDesiredRouteModel,
 	decideCatalogApplication,
+	EXPLICIT_GPT56_SOL_MODEL,
 	type Gpt56ModelContexts,
 	type Gpt56Profile,
 	type ReasoningEffort,
@@ -130,7 +132,7 @@ export async function migrateCodexConfig(options: MigrateOptions = {}): Promise<
 				? selectedProfile(selected, selectedEffort)
 				: catalog.current;
 	const target =
-		options.solModelOverride !== undefined && selected === "sol"
+		options.solModelOverride !== undefined && chatgptDesiredRouteModel(baseTarget.model) === EXPLICIT_GPT56_SOL_MODEL
 			? { ...baseTarget, model: options.solModelOverride }
 			: baseTarget;
 
@@ -214,6 +216,12 @@ export async function migrateCodexConfig(options: MigrateOptions = {}): Promise<
 		changed.push(...profileResult.changed);
 		backups.push(...profileResult.backups);
 	}
+
+	const previousHelper = "helper" in state ? state.helper : undefined;
+	const helper = (await holdsRoute(nativeDefaultAgentConfigFile, subagentModel, subagentEffort))
+		? { model: subagentModel, model_reasoning_effort: subagentEffort }
+		: previousHelper;
+	if (helper !== undefined) nextState.helper = helper;
 
 	let stateWritten = false;
 	if (dryRun) {
@@ -331,6 +339,16 @@ export async function migrateConfigFile(configPath: string, options: MigrateFile
 				? "current"
 				: "user-modified";
 	return { changed, written, managed, backup, skipReason };
+}
+
+/** Whether the helper file on disk has this route; false when it is missing or unreadable. */
+async function holdsRoute(path: string, model: string, effort: string): Promise<boolean> {
+	try {
+		const route = readRootSettings(await readConfigFile(path));
+		return route.model === model && route.model_reasoning_effort === effort;
+	} catch {
+		return false;
+	}
 }
 
 function errnoOf(error: unknown): string | null {

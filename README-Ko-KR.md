@@ -42,6 +42,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.26 -- litcodex install
 기다립니다. 그다음 짧은 질문이 세 개
 더 나옵니다. 전역 `AGENTS.md`에 넣을 LitFamily 블록, 커밋에 AI 표기를 넣지 말라는 한 줄, 노을 푸터입니다. 마지막에는 확장 묶음을
 한 번 권합니다. Enter를 누르면 표시된 답으로 넘어갑니다([설치 화면 모두 보기](./docs/install-Ko-KR.md)).
+고를 수 있는 모델은 설치된 Codex에서 가져오므로, 새 모델을 쓰려면 Codex만 업데이트하면 됩니다.
 
 **끝나면 Codex를 다시 켜고, 물어보면 LitCodex 훅을 승인하세요.** 승인하기 전에는 `lit`을 써도 아무 일이 일어나지 않습니다.
 

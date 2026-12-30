@@ -1,4 +1,4 @@
-import { FALLBACK_CATALOG } from "../config-migration/catalog.js";
+import { FALLBACK_CATALOG, setModelSources } from "../config-migration/catalog.js";
 import type { Gpt56Profile, ReasoningEffort } from "../config-migration/gpt56-policy.js";
 import {
 	ASTRA_MODEL,
@@ -6,7 +6,7 @@ import {
 	GPT56_AUTO_COMPACT_TOKEN_LIMIT,
 	GPT56_MODELS,
 } from "../config-migration/gpt56-policy.js";
-import type { SpawnLike } from "./codex.js";
+import { findCodexBinary, type ReadonlyFsLike, type SpawnLike } from "./codex.js";
 import { type CodexVersionSupport, classifyCodexVersion } from "./codex-version.js";
 import { probeStrictConfig } from "./strict-config-probe.js";
 
@@ -14,6 +14,8 @@ const HARD_CONCURRENCY_LIMIT = 20;
 const PROBE_TIMEOUT_MS = 5_000;
 // A codex.ps1 shim first starts PowerShell, which alone can take over 5 s on a busy Windows machine.
 const PS1_PROBE_TIMEOUT_MS = 20_000;
+// The model list carries every model's instructions: 1.0 MB on codex 0.180, just under spawnSync's 1 MiB default.
+const MODELS_MAX_BUFFER = 64 * 1024 * 1024;
 const MODELS = FALLBACK_CATALOG.models.filter((model) => model.contextProbe).map((model) => model.id);
 
 export type CapabilityStatus = "hard" | "advisory" | "unavailable";
@@ -45,10 +47,9 @@ export function probeHostCapabilities(
 	spawn: SpawnLike,
 	selection: CapabilityProbeSelection = {},
 ): HostCapabilities {
-	const quickTimeout = codexBin.toLowerCase().endsWith(".ps1") ? PS1_PROBE_TIMEOUT_MS : PROBE_TIMEOUT_MS;
-	const versionResult = run(spawn, codexBin, ["--version"], quickTimeout, selection.env);
+	const versionResult = run(spawn, codexBin, ["--version"], quickTimeout(codexBin), selection.env);
 	const versionSupport = classifyCodexVersion(versionResult.stdout, versionResult.stderr);
-	const modelsResult = run(spawn, codexBin, ["debug", "models", "--bundled"], quickTimeout, selection.env);
+	const modelsResult = bundledModels(spawn, codexBin, selection.env);
 	const modelContexts = parseModelContexts(modelsResult);
 	const selectedModel = selection.model ?? modelForProfile(selection.profile);
 	const selectedEffort = selection.effort ?? "max";
@@ -117,6 +118,45 @@ export function probeHostCapabilities(
 		}),
 		modelContexts,
 	};
+}
+
+/**
+ * Lets this run ask the installed Codex for its models: first the list built into it (no network, no login), then the
+ * account's own, which can name a model before Codex is updated. Codex starts only when `learnModels` needs an answer.
+ */
+export function askInstalledCodex(env: NodeJS.ProcessEnv, fs: ReadonlyFsLike, spawn: SpawnLike): void {
+	const ask = (list: typeof bundledModels) => () => {
+		const codexBin = findCodexBinary(env, fs);
+		const result = codexBin === null ? undefined : list(spawn, codexBin, env);
+		return result?.status === 0 ? (result.stdout ?? "") : "";
+	};
+	setModelSources([ask(bundledModels), ask(accountModels)]);
+}
+
+/** One answer per spawn function, so the preflight and `askInstalledCodex` do not both start Codex for it. */
+const bundledAnswers = new WeakMap<SpawnLike, ReturnType<SpawnLike>>();
+
+function bundledModels(spawn: SpawnLike, codexBin: string, env?: NodeJS.ProcessEnv): ReturnType<SpawnLike> {
+	const known = bundledAnswers.get(spawn);
+	if (known !== undefined) return known;
+	const answer = run(
+		spawn,
+		codexBin,
+		["debug", "models", "--bundled"],
+		quickTimeout(codexBin),
+		env,
+		MODELS_MAX_BUFFER,
+	);
+	bundledAnswers.set(spawn, answer);
+	return answer;
+}
+
+function accountModels(spawn: SpawnLike, codexBin: string, env?: NodeJS.ProcessEnv): ReturnType<SpawnLike> {
+	return run(spawn, codexBin, ["debug", "models"], quickTimeout(codexBin), env, MODELS_MAX_BUFFER);
+}
+
+function quickTimeout(codexBin: string): number {
+	return codexBin.toLowerCase().endsWith(".ps1") ? PS1_PROBE_TIMEOUT_MS : PROBE_TIMEOUT_MS;
 }
 
 export function modelContextsForWrites(): HostCapabilities["modelContexts"] {
@@ -209,8 +249,14 @@ function run(
 	args: readonly string[],
 	timeout = PROBE_TIMEOUT_MS,
 	env?: NodeJS.ProcessEnv,
+	maxBuffer?: number,
 ): ReturnType<SpawnLike> {
-	return spawn(command, args, { stdio: "pipe", timeout, ...(env === undefined ? {} : { env }) });
+	return spawn(command, args, {
+		stdio: "pipe",
+		timeout,
+		...(maxBuffer === undefined ? {} : { maxBuffer }),
+		...(env === undefined ? {} : { env }),
+	});
 }
 
 function parseModelContexts(result: ReturnType<SpawnLike>): HostCapabilities["modelContexts"] {

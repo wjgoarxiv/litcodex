@@ -1,9 +1,10 @@
 // Installer model/effort prompts per the LitFamily installer choice contract.
-// Model metadata and supported effort validation come from model-catalog.json through catalog.ts.
+// Model metadata and supported effort validation come from catalog.ts: model-catalog.json and the installed Codex.
 // Numbered readline menus, zero-based, default in brackets, no TUI library.
 
 import type readline from "node:readline/promises";
-import { FALLBACK_CATALOG, type ModelDefinition } from "../config-migration/catalog.js";
+import { FALLBACK_CATALOG, learnModels, type ModelDefinition, modelsOf } from "../config-migration/catalog.js";
+import { NEW_IN_CODEX } from "../config-migration/codex-models.js";
 import type { Gpt56Profile, ReasoningEffort } from "../config-migration/gpt56-policy.js";
 import { dim } from "../ui-style.js";
 import { InstallError } from "./errors.js";
@@ -28,13 +29,14 @@ interface MenuRow {
 	readonly note: string;
 }
 
-function menuRows(role: "lead" | "helper"): readonly MenuRow[] {
+/** The rows for what this run knows: the preferred model, then what only the installed Codex lists, then the rest. */
+export function menuRows(role: "lead" | "helper"): readonly MenuRow[] {
 	const preferredModel = role === "lead" ? FALLBACK_CATALOG.current.model : FALLBACK_CATALOG.roles["default"]?.model;
-	const orderedModels = [...FALLBACK_CATALOG.models].sort((left, right) => {
-		if (left.id === preferredModel) return -1;
-		if (right.id === preferredModel) return 1;
-		return left.priority - right.priority;
-	});
+	const rank = (model: ModelDefinition): number =>
+		model.id === preferredModel ? 0 : model.recommendedRole === NEW_IN_CODEX ? 1 : 2;
+	const orderedModels = [...modelsOf()].sort(
+		(left, right) => rank(left) - rank(right) || left.priority - right.priority,
+	);
 	return orderedModels.flatMap((definition) =>
 		definition.installerMenu[role].map((effort) => catalogRow(definition, effort, role)),
 	);
@@ -54,6 +56,7 @@ function catalogRow(definition: ModelDefinition, effort: ReasoningEffort, role: 
 
 function menuNote(definition: ModelDefinition, effort: ReasoningEffort, role: "lead" | "helper"): string {
 	if (effort !== definition.recommendedEffort) return "";
+	if (definition.recommendedRole === NEW_IN_CODEX) return "— new in your Codex";
 	if (definition.recommendedRole === "lead") return "— recommended lead";
 	if (definition.recommendedRole === "coding-lead") return "— coding-lead alternative";
 	if (definition.recommendedRole === "helper") {
@@ -65,28 +68,25 @@ function menuNote(definition: ModelDefinition, effort: ReasoningEffort, role: "l
 	return "";
 }
 
+/** The rows of our own list alone, before Codex is asked. */
 export const LEAD_MENU_ROWS: readonly MenuRow[] = menuRows("lead");
 
 export const HELPER_MENU_ROWS: readonly MenuRow[] = menuRows("helper");
 
-function menuLine(index: number, row: MenuRow): string {
-	return `  ${String(index).padStart(2)}. ${row.model.padEnd(13)} · ${row.effort.padEnd(8)}${row.note}`.replace(
-		/\s+$/,
-		"",
+function menuLines(rows: readonly MenuRow[]): readonly string[] {
+	const model = Math.max(13, ...rows.map((row) => row.model.length));
+	const effort = Math.max(8, ...rows.map((row) => row.effort.length + 1));
+	return rows.map((row, index) =>
+		`  ${String(index).padStart(2)}. ${row.model.padEnd(model)} · ${row.effort.padEnd(effort)}${row.note}`.trimEnd(),
 	);
 }
 
 export function renderLeadModelMenu(): string {
-	return ["Choose the LEAD model (plans and reviews).", ...LEAD_MENU_ROWS.map((row, i) => menuLine(i, row))].join(
-		"\n",
-	);
+	return ["Choose the LEAD model (plans and reviews).", ...menuLines(menuRows("lead"))].join("\n");
 }
 
 export function renderHelperModelMenu(): string {
-	return [
-		"Choose the HELPER model (spawned/delegated agents).",
-		...HELPER_MENU_ROWS.map((row, i) => menuLine(i, row)),
-	].join("\n");
+	return ["Choose the HELPER model (spawned/delegated agents).", ...menuLines(menuRows("helper"))].join("\n");
 }
 
 /** Contract §Summary card: printed before any write; the caller waits for Enter. */
@@ -127,16 +127,23 @@ async function chooseIndex(
 	throw new InstallError("LITCODEX_INSTALL_BAD_FLAG", `Invalid model selection: ${answer}`, { flag: "--model" });
 }
 
+/** Both menus' rows, after every list of the installed Codex has been read. */
+function offeredRows(): { readonly leads: readonly MenuRow[]; readonly helpers: readonly MenuRow[] } {
+	while (learnModels()) {
+		// Each call reads one list.
+	}
+	return { leads: menuRows("lead"), helpers: menuRows("helper") };
+}
+
 /** Run the contract's lead + helper prompts. The caller decides when prompting is allowed. */
 export async function promptModelRoute(
 	rl: readline.Interface,
 	stdout: NodeJS.WritableStream,
 ): Promise<ModelRouteSelection> {
-	const leadIndex = await chooseIndex(rl, stdout, renderLeadModelMenu(), LEAD_MENU_ROWS.length, 0);
-	const lead = LEAD_MENU_ROWS[leadIndex] ?? LEAD_MENU_ROWS[0];
-	const helperIndex = await chooseIndex(rl, stdout, renderHelperModelMenu(), HELPER_MENU_ROWS.length, 0);
-	const helper = HELPER_MENU_ROWS[helperIndex] ?? HELPER_MENU_ROWS[0];
-	return routeSelection(lead, helper);
+	const { leads, helpers } = offeredRows();
+	const leadIndex = await chooseIndex(rl, stdout, renderLeadModelMenu(), leads.length, 0);
+	const helperIndex = await chooseIndex(rl, stdout, renderHelperModelMenu(), helpers.length, 0);
+	return routeSelection(leads[leadIndex], helpers[helperIndex]);
 }
 
 function routeSelection(lead: MenuRow | undefined, helper: MenuRow | undefined): ModelRouteSelection {
@@ -169,8 +176,9 @@ export async function chooseModelRoute(cards: InstallCards): Promise<ModelRouteS
 		const note = `${work}; press Enter to take ${choices[0]?.answer ?? "the first row"}.`;
 		return rows[await cards.choose({ title, note, choices, initial: 0 })];
 	};
-	const lead = await pick("Lead model", "Plans and reviews the work", LEAD_MENU_ROWS);
-	const helper = await pick("Helper model", "Runs spawned and delegated agents", HELPER_MENU_ROWS);
+	const { leads, helpers } = offeredRows();
+	const lead = await pick("Lead model", "Plans and reviews the work", leads);
+	const helper = await pick("Helper model", "Runs spawned and delegated agents", helpers);
 	return routeSelection(lead, helper);
 }
 

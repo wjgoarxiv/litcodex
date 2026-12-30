@@ -20,6 +20,8 @@ export interface ManagedFileState {
 export interface MigrationState {
 	catalogVersion: string;
 	files: Record<string, ManagedFileState>;
+	/** The helper route LitCodex last wrote to litcodex-default.toml; uninstall knows a new model's file by it. */
+	helper?: Partial<ReasoningProfile>;
 }
 
 /** Resolve the state-file path from LITCODEX_* env, else the XDG-style default. */
