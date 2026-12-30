@@ -35,6 +35,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.24 -- litcodex install
 
 설치기는 어떤 모델이 이끌지, 어떤 모델이 거들지, 답변 스타일은 무엇으로 할지, 컨텍스트가 몇 퍼센트 찼을 때 LIT이 핸드오프를 남길지 묻고, 쓰려는 내용을 먼저 보여 준 뒤
 `~/.codex/config.toml`에서 자기가 관리하는 항목만 고칩니다. 그다음 전역 `AGENTS.md`의 LitFamily 블록, AI 표기 금지 부탁, 노을 푸터를 쓸지 묻습니다.
+macOS, Linux, Windows에서 Tern 터미널을 쓴다면 Tern의 Codex 채팅에도 LIT 카드를 넣을지 한 번 물어봅니다. 나중에 넣으려면 `litcodex tern install`을 실행하세요.
 끝나면 Codex를 다시 켜고 LitCodex 훅을 승인하세요. 터미널에서는 질문마다 카드가 나와 방향키나 번호와 Enter로
 답하고, 파이프와 CI, `TERM=dumb`에서는 예전처럼 글자로만 묻습니다. 계획만 먼저 보려면
 `npm exec --yes --package @litfamily/litcodex@1.1.24 -- litcodex --dry-run install`을 실행하고, 묻는 단계 없이

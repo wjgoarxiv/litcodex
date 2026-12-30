@@ -880,20 +880,18 @@ export async function runInstallCli(args: readonly string[], io: RouteIo = defau
 			asked,
 			...checkLineFor(io),
 		});
-		// The LIT card in Tern goes with the payload: ours is brought up to date, and a person is asked once.
-		if (marketplacePayload?.changed === true) {
-			try {
-				await offerTernBar({
-					env: homeEnv(io, opts.codexHome),
-					interactive: interactiveInstall(opts, io),
-					write: opts.json ? () => {} : writeNotice,
-					confirm,
-				});
-			} catch (err) {
-				if (!(err instanceof CardAbort)) throw err;
-				stopOnInterrupt(err, decorate);
-				return emitError(io, err);
-			}
+		// Ours is brought up to date, and a person is asked once: Tern may have come after this release of LitCodex.
+		try {
+			await offerTernBar({
+				env: homeEnv(io, opts.codexHome),
+				interactive: interactiveInstall(opts, io),
+				write: opts.json ? () => {} : writeNotice,
+				confirm,
+			});
+		} catch (err) {
+			if (!(err instanceof CardAbort)) throw err;
+			stopOnInterrupt(err, decorate);
+			return emitError(io, err);
 		}
 	}
 	if (ends !== undefined && !opts.json) {

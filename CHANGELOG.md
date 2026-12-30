@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- LitCodex now finds the Tern terminal on Windows and Linux as well as on macOS, also in Tern's own folder when `tern` is not on `PATH`, and offers the LIT card for its chats there. If you add Tern later, the next `litcodex install` asks too, even when LitCodex itself is already current. Another program that happens to be called `tern` is passed over, and without Tern `litcodex --help` no longer mentions it.
+
 ## [1.1.24] - 2026-12-30
 
 - A conversation you resume in another folder (`codex resume` there, or `-C`) keeps its automatic handoff. LitCodex brings the handoff saved in the old folder into the conversation once, names where it is, and does not ask for a second one. Before, it looked only in the new folder, found nothing and asked again. The old folder is only read, and another conversation's `HANDOFF.md` in the new folder stays untouched.

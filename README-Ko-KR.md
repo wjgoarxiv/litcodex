@@ -180,6 +180,12 @@ lit src/dates.js의 날짜 파싱 버그를 테스트와 함께 고쳐줘
 
 <p align="center"><img src="./docs/assets/gallery/end-report.webp" width="820" alt="묻지 않는 실행의 끝 보고서입니다. csv-export가 스스로 끝났고 답을 기다리는 것이 없습니다. 다섯 줄 중 네 줄을 끝냈고, 4번 Upload the sample file은 저장소 비밀번호가 필요해 막혔고, git push origin main은 건너뛰었으며, --exact 선택지와 함께 되돌리는 명령이 있습니다. 줄은 바꿈했고 경로는 줄였습니다." /></p>
 
+**[Tern](https://docs.stencil.so/tern) 터미널을 쓴다면** Codex가 Tern의 채팅창으로 열려서 LIT 카드와 푸터가 보이지 않습니다.
+macOS, Linux, Windows 어디서든 설치기가 Tern을 찾으면 둘 다 채팅 안에 넣을지 한 번 물어봅니다. 넣으면 입력칸 위에는 지금 단계와
+계획, 내 답을 기다리는 일이 카드로 나오고, 아래에는 상태 줄이 나옵니다. Windows용 Tern에서 WSL을 열어 쓰는 Codex는 보통 터미널에서처럼
+돌기 때문에 따로 넣을 것이 없습니다. 직접 넣을 때는 `litcodex tern install`, 뺄 때는 `litcodex tern remove`를
+실행하세요([자세히](./docs/reference-Ko-KR.md#tern-터미널에서)).
+
 [더 많은 화면](./docs/reference-Ko-KR.md#눈으로-보는-litcodex) · [Codex 앱, 두 번째 창, 색을 넣은 카드](./docs/reference-Ko-KR.md#lit-카드-보기)
 
 ## 자리를 비워도 이어집니다

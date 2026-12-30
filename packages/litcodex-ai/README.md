@@ -35,7 +35,8 @@ npm exec --yes --package @litfamily/litcodex@1.1.24 -- litcodex install
 
 The installer asks which model leads, which model helps, which output style you like and at what context percent LIT saves a handoff, shows what it is
 about to write, and changes only the keys it manages in `~/.codex/config.toml`. Then it asks about the LitFamily block in
-your global `AGENTS.md`, a no-attribution line and the sunset footer. Restart Codex afterwards and approve the LitCodex hooks. In a terminal each question is a card
+your global `AGENTS.md`, a no-attribution line and the sunset footer. If you use the Tern terminal on macOS, Linux or
+Windows, it also asks once whether to show the LIT card inside Tern's Codex chats; `litcodex tern install` adds it later. Restart Codex afterwards and approve the LitCodex hooks. In a terminal each question is a card
 you answer with the arrow keys or a number and Enter; pipes, CI and `TERM=dumb` keep plain prompts. To see the plan first, run
 `npm exec --yes --package @litfamily/litcodex@1.1.24 -- litcodex --dry-run install`. To skip the
 questions, add `--yes` after `install`.

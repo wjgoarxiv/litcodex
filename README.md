@@ -185,6 +185,12 @@ puts your files back. The long lines are wrapped and the paths shortened here.
 
 <p align="center"><img src="./docs/assets/gallery/end-report.webp" width="820" alt="End report of a run that does not ask: csv-export ended by itself and nothing waits for an answer; 4 of 5 rows done; row 4, Upload the sample file, is blocked because it needs the storage password; git push origin main was skipped; and the restore command with its --exact option. Lines are wrapped and paths shortened." /></p>
 
+**If you use the [Tern](https://docs.stencil.so/tern) terminal,** it opens Codex in a chat window of its own, without the
+LIT card and the footer. The installer notices Tern on macOS, Linux and Windows and asks once whether to put both into each
+chat: the card with the stage, the plan and what waits for you above the input, the status line below it. In WSL under Tern
+for Windows, Codex runs as in any other terminal and needs none of this. By hand, `litcodex tern install` adds the card and
+`litcodex tern remove` takes it out ([details](./docs/reference.md#in-the-tern-terminal)).
+
 [More screens](./docs/reference.md#what-you-can-see) · [the card in the Codex app, in a second window and in colour](./docs/reference.md#see-the-lit-card)
 
 ## Let it run while you are away

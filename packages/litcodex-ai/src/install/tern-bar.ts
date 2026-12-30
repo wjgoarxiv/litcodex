@@ -30,8 +30,8 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
-import { delimiter, dirname, join } from "node:path";
+import { homedir, tmpdir } from "node:os";
+import { delimiter, dirname, isAbsolute, join } from "node:path";
 import { resolveCodexHome } from "./codex.js";
 import type { ExtensionsPrompt } from "./extensions.js";
 import { extensionsNoticePath } from "./extensions-notice.js";
@@ -45,16 +45,19 @@ const PLUGIN_ID = "litcodex";
 const PHONE_ID = "litcodex-phone";
 const PHONE_SHEET = "phone.css";
 const PLUGIN_DIR = join("plugins", "litcodex", "tern");
-const TERN_APP = "/Applications/Tern.app/Contents/MacOS/tern";
+const APP_PROGRAM = join("Applications", "Tern.app", "Contents", "MacOS", "tern");
 /** Tern waits up to 60 s for its running copy to load a changed plugin. */
 const TERN_TIMEOUT_MS = 90_000;
+/** Naming its folder is quick for Tern; another program of that name may be a server that never ends. */
+const FOLDER_TIMEOUT_MS = 10_000;
 const USAGE = "Usage: litcodex tern install|remove [--yes] | litcodex tern status";
 const ADD_LATER = "`litcodex tern install`";
 
-/** Seams for tests: the plugin's source folder, with the phone's beside it as `<source>-phone`, and the app's own command. */
+/** Seams for tests: the plugin's source folder, with the phone's beside it as `<source>-phone`, the Mac app's own command, and the system. */
 export interface TernDeps {
 	readonly source?: string;
 	readonly app?: string;
+	readonly platform?: NodeJS.Platform;
 }
 
 type Files = Readonly<Record<string, string>>;
@@ -101,21 +104,49 @@ function writeRecord(env: NodeJS.ProcessEnv, record: BarRecord): void {
 	renameSync(temporary, path);
 }
 
-function findTern(env: NodeJS.ProcessEnv, app = TERN_APP): string | null {
-	const onPath = (env["PATH"] ?? "").split(delimiter).filter((dir) => dir !== "");
-	for (const path of [...onPath.map((dir) => join(dir, "tern")), app]) {
+/**
+ * The files that may be Tern's command: on PATH, then where Tern installs itself on this system. Starts no program.
+ * Windows has no file named plain `tern`: `tern.exe` is Tern, and `tern.com` starts it from a console.
+ */
+export function ternFiles(env: NodeJS.ProcessEnv, deps: TernDeps = {}): string[] {
+	const platform = deps.platform ?? process.platform;
+	const windows = platform === "win32";
+	const names = windows ? ["tern.exe", "tern.com"] : ["tern"];
+	// Windows spells it `Path`, and a copy of its environment does not look past the case.
+	const onPath = (env["PATH"] ?? (windows ? env["Path"] : undefined) ?? "").split(windows ? ";" : delimiter);
+	const home = env["HOME"]?.trim() || homedir();
+	const local = env["LOCALAPPDATA"] ?? join(homedir(), "AppData", "Local");
+	const own = windows
+		? names.map((name) => join(local, "Programs", "Tern", name))
+		: platform === "darwin"
+			? [deps.app ?? join("/", APP_PROGRAM), join(home, APP_PROGRAM)]
+			: [join(home, ".local", "bin", "tern"), join(home, ".local", "share", "tern", "build", "tern")];
+	const paths = onPath.filter((dir) => dir !== "").flatMap((dir) => names.map((name) => join(dir, name)));
+	return [...new Set([...paths, ...own])].filter((path) => {
 		try {
 			accessSync(path, constants.X_OK);
-			if (statSync(path).isFile()) return path;
+			return statSync(path).isFile();
 		} catch {
-			// Not here.
+			return false;
+		}
+	});
+}
+
+/** Tern's command: the first of its files that names a plugins folder, which another program called tern does not. */
+function findTern(env: NodeJS.ProcessEnv, deps: TernDeps): string | null {
+	for (const path of ternFiles(env, deps)) {
+		try {
+			const { dir } = JSON.parse(runTern(path, env, ["dir", "--json"], FOLDER_TIMEOUT_MS)) as { dir?: unknown };
+			if (typeof dir === "string" && isAbsolute(dir)) return path;
+		} catch {
+			// Not Tern.
 		}
 	}
 	return null;
 }
 
-function runTern(tern: string, env: NodeJS.ProcessEnv, args: readonly string[]): string {
-	const result = spawnSync(tern, ["plugin", ...args], { env, encoding: "utf8", timeout: TERN_TIMEOUT_MS });
+function runTern(tern: string, env: NodeJS.ProcessEnv, args: readonly string[], timeout = TERN_TIMEOUT_MS): string {
+	const result = spawnSync(tern, ["plugin", ...args], { env, encoding: "utf8", timeout });
 	if (result.error === undefined && result.status === 0) return result.stdout;
 	const said = `${result.stderr ?? ""}`.trim() || result.error?.message || `exit ${result.status ?? "by signal"}`;
 	throw new Error(`Tern did not do it: ${said}`);
@@ -287,8 +318,14 @@ function takeOut(tern: string, env: NodeJS.ProcessEnv): void {
 	runTern(tern, env, ["remove", PLUGIN_ID]);
 }
 
-const NO_TERN = "Tern is not on this computer (no `tern` on PATH and no Tern app), so there is nothing to do.\n";
+const NO_TERN =
+	"LitCodex did not find Tern on this computer, neither on PATH nor where Tern installs itself, so there is nothing to do.\n";
 const WHERE = "Open Codex chats show it from their next message on.";
+/** The question speaks of a phone, so a card that went in without that part says so. */
+const phoneNote = (env: NodeJS.ProcessEnv): string =>
+	readRecord(env).phone === undefined
+		? " Its part for a phone could not be added, so it shows on this computer only (Windows needs Developer Mode for that part)."
+		: "";
 
 /** `litcodex tern …`. Install and remove show their plan and ask; `--yes` does it at once, and no terminal only shows it. */
 export async function ternCommand(
@@ -308,7 +345,7 @@ export async function ternCommand(
 		io.stderr.write(`${USAGE}\n`);
 		return 64;
 	}
-	const tern = findTern(env, deps.app);
+	const tern = findTern(env, deps);
 	if (tern === null) {
 		(verb === "status" ? io.stdout : io.stderr).write(NO_TERN);
 		return verb === "status" ? 0 : 1;
@@ -358,7 +395,9 @@ export async function ternCommand(
 		if (verb === "install") {
 			const changed = putIn(tern, env, deps, now, panesFolder(env));
 			io.stdout.write(
-				changed ? `The LIT card is in Tern. ${WHERE}\n` : "The LIT card in Tern is already up to date.\n",
+				changed
+					? `The LIT card is in Tern. ${WHERE}${phoneNote(env)}\n`
+					: "The LIT card in Tern is already up to date.\n",
 			);
 		} else {
 			if (now.kind === "ours") takeOut(tern, env);
@@ -398,7 +437,7 @@ export async function offerTernBar(input: TernOfferInput, deps: TernDeps = {}): 
 	const record = readRecord(env);
 	if (record.files === undefined && (record.declined === true || !input.interactive))
 		return record.declined === true ? "remembered" : "not-asked";
-	const tern = findTern(env, deps.app);
+	const tern = findTern(env, deps);
 	if (tern === null) return "no-tern";
 	try {
 		const place = findPlace(tern, env);
@@ -430,7 +469,7 @@ export async function offerTernBar(input: TernOfferInput, deps: TernDeps = {}): 
 			return "kept";
 		}
 		putIn(tern, env, deps, now, panesFolder(env));
-		write(`The LIT card is in Tern. ${WHERE}\n`);
+		write(`The LIT card is in Tern. ${WHERE}${phoneNote(env)}\n`);
 		return "installed";
 	} catch (error) {
 		if (error instanceof CardAbort) throw error;
@@ -445,7 +484,7 @@ export function removeTernBar(env: NodeJS.ProcessEnv, deps: TernDeps = {}): stri
 		rmSync(ternBarRecordPath(env), { force: true });
 		return null;
 	}
-	const tern = findTern(env, deps.app);
+	const tern = findTern(env, deps);
 	if (tern === null) return null;
 	try {
 		const place = findPlace(tern, env);

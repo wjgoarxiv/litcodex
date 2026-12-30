@@ -657,6 +657,11 @@ litcodex tern install
 무엇을 하는지 보여 준 뒤 물어보고, `--yes`를 붙이면 바로 합니다. Tern이 있는 컴퓨터에서는 `litcodex install`과 `litcodex update`가 한 번
 묻고, 아니오라고 하면 기억합니다. 한 번 넣으면 그다음부터는 업데이트할 때 함께 새 판으로 바뀝니다.
 
+macOS, Linux, Windows에서 모두 됩니다. LitCodex는 `PATH`와 Tern이 스스로 설치되는 자리에서 Tern을 찾습니다. Tern을 나중에
+설치했다면 다음 설치나 업데이트 때 물어봅니다. Windows용 Tern에서 WSL을 열어 `codex`를 실행하면 보통 터미널에서처럼 돌고 LitCodex의
+카드와 푸터도 그대로 나오니 따로 넣을 것이 없습니다. WSL 안에 Linux용 Tern을 설치했다면 Linux에서와 똑같습니다. Windows에서 휴대폰용
+부분은 파일 링크를 쓰는데, Windows는 개발자 모드나 관리자에게만 이것을 허락합니다. 안 되면 카드는 컴퓨터에만 나옵니다.
+
 <details>
 <summary>빼는 법과 읽는 파일</summary>
 

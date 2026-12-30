@@ -13,13 +13,13 @@ import {
 	writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { synthwaveRows } from "../synthwave.js";
 import { PIXEL_ROWS } from "../synthwave-data.js";
 import { managedMarketplaceRoot } from "./marketplace.js";
-import { offerTernBar, removeTernBar, type TernDeps, ternCommand } from "./tern-bar.js";
+import { offerTernBar, removeTernBar, type TernDeps, ternCommand, ternFiles } from "./tern-bar.js";
 
 const SOURCE = fileURLToPath(new URL("../../../../plugins/litcodex/tern", import.meta.url));
 
@@ -51,6 +51,13 @@ if (verb === "install") {
 }
 if (verb === "remove") fs.rmSync(path.join(dir, rest[0]), { recursive: true });
 `;
+
+function program(path: string, body = FAKE): string {
+	mkdirSync(dirname(path), { recursive: true });
+	writeFileSync(path, body);
+	chmodSync(path, 0o755);
+	return path;
+}
 
 const roots: string[] = [];
 afterEach(() => {
@@ -84,7 +91,7 @@ function world(options: { tern?: boolean } = {}): World {
 	return {
 		root,
 		env,
-		deps: { source: SOURCE, app: join(root, "no-app") },
+		deps: { source: SOURCE, app: join(root, "no-app"), platform: "darwin" },
 		plugin: join(root, "config", "plugins", "litcodex"),
 		phone: join(root, "config", "plugins", "litcodex-phone"),
 		calls: () => {
@@ -190,9 +197,51 @@ describe("litcodex tern install and remove", () => {
 		const path = join(app.root, "app-tern");
 		writeFileSync(path, FAKE);
 		chmodSync(path, 0o755);
-		const found: World = { ...app, deps: { source: SOURCE, app: path } };
+		const found: World = { ...app, deps: { ...app.deps, app: path } };
 		expect((await tern(found, ["install", "--yes"])).code).toBe(0);
 		expect(existsSync(found.plugin)).toBe(true);
+	});
+
+	it.each([
+		["darwin", "home/Applications/Tern.app/Contents/MacOS/tern"],
+		["linux", "home/.local/bin/tern"],
+		["linux", "home/.local/share/tern/build/tern"],
+		["win32", "local/Programs/Tern/tern.exe"],
+		["win32", "local/Programs/Tern/tern.com"],
+		["win32", "bin/tern.exe"],
+	] as [NodeJS.Platform, string][])("finds Tern on %s at %s", async (platform, place) => {
+		const w = world({ tern: false });
+		const path = program(join(w.root, place));
+		// A copy of the environment on Windows spells it `Path`.
+		const { PATH, ...rest } = w.env;
+		const env =
+			platform === "win32" ? { ...rest, Path: `${w.root};${PATH}`, LOCALAPPDATA: join(w.root, "local") } : w.env;
+		const deps = { ...w.deps, platform };
+		expect(ternFiles(env, deps)).toEqual([path]);
+		expect((await tern({ ...w, deps }, ["install", "--yes"], null, env)).code).toBe(0);
+		expect(existsSync(w.plugin)).toBe(true);
+	});
+
+	it("leaves the Tern of Windows alone from Linux, where its folder is on PATH too", () => {
+		const w = world({ tern: false });
+		program(join(w.root, "bin", "tern.exe"));
+		expect(ternFiles(w.env, { ...w.deps, platform: "linux" })).toEqual([]);
+	});
+
+	it.each([
+		["does not know the words", "process.exit(1);"],
+		["answers with something else", 'console.log("tern 0.24");'],
+		["names no whole path", 'console.log(JSON.stringify({ dir: "plugins" }));'],
+	])("goes past another program called tern that %s", async (_name, body) => {
+		const w = world({ tern: false });
+		program(join(w.root, "bin", "tern"), `#!${process.execPath}\n${body}\n`);
+		const none = await tern(w, ["install", "--yes"]);
+		expect(none.code).toBe(1);
+		expect(none.text).toContain("did not find Tern");
+		expect(await offer(w, true)).toEqual({ outcome: "no-tern", asked: 0, text: "" });
+		const app = program(join(w.root, "app-tern"));
+		expect((await tern({ ...w, deps: { ...w.deps, app } }, ["install", "--yes"])).code).toBe(0);
+		expect(existsSync(w.plugin)).toBe(true);
 	});
 
 	const theirs: [string, (w: World) => Promise<string>][] = [
@@ -314,7 +363,10 @@ describe("the second plugin, for a phone", () => {
 		cpSync(SOURCE, older, { recursive: true });
 		rmSync(join(older, "phone.luau"));
 		writeFileSync(join(older, "host.luau"), "-- an older release\n");
-		const said = await tern({ ...w, deps: { app: join(w.root, "no-app") } }, ["install", "--yes"]);
+		const said = await tern({ ...w, deps: { app: join(w.root, "no-app"), platform: "darwin" } }, [
+			"install",
+			"--yes",
+		]);
 		expect(said.code).toBe(0);
 		expect(existsSync(w.phone)).toBe(true);
 		expect(readFileSync(join(w.plugin, "host.luau"), "utf8")).toBe(readFileSync(join(SOURCE, "host.luau"), "utf8"));
@@ -333,9 +385,9 @@ describe("the second plugin, for a phone", () => {
 
 	it("does not stand in the way of the card when Tern refuses it, nor stay alone when Tern refuses the card", async () => {
 		const without = world();
-		expect(
-			(await tern(without, ["install", "--yes"], null, { ...without.env, FAKE_FAIL: "litcodex-phone" })).code,
-		).toBe(0);
+		const said = await tern(without, ["install", "--yes"], null, { ...without.env, FAKE_FAIL: "litcodex-phone" });
+		expect(said.code).toBe(0);
+		expect(said.text).toContain("on this computer only");
 		expect(config(without)).toEqual({ dir: paneFolder(without), version: expect.any(String) });
 		const alone = world();
 		expect((await tern(alone, ["install", "--yes"], null, { ...alone.env, FAKE_FAIL: "litcodex" })).code).toBe(1);

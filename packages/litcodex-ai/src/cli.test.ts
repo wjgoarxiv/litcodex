@@ -66,6 +66,13 @@ describe("dispatch (pure routing core)", () => {
 		expect(dispatch(["-h"]).stdout).toBe(dispatch(["--help"]).stdout);
 	});
 
+	it("--help names Tern only where Tern is, or when it is asked about", () => {
+		expect(dispatch(["--help"], () => true).stdout).toMatch(/^ {2}litcodex tern install\|remove\|status +\S/mu);
+		for (const args of [["--help"], ["-h"], [], ["install", "--help"]])
+			expect(dispatch(args, () => false).stdout).not.toMatch(/\btern\b/iu);
+		expect(dispatch(["tern", "--help"], () => false).stdout).toContain("litcodex tern install");
+	});
+
 	it("--version prints exactly the manifest version + newline, exit 0", () => {
 		const r = dispatch(["--version"]);
 		expect(r.exitCode).toBe(0);

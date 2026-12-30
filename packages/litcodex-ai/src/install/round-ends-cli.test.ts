@@ -263,6 +263,33 @@ describe.skipIf(process.platform === "win32")("round ends from install to uninst
 		expect(readdirSync(fresh.codexHome)).toEqual([]);
 	}, 60_000);
 
+	it("an install of the same release still sees to the card in Tern, and an uninstall takes it out", () => {
+		const at = box();
+		const plugins = join(at.home, "tern-plugins");
+		const tern = join(at.home, "..", "bin", "tern");
+		writeFileSync(
+			tern,
+			`#!/usr/bin/env node
+const fs = require("node:fs"), path = require("node:path");
+const [, verb, from] = process.argv.slice(2);
+const dir = ${JSON.stringify(plugins)};
+if (verb === "dir") console.log(JSON.stringify({ dir }));
+if (verb === "install") fs.cpSync(from, path.join(dir, path.basename(from)), { recursive: true });
+if (verb === "remove") fs.rmSync(path.join(dir, from), { recursive: true });
+`,
+		);
+		chmodSync(tern, 0o755);
+		expect(at.run("install", "--yes").out).not.toContain("Tern");
+		expect(at.run("tern", "install", "--yes").code).toBe(0);
+		expect(readdirSync(plugins)).toEqual(["litcodex", "litcodex-phone"]);
+		rmSync(join(plugins, "litcodex-phone"), { recursive: true });
+		expect(at.run("install", "--yes").out).toContain("The LIT card in Tern was brought up to date.");
+		expect(readdirSync(plugins)).toEqual(["litcodex", "litcodex-phone"]);
+		expect(at.run("install", "--yes").out).not.toContain("Tern");
+		at.run("uninstall");
+		expect(readdirSync(plugins)).toEqual([]);
+	}, 60_000);
+
 	it("keeps --round as a quiet old flag: the font comes anyway, and the help no longer names it", () => {
 		const at = box();
 		const old = at.run("install", "--yes", "--round", "--sunset-footer");

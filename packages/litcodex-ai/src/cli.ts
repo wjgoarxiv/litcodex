@@ -38,6 +38,7 @@ import {
 	settingValueKnown,
 	unknownSettingMessage,
 } from "./install/settings-command.js";
+import { ternFiles } from "./install/tern-bar.js";
 import { renderBanner, shouldDecorate } from "./ui.js";
 import { maybeNotifyAndRefresh } from "./update-check.js";
 
@@ -199,7 +200,8 @@ function configRouteHandler(rest: readonly string[]): DispatchResult {
 
 const KNOWN_SUBCOMMANDS = Object.keys(ROUTES);
 
-function renderHelp(): string {
+/** `tern`: with the line about Tern, which nobody without Tern needs. */
+function renderHelp(tern: boolean): string {
 	const modelIds = acceptedModelIds().join("|");
 	return [
 		"litcodex — self-contained LitCodex CLI for Codex",
@@ -217,7 +219,11 @@ function renderHelp(): string {
 		"  litcodex workflow-check [--json]         Report whether Codex has hooks, plugins, goals and helper agents on",
 		"  litcodex workflow-stage <family> <stage> Move the LIT card's workflow map (families: main, research, loop)",
 		`  litcodex extensions list|check|install|update|remove|prune-backups|prune-versions  Manage the ${EXTENSION_IDS.length} LitFamily extensions (dry run until --yes)`,
-		"  litcodex tern install|remove|status      Show the LIT card and status line inside Tern's Codex chats (asks first)",
+		...(tern
+			? [
+					"  litcodex tern install|remove|status      Show the LIT card and status line inside Tern's Codex chats (asks first)",
+				]
+			: []),
 		"  litcodex config                          Show every setting, its value and its choices (writes nothing)",
 		"  litcodex config migrate                  Migrate Codex config for LitCodex",
 		"  litcodex config mark on|meta|off         Mark files the extension engines make: visible mark and metadata, metadata only, or none",
@@ -307,13 +313,14 @@ function writeCliBanner(argv: readonly string[]): void {
  * Pure dispatcher. Parses argv (already sliced past `node bin`), strips the position-independent
  * `--dry-run` flag, answers `--help`/`--version` locally, and routes the first non-flag token.
  * Unknown token → exit 1. No process spawns. No forwarding.
+ * The help only looks whether a file of Tern's is here.
  */
-export function dispatch(argv: readonly string[]): DispatchResult {
+export function dispatch(argv: readonly string[], hasTern = () => ternFiles(process.env).length > 0): DispatchResult {
 	const dryRun = argv.includes("--dry-run");
 	const rest = argv.filter((token) => token !== "--dry-run");
 
 	if (rest.includes("--help") || rest.includes("-h")) {
-		return ok(renderHelp());
+		return ok(renderHelp(rest[0] === "tern" || hasTern()));
 	}
 	if (rest.includes("--version") || rest.includes("-v")) {
 		return ok(`${manifest.version}\n`);
@@ -321,7 +328,7 @@ export function dispatch(argv: readonly string[]): DispatchResult {
 
 	const subcommand = rest[0];
 	if (subcommand === undefined) {
-		return ok(renderHelp());
+		return ok(renderHelp(hasTern()));
 	}
 
 	const handler = ROUTES[subcommand];
