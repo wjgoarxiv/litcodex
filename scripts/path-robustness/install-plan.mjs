@@ -4,6 +4,7 @@
 // The expected header + ordered InstallStep titles are READ FROM the built M12 dist (renderInstallPlan
 // / INSTALL_PLAN_HEADER / buildInstallPlan) so they can NEVER drift from the shim — never hardcoded.
 
+import { FALLBACK_CATALOG } from "../../packages/litcodex-ai/dist/config-migration/catalog.js";
 import { managedMarketplaceRoot } from "../../packages/litcodex-ai/dist/install/marketplace.js";
 import { buildInstallPlan } from "../../packages/litcodex-ai/dist/install/plan.js";
 import { INSTALL_PLAN_HEADER } from "../../packages/litcodex-ai/dist/install/render-plan.js";
@@ -23,6 +24,7 @@ export function expectedInstallPlan(repoRoot, codexHome = "/tmp/codex-home") {
 		force: false,
 		json: false,
 		profile: "astra",
+		leadModel: FALLBACK_CATALOG.current.model,
 		effort: "xhigh",
 		reconfigure: false,
 		codexHome,
