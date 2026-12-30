@@ -1,10 +1,13 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
 import { win32 } from "node:path";
-/** `live` is the list of the user's account and can be narrow; `bundled` is the one built into Codex, read offline. */
+/**
+ * `live` is the list of the user's account and can be narrow; `bundled` is the one built into Codex, read offline. Together
+ * they stay under the hook's 5 s; a busy computer can need over 750 ms to start Codex at all.
+ */
 const CATALOG_PROBES = {
-    live: { args: ["debug", "models"], timeout: 750 },
-    bundled: { args: ["debug", "models", "--bundled"], timeout: 250 },
+    live: { args: ["debug", "models"], timeout: 1500 },
+    bundled: { args: ["debug", "models", "--bundled"], timeout: 1000 },
 };
 const memoizedCatalogs = new Map();
 export function resetModelMetadataCacheForTests() {

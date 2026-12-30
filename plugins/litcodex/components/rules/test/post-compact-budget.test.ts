@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -391,6 +392,9 @@ function fakeCodex(lists: { readonly live?: readonly unknown[]; readonly bundled
 		`#!/bin/sh\necho "$*" >> "${calls}"\ncase "$*" in\n"debug models") exec cat "${root}/live.json" ;;\n"debug models --bundled") exec cat "${root}/bundled.json" ;;\nesac\nexit 2\n`,
 	);
 	chmodSync(codex, 0o755);
+	// macOS checks a new script at its first start, which can outlast the probe's time limit on a busy computer.
+	spawnSync(codex, ["warm-up"]);
+	rmSync(calls, { force: true });
 	vi.stubEnv("PATH", `${root}${path.delimiter}${process.env["PATH"] ?? ""}`);
 	return calls;
 }
