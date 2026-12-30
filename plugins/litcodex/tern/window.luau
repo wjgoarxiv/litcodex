@@ -8,7 +8,7 @@ local card = require("./card")
 local MAX_BYTES = 64 * 1024
 local PICTURES_MS = 150 -- what Tern needs to read new pictures
 local INPUT_MS = 5000 -- how often the numbers in a chat's own input are looked up
-local TELL_MS = 60000 -- how often the other half hears them again
+local TELL_AGAIN = 5 -- looks; then the other half hears them again, because it may have started anew and know nothing
 
 type Input = { at: number, five: number?, week: number?, five_reset: number?, week_reset: number? }
 type Drawn = { key: string, css: string, pictures: { string } }
@@ -29,7 +29,7 @@ local evenings: { [string]: boolean } = {} -- the evenings the page has
 local wanted: { [string]: { look: string, moves: boolean } } = {}
 local sheet, clock = "", ""
 local coming: string? = nil -- the sheet whose pictures Tern is reading
-local told = { at = 0, limits = "" }
+local told = { looks = 0, limits = "" }
 
 -- Tern writes no pane id on the page, only which edges of the window a pane touches. Two chats that touch the same ones
 -- cannot be told apart, so neither gets a card: none is better than the card of another chat.
@@ -144,7 +144,7 @@ local function is_empty(session, pane: number): boolean
 end
 
 -- The cards for phones are drawn by the host half, which sees no chat. The limits are the same in every one.
-local function tell(cx, now: number)
+local function tell(cx)
 	local limits: Input = { at = 0 }
 	for _, one in inputs do
 		if one.five or one.week then
@@ -159,8 +159,9 @@ local function tell(cx, now: number)
 	end
 	local news = { five = limits.five, week = limits.week, five_reset = limits.five_reset, week_reset = limits.week_reset, empty = empty }
 	local text = tern.json.encode(news)
-	if text ~= told.limits or now - told.at >= TELL_MS then
-		told = { at = now, limits = text }
+	told.looks += 1
+	if text ~= told.limits or told.looks >= TELL_AGAIN then
+		told = { looks = 0, limits = text }
 		pcall(function()
 			cx.hosts:send("local", news)
 		end)
@@ -281,7 +282,7 @@ local function tick(cx)
 		pcall(dusk)
 	end)
 	tern.timer(40, function(later)
-		pcall(tell, later, os.time() * 1000)
+		pcall(tell, later)
 	end)
 	tern.timer(1000, tick)
 end

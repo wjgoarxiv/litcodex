@@ -3,6 +3,7 @@ size 1400 900
 ready
 agent-command "{dir}/chat.sh"
 block agent
+plugins expect "Ask"
 wait 2500
 shot {name}
 size 1400 430

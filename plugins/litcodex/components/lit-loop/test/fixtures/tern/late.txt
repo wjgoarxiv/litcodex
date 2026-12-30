@@ -4,6 +4,7 @@ ready
 run "rm -f {dir}/state/4.json; cp {dir}/seed/2.json {dir}/state/" done
 agent-command "{dir}/chat.sh"
 block agent
+plugins expect "Ask"
 wait 2500
 shot before
 focus left
