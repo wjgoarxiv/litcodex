@@ -4,6 +4,11 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.26] - 2026-12-30
+
+- The LIT card and the status line in a Tern chat now have the size of the chat around them: they grow with the font you set in Tern and are as wide as the input in each of its chat styles and widths. Before, they stayed small when the font was larger.
+- A status line that finds no place in two rows of a narrow Tern pane takes a third one. Before, its end faded out. The light that runs along the card's lower edge stays off the words there.
+
 ## [1.1.25] - 2026-12-30
 
 - LitCodex now finds the Tern terminal on Windows and Linux as well as on macOS, also in Tern's own folder when `tern` is not on `PATH`, and offers the LIT card for its chats there. If you add Tern later, the next `litcodex install` asks too, even when LitCodex itself is already current. Another program that happens to be called `tern` is passed over, and without Tern `litcodex --help` no longer mentions it.
