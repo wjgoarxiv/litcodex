@@ -4,7 +4,8 @@
 // workflow. Pure, side-effect-free, Unicode-aware. Accepts the bounded tokens `lit`, `lit-loop`,
 // and `litcodex` (case-insensitive), plus sibling mode tokens that are safe to inject directly.
 // Explicit leading `start-work ...` routes execute with the installed skill body, while ordinary
-// discussion stays inert and scoped mentions such as `$litcodex:start-work ...` stay native.
+// discussion stays inert. Any other scoped mention such as `$litcodex:lit-plan ...` is not matched here: Codex loads
+// that skill itself, and skill-call.ts only names it for the picture and the card.
 // The bare `comprehend` alias normalizes to the `lit-comprehend` token. `lit` followed by an ideation
 // word (brainstorm, brainstorming, ideation, ideate, idea, ideas) routes to `lit-brainstorm`; those words
 // never route without the `lit` in front. `lit schematic` and the glued `lit-schematic` route to the drawing
@@ -22,6 +23,7 @@
 import { isAbsolute } from "node:path";
 import {
 	isCodexSkillMentionToken,
+	maskQuotedMentions,
 	scopedTokenForBareLit,
 	suppressesBareLitAfterCodexSkillMention,
 } from "./skill-mention-scope.js";
@@ -151,6 +153,7 @@ export function matchLitTrigger(prompt: string): LitTriggerMatch | null {
 		return { token: START_WORK, raw: explicitStartWork, index: 0 };
 	}
 	const searchable = maskProductMentions(maskRelayedText(prompt));
+	const mentions = maskQuotedMentions(searchable);
 	const scan =
 		/(?:^|[^\p{L}\p{N}_])(?:(lit-comprehend|lit-brainstorm|lit-schematic|lit-hijack|deep-interview|lit-crucible|lit-init|hyperplan|init-deep|start-work|review-plan|review-work|litresearch|comprehend|lit-loop|lit-plan|litcodex|litgoal|litwork|lit)(?![\p{L}\p{N}_-]))/giu;
 	for (const m of searchable.matchAll(scan)) {
@@ -188,10 +191,10 @@ export function matchLitTrigger(prompt: string): LitTriggerMatch | null {
 			if (phrase.token === "start-work" && !hasValidStartWorkGrammar(prompt)) continue;
 			return phrase;
 		}
-		if (raw.toLowerCase() === "lit" && suppressesBareLitAfterCodexSkillMention(prompt, index)) {
+		if (raw.toLowerCase() === "lit" && suppressesBareLitAfterCodexSkillMention(mentions, index)) {
 			continue;
 		}
-		const scopedToken = raw.toLowerCase() === "lit" ? scopedTokenForBareLit(prompt, index) : null;
+		const scopedToken = raw.toLowerCase() === "lit" ? scopedTokenForBareLit(mentions, index) : null;
 		if (scopedToken !== null) {
 			return { token: scopedToken, raw: prompt.slice(index, index + raw.length), index };
 		}

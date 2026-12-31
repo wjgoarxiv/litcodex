@@ -1,4 +1,14 @@
 import type { LitTriggerToken } from "./trigger.js";
 export declare function isCodexSkillMentionToken(prompt: string, tokenIndex: number): boolean;
+/** The text with every mention inside quotes blanked at the same length: a quoted name is talked about, not called. */
+export declare function maskQuotedMentions(text: string): string;
+/** One LitCodex skill called by name in text whose code, relayed and quoted parts are already blanked. */
+export interface SkillMention {
+    readonly name: string;
+    readonly index: number;
+}
+export declare function litcodexSkillMentions(text: string): SkillMention[];
+/** The skill named right after the `lit` at `tokenIndex`: `lit $litcodex:<skill> …`. */
+export declare function skillNameRightAfterLit(text: string, tokenIndex: number): string | null;
 export declare function scopedTokenForBareLit(prompt: string, tokenIndex: number): LitTriggerToken | null;
 export declare function suppressesBareLitAfterCodexSkillMention(prompt: string, tokenIndex: number): boolean;

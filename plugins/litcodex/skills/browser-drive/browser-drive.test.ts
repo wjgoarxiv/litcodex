@@ -768,10 +768,13 @@ describe("browser-drive hook route", () => {
 			"browser-drive now",
 			"`browser-drive`",
 			"/browser-drive",
-			"$litcodex:browser-drive now",
 		]) {
 			expect(runUserPromptSubmitHook(userPrompt(prompt)).kind, prompt).toBe("noop");
 		}
+		// Codex loads a scoped call with a task itself, so the hook only shows it.
+		const called = runUserPromptSubmitHook(userPrompt("$litcodex:browser-drive now"));
+		expect(called.kind).toBe("show");
+		expect(JSON.stringify(called)).not.toContain("additionalContext");
 	});
 
 	it("keeps exact-route injection idempotent and context-pressure safe", () => {

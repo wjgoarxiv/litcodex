@@ -27,6 +27,12 @@ export type HookDecision = {
     readonly judged?: true;
     /** Set when this prompt's skill plan was worked out: the companions its Stop check holds the turn to. */
     readonly planned?: readonly PlannedSkill[];
+}
+/** A skill called by its `$litcodex:` name: the picture and the card, no context, since Codex loads the skill itself. */
+ | {
+    readonly kind: "show";
+    readonly stdout: string;
+    readonly mode: string;
 } | {
     readonly kind: "noop";
 };
@@ -65,7 +71,8 @@ export declare function applyPreToolUseCreateGoalGuard(input: unknown): PreToolU
  * Total over `unknown`; NEVER throws. Flow: validate shape → match the lit-family trigger token
  * (guard 0) → resolve the mode → run guards 1-3 against the MATCHED mode's marker (RC1) → load that
  * mode's directive fail-silent. Returns { kind:"noop" } for a wrong-shape value, no trigger, a guard
- * veto, or a fail-silent empty directive; { kind:"inject", stdout } only on a real activation.
+ * veto, or a fail-silent empty directive; { kind:"show", stdout } for a skill called by its `$litcodex:`
+ * name; { kind:"inject", stdout } only on a real activation.
  *
  * `reentry` is read only once a lit-family route has matched. A route whose contract this session
  * already holds gets the short continue context (`entry: "continue"`) instead of the full activation.

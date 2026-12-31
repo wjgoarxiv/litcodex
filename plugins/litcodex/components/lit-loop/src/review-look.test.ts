@@ -1,7 +1,7 @@
 // The review look (lane-coloured border, REVIEW n/5 corner) has to turn on for every route that
-// starts review-work, not only the bare prompt the UserPromptSubmit hook sees.  A scoped
-// `$litcodex:review-work` or implicit skill load sets no mode on the workflow turn, so card-status
-// must also find the look from the workflow stack's active review frame.
+// starts review-work, not only the bare prompt the UserPromptSubmit hook sees.  An implicit skill
+// load sets no mode on the workflow turn, so card-status must also find the look from the workflow
+// stack's active review frame.
 // Fixtures only: nothing reads the real Codex home.
 
 import {
@@ -125,18 +125,17 @@ describe("route: the typed prompt (UserPromptSubmit hook)", () => {
 	);
 });
 
-// ── Route: scoped `$litcodex:review-work` (hook is silent, model calls stageCommand) ──
+// ── Route: scoped `$litcodex:review-work` (Codex loads the skill, the hook only shows it) ──
 
-describe("route: scoped $litcodex:review-work (hook silent, stageCommand sets the stack)", () => {
-	it("the hook stays silent and stageCommand makes the look appear", async () => {
+describe("route: scoped $litcodex:review-work (the hook shows it, stageCommand keeps it)", () => {
+	it("the call turns the look on with no added context, and stageCommand keeps it", async () => {
 		const s = scratch();
 		// A previous LIT prompt set up the session; the hook wrote the pointer.
 		await prompt(s, "lit refactor the sync job");
-		// Scoped invocation: the hook does not recognize $litcodex:review-work
 		const out = await prompt(s, "$litcodex:review-work check the diff", "t2");
-		expect(out).toBe("");
-		// Without the stage call, the look is not review (the mode is from the earlier prompt)
-		expect(statusOf(s).look).not.toBe("review");
+		expect(out).toContain("LIT IGNITED · review-work");
+		expect(out).not.toContain("additionalContext");
+		expect(statusOf(s).look).toBe("review");
 		// The model runs the stage command as instructed by SKILL.md
 		expect(stage(s, ["--family", "main", "--stage", "review"]).code).toBe(0);
 		const status = statusOf(s);

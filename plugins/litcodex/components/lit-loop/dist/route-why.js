@@ -5,6 +5,7 @@
 // control characters blanked. The suggestion tier is shown before the installed-extension check.
 import { modeForToken } from "./modes.js";
 import { isNowRoute, isStatusQuestion } from "./now-question.js";
+import { calledSkill } from "./skill-call.js";
 import { firedSkills, namesRoute } from "./suggest.js";
 import { matchLitTrigger } from "./trigger.js";
 const SHOWN = 80;
@@ -31,14 +32,18 @@ function suggestion(prompt) {
     const skills = firedSkills(prompt);
     return skills.length === 0 ? null : `suggestion tier: offers ${skills.join(", ")} or none (the model decides)`;
 }
-/** The route block for `prompt`. Pure: reads nothing but the prompt and writes nothing. */
+/** The route block for `prompt`. It reads the prompt and which skills LitCodex ships, and writes nothing. */
 export function routeWhy(prompt) {
     const lines = [`Prompt: ${shown(prompt)}`];
     const match = matchLitTrigger(prompt);
     const bare = modeForToken("lit");
     const now = isNowRoute(prompt);
+    const called = calledSkill(prompt, match);
     if (now || isStatusQuestion(prompt)) {
         lines.push("Route: lit-now (skill lit-adhd)", `Rule: ${now ? "a status word with nothing else to do" : "the whole prompt asks where things stand"}`, `Runner-up: ${match === null ? "none (a plain Codex turn)" : routeOf(match)}`);
+    }
+    else if (called !== null) {
+        lines.push(`Route: ${called} (Codex loads the skill; LitCodex shows the picture and the card)`, `Rule: the skill called by name, \`$litcodex:${called}\``, `Runner-up: ${match === null ? "none (a plain Codex turn)" : routeOf(match)}`);
     }
     else if (match === null) {
         const offered = suggestion(prompt);

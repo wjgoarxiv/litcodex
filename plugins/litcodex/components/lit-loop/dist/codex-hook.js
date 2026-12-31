@@ -33,6 +33,8 @@ import { REVIEW_PLAN_FORCED } from "./route-heads.js";
 import { LADDER_ROUTES, routeLadderLine, routeRung } from "./route-ladder.js";
 import { classifySchematicRequest } from "./schematic-route.js";
 import { isExactBareScientificVisualizationPrompt, isScientificVisualizationWhitespaceNearMiss, shouldSuppressScientificVisualizationInjection, } from "./scientific-visualization-route.js";
+import { calledSkill } from "./skill-call.js";
+import { maskQuotedMentions } from "./skill-mention-scope.js";
 import { skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
 import { maskRelayedText, matchLitTrigger, startWorkSelector } from "./trigger.js";
@@ -201,7 +203,8 @@ function loadJudgedContextFailSilent(mode) {
  * Total over `unknown`; NEVER throws. Flow: validate shape → match the lit-family trigger token
  * (guard 0) → resolve the mode → run guards 1-3 against the MATCHED mode's marker (RC1) → load that
  * mode's directive fail-silent. Returns { kind:"noop" } for a wrong-shape value, no trigger, a guard
- * veto, or a fail-silent empty directive; { kind:"inject", stdout } only on a real activation.
+ * veto, or a fail-silent empty directive; { kind:"show", stdout } for a skill called by its `$litcodex:`
+ * name; { kind:"inject", stdout } only on a real activation.
  *
  * `reentry` is read only once a lit-family route has matched. A route whose contract this session
  * already holds gets the short continue context (`entry: "continue"`) instead of the full activation.
@@ -229,7 +232,7 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY, cruci
         }
     }
     const match = matchLitTrigger(input.prompt);
-    const renamed = matchRenamedSkillInvocation(masked, match?.index ?? Infinity);
+    const renamed = matchRenamedSkillInvocation(maskQuotedMentions(masked), match?.index ?? Infinity);
     if (renamed !== null) {
         const marker = `<${renamed.skillId}-mode>`;
         if (isContextPressurePrompt(input.prompt) ||
@@ -280,6 +283,16 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY, cruci
     }
     if (isScientificVisualizationWhitespaceNearMiss(input.prompt))
         return { kind: "noop" };
+    const called = calledSkill(input.prompt, match);
+    if (called !== null) {
+        if (isContextPressurePrompt(input.prompt) || transcriptHasContextPressureMarker(transcriptPath))
+            return { kind: "noop" };
+        return {
+            kind: "show",
+            stdout: `${JSON.stringify({ systemMessage: activationMessage(called) })}\n`,
+            mode: called,
+        };
+    }
     // Guard 0 / routing: which bounded lit-family token matched → which mode + directive.
     if (match === null) {
         return { kind: "noop" };

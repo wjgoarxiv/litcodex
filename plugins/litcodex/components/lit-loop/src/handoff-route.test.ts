@@ -47,19 +47,13 @@ describe("exact bare handoff UserPromptSubmit route", () => {
 	it("accepts casing and surrounding whitespace without accepting extra prose", () => {
 		// Given: equivalent exact invocations plus prompts that merely discuss handoff.
 		const active = ["HANDOFF", "  handoff  ", "\nHandoff\t"];
-		const inert = [
-			"handoff now",
-			"please handoff",
-			"HANDOFF.md",
-			"`handoff`",
-			"> handoff",
-			"$litcodex:lit-handoff",
-			"```\nhandoff\n```",
-		];
+		const inert = ["handoff now", "please handoff", "HANDOFF.md", "`handoff`", "> handoff", "```\nhandoff\n```"];
 
-		// When/Then: exact forms inject; copied, scoped, path-like, and conversational forms stay inert.
+		// When/Then: exact forms inject; copied, path-like, and conversational forms stay inert. A scoped call only shows
+		// the skill, which Codex loads itself.
 		for (const prompt of active) expect(runUserPromptSubmitHook(userPrompt(prompt)).kind).toBe("inject");
 		for (const prompt of inert) expect(runUserPromptSubmitHook(userPrompt(prompt)).kind).toBe("noop");
+		expect(runUserPromptSubmitHook(userPrompt("$litcodex:lit-handoff")).kind).toBe("show");
 	});
 
 	it("does not re-inject when the transcript already contains the handoff envelope", () => {

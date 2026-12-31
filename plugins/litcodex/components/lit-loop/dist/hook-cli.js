@@ -267,14 +267,14 @@ function answerPrompt(parsed, stdout, repoRoot, auto) {
     if (decision.kind === "inject" && decision.mode === "start-work" && isLitUserPromptSubmitInput(parsed)) {
         startAnswers(hookCwd(parsed, repoRoot), parsed.prompt, pointer?.sessionId);
     }
-    if (pointer !== null && isLitUserPromptSubmitInput(parsed) && (litContinue || decision.kind === "inject")) {
+    if (pointer !== null && isLitUserPromptSubmitInput(parsed) && (litContinue || decision.kind !== "noop")) {
         applyPromptToStack(pointer.cwd, pointer.sessionId, parsed.prompt, {
             continued: litContinue,
-            mode: decision.kind === "inject" && decision.judged !== true ? decision.mode : null,
+            mode: decision.kind === "noop" || (decision.kind === "inject" && decision.judged) ? null : decision.mode,
         }, auto.now === undefined ? undefined : new Date(auto.now));
     }
     // Only a LIT thread gets a pointer: this prompt ignites LIT, or an earlier one already did.
-    if (pointer !== null && (decision.kind === "inject" || workflowTurn(pointer.cwd, pointer.sessionId) !== null)) {
+    if (pointer !== null && (decision.kind !== "noop" || workflowTurn(pointer.cwd, pointer.sessionId) !== null)) {
         writeThreadPointer(auto.env ?? process.env, pointer.sessionId, pointer.cwd, auto.now);
         recordTurnStart(pointer.cwd, pointer.sessionId, auto.now);
     }
@@ -306,8 +306,10 @@ function answerPrompt(parsed, stdout, repoRoot, auto) {
     const env = auto.env ?? process.env;
     const own = decision.kind === "inject"
         ? withCardOffer(withWorkflowMap(withLoopGoal(decision, parsed, hookCwd(parsed, repoRoot), auto.now ?? Date.now()), parsed, decision.mode, env), pointer, auto, decision.entry === "continue")
-        : "";
-    const hint = decision.kind === "inject" && decision.entry !== "continue" ? withSunsetHint(own, env) : own;
+        : decision.kind === "show"
+            ? withWorkflowMap(decision.stdout, parsed, decision.mode, env)
+            : "";
+    const hint = own !== "" && !(decision.kind === "inject" && decision.entry === "continue") ? withSunsetHint(own, env) : own;
     const noted = goNote === null || hint === "" ? hint : (withReloadContext(hint, goNote) ?? hint);
     const output = withAutoHandoffReload(noted, parsed, repoRoot, auto);
     if (output !== "")

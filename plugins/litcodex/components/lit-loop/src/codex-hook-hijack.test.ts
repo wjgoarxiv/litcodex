@@ -79,7 +79,7 @@ describe("runUserPromptSubmitHook lit-hijack routing #given/#when/#then", () => 
 		}
 	});
 
-	it("treats a typed skill mention as a native skill load, not as a hook route", () => {
+	it("treats a typed skill mention as a native skill load that gets no route context", () => {
 		for (const prompt of ["$litcodex:lit-hijack port this post", "$litcodex:lit-hijack https://x.com/a/status/1"]) {
 			expect(modeOf(prompt), prompt).toBe(false);
 		}

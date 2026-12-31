@@ -57,9 +57,13 @@ describe("runUserPromptSubmitHook no-op branches #given/#when/#then", () => {
 		expect(runUserPromptSubmitHook(upsSnake("/tmp/repo then lit review")).kind).toBe("inject");
 	});
 
-	it("keeps ordinary Codex skill mentions inert while accepting the canonical scoped start-work route", () => {
-		expect(runUserPromptSubmitHook(upsSnake("$litcodex:lit-plan build a plan")).kind).toBe("noop");
-		expect(runUserPromptSubmitHook(upsSnake("$litcodex:lit-loop build a loop")).kind).toBe("noop");
+	it("adds no context to ordinary Codex skill mentions while accepting the canonical scoped start-work route", () => {
+		// Codex loads the mentioned skill itself; the hook only shows its picture.
+		for (const prompt of ["$litcodex:lit-plan build a plan", "$litcodex:lit-loop build a loop"]) {
+			const decision = runUserPromptSubmitHook(upsSnake(prompt));
+			expect(decision.kind).toBe("show");
+			expect(decision.kind === "show" && decision.stdout).not.toContain("additionalContext");
+		}
 		expect(runUserPromptSubmitHook(upsSnake("$litcodex:start-work approved-plan.md")).kind).toBe("inject");
 		expect(
 			parseInject(runUserPromptSubmitHook(upsSnake("$litcodex:lit-plan build a plan\n\nlit"))).additionalContext,
@@ -71,14 +75,16 @@ describe("runUserPromptSubmitHook no-op branches #given/#when/#then", () => {
 	});
 
 	it.each([
-		"structural-search",
-		"$litcodex:structural-search find calls",
-		"refactor",
-		"$litcodex:refactor rename this symbol",
-		"rules",
-		"$litcodex:lsp inspect diagnostics",
-	])("leaves picker-only skill text inert in UserPromptSubmit: %s", (prompt) => {
-		expect(runUserPromptSubmitHook(upsSnake(prompt)).kind).toBe("noop");
+		["structural-search", "noop"],
+		["$litcodex:structural-search find calls", "show"],
+		["refactor", "noop"],
+		["$litcodex:refactor rename this symbol", "show"],
+		["rules", "noop"],
+		["$litcodex:lsp inspect diagnostics", "show"],
+	])("adds no context to picker-only skill text in UserPromptSubmit: %s", (prompt, kind) => {
+		const decision = runUserPromptSubmitHook(upsSnake(prompt));
+		expect(decision.kind).toBe(kind);
+		expect(JSON.stringify(decision)).not.toContain("additionalContext");
 	});
 
 	it("is a no-op when the prompt is a context-pressure recovery message (guard suppresses)", () => {

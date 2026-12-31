@@ -61,7 +61,6 @@ describe("exact bare scientific visualization UserPromptSubmit route", () => {
 			"lit-scientific-visualization.md",
 			"`lit-scientific-visualization`",
 			"> lit-scientific-visualization",
-			"$litcodex:lit-scientific-visualization",
 			"/lit-scientific-visualization",
 			"```\nlit-scientific-visualization\n```",
 		];
@@ -69,6 +68,8 @@ describe("exact bare scientific visualization UserPromptSubmit route", () => {
 		// When/Then: only a complete bare invocation activates the hook route.
 		for (const prompt of active) expect(runUserPromptSubmitHook(userPrompt(prompt)).kind).toBe("inject");
 		for (const prompt of inert) expect(runUserPromptSubmitHook(userPrompt(prompt)).kind).toBe("noop");
+		// Codex loads a scoped call itself, so the hook only shows it.
+		expect(runUserPromptSubmitHook(userPrompt("$litcodex:lit-scientific-visualization")).kind).toBe("show");
 	});
 
 	it("does not re-inject when the transcript already contains its mode envelope", () => {

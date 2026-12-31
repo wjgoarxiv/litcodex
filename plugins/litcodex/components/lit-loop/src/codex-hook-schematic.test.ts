@@ -97,7 +97,7 @@ describe("runUserPromptSubmitHook lit-schematic routing #given/#when/#then", () 
 		}
 	});
 
-	it("treats typed skill mentions as native skill loads, not as a hook route", () => {
+	it("treats typed skill mentions as native skill loads that get no route context", () => {
 		for (const prompt of [
 			"$litcodex:lit-schematic draw the PFD",
 			"$litcodex:lit-scientific-visualization plot the isotherm",

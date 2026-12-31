@@ -14,15 +14,43 @@ export function isCodexSkillMentionToken(prompt: string, tokenIndex: number): bo
 		end += 1;
 	}
 	const mention = prompt.slice(start, end);
-	return mention.startsWith("$") && mention.includes(":") && tokenIndex > start;
+	// The mention may stand in quotes or brackets: `"$litcodex:lit-team"`, `($litcodex:lit-team)`.
+	const dollar = mention.indexOf("$");
+	return dollar !== -1 && mention.includes(":") && tokenIndex > start + dollar;
+}
+
+const QUOTED_SPAN = /"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』|«[^»\n]*»|(?<![\p{L}\p{N}])'[^'\n]*'/gu;
+
+/** The text with every mention inside quotes blanked at the same length: a quoted name is talked about, not called. */
+export function maskQuotedMentions(text: string): string {
+	return text.replace(QUOTED_SPAN, (span) =>
+		span.replace(CODEX_SKILL_MENTION_PATTERN, (mention) => " ".repeat(mention.length)),
+	);
+}
+
+/** One LitCodex skill called by name in text whose code, relayed and quoted parts are already blanked. */
+export interface SkillMention {
+	readonly name: string;
+	readonly index: number;
+}
+
+export function litcodexSkillMentions(text: string): SkillMention[] {
+	return [...text.matchAll(CODEX_SKILL_MENTION_PATTERN)]
+		.filter(({ 1: plugin, index }) => plugin === LITCODEX_PLUGIN_NAME && !/[^\s([]/u.test(text[index - 1] ?? ""))
+		.map((match) => ({ name: match[2] ?? "", index: match.index }));
+}
+
+/** The skill named right after the `lit` at `tokenIndex`: `lit $litcodex:<skill> …`. */
+export function skillNameRightAfterLit(text: string, tokenIndex: number): string | null {
+	const next = litcodexSkillMentions(text).find(({ index }) => index > tokenIndex);
+	return next !== undefined && /^lit\s+$/iu.test(text.slice(tokenIndex, next.index)) ? next.name : null;
 }
 
 export function scopedTokenForBareLit(prompt: string, tokenIndex: number): LitTriggerToken | null {
-	const skillName = nearestLitcodexSkillNameBefore(prompt, tokenIndex);
-	if (skillName === null || suppressesBareLitAfterCodexSkillMention(prompt, tokenIndex)) {
-		return null;
-	}
-	return tokenForSkillName(skillName);
+	if (suppressesBareLitAfterCodexSkillMention(prompt, tokenIndex)) return null;
+	const skillName = nearestLitcodexSkillNameBefore(prompt, tokenIndex) ?? skillNameRightAfterLit(prompt, tokenIndex);
+	// A run starts only from a prompt that opens with its own command.
+	return skillName === null || skillName === "start-work" ? null : tokenForSkillName(skillName);
 }
 
 export function suppressesBareLitAfterCodexSkillMention(prompt: string, tokenIndex: number): boolean {

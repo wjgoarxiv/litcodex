@@ -52,6 +52,8 @@ import {
 	isScientificVisualizationWhitespaceNearMiss,
 	shouldSuppressScientificVisualizationInjection,
 } from "./scientific-visualization-route.js";
+import { calledSkill } from "./skill-call.js";
+import { maskQuotedMentions } from "./skill-mention-scope.js";
 import { type PlannedSkill, skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
 import { maskRelayedText, matchLitTrigger, startWorkSelector } from "./trigger.js";
@@ -86,6 +88,8 @@ export type HookDecision =
 			/** Set when this prompt's skill plan was worked out: the companions its Stop check holds the turn to. */
 			readonly planned?: readonly PlannedSkill[];
 	  }
+	/** A skill called by its `$litcodex:` name: the picture and the card, no context, since Codex loads the skill itself. */
+	| { readonly kind: "show"; readonly stdout: string; readonly mode: string }
 	| { readonly kind: "noop" };
 
 export type PreToolUseCreateGoalDecision =
@@ -278,7 +282,8 @@ function loadJudgedContextFailSilent(mode: LitModeSpec): string {
  * Total over `unknown`; NEVER throws. Flow: validate shape → match the lit-family trigger token
  * (guard 0) → resolve the mode → run guards 1-3 against the MATCHED mode's marker (RC1) → load that
  * mode's directive fail-silent. Returns { kind:"noop" } for a wrong-shape value, no trigger, a guard
- * veto, or a fail-silent empty directive; { kind:"inject", stdout } only on a real activation.
+ * veto, or a fail-silent empty directive; { kind:"show", stdout } for a skill called by its `$litcodex:`
+ * name; { kind:"inject", stdout } only on a real activation.
  *
  * `reentry` is read only once a lit-family route has matched. A route whose contract this session
  * already holds gets the short continue context (`entry: "continue"`) instead of the full activation.
@@ -308,7 +313,7 @@ export function runUserPromptSubmitHook(
 		}
 	}
 	const match = matchLitTrigger(input.prompt);
-	const renamed = matchRenamedSkillInvocation(masked, match?.index ?? Infinity);
+	const renamed = matchRenamedSkillInvocation(maskQuotedMentions(masked), match?.index ?? Infinity);
 	if (renamed !== null) {
 		const marker = `<${renamed.skillId}-mode>`;
 		if (
@@ -361,6 +366,16 @@ export function runUserPromptSubmitHook(
 		return { kind: "inject", stdout, mode: BROWSER_DRIVE_MODE_SPEC.mode };
 	}
 	if (isScientificVisualizationWhitespaceNearMiss(input.prompt)) return { kind: "noop" };
+	const called = calledSkill(input.prompt, match);
+	if (called !== null) {
+		if (isContextPressurePrompt(input.prompt) || transcriptHasContextPressureMarker(transcriptPath))
+			return { kind: "noop" };
+		return {
+			kind: "show",
+			stdout: `${JSON.stringify({ systemMessage: activationMessage(called) })}\n`,
+			mode: called,
+		};
+	}
 	// Guard 0 / routing: which bounded lit-family token matched → which mode + directive.
 	if (match === null) {
 		return { kind: "noop" };

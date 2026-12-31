@@ -4,6 +4,13 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+- A skill you pick in the Codex skill picker, or call by name such as `$litcodex:lit-team fix it`, now lights the LIT picture and the card with its name: in the chat, in `litcodex hud`, in the footer and in Tern. Before, such a call showed nothing. Codex loads the skill itself, so the model gets no extra text. The checks at the end of a turn now know the skill too, as they do after a typed `lit`.
+- With a typed `lit` beside the name, the skill you named runs. Before, `$litcodex:lit-team fix it lit` ran as `lit-loop`.
+- A skill name in quotes or brackets starts nothing. Before, `why does "$litcodex:lit-team" not work?` started `lit-loop`.
+- `litcodex why` names the skill such a prompt calls.
+
 ## [1.1.29] - 2026-12-31
 
 - In WSL the LIT card now also goes into Tern for Windows. With a Tern inside WSL as well, `codex` in a WSL tab opens Tern's chat, but that window loads only the plugins of Windows, so the card was never there. `litcodex tern install` in WSL now puts it into both, and an update brings it to you if you already have the card. WSL tabs you open from then on show it. `tern status`, `tern remove` and `uninstall` cover both.

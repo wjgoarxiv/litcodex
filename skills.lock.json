@@ -363,8 +363,8 @@
 				"sha256": "731b28ebd1b0d46881dfca1ec76a4210839d46697e9b559be9019c148d90190f"
 			},
 			"files": 5,
-			"bytes": 62510,
-			"sha256": "8d963a60897e7b57e22f1ed1dbfbf930398c88ab22aa16319254a14dd93ba6f8"
+			"bytes": 62744,
+			"sha256": "3633c8171f6a852dad972ce9c0ad7d67412de9e435a74c8506734f5b5ab71b13"
 		},
 		"coding-session-audit": {
 			"skillMd": {
@@ -1371,6 +1371,8 @@
 		"plugins/litcodex/components/lit-loop/dist/session-work.js",
 		"plugins/litcodex/components/lit-loop/dist/sessions-list.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/sessions-list.js",
+		"plugins/litcodex/components/lit-loop/dist/skill-call.d.ts",
+		"plugins/litcodex/components/lit-loop/dist/skill-call.js",
 		"plugins/litcodex/components/lit-loop/dist/skill-cores.d.ts",
 		"plugins/litcodex/components/lit-loop/dist/skill-cores.js",
 		"plugins/litcodex/components/lit-loop/dist/skill-mention-scope.d.ts",
@@ -1640,6 +1642,8 @@
 		"plugins/litcodex/components/lit-loop/src/session-work.ts",
 		"plugins/litcodex/components/lit-loop/src/sessions-list.test.ts",
 		"plugins/litcodex/components/lit-loop/src/sessions-list.ts",
+		"plugins/litcodex/components/lit-loop/src/skill-call.test.ts",
+		"plugins/litcodex/components/lit-loop/src/skill-call.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-cores.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-loop-removal.test.ts",
 		"plugins/litcodex/components/lit-loop/src/skill-mention-scope.test.ts",
