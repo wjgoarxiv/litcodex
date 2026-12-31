@@ -35,13 +35,13 @@ npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install
 
 The installer asks which model leads, which model helps, which output style you like and at what context percent LIT saves a handoff, shows what it is
 about to write, and changes only the keys it manages in `~/.codex/config.toml`. Then it asks about the LitFamily block in
-your global `AGENTS.md`, a no-attribution line and the sunset footer. If you use the Tern terminal on macOS, Linux or
+your global `AGENTS.md`, a no-attribution line and the sunset footer, which Enter turns on. If you use the Tern terminal on macOS, Linux or
 Windows, it also asks once whether to show the LIT card inside Tern's Codex chats, with a list in the sidebar of
 all your chats and their helpers, the ones that wait for you first. A click there takes you to a chat, and the card says how
 long such work usually takes on your computer. `litcodex tern install` adds it later. If you use WSL in Tern for Windows and have a Tern inside WSL too, install from WSL: the card then goes into both. Restart Codex afterwards and approve the LitCodex hooks. In a terminal each question is a card
 you answer with the arrow keys or a number and Enter; pipes, CI and `TERM=dumb` keep plain prompts. To see the plan first, run
 `npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex --dry-run install`. To skip the
-questions, add `--yes` after `install`.
+questions, add `--yes` after `install`; the footer then stays off unless you add `--sunset-footer` too.
 
 The installer, `litcodex doctor` and `litcodex --help` open with the synthwave LIT mark, sized to the terminal. Without
 colour it is drawn in plain block characters, and a pipe, a CI log or a terminal without UTF-8 gets one plain
@@ -106,7 +106,7 @@ if it is missing, Codex asks once whether to install it. The route itself does n
 
 Start an approved plan with `lit start work <plan-name>` and walk away. A run you start yourself saves a copy of the
 project first, asks you nothing while it works and skips only the actions it must never take for you, such as a push or a
-publish. One report at the end lists what was skipped and the command that puts the project back. To have those steps
+publish. It also skips a commit unless the plan has the line `Run charter: commit on <branch> in <repo>`. One report at the end lists what was skipped and the command that puts the project back. To have those steps
 parked and asked about once at the end instead, run `litcodex config autonomy ask`; `litcodex config autonomy status`
 shows the choice. A prompt without `lit` starts none of this. The
 [reference](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference.md#let-a-plan-run-to-the-end) has the details.
@@ -114,7 +114,8 @@ shows the choice. A prompt without `lit` starts none of this. The
 ## Settings and commands
 
 `litcodex config` lists every setting with its value and choices and writes nothing; `litcodex config <key> <value>`
-changes one. Other commands you may want: `litcodex update`, `litcodex why "<prompt>"`, `litcodex prune`,
+changes one. When there is a newer release, `litcodex update` installs it as a global npm package, also when you start it with
+`npm exec`, and from there into Codex. Other commands you may want: `litcodex why "<prompt>"`, `litcodex prune`,
 `litcodex invite`, `litcodex sessions`, `litcodex evidence`, `litcodex workflow-check` and `litcodex path`. The
 [command tables](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference.md#commands) describe each one.
 

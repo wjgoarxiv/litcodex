@@ -83,8 +83,8 @@ agent files and hooks the installer writes are not part of that route. When a sa
 something else, the installer stops with `INSTALL_OWNERSHIP_CONFLICT:` and says where to move it aside, and it backs
 up a skill file you changed before replacing it.
 
-Afterwards, `litcodex update` checks the registry now and installs the newest version, rolling back a copy that fails
-its check. `litcodex path` prints the installed plugin folder, or the install line with exit 1 before install, and
+Afterwards, `litcodex update` checks the registry now and installs the newest version as a global npm package and into
+Codex, rolling back a copy that fails its check. `litcodex path` prints the installed plugin folder, or the install line with exit 1 before install, and
 `litcodex doctor` prints an `OFFICIAL_BUILD` line and warns when your copy names another package or repository.
 
 ### Windows

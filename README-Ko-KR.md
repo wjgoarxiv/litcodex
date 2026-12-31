@@ -15,7 +15,7 @@ LitCodex는 Codex CLI에 붙이는 추가 기능입니다. Codex가 "다 됐어�
 </p>
 
 Codex에게 기능을 하나 맡기면 코드를 쓰고 끝났다고 말합니다. 그런데 다음 날 보니 테스트는 한 번도 돌지 않았습니다.
-새 세션을 열면 프로젝트 이야기를 처음부터 다시 해야 합니다.
+새 세션을 열면 프로젝트를 처음부터 다시 설명해야 합니다.
 
 LitCodex가 있으면 같은 요청에 `lit`만 붙이면 됩니다. Codex는 먼저 이 작업에서 "끝났다"가 무슨 뜻인지 적어 두고,
 실패하는 테스트를 추가해 통과시킨 다음, 무엇을 확인했고 무엇은 확인하지 못했는지 알려 줍니다. 작업을 멈출 때
@@ -25,8 +25,9 @@ LitCodex가 있으면 같은 요청에 `lit`만 붙이면 됩니다. Codex는 �
 
 <p><img src="./docs/assets/demo-ko.webp" width="960" alt="Codex CLI에서 LitCodex로 요청 하나를 처리하는 무음 반복 영상이며, 일곱 단계마다 자막이 붙습니다. 프롬프트 &quot;lit --shout 플래그가 대문자로 출력되게 고치고, 테스트도 같이 만들어 줘&quot;를 보내면 훅이 LIT 마크와 LIT IGNITED · lit-loop를 찍고, 입력창 아래의 LIT 푸터가 work, review, done 지도를 시작합니다. litcodex loop create가 확인할 기준 하나를 정하면 푸터가 work 0/1로 셉니다. 새 npm test가 먼저 실패하고 고친 뒤에 통과하며, node greet.js --shout Ada가 HELLO, ADA!를 출력합니다. 증거와 체크포인트를 남기면 작은 노을 옆의 푸터가 초록색 lit-loop done ✓로 바뀝니다." /></p> <!-- demo-gif -->
 
-위 영상은 작은 수정 하나가 끝나기까지의 한 판입니다. `lit`과 요청을 입력하면 훅이 경로를 알려 주고, 입력창 아래의 LIT 푸터가
-작업을 따라갑니다. 첫 테스트는 실패하고, 고친 뒤에는 통과하며, 푸터는 `done ✓`로 끝납니다. 푸터는 설치할 때 `--sunset-footer`로 켭니다.
+위 영상은 작은 수정 하나가 처음부터 끝까지 처리되는 모습입니다. `lit`과 요청을 입력하면 LitCodex가 작업 방식을 알려 주고, 입력창 아래의
+상태 표시(푸터)가 작업을 따라갑니다. 첫 테스트는 실패하고, 고친 뒤에는 통과하며, 푸터는 `done ✓`로 끝납니다. 푸터를 켤지는 설치기가
+묻고, Enter를 누르면 켜집니다. `--yes`로 설치하면 `--sunset-footer`를 붙여야 켜집니다.
 
 *푸터와 훅이 찍는 글은 LitCodex가 직접 만든 출력이고, 그 주변의 Codex 채팅 화면은 다시 그린 것입니다.*
 
@@ -40,7 +41,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install
 
 설치기는 작업을 이끌 모델, 거들 모델, 답변 스타일, 핸드오프를 남길 컨텍스트 퍼센트를 묻고, 무엇을 쓸지 보여 준 뒤 Enter를
 기다립니다. 그다음 짧은 질문이 세 개
-더 나옵니다. 전역 `AGENTS.md`에 넣을 LitFamily 블록, 커밋에 AI 표기를 넣지 말라는 한 줄, 노을 푸터입니다. 마지막에는 확장 묶음을
+더 나옵니다. 전역 `AGENTS.md`에 넣을 LitFamily 블록, 커밋에 'AI가 작성함' 같은 문구를 넣지 않게 부탁하는 설정, 노을 푸터입니다. 마지막에는 확장 묶음을
 한 번 권합니다. Enter를 누르면 표시된 답으로 넘어갑니다([설치 화면 모두 보기](./docs/install-Ko-KR.md)).
 고를 수 있는 모델은 설치된 Codex에서 가져오므로, 새 모델을 쓰려면 Codex만 업데이트하면 됩니다.
 
@@ -139,9 +140,12 @@ lit src/dates.js의 날짜 파싱 버그를 테스트와 함께 고쳐줘
 확인하지 못했는지 알려 줍니다.
 
 돌아가는 실행을 멈추려면 `lit cancel`이라고 입력하세요. 하루를 마칠 때는 `handoff`만 따로 보내면 됩니다. 다음에
-돌아왔을 때나 흐름을 놓쳤을 때 `lit now`라고 하면 지금 어디까지 왔고 내가 할 일이 무엇인지 알려 줍니다.
+돌아왔을 때나 흐름을 놓쳤을 때 `lit now`라고 하면 지금 어디까지 왔고 내가 할 일이 무엇인지 알려 줍니다. 잊어버려도 컨텍스트가
+40% 차면 Codex가 핸드오프를 남기도록 LitCodex가 부탁합니다. 이 퍼센트는 바꾸거나 `off`로 끌 수 있습니다.
 
-`lit`을 붙이지 않은 요청은 평소의 Codex 그대로 처리됩니다. LitCodex의 짧은 기본 규칙과 안전 훅만 켜져 있습니다.
+`lit`을 붙이지 않은 요청은 평소의 Codex 그대로 처리되고, LitCodex의 짧은 기본 규칙과 위험한 명령을 막는 장치만 켜져 있습니다.
+예외는 두 가지입니다. `이제 뭐 하면 돼?`처럼 지금 상황만 묻는 말에는 `lit now`와 같은 답이 나오고, 설치해 둔 확장에 맞는 요청이면
+Codex에 그 스킬을 귀띔합니다.
 
 ## 이렇게 입력합니다
 
@@ -193,8 +197,9 @@ macOS, Linux, Windows 어디서든 설치기가 Tern을 찾으면 둘 다 채팅
 ## 자리를 비워도 이어집니다
 
 `lit plan <할 일>`로 계획을 쓰고 `yes`라고 답하세요. LitCodex가 프로젝트 파일의 사본을 먼저 저장하고, Codex는 아무것도 묻지
-않고 계획을 끝까지 처리합니다. push, 배포, 태그, 버전 올리기, 비밀 정보 읽기, 프로젝트 밖에 쓰기는 하지 않습니다. 그런 단계는
-건너뛰고, 직접 실행할 수 있게 보고서에 적어 둡니다.
+않고 계획을 끝까지 처리합니다. push, 배포, 태그, 버전 올리기, 비밀 정보 읽기, 프로젝트 밖에 쓰기는 하지 않습니다. 커밋도
+계획에 `Run charter: commit on <branch> in <repo>` 줄이 있을 때만 합니다. 하지 않는 단계는 건너뛰고, 직접 실행할 수 있게 보고서에
+적어 둡니다.
 
 결과가 마음에 들지 않으면 보고서 마지막 줄을 실행해 저장해 둔 파일로 되돌리세요. 이 보호 장치는 명령을 글로 읽고 판단하므로,
 프로젝트 안의 스크립트가 하는 일까지 막지는 못합니다. `codex exec`는 훅 메시지를 보여 주지 않으니, 보고서를 직접 보고 싶다면
@@ -206,7 +211,7 @@ Codex 앱이나 터미널 `codex`에서 실행하세요.
 
 발표자료, 워드 보고서, 엑셀, 그림, 웹 화면, 짧은 영상, 3D 장면은 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills)에 있는
 스킬 17개가 만듭니다. 미리 준비할 것은 없습니다. 발표자료를 부탁하면 Codex가 스킬을 설치할지 한 번 묻고, `y`라고 답하면
-설치한 뒤 바로 만듭니다. 3D 스킬 일곱 개에는 여기에 스텁이 없으니 `litcodex install` 끝의 제안이나
+설치한 뒤 바로 만듭니다. 3D 스킬 일곱 개는 대화 중에 설치를 권하지 않으니 `litcodex install` 끝의 제안이나
 `litcodex extensions install --family 3dscenes`로 설치하세요. 장면을 그리려면 Blender가 필요한데 이 묶음은 Blender를 설치하지 않습니다.
 
 <p align="center"><img src="./docs/assets/gallery/deck-newsroom.webp" width="290" alt="열한 장짜리 한국어 뉴스룸 스타일 덱의 한눈 보기. 핵심 수치 세 개가 있는 표지, 목차, 선과 막대 차트, 설문 쪽, 동별 표, 타임라인, 출처 쪽, 마무리 요약이 따뜻한 흰 바탕에 주황색 계열 하나로 이어진다." /> <img src="./docs/assets/gallery/page-landing.webp" width="290" alt="이용 브리핑 서비스의 네오 브루탈리즘 랜딩 페이지. 1440픽셀 너비에서는 노란색에서 연보라로 번지는 히어로에 큰 1.28M 수치와 테두리 있는 통계 카드 두 개가 있고, 그 옆에 390픽셀 너비에서 한 열로 쌓인 같은 히어로가 있다." /> <img src="./docs/assets/gallery/pid-reactor-feed.webp" width="290" alt="장치를 실제 모양대로 그린 A2 한 장짜리 반응기 원료 공급 계통 P&ID. 원료 탱크 TK-101, 펌프 P-101, 가열기 E-101, 교반 반응기 R-101, 제어 밸브 TV-201과 LV-101, 안전 밸브 PSV-101이 있고 범례 열과 표제란이 있다." /></p>
@@ -233,8 +238,8 @@ npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex update      # �
 npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex uninstall   # LitCodex가 넣은 것 빼기
 ```
 
-문제가 없으면 `litcodex doctor`가 `All checks passed.`로 끝납니다. 새 버전은 다음 Codex 세션부터 적용됩니다. 이상한 점이 있으면
-[문제 해결](./docs/reference-Ko-KR.md#문제-해결)부터 보세요.
+문제가 없으면 `litcodex doctor`가 `All checks passed.`로 끝납니다. 더 새 버전이 있으면 `update`는 `npm exec`로 실행해도
+그 버전을 전역 npm 패키지로 설치하고, 거기서 Codex에 넣습니다. 새 버전은 다음 Codex 세션부터 적용됩니다. 이상한 점이 있으면 [문제 해결](./docs/reference-Ko-KR.md#문제-해결)부터 보세요.
 
 ## 더 알아보기
 

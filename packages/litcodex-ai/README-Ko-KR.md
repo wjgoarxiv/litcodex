@@ -17,7 +17,7 @@ LitCodex는 Codex CLI에 붙이는 추가 기능입니다. Codex가 "다 됐어�
 다음 세션이 이어서 시작할 수 있도록 기록을 남기게 합니다.
 
 Codex에게 기능을 하나 맡기면 코드를 쓰고 끝났다고 말합니다. 그런데 다음 날 보니 테스트는 한 번도 돌지 않았습니다.
-새 세션을 열면 프로젝트 이야기를 처음부터 다시 해야 합니다.
+새 세션을 열면 프로젝트를 처음부터 다시 설명해야 합니다.
 
 LitCodex가 있으면 같은 요청에 `lit`만 붙이면 됩니다. Codex는 먼저 이 작업에서 "끝났다"가 무슨 뜻인지 적어 두고,
 실패하는 테스트를 추가해 통과시킨 다음, 무엇을 확인했고 무엇은 확인하지 못했는지 알려 줍니다. 작업을 멈출 때
@@ -34,12 +34,12 @@ npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install
 ```
 
 설치기는 어떤 모델이 이끌지, 어떤 모델이 거들지, 답변 스타일은 무엇으로 할지, 컨텍스트가 몇 퍼센트 찼을 때 LIT이 핸드오프를 남길지 묻고, 쓰려는 내용을 먼저 보여 준 뒤
-`~/.codex/config.toml`에서 자기가 관리하는 항목만 고칩니다. 그다음 전역 `AGENTS.md`의 LitFamily 블록, AI 표기 금지 부탁, 노을 푸터를 쓸지 묻습니다.
-macOS, Linux, Windows에서 Tern 터미널을 쓴다면 Tern의 Codex 채팅에도 LIT 카드를 넣을지 한 번 물어봅니다. 넣으면 사이드바에도 채팅과 도우미의 목록이 나오고, 내 답을 기다리는 채팅이 맨 위에 옵니다. 나중에 넣으려면 `litcodex tern install`을 실행하세요. Windows용 Tern에서 WSL을 쓰고 WSL 안에도 Tern이 있다면 WSL에서 설치하세요. 카드가 두 Tern에 모두 들어갑니다.
+`~/.codex/config.toml`에서 자기가 관리하는 항목만 고칩니다. 그다음 전역 `AGENTS.md`의 LitFamily 블록, 커밋에 'AI가 작성함' 같은 문구를 넣지 않게 하는 부탁, 노을 푸터를 쓸지 묻습니다. 푸터 질문은 Enter를 누르면 켜집니다.
+macOS, Linux, Windows에서 Tern 터미널을 쓴다면 Tern의 Codex 채팅에도 LIT 카드를 넣을지 한 번 물어봅니다. 넣으면 사이드바에도 채팅과 도우미의 목록이 나오고, 내 답을 기다리는 채팅이 맨 위에 옵니다. 채팅을 누르면 그리로 가고, 카드에는 이런 작업이 이 컴퓨터에서 보통 얼마나 걸리는지 나옵니다. 나중에 넣으려면 `litcodex tern install`을 실행하세요. Windows용 Tern에서 WSL을 쓰고 WSL 안에도 Tern이 있다면 WSL에서 설치하세요. 카드가 두 Tern에 모두 들어갑니다.
 끝나면 Codex를 다시 켜고 LitCodex 훅을 승인하세요. 터미널에서는 질문마다 카드가 나와 방향키나 번호와 Enter로
 답하고, 파이프와 CI, `TERM=dumb`에서는 예전처럼 글자로만 묻습니다. 계획만 먼저 보려면
 `npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex --dry-run install`을 실행하고, 묻는 단계 없이
-설치하려면 `install` 뒤에 `--yes`를 붙이세요.
+설치하려면 `install` 뒤에 `--yes`를 붙이세요. 이때 푸터는 `--sunset-footer`도 붙여야 켜집니다.
 
 설치기와 `litcodex doctor`, `litcodex --help`는 터미널 폭에 맞춘 신스웨이브 LIT 마크로 시작합니다. 색이 꺼져 있으면
 블록 문자만으로 그리고, 파이프나 CI 로그, UTF-8을 쓰지 않는 터미널에는 `LIT · codex cli` 한 줄만 나옵니다.
@@ -98,7 +98,7 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 ## 계획을 끝까지 맡기기
 
 승인된 계획을 `lit start work <plan-name>`으로 시작하고 자리를 떠도 됩니다. 내가 직접 시작한 실행은 먼저 프로젝트의 사본을
-저장하고, 일하는 동안 아무것도 묻지 않으며, 푸시나 배포처럼 절대 대신 하면 안 되는 단계만 건너뜁니다. 끝에 보고 하나가
+저장하고, 일하는 동안 아무것도 묻지 않으며, 푸시나 배포처럼 절대 대신 하면 안 되는 단계만 건너뜁니다. 커밋도 계획에 `Run charter: commit on <branch> in <repo>` 줄이 없으면 건너뜁니다. 끝에 보고 하나가
 건너뛴 단계와 프로젝트를 되돌리는 명령을 알려 줍니다. 그런 단계를 보관했다가 끝에 한 번 묻게 하려면
 `litcodex config autonomy ask`를 실행하세요. `litcodex config autonomy status`는 지금 값을 보여 줍니다. `lit` 없는
 프롬프트는 이 중 어느 것도 시작하지 않습니다. 자세한 내용은
@@ -107,7 +107,7 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 ## 설정과 명령
 
 `litcodex config`는 모든 설정을 값과 선택지와 함께 나열하고 아무것도 쓰지 않습니다. `litcodex config <key> <value>`는 설정
-하나를 바꿉니다. 그 밖에 쓸 만한 명령은 `litcodex update`, `litcodex why "<prompt>"`, `litcodex prune`, `litcodex invite`,
+하나를 바꿉니다. `litcodex update`는 더 새 버전이 있으면 `npm exec`로 실행해도 전역 npm 패키지로 설치하고, 거기서 Codex에 넣습니다. 그 밖에 쓸 만한 명령은 `litcodex why "<prompt>"`, `litcodex prune`, `litcodex invite`,
 `litcodex sessions`, `litcodex evidence`, `litcodex workflow-check`, `litcodex path`입니다. 각 명령은
 [명령 표](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference-Ko-KR.md#명령어)에 설명되어 있습니다.
 

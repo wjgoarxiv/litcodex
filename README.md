@@ -27,7 +27,7 @@ test that fails, makes it pass, and ends by telling you what it checked and what
 
 The loop above is one small fix from start to finish. You type `lit` and a request, a hook names the route, and the LIT
 footer under the prompt follows the work. The first test run fails, the next one passes, and the footer ends on `done ✓`.
-The footer comes on with `--sunset-footer` when you install.
+The installer asks whether to show the footer, and Enter means yes. With `--yes` it stays off unless you add `--sunset-footer`.
 
 *The footer and the hook text are LitCodex's own output; the Codex chat around them is redrawn.*
 
@@ -144,9 +144,12 @@ goal, and you answer `yes` or `no`. Then Codex writes a test that fails, fixes t
 what it checked and what it could not.
 
 To stop a run, type `lit cancel`. When you stop for the day, type `handoff` on its own. Next time, or whenever
-you lose the thread, type `lit now` and Codex tells you where things stand and what you have to do.
+you lose the thread, type `lit now` and Codex tells you where things stand and what you have to do. If you forget, Codex is
+asked to save a handoff by itself once 40% of the context is full, unless you picked another percent or `off`.
 
-A request without `lit` runs as plain Codex. Only LitCodex's short standing rules and its safety hooks stay on.
+A request without `lit` runs as plain Codex, with LitCodex's short standing rules and its safety hooks. There are two
+exceptions. A plain question such as `what's next?` gets the `lit now` answer, and a request that fits an extension you
+have installed gives Codex a hint about it.
 
 ## What you can type
 
@@ -189,7 +192,7 @@ puts your files back. The long lines are wrapped and the paths shortened here.
 **If you use the [Tern](https://docs.stencil.so/tern) terminal,** it opens Codex in a chat window of its own, without the
 LIT card and the footer. The installer notices Tern on macOS, Linux and Windows and asks once whether to put both into each
 chat: the card with the stage, the plan and what waits for you above the input, the status line below it. The sidebar lists
-your Codex chats and their helpers, the ones that wait for you first. If you use WSL in Tern
+your Codex chats and their helpers, the ones that wait for you first, and a click takes you to a chat. If you use WSL in Tern
 for Windows and have a Tern inside WSL too, install from WSL: the card then goes into both. By hand, `litcodex tern install` adds the card and
 `litcodex tern remove` takes it out ([details](./docs/reference.md#in-the-tern-terminal)).
 
@@ -199,7 +202,8 @@ for Windows and have a Tern inside WSL too, install from WSL: the card then goes
 
 Write a plan with `lit plan <task>` and answer `yes`. LitCodex first saves a copy of your project files, then Codex works
 through the plan without asking you anything. It will not push, publish, tag, bump a version, read secrets or write
-outside the project; those steps are skipped and listed in the report, ready for you to run yourself.
+outside the project, and it commits only when the plan has the line `Run charter: commit on <branch> in <repo>`. The steps
+it may not take are skipped and listed in the report, ready for you to run yourself.
 
 If you don't like the result, run the last line of the report to bring the saved files back. The guard reads commands as
 text, so a script in your project can still do whatever its author wrote. `codex exec` does not show hook messages, so use
@@ -239,8 +243,8 @@ npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex update      # ge
 npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex uninstall   # take out what LitCodex added
 ```
 
-A healthy `litcodex doctor` ends in `All checks passed.` A new version takes effect in the next Codex session. If something
-looks wrong, start with [troubleshooting](./docs/reference.md#troubleshooting).
+A healthy `litcodex doctor` ends in `All checks passed.` When there is a newer release, `update` installs it as a global npm
+package, also when you start it with `npm exec`, and from there into Codex. A new version takes effect in the next Codex session. If something looks wrong, start with [troubleshooting](./docs/reference.md#troubleshooting).
 
 ## Learn more
 
