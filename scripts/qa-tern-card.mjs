@@ -88,6 +88,15 @@ function heights(folder, shot) {
 		.map(({ rect }) => Math.round(rect[3]));
 }
 
+/** The names of the elements in Tern's sidebar whose path fits `mark`, from top to bottom. */
+function inSidebar(folder, shot, mark) {
+	const { elements } = JSON.parse(readFileSync(join(resolve(out), folder, `${shot}.layout.json`), "utf8"));
+	return elements
+		.filter(({ path, visible }) => visible && path.startsWith("aside#sidebar") && mark.test(path))
+		.sort((a, b) => a.rect[1] - b.rect[1])
+		.map(({ path }) => path.split(">").at(-1));
+}
+
 /** One row of a picture's pixels, `[red, green, blue]` each. Tern's pictures have 8 bits a colour, some of them with alpha. */
 function pixels(png, row) {
 	const [width, size] = [png.readUInt32BE(16), png[25] === 6 ? 4 : 3];
@@ -276,6 +285,52 @@ const done = [
 			},
 		}),
 	),
+	scene("list", {
+		state: {
+			"8.json": file("work", {
+				last: null,
+				turn: now - 700_000,
+				asked: { kind: "start-work", at: now - 700_000 },
+				left: [600, 1300],
+				crew: ["fix the words", "check the form", null, ...Array(5).fill("read the docs")].map((task, k) => ({
+					id: `h${k}`,
+					name: "Popper",
+					kind: k === 0 ? "worker" : null,
+					task,
+					tool: "Bash",
+					state: k === 2 ? "back" : "running",
+					at: now - 100_000 * k,
+					// The end of the last one was never told.
+					seen: k === 7 ? now - 31 * 60 * 1000 : now,
+				})),
+			}),
+			"12.json": file("idle", { asks: "answer its question" }),
+			"16.json": file("idle", { asks: false }),
+		},
+		check: (_high, _dir, theme, folder) => {
+			const seen = (shot, mark) => inSidebar(folder, `${shot}${theme}`, mark);
+			const chats = />div\.chat[^>]*$/u;
+			assert.deepEqual(
+				seen("list", chats),
+				["div.chat.ask", "div.chat.work", "div.chat.rest.here"],
+				"who waits for you stands first, and a chat of another program is not there",
+			);
+			assert.deepEqual(
+				[/>div\.helper\.runs$/u, />div\.helper\.back$/u, />div\.more$/u].map((mark) => seen("list", mark).length),
+				[6, 0, 1],
+				"six helpers, the working ones first, and the rest as a number",
+			);
+			assert.equal(seen("list", />span\.usual$/u).length, 1);
+			assert.deepEqual(
+				seen("jumped", chats),
+				["div.chat.ask.here", "div.chat.work", "div.chat.rest"],
+				"a click on a chat goes to it",
+			);
+			assert.deepEqual([seen("folded", chats).length, seen("folded", />button\.head$/u).length], [0, 1]);
+			assert.equal(seen("open", chats).length, 3);
+			assert.deepEqual(seen("other", />button\.head$/u), [], "no Codex chat, no list");
+		},
+	}),
 	scene("two-products", {
 		state: { "4.json": file("work") },
 		other: { "6.json": file("helpers") },
@@ -316,7 +371,7 @@ let sheet = "";
 done.push(
 	scene("chats", {
 		state: {
-			"4.json": file("work", { foot: [FOOT[0]] }),
+			"4.json": file("work", { foot: [FOOT[0]], turn: now, left: [600, 1300] }),
 			"6.json": file("idle", { last: null }),
 			"8.json": "{ broken",
 		},
@@ -337,8 +392,8 @@ done.push(
 			const bare = high("broken")[0];
 			assert.deepEqual(
 				high("phone"),
-				[bare + onPhone(6, 3)],
-				"the chat in front has its card, with two rows of stages and two status rows",
+				[bare + onPhone(7, 3)],
+				"the chat in front has its card, with two rows of stages, the time left in a row of its own and two status rows",
 			);
 			assert.deepEqual(high("typing"), [bare + onPhone(1, 1)], "over the keyboard one row of each is left");
 			assert.deepEqual(high("second"), [bare + onPhone(5, 3)], "the next chat has its own");

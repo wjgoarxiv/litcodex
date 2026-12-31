@@ -1,0 +1,94 @@
+-- Every Codex chat of this window with the helpers it sent out, as chats.luau lists them in the sidebar. The facts come from
+-- the chats' own files. What Tern itself knows of a chat (it asks, it works, it rests) goes before them, because no
+-- hook of ours hears of an interrupted turn or of a question for permission.
+
+local MOST = 6 -- helpers shown under one chat; the others become "+N more"
+local RANK = { ask = 1, failed = 2, done = 3, work = 4, rest = 5 }
+
+local roster = {}
+
+local function since(at: number, now: number): string
+	local minutes = math.max(0, now - at) // 60000
+	return if minutes >= 60 then string.format("%dh%02dm", minutes // 60, minutes % 60) elseif minutes > 0 then minutes .. "m" else "<1m"
+end
+
+-- The title Tern gives a chat, or its folder while that is only the command that began it.
+local function name(info: any): string
+	local title = info.title
+	local command = title == "" or title == (info.running and info.running.line) or string.match(string.lower(title), "^codex$") or string.match(title, "^codex %-")
+	if not command then
+		return title
+	end
+	return string.match(info.cwd or "", "([^/\\]+)[/\\]*$") or "Codex"
+end
+
+local function helper(one: any, now: number): any
+	local who = {}
+	for _, word in { if one.task then one.name else false, one.kind or false, if one.runs and one.tool then one.tool else false } :: { any } do
+		if word then
+			table.insert(who, word)
+		end
+	end
+	return { id = one.id, runs = one.runs, what = one.task or one.name, who = table.concat(who, " · "), time = if one.runs then since(one.at, now) else nil }
+end
+
+--- One chat of the list, from Tern's words for it, `m` as facts.chat reads it, and how its last turn `ended` while nobody looked.
+function roster.chat(info: any, m: any, state: string?, ended: string?, now: number): any
+	local helpers, at_work = {}, 0
+	for _, runs in { true, false } do
+		for _, one in m.crew do
+			if one.runs == runs then
+				at_work += if runs then 1 else 0
+				table.insert(helpers, helper(one, now))
+			end
+		end
+	end
+	local busy = if state then state == "working" else m.works
+	local waiting = m.asks or if m.waiting then (string.gsub(m.waiting, "`", "")) else nil
+	local mood = if state == "waiting_input" or (waiting and not busy) then "ask" elseif busy or at_work > 0 then "work" else ended or "rest"
+	local line = nil
+	if mood == "ask" then
+		line = waiting or "it asks you something"
+	elseif mood == "failed" then
+		line = "its last turn failed"
+	elseif mood == "work" and not busy then
+		line = "helpers still work"
+	elseif m.title ~= "ready" then
+		line = (if busy then string.lower(m.state) .. " · " else "") .. m.title
+	end
+	return {
+		pane = info.pane,
+		name = name(info),
+		mood = mood,
+		line = line,
+		usual = if busy and mood == "work" then m.whose else nil,
+		count = if m.total then string.format("%d/%d", m.done, m.total) else nil,
+		helpers = table.move(helpers, 1, math.min(#helpers, MOST), 1, {}),
+		more = math.max(0, #helpers - MOST),
+		at_work = at_work + (if mood == "work" and busy then 1 else 0),
+	}
+end
+
+--- The whole list: who waits for the user comes first, the others keep the order of their panes.
+function roster.of(chats: { any }, folded: boolean): any
+	table.sort(chats, function(a, b)
+		if RANK[a.mood] ~= RANK[b.mood] then
+			return RANK[a.mood] < RANK[b.mood]
+		end
+		return a.pane < b.pane
+	end)
+	local asks, at_work = 0, 0
+	for _, chat in chats do
+		asks += if chat.mood == "ask" then 1 else 0
+		at_work += chat.at_work
+	end
+	return {
+		chats = chats,
+		folded = folded,
+		asks = asks,
+		sum = if asks > 0 then asks .. " for you" elseif at_work > 0 then at_work .. " at work" else "none at work",
+		tip = if asks + at_work == 0 then "No Codex chat or helper works. Codex does not tell what a command does in the background." else nil,
+	}
+end
+
+return roster

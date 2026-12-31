@@ -4,6 +4,8 @@ esc=$(printf '\033')
 send() { printf '%s_tsp;%s;%s%s\\' "$esc" "$1" "$2" "$esc"; }
 # The day and the time in so many minutes, as Tern writes them: `Sat 22:00`.
 later() { LC_ALL=C date -v+"$1"M '+%a %H:%M' 2>/dev/null || LC_ALL=C date -d "+$1 minutes" '+%a %H:%M'; }
+# A chat at work says so as a terminal program does, and Tern reads that.
+[ "$1" = at-work ] && printf '%s]9;4;3;%s\\' "$esc" "$esc" && shift
 said='{"id":"a","k":"text","p":{"text":"hello"}}'
 # With a program's name the chat is new: only the greeting stands in it.
 [ -n "$1" ] && said='{"id":"a","k":"card","p":{"role":"omp.welcome"},"c":[{"id":"name","k":"text","p":{"role":"omp.welcome.wordmark","spans":[{"s":"strong","t":"'"$*"'"}]}}]}'

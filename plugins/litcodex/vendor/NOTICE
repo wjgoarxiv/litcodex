@@ -7,3 +7,7 @@ where it came from and the hash of each file.
 The scientific-visualization snapshot that used to sit beside it moved, with the
 lit-scientific-visualization skill, to wjgoarxiv-skills; its Codex edition carries it in
 `variants/litcodex/lit-scientific-visualization/vendor/`, with its license and provenance files.
+
+The list of chats and helpers in Tern's sidebar (`plugins/litcodex/tern/`) takes its idea from `mmnavarr/overseer`
+(MIT, commit 0edc0536b278e274a0db3763c32674f79b5b21e8): one place for the state of each agent, helpers under their
+parent, who waits first, and a click that leads there. No code or text was taken.

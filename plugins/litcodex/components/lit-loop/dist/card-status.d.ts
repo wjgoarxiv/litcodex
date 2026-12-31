@@ -96,6 +96,8 @@ export interface Usage {
 }
 /** A usage window by its length: `5h`, `3d`, `1w`, `1mo`. */
 export declare function limitLabel(minutes: number): string;
+/** The first line of a regular, non-symlinked file, read through one bounded buffer; null when longer. */
+export declare function firstLine(path: string, maxBytes: number): string | null;
 /** The workspace a thread runs in: the hook pointer, else (when `rollout` allows) the rollout header; null when unknown. */
 export declare function resolveThreadCwd(threadId: string | null, env: NodeJS.ProcessEnv, rollout?: boolean): string | null;
 /** When a quota window resets in epoch ms (Codex writes seconds), or null where it does not say. */
@@ -115,7 +117,10 @@ export declare function createUsageReader(env: NodeJS.ProcessEnv, read?: typeof 
  * `.git` file that names its git folder (`gitdir: <path>`); HEAD is read from there.
  */
 export declare function readBranch(cwd: string): string | null;
-/** A tool name as the card shows it: an MCP tool reads `server · tool` rather than its joined id. */
+/**
+ * A tool name as the card shows it: an MCP tool reads `server · tool` rather than its joined id, and Codex's own tools for
+ * helpers, which hooks get as `collaborationspawn_agent`, go without the name of their group.
+ */
 export declare function toolDisplayName(tool: string): string;
 /** The map once the turn has ended with nothing left open: the running stage and the last stage are done. */
 export declare function finishedMap(map: WorkflowMap): WorkflowMap;

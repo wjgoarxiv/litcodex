@@ -188,8 +188,9 @@ puts your files back. The long lines are wrapped and the paths shortened here.
 
 **If you use the [Tern](https://docs.stencil.so/tern) terminal,** it opens Codex in a chat window of its own, without the
 LIT card and the footer. The installer notices Tern on macOS, Linux and Windows and asks once whether to put both into each
-chat: the card with the stage, the plan and what waits for you above the input, the status line below it. In WSL under Tern
-for Windows, Codex runs as in any other terminal and needs none of this. By hand, `litcodex tern install` adds the card and
+chat: the card with the stage, the plan and what waits for you above the input, the status line below it. The sidebar lists
+your Codex chats and their helpers, the ones that wait for you first. In WSL under Tern for
+Windows, Codex runs as in any other terminal and needs none of this. By hand, `litcodex tern install` adds the card and
 `litcodex tern remove` takes it out ([details](./docs/reference.md#in-the-tern-terminal)).
 
 [More screens](./docs/reference.md#what-you-can-see) · [the card in the Codex app, in a second window and in colour](./docs/reference.md#see-the-lit-card)

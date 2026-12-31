@@ -389,7 +389,7 @@ export async function ternCommand(
 		}
 		io.stdout.write(
 			verb === "install"
-				? `Copies the LIT card plugin into ${place.path} with \`tern plugin install\`. It reads ${panesFolder(env)} and runs inside Tern with your rights. A second small plugin, ${PHONE_ID}, shows the cards on a phone that is connected to this computer. No Tern setting changes.\n`
+				? `Copies the LIT card plugin into ${place.path} with \`tern plugin install\`. It reads ${panesFolder(env)} and runs inside Tern with your rights: the card in each Codex chat, and a list of the chats in the sidebar. A second small plugin, ${PHONE_ID}, shows the cards on a phone that is connected to this computer. No Tern setting changes.\n`
 				: `Removes ${place.path}, and the phone's part beside it, with \`tern plugin remove\`. Nothing else in Tern changes.\n`,
 		);
 		if (!flags.includes("--yes")) {
@@ -474,7 +474,7 @@ export async function offerTernBar(input: TernOfferInput, deps: TernDeps = {}): 
 			writeRecord(env, { declined: true });
 			return "remembered";
 		}
-		const note = `Tern shows Codex chats without the LIT card and status line. Add them inside each chat, also on a phone that is connected to this computer? This copies a small plugin into ${place.path} and one for the phone beside it; they run inside Tern with your rights, and no Tern setting changes.`;
+		const note = `Tern shows Codex chats without the LIT card and status line. Add them inside each chat, also on a phone that is connected to this computer, with a list of your chats and their helpers in the sidebar? This copies a small plugin into ${place.path} and one for the phone beside it; they run inside Tern with your rights, and no Tern setting changes.`;
 		if (!(await input.confirm({ title: "LIT card in Tern", note, question: `${note} [y/N] ` }))) {
 			writeRecord(env, { declined: true });
 			write(`Skipped. Add it later with ${ADD_LATER}; LitCodex will not ask again here.\n`);

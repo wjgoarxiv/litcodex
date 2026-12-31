@@ -65,7 +65,7 @@ function listDesc(dir, pattern) {
     }
 }
 /** The first line of a regular, non-symlinked file, read through one bounded buffer; null when longer. */
-function firstLine(path, maxBytes) {
+export function firstLine(path, maxBytes) {
     let fd = null;
     try {
         fd = openRegularFile(path);
@@ -390,12 +390,15 @@ export function readBranch(cwd) {
         return clipped(clean(ref), MAX_BRANCH) || null;
     return /^[0-9a-f]{40,64}$/u.test(text) ? text.slice(0, 7) : null;
 }
-/** A tool name as the card shows it: an MCP tool reads `server · tool` rather than its joined id. */
+/**
+ * A tool name as the card shows it: an MCP tool reads `server · tool` rather than its joined id, and Codex's own tools for
+ * helpers, which hooks get as `collaborationspawn_agent`, go without the name of their group.
+ */
 export function toolDisplayName(tool) {
     const parts = tool.split("__");
     if (parts[0] === "mcp" && parts.length >= 3 && parts[1] !== "")
         return `${parts[1]} · ${parts.slice(2).join("__")}`;
-    return tool;
+    return tool.replace(/^collaboration(?=[a-z])/u, "");
 }
 /** The thread rows between turns: the skill on top waits with its person instead of running. */
 function restingThreads(view, working) {

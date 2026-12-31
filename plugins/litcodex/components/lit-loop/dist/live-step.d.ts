@@ -35,6 +35,11 @@ export declare function plainDirsOrMissing(base: string, rel: string): boolean;
 export declare function homeDirsOrMissing(home: string, rel: string): boolean;
 /** A record only its owner may read, in the `litcodex/…` folder `rel` of a Codex home; false when it was not written. */
 export declare function writeHomeRecord(home: string, rel: string, name: string, value: unknown): boolean;
+/**
+ * Replace a record only its owner may read by `change(what it holds)`, one hook at a time: hooks of a chat and its helpers
+ * run side by side. A null answer leaves the file alone. Throws when it cannot.
+ */
+export declare function changeHomeRecord(home: string, rel: string, name: string, maxBytes: number, change: (record: unknown) => unknown): void;
 /** Remove the plain `.json` files in the `litcodex/…` folder `rel` that nobody wrote for `maxAgeMs`. Never throws. */
 export declare function sweepHomeRecords(home: string, rel: string, maxAgeMs: number, now?: number): void;
 /**

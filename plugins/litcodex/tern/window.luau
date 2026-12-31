@@ -1,14 +1,17 @@
 -- The LIT card above and the status line below the input of every Codex chat in the tab in front. LitCodex's hooks leave
 -- one small file per pane; this reads them when the focus or a split moves and once a second, and hands Tern a style sheet
 -- (card.luau) for the panes that have one. No file, a broken one or one older than a day: the chat looks as Tern draws it.
+-- The list in the sidebar (roster.luau, chats.luau) has the Codex chats of all tabs.
 local tern = require("tern")
 local facts = require("./facts")
 local card = require("./card")
 local room = require("./room")
+local roster = require("./roster")
 
 local MAX_BYTES = 64 * 1024
 local PICTURES_MS = 150 -- what Tern needs to read new pictures
 local INPUT_MS = 5000 -- how often the numbers in a chat's own input are looked up
+local LIST_SECONDS = 15 -- how often Tern is asked for the state of every chat, in case a change was missed
 local TELL_AGAIN = 5 -- looks; then the other half hears them again, because it may have started anew and know nothing
 
 type Input = { at: number, five: number?, week: number?, five_reset: number?, week_reset: number? }
@@ -31,6 +34,9 @@ local wanted: { [string]: { look: string, moves: boolean } } = {}
 local sheet, clock = "", ""
 local coming: string? = nil -- the sheet whose pictures Tern is reading
 local told = { looks = 0, limits = "" }
+local states: { [number]: string } = {} -- Tern's word for each chat; it tells every change
+local ended: { [number]: string } = {} -- how a turn ended while its tab was not in front
+local list = { on = false, away = false, text = "", folded = tern.kv.get("chats-folded") == true, asked = 0 }
 
 -- Tern writes no pane id on the page, only which edges of the window a pane touches. Two chats that touch the same ones
 -- cannot be told apart, so neither gets a card: none is better than the card of another chat.
@@ -215,6 +221,9 @@ local function look(cx)
 		end
 		if m then
 			m.room = size
+			if m.works and (states[pane] or "working") ~= "working" then
+				m.whose = nil -- the turn was interrupted, which no hook hears
+			end
 			local status = facts.status(m, function()
 				return input(session, pane, now)
 			end, now)
@@ -279,6 +288,96 @@ local function dusk()
 	end
 end
 
+local function in_front(session, pane: number): boolean
+	local focused = session:focused()
+	return focused ~= nil and session:tab_of(focused) == session:tab_of(pane)
+end
+
+-- A chat of another program has no file and does not greet as Codex, so it is not on the list.
+local function chat_of(session, info: any, now: number): any
+	local pane = info.pane
+	local ok, raw = pcall(tern.fs.read, string.format("%s/%d.json", dir, pane), MAX_BYTES)
+	local m = if ok and raw then facts.chat(raw, now) elseif is_empty(session, pane) then facts.chat(facts.blank(now, version), now) else nil
+	return m and roster.chat(info, m, states[pane], ended[pane], now)
+end
+
+local function show_list(cx)
+	local session, now = cx.session, os.time()
+	if now - list.asked >= LIST_SECONDS then
+		list.asked = now
+		for _, agent in cx.agents:list() do
+			states[agent.pane] = agent.state
+		end
+	end
+	local chats = {}
+	for _, info in session:panes() do
+		if info.kind == "agent" then
+			if ended[info.pane] and in_front(session, info.pane) then
+				ended[info.pane] = nil
+			end
+			local chat = chat_of(session, info, now * 1000)
+			if chat then
+				chat.here = info.pane == session:focused()
+				table.insert(chats, chat)
+			end
+		end
+	end
+	if #chats == 0 or list.away then
+		if list.on then
+			tern.ui.unmount("chats")
+			list.on, list.text = false, ""
+		end
+		return
+	end
+	local model = roster.of(chats, list.folded)
+	local text = tern.json.encode(model)
+	if text == list.text then
+		return
+	end
+	list.text = text
+	if list.on then
+		tern.ui.update("chats", model)
+		return
+	end
+	list.on = true
+	tern.ui.mount("chats", {
+		ui = "chats",
+		slot = "sidebar.panel",
+		model = model,
+		event = function(ev, later)
+			if ev.ev == "go" then
+				local pane = tonumber(ev.value)
+				if pane and later.session:pane(pane) then
+					later.layout:focus(pane)
+				end
+			elseif ev.ev == "fold" then
+				list.folded = not list.folded
+				tern.kv.set("chats-folded", list.folded)
+				pcall(show_list, later)
+			end
+		end,
+		closed = function(_, why)
+			list.on, list.text = false, ""
+			list.away = why ~= "detached" -- put away by the user, or broken: not again in this window
+		end,
+	})
+end
+
+tern.on("agent_state", function(ev)
+	states[ev.pane] = ev.new
+	if ev.new == "working" then
+		ended[ev.pane] = nil
+	end
+end)
+tern.on("agent_finished", function(ev, cx)
+	if (ev.result == "done" or ev.result == "failed") and not in_front(cx.session, ev.pane) then
+		ended[ev.pane] = ev.result
+	end
+end)
+tern.on("pane_closed", function(ev)
+	states[ev.pane], ended[ev.pane] = nil, nil
+end)
+
 local function tick(cx)
 	pcall(look, cx)
 	tern.timer(20, function()
@@ -286,6 +385,9 @@ local function tick(cx)
 	end)
 	tern.timer(40, function(later)
 		pcall(tell, later)
+	end)
+	tern.timer(60, function(later)
+		pcall(show_list, later)
 	end)
 	tern.timer(1000, tick)
 end

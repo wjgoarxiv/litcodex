@@ -298,7 +298,16 @@ local function body(m: any, lead: string): { any }
 	for k, one in m.helpers do
 		table.insert(rows, helper(row(INDENT), one, k == #m.helpers, m.more, counted, m.phone))
 	end
-	table.insert(rows, skills(row(INDENT), m))
+	local last = skills(row(INDENT), m)
+	if m.whose then
+		-- Under the hint of a card without a skill a row is free anyway.
+		if #rows == 1 and not m.skills and m.note or m.phone and last.at + 3 + cells(m.whose) > PHONE then
+			table.insert(rows, last)
+			last = row(INDENT)
+		end
+		last:put((if #last.parts > 0 then " · " else "") .. m.whose, "dim")
+	end
+	table.insert(rows, last)
 	if #rows == 2 then
 		table.insert(rows, row()) -- the sun is three rows high
 	end

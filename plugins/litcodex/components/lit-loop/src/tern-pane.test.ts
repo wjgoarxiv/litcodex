@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
+import { readCardStatus } from "./card-status.js";
 import {
 	runPostToolUseLiveHookCli,
 	runPreToolUseLiveHookCli,
@@ -314,5 +315,201 @@ describe("the pane file", () => {
 		await hook("SessionStart", root, env, { source: "startup", session_id: "sess-b" });
 		expect(readdirSync(paneDir(env)).sort()).toEqual(["4.json", "7.json"]);
 		expect(read(env)).toMatchObject({ session: "sess-b" });
+	});
+});
+
+/** The first line of a helper's session file, as Codex 0.180 writes it. */
+function rollout(root: string, id: string, meta: Record<string, unknown>): string {
+	const path = join(root, `rollout-${id}.jsonl`);
+	const payload = { id, session_id: "sess-a", cwd: root, base_instructions: { text: "secret-word" }, ...meta };
+	writeFileSync(path, `${JSON.stringify({ type: "session_meta", payload })}\n`);
+	return path;
+}
+
+/** Codex tells a helper's start and end with the chat's own session id, and names the helper beside it. */
+async function helper(
+	kind: "start" | "stop",
+	cwd: string,
+	env: NodeJS.ProcessEnv,
+	extra: Record<string, unknown>,
+): Promise<void> {
+	const stdin = new PassThrough();
+	stdin.end(JSON.stringify({ session_id: "sess-a", turn_id: "h", cwd, agent_type: "default", ...extra }));
+	await runSubagentHookCli(kind, stdin, { env });
+}
+
+/** Put moments of the pane file back by so many seconds, as if the chat had worked that long. */
+function age(env: NodeJS.ProcessEnv, field: "asked" | "row", seconds: number): void {
+	const record = read(env);
+	const moment = record[field] as { at: number };
+	writeFileSync(paneFile(env), JSON.stringify({ ...record, [field]: { ...moment, at: moment.at - seconds * 1000 } }));
+}
+
+const timesFile = (env: NodeJS.ProcessEnv): string =>
+	join(env["CODEX_HOME"] ?? "", "litcodex/lit-loop/tern-times.json");
+const minutes = (span: unknown): number[] => (span as number[]).map((seconds) => Math.round(seconds / 60));
+
+describe("the helpers of a chat", () => {
+	it("tells each one's task, name, kind and tool, in a chat without lit too, and nothing it was told to do", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("UserPromptSubmit", root, env, { prompt: "check the form" });
+		const meta = { agent_path: "/root/check_the_form", agent_nickname: "Popper" };
+		const own = { agent_id: "h1", agent_type: "litcodex-momus", transcript_path: rollout(root, "h1", meta) };
+		await helper("start", root, env, own);
+		expect(read(env)["crew"]).toEqual([
+			{
+				id: "h1",
+				name: "Popper",
+				kind: "momus",
+				task: "check the form",
+				state: "running",
+				at: expect.any(Number),
+				seen: expect.any(Number),
+				tool: null,
+			},
+		]);
+		const tool = { ...own, tool_name: "Bash", tool_use_id: "u1", tool_input: { command: "secret-command" } };
+		await hook("PreToolUse", root, env, tool);
+		expect(read(env)).toMatchObject({ tool: null, crew: [{ state: "running", tool: "Bash" }] });
+		await hook("PreToolUse", root, env, { ...tool, tool_name: "collaborationsend_message" });
+		expect(read(env)).toMatchObject({ crew: [{ tool: "send_message" }] });
+		await helper("stop", root, env, { ...own, last_assistant_message: "secret-answer" });
+		expect(read(env)["crew"]).toMatchObject([{ state: "back", tool: null }]);
+		expect(readFileSync(paneFile(env), "utf8")).not.toMatch(/secret|rollout|\/root/u);
+		await hook("UserPromptSubmit", root, env, { prompt: "and now the page", turn_id: "t2" });
+		expect(read(env)["crew"]).toEqual([]);
+	});
+
+	it("names a helper of the older kind without a task, and one whose file says nothing by its kind", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("UserPromptSubmit", root, env, { prompt: "lit-loop fix it" });
+		const start = (id: string, path: string) =>
+			helper("start", root, env, { agent_id: id, agent_type: "explorer", transcript_path: path });
+		await start("h1", rollout(root, "h1", { agent_nickname: "Gauss" }));
+		await start("h2", rollout(root, "other", { agent_nickname: "Wrong", agent_path: "/root/wrong" }));
+		await start("h3", join(root, "missing.jsonl"));
+		await start("h4", rollout(root, "h4", { agent_nickname: "a\u001b[31m", agent_path: "/root/no spaces, please" }));
+		expect(read(env)["crew"]).toMatchObject([
+			{ name: "Gauss", kind: "explorer", task: null },
+			{ name: "helper", kind: "explorer", task: null },
+			{ name: "helper", kind: "explorer", task: null },
+			{ name: "helper", kind: "explorer", task: null },
+		]);
+		expect((read(env)["helpers"] as { name: string }[])[0]?.name).toBe("Gauss");
+	});
+
+	it("keeps a helper that goes on into the next request", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("UserPromptSubmit", root, env, { prompt: "hello" });
+		await helper("start", root, env, { agent_id: "h1" });
+		await helper("start", root, env, { agent_id: "h2" });
+		await helper("stop", root, env, { agent_id: "h2" });
+		await hook("UserPromptSubmit", root, env, { prompt: "go on", turn_id: "t2" });
+		expect(read(env)["crew"]).toMatchObject([{ id: "h1", state: "running" }]);
+	});
+});
+
+describe("whose turn it is", () => {
+	it("knows from the last answer whether anything is asked, and never says what runs in the background", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		const stop = async (last_assistant_message: string | null) => {
+			await hook("UserPromptSubmit", root, env, { prompt: "hello" });
+			expect(read(env)).toMatchObject({ turn: expect.any(Number), asks: null });
+			await hook("Stop", root, env, { last_assistant_message });
+			expect(read(env)["turn"]).toBeNull();
+			return read(env)["asks"];
+		};
+		expect(await stop("Done.")).toBe(false);
+		expect(await stop("Shall I go on?")).toBe("answer its question");
+		expect(await stop("BLOCKED: no key")).toBe("blocked, needs your help");
+		expect(await stop("Which one?\n- the first\n- the second")).toBeNull();
+		expect(await stop(null)).toBeNull();
+		expect(Object.keys(read(env))).not.toContain("runs");
+	});
+
+	it("learns how long a workflow usually takes and tells it from the fifth time on", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		let turn = 0;
+		const ask = async (prompt: string, seconds: number) => {
+			turn += 1;
+			await hook("UserPromptSubmit", root, env, { prompt, turn_id: `t${turn}` });
+			const { usual } = read(env);
+			age(env, "asked", seconds);
+			await hook("Stop", root, env, { last_assistant_message: "Done.", turn_id: `t${turn}` });
+			return usual;
+		};
+		expect(await ask("lit-loop fix it", 3)).toBeNull();
+		await ask("lit-loop fix it", 7 * 3600);
+		expect(existsSync(timesFile(env))).toBe(false);
+		for (const each of [2, 4, 6, 8, 30]) expect(await ask("lit-loop fix it", each * 60)).toBeNull();
+		expect(minutes(await ask("lit-loop fix it", 60))).toEqual([4, 8]);
+		expect(await ask("thank you", 60)).toBeNull();
+		const told = JSON.parse(readFileSync(timesFile(env), "utf8"));
+		expect(Object.keys(told.kinds)).toEqual(["lit-loop", "chat"]);
+		expect(statSync(timesFile(env)).mode & 0o777).toBe(0o600);
+		for (let k = 0; k < 25; k += 1) await ask("thank you", 60);
+		expect(JSON.parse(readFileSync(timesFile(env), "utf8")).kinds.chat).toHaveLength(20);
+		writeFileSync(timesFile(env), "{ broken");
+		expect(await ask("lit-loop fix it", 60)).toBeNull();
+	});
+
+	it("counts from the request, not from a word typed while Codex works, and not while a helper goes on", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("UserPromptSubmit", root, env, { prompt: "lit-loop fix it" });
+		age(env, "asked", 300);
+		const { asked } = read(env);
+		await hook("UserPromptSubmit", root, env, { prompt: "the small one first" });
+		expect(read(env)["asked"]).toEqual(asked);
+		await helper("start", root, env, { agent_id: "h1" });
+		await hook("Stop", root, env, { last_assistant_message: "It runs." });
+		expect(existsSync(timesFile(env))).toBe(false);
+		expect(read(env)["asked"]).toEqual(asked);
+	});
+
+	it("stays the user's while a helper works on after the answer", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("UserPromptSubmit", root, env, { prompt: "lit-loop fix it" });
+		await helper("start", root, env, { agent_id: "h1" });
+		await hook("Stop", root, env, { last_assistant_message: "Shall I go on?" });
+		await hook("PreToolUse", root, env, { agent_id: "h1", tool_name: "Bash", tool_use_id: "u1", tool_input: {} });
+		expect(readCardStatus("sess-a", env, Date.now(), { rollout: false })).toMatchObject({
+			look: "turn",
+			working: false,
+		});
+		expect(read(env)).toMatchObject({ state: "YOUR TURN", turn: null, crew: [{ tool: "Bash" }] });
+	});
+
+	it("tells how long the rest of a plan may take", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		run(root, 0, 9);
+		await hook("UserPromptSubmit", root, env, { prompt: "lit-loop go on with the plan" });
+		for (let done = 1; done <= 5; done += 1) {
+			expect(read(env)["left"]).toBeNull();
+			run(root, done, 9);
+			age(env, "row", done * 60);
+			await hook("PostToolUse", root, env, { tool_name: "Bash", tool_use_id: "u1" });
+		}
+		expect(read(env)["usual"]).toBeNull();
+		expect(minutes(read(env)["left"])).toEqual([8, 16]);
+	});
+
+	it("leaves no lock behind and takes over one a killed hook left", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("SessionStart", root, env, { source: "startup" });
+		writeFileSync(`${paneFile(env)}.lock`, "");
+		const old = Date.now() / 1000 - 60;
+		utimesSync(`${paneFile(env)}.lock`, old, old);
+		await hook("UserPromptSubmit", root, env, { prompt: "hello" });
+		expect(read(env)["last"]).toBe("hello");
+		expect(readdirSync(paneDir(env))).toEqual(["7.json"]);
 	});
 });

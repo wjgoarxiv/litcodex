@@ -2,7 +2,11 @@ schema = 1
 id = "litcodex"
 name = "LitCodex"
 version = "1.0.0"
-description = "The LIT card and the status line inside each Codex chat"
+description = "The LIT card and the status line inside each Codex chat, and a list of the chats and their helpers in the sidebar"
 icon = "sparkle"
 host = "host.luau"
 window = "window.luau"
+
+[ui.chats]
+entry = "chats.luau"
+styles = ["chats.css"]

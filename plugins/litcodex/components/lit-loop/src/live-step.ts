@@ -166,6 +166,51 @@ export function writeHomeRecord(home: string, rel: string, name: string, value: 
 	return writeRecord(home, rel, name, value, homeDirsOrMissing, 0o600);
 }
 
+const LOCK_WAIT_MS = 300;
+const LOCK_STALE_MS = 2_000;
+
+/** Hold `<path>.lock` for `work`; one that a killed hook left is taken over. Throws when it stays taken. */
+function withLock(path: string, work: () => void): void {
+	const lock = `${path}.lock`;
+	const until = Date.now() + LOCK_WAIT_MS;
+	for (;;) {
+		try {
+			closeSync(openSync(lock, "wx", 0o600));
+			break;
+		} catch (error) {
+			if ((error as NodeJS.ErrnoException).code !== "EEXIST" || Date.now() > until) throw error;
+			const held = lstatSync(lock, { throwIfNoEntry: false });
+			if (held !== undefined && Date.now() - held.mtimeMs > LOCK_STALE_MS) rmSync(lock, { force: true });
+			else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5);
+		}
+	}
+	try {
+		work();
+	} finally {
+		rmSync(lock, { force: true });
+	}
+}
+
+/**
+ * Replace a record only its owner may read by `change(what it holds)`, one hook at a time: hooks of a chat and its helpers
+ * run side by side. A null answer leaves the file alone. Throws when it cannot.
+ */
+export function changeHomeRecord(
+	home: string,
+	rel: string,
+	name: string,
+	maxBytes: number,
+	change: (record: unknown) => unknown,
+): void {
+	if (!homeDirsOrMissing(home, rel)) return;
+	const path = join(home, rel, name);
+	mkdirSync(join(home, rel), { recursive: true });
+	withLock(path, () => {
+		const next = change(readSmallJson(path, maxBytes));
+		if (next !== null) writeHomeRecord(home, rel, name, next);
+	});
+}
+
 /** Remove the plain `.json` files in the `litcodex/…` folder `rel` that nobody wrote for `maxAgeMs`. Never throws. */
 export function sweepHomeRecords(home: string, rel: string, maxAgeMs: number, now = Date.now()): void {
 	try {

@@ -644,7 +644,7 @@ status line.
 ### In the Tern terminal
 
 [Tern](https://docs.stencil.so/tern) opens `codex` in a chat window of its own, where the LIT card and the footer do not
-appear by themselves. One small plugin puts both inside each chat:
+appear by themselves. One small plugin puts both inside each chat, and a list of your chats into the sidebar:
 
 - The card stands above the input: the state (`WORK`, `REVIEW`, `YOUR TURN`, `DONE`), the stages, the plan with its count
   and next task, what waits for you, the running tool with its time, up to three helpers, the skills, and at the bottom
@@ -656,6 +656,15 @@ appear by themselves. One small plugin puts both inside each chat:
   [automatic handoff](#let-litcodex-save-the-handoff-for-you), the 5-hour and weekly limits with the time until the reset (`↻ 2h5m`), the branch, and under it your last request.
 - A new chat shows the big LIT picture above the card. A `lit` prompt brings it back for six seconds and names the workflow. Not in
   a chat less than 560 px high.
+- The last row of the card says whose turn it is. At work: `usually 4–8 min` for this workflow, or `about 13–19 min left`
+  in a plan, from the middle half of the newest 20 times on this computer and not before the fifth. At rest: `helpers still
+  work` or `nothing waits for you`.
+- The sidebar lists every Codex chat of the window: first the ones that wait for you (`?`), then failed (`!`), finished
+  while you looked elsewhere (`✓`), at work and at rest. Each has its title, stage, plan count and usual time, and up to
+  six helpers with task, name, tool and time. A click on a chat takes you there; a click on the head folds the list.
+
+Codex does not tell its hooks when a command in the background ends, so neither says that nothing runs. A helper's task
+shows only where Codex gives it a name.
 
 Both move with the input, so they cover nothing, and every chat has its own, also side by side. A long status line
 goes on in the next row. A chat less than 460 px high keeps one row of each. A number LitCodex does not know reads `--%`; context and limits come after the first answer.
@@ -688,7 +697,8 @@ is never replaced or removed; the command names its place instead.
 
 It shows chats that run on this computer, not ones in a pane connected to another machine. The hooks keep one small file per
 pane in `$CODEX_HOME/litcodex/tern/`, which only you can read: names, counts, times and the first 120 characters of your
-last request without its keys and passwords, and nothing else of the chat. It goes when the chat ends. With more than one `CODEX_HOME`, the card follows the one `litcodex tern install` ran with.
+last request without its keys and passwords, the task names Codex gave to helpers, and nothing else of the chat. It goes when the chat ends. The
+usual times are in `$CODEX_HOME/litcodex/lit-loop/tern-times.json`, also only for you: workflow names and seconds. With more than one `CODEX_HOME`, the card follows the one `litcodex tern install` ran with.
 
 A phone takes only the style files of your plugins. So a second small one, `litcodex-phone`, goes in and out with the first
 and carries the cards, in `phone.css` beside the files above. They go to a connected phone or computer over Tern's own

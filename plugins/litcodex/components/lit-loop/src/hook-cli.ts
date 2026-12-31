@@ -52,6 +52,7 @@ import {
 	codexHomeFrom,
 	detectWaitReason,
 	endLiveStep,
+	readLiveStep,
 	recordLiveStepEnd,
 	recordLiveStepStart,
 	recordTurnStart,
@@ -92,7 +93,7 @@ import { evaluateSkillPlanStop, evaluateSkillPlanWrite, recordSkillPlan } from "
 import { applyPromptToStack, frameToResume } from "./stack-hook.js";
 import { recordSuggestion, suggestionDecision } from "./suggest.js";
 import { takeSunsetHint } from "./sunset-settings.js";
-import { recordTernHelpers, recordTernPane, recordTernTool } from "./tern-pane.js";
+import { recordTernHelpers, recordTernHelperTool, recordTernPane, recordTernTool } from "./tern-pane.js";
 import { maskMarkdownCode, maskProductMentions } from "./trigger.js";
 import { continuingWork, recordWorkflowTurn, runOrGoalActive, workflowStopLine, workflowTurn } from "./workflow-map.js";
 
@@ -1119,9 +1120,12 @@ export async function runPreToolUseLiveHookCli(
 		// The reminder only decorates the call; a failure leaves the call and the live step alone.
 	}
 	const now = options.now ?? Date.now();
+	if (isSubagent(event.parsed)) recordTernHelperTool(event.parsed, scope.tool, options.env ?? process.env, now);
 	// Only a LIT thread has a card to feed, so other sessions leave no `.litcodex` folder and no pointer.
 	if (workflowTurn(scope.cwd, scope.sessionId) === null) return 0;
-	recordLiveStepStart(scope.cwd, scope.sessionId, scope, now);
+	// A helper that works on after the answer does not open the chat's turn again.
+	const answered = isSubagent(event.parsed) && readLiveStep(scope.cwd, scope.sessionId)?.turnEndedAt != null;
+	if (!answered) recordLiveStepStart(scope.cwd, scope.sessionId, scope, now);
 	writeThreadPointer(options.env ?? process.env, scope.sessionId, scope.cwd, now);
 	recordTernTool(event.parsed, scope.tool, options.env ?? process.env, now);
 	return 0;
@@ -1200,7 +1204,7 @@ export async function runSubagentHookCli(
 		},
 		now,
 	);
-	recordTernHelpers(event.parsed, options.env ?? process.env, now);
+	recordTernHelpers(event.parsed, kind, options.env ?? process.env, now);
 	return 0;
 }
 

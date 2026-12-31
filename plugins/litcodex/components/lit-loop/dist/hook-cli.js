@@ -23,7 +23,7 @@ import { auditEditRefusal, recordInterfaceMode } from "./interface-mode.js";
 import { inviteMessage, invitePrompt, recordInvite, SHARE_LINE } from "./invite.js";
 import { laneScope, subagentEvent, toolLaneEvents } from "./lane-events.js";
 import { recordLaneEvent } from "./lane-state.js";
-import { closingQuestion, codexHomeFrom, detectWaitReason, endLiveStep, recordLiveStepEnd, recordLiveStepStart, recordTurnStart, writeThreadPointer, } from "./live-step.js";
+import { closingQuestion, codexHomeFrom, detectWaitReason, endLiveStep, readLiveStep, recordLiveStepEnd, recordLiveStepStart, recordTurnStart, writeThreadPointer, } from "./live-step.js";
 import { evaluateAutoloopStop, notePause } from "./loop-guards.js";
 import { nowOutput } from "./now-route.js";
 import { newestPlanNotice } from "./plan-notice.js";
@@ -46,7 +46,7 @@ import { evaluateSkillPlanStop, evaluateSkillPlanWrite, recordSkillPlan } from "
 import { applyPromptToStack, frameToResume } from "./stack-hook.js";
 import { recordSuggestion, suggestionDecision } from "./suggest.js";
 import { takeSunsetHint } from "./sunset-settings.js";
-import { recordTernHelpers, recordTernPane, recordTernTool } from "./tern-pane.js";
+import { recordTernHelpers, recordTernHelperTool, recordTernPane, recordTernTool } from "./tern-pane.js";
 import { maskMarkdownCode, maskProductMentions } from "./trigger.js";
 import { continuingWork, recordWorkflowTurn, runOrGoalActive, workflowStopLine, workflowTurn } from "./workflow-map.js";
 /** Hard cap on stdin to bound memory / ReDoS exposure inside the 5 s Codex hook budget. 8 MB. */
@@ -914,10 +914,15 @@ export async function runPreToolUseLiveHookCli(stdin, stdout, _stderr, options =
         // The reminder only decorates the call; a failure leaves the call and the live step alone.
     }
     const now = options.now ?? Date.now();
+    if (isSubagent(event.parsed))
+        recordTernHelperTool(event.parsed, scope.tool, options.env ?? process.env, now);
     // Only a LIT thread has a card to feed, so other sessions leave no `.litcodex` folder and no pointer.
     if (workflowTurn(scope.cwd, scope.sessionId) === null)
         return 0;
-    recordLiveStepStart(scope.cwd, scope.sessionId, scope, now);
+    // A helper that works on after the answer does not open the chat's turn again.
+    const answered = isSubagent(event.parsed) && readLiveStep(scope.cwd, scope.sessionId)?.turnEndedAt != null;
+    if (!answered)
+        recordLiveStepStart(scope.cwd, scope.sessionId, scope, now);
     writeThreadPointer(options.env ?? process.env, scope.sessionId, scope.cwd, now);
     recordTernTool(event.parsed, scope.tool, options.env ?? process.env, now);
     return 0;
@@ -982,7 +987,7 @@ export async function runSubagentHookCli(kind, stdin, options = {}) {
         const laneEvent = subagentEvent(parsed, kind);
         return laneEvent === null ? [] : [laneEvent];
     }, now);
-    recordTernHelpers(event.parsed, options.env ?? process.env, now);
+    recordTernHelpers(event.parsed, kind, options.env ?? process.env, now);
     return 0;
 }
 /** Swallows the parse errors the shared reader reports; the live-step hooks stay silent. */

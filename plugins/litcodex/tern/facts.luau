@@ -4,7 +4,7 @@ local tern = require("tern")
 local mark = require("./mark")
 
 local KEPT_MS = 24 * 60 * 60 * 1000
-local QUIET_MS = 30 * 60 * 1000 -- Codex tells no hook that a turn was interrupted, so a chat without news is not at work
+local QUIET_MS = 30 * 60 * 1000 -- Codex tells no hook that a turn was interrupted, so a chat without news is not at work, and neither is a helper
 local LOOKS = { work = true, idle = true, turn = true, done = true, paused = true, review = true, rewind = true }
 
 local function text(value: any): string?
@@ -57,6 +57,13 @@ local function read_helper(item: any)
 	local done, total = counts(item)
 	return { name = name, state = text(item.state) or "running", done = done, total = total }
 end
+local function read_member(item: any)
+	local name, at, seen = type(item) == "table" and text(item.name), type(item) == "table" and number(item.at), type(item) == "table" and number(item.seen)
+	if not name or not at or not seen then
+		return nil
+	end
+	return { id = text(item.id) or name, name = name, kind = text(item.kind), task = text(item.task), tool = text(item.tool), runs = item.state == "running", at = at, seen = seen }
+end
 local function read_skill(item: any)
 	local id = type(item) == "table" and text(item.id)
 	return if id then { id = id, now = item.now == true } else nil
@@ -77,6 +84,54 @@ local function read_fact(item: any)
 end
 
 local facts = {}
+
+--- The helpers a chat sent out, without those whose end was never told.
+local function crew(file: any, now: number): { any }
+	local found = {}
+	for _, one in list(file.crew, 24, read_member) do
+		if not one.runs or now - one.seen < QUIET_MS then
+			table.insert(found, one)
+		end
+	end
+	return found
+end
+
+-- `4–8 min` or `2–3 h`, of two numbers of seconds.
+local function span(times: any): string?
+	local low, high = if type(times) == "table" then number(times[1]) else nil, if type(times) == "table" then number(times[2]) else nil
+	if not low or not high then
+		return nil
+	end
+	local from, to, unit = math.max(1, low // 60), math.max(1, math.ceil(high / 60)), "min"
+	if to >= 90 then
+		from, to, unit = math.max(1, math.round(from / 60)), math.round(to / 60), "h"
+	end
+	return if from >= to then string.format("%d %s", to, unit) else string.format("%d–%d %s", from, to, unit)
+end
+
+-- Whose turn it is, when the card does not say what it waits for: how long the work usually takes, that helpers go on, or
+-- that the last answer asked nothing. Codex tells nobody what runs in the background, so nothing is said about that.
+local function whose(file: any, now: number, quiet: boolean): string?
+	if text(file.waiting) or text(file.asks) or file.look == "paused" then
+		return nil
+	elseif number(file.turn) then
+		local left, usual, asked = span(file.left), span(file.usual), if type(file.asked) == "table" then number(file.asked.at) else nil
+		if quiet then
+			return nil
+		elseif left then
+			return "about " .. left .. " left"
+		elseif usual and asked then
+			return if now - asked > file.usual[2] * 1000 then "longer than usual" else "usually " .. usual
+		end
+		return nil
+	end
+	for _, one in crew(file, now) do
+		if one.runs then
+			return "helpers still work"
+		end
+	end
+	return if file.asks == false then "nothing waits for you" else nil
+end
 
 --- The facts of a pane file and when it was written; nil when the file is not one of ours or a day old.
 function facts.read(raw: string, now: number): (any, number?)
@@ -117,6 +172,8 @@ function facts.read(raw: string, now: number): (any, number?)
 		next = text(file.next),
 		waiting = text(file.waiting),
 		note = text(file.note),
+		works = number(file.turn) ~= nil and not quiet,
+		whose = whose(file, now, quiet),
 		tool = tool,
 		helpers = list(file.helpers, 3, read_helper),
 		more = number(file.more) or 0,
@@ -128,6 +185,16 @@ function facts.read(raw: string, now: number): (any, number?)
 		last = text(file.last),
 		began = began, -- the workflow a prompt just started
 	}, at
+end
+
+--- What the list in the sidebar says of a chat beside that: what its last answer asked, and its helpers.
+function facts.chat(raw: string, now: number): any
+	local m = facts.read(raw, now)
+	if m then
+		local file = tern.json.decode(raw)
+		m.asks, m.crew = text(file.asks), crew(file, now)
+	end
+	return m
 end
 
 --- A file for a chat that is still empty: Codex runs its first hook only with the first prompt.
