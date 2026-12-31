@@ -31,6 +31,11 @@ ready
 agent-command "{dir}/chat.sh at-work called 'write the docs'"
 block agent
 plugins expect "Ask"
+# Tern learns a chat's state in real time, which `wait` does not spend.
+tab new
+ready
+run "sleep 1.5" done
+tab 6
 wait 2500
 shot asks
 # The edge of the sidebar, to a wide one and to a narrow one.

@@ -20,6 +20,8 @@ block agent
 plugins expect "Ask"
 tab new
 ready
+# Tern learns a chat's state in real time, which `wait` does not spend.
+run "sleep 1.5" done
 wait 2500
 shot working
 run "echo 0 > {dir}/a; echo 2 > {dir}/b; sleep 1.5" done
