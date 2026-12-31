@@ -594,7 +594,8 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 			local w, h, shapes = mark.draw(theme, ink.ink, line.version and line.version.text, if m.empty then nil else safe(m.began))
 			-- In a place 100% is the free room beside the picture; the card's left end needs the full width.
 			local full = { ["100%"] = "(100% + " .. px(w) .. ")" }
-			local left = string.gsub("calc((100% - " .. size.inner .. ") / 2)", "100%%", full)
+			local before = if size.after then "calc(100% - " .. size.inner .. " - " .. size.after .. ")" else "calc((100% - " .. size.inner .. ") / 2)"
+			local left = string.gsub(before, "100%%", full)
 			table.insert(out, string.format("@container litcodex (height >= %s) { %s { --litcodex-rise: %dpx; }", seen(mark.LEAST), chat, h + mark.SPACE))
 			table.insert(out, string.format("%s { padding-top: %s !important; background: %s %s calc(-1 * %s) / %s %s no-repeat content-box border-box; } }", dock, rise, own(theme, w, h, shapes), left, rise, px(w), px(h)))
 		end
@@ -630,7 +631,7 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 		string.format("@media (prefers-color-scheme: light) { %s { %s } }", chat, table.concat(named.light, " ")),
 		-- Tern leaves room above the input's part; the card stands there, so the evening and the card start at one height.
 		string.format("%s { padding-top: %s; }", dock, rise),
-		string.format("%s { %s width: %s; height: %s; margin: 0 auto %s;", above, BOX, size.inner, px(high), px(14)),
+		string.format("%s { %s width: %s; height: %s; margin: 0 %s %s auto;", above, BOX, size.inner, px(high), size.after or "auto", px(14)),
 		string.format(
 			"background-size: %s; background-position: %s; %s",
 			joined(
@@ -644,7 +645,7 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 		string.format("mask-image: %s; mask-size: %s; mask-position: %s; mask-repeat: no-repeat; }", table.concat(masks, ", "), table.concat(sizes, ", "), table.concat(places, ", ")),
 		string.format("%s { %s position: absolute; zoom: %.4f; pointer-events: none; top: calc(%dpx + var(--litcodex-rise, 0px)); right: calc((100%% - %s) / 2); width: %s; height: %dpx;", sky, BOX, size.scale, low - 60, size.outer, size.outer, evening.HIGH),
 		string.format("background-size: %dpx; background-position: 100%% 0; mask-image: %s; mask-size: 100%% %dpx; mask-position: %s; mask-repeat: no-repeat; %s }", evening.WIDE, table.concat(dusk, ", "), ROW, table.concat(dusk_places, ", "), if moves then evening.PLAY else ""),
-		string.format("%s { %s width: %s; height: %s; margin: %s auto 0; background-size: auto %s; background-position: 0 0, 0 %s; mask-image: %s; }", below, BOX, size.inner, px(under), px(6), px(ROW), px(ROW), FADE),
+		string.format("%s { %s width: %s; height: %s; margin: %s %s 0 auto; background-size: auto %s; background-position: 0 0, 0 %s; mask-image: %s; }", below, BOX, size.inner, px(under), px(6), size.after or "auto", px(ROW), px(ROW), FADE),
 		string.format("@container litcodex (width < %s) and (height >= %s) { %s { height: %s; background-size: auto %s, auto %s; background-position: 0 0, 0 %s; } }", seen(two), lowest, below, px(under + (#double - 1) * ROW), px(#double * ROW), px(ROW), px(#double * ROW)),
 		string.format("@container litcodex (width < %s) and (height >= %s) { %s { height: %s; background-size: auto %s, auto %s; background-position: 0 0, 0 %s; } }", seen(more), lowest, below, px(under + (#folded - 1) * ROW), px(#folded * ROW), px(ROW), px(#folded * ROW)),
 		dark,

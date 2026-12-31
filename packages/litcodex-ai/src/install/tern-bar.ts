@@ -31,7 +31,7 @@ import {
 } from "node:fs";
 import { createRequire } from "node:module";
 import { homedir, tmpdir } from "node:os";
-import { delimiter, dirname, isAbsolute, join } from "node:path";
+import { delimiter, dirname, isAbsolute, join, win32 } from "node:path";
 import { resolveCodexHome } from "./codex.js";
 import type { ExtensionsPrompt } from "./extensions.js";
 import { extensionsNoticePath } from "./extensions-notice.js";
@@ -145,8 +145,25 @@ function findTern(env: NodeJS.ProcessEnv, deps: TernDeps): string | null {
 	return null;
 }
 
+/**
+ * What Tern gets to read. An update in the background passes on a short list of names without these two folders, and
+ * Tern on Windows then names no plugins folder, so the old card stayed there without a word.
+ */
+export function ternEnvironment(
+	env: NodeJS.ProcessEnv,
+	platform: NodeJS.Platform = process.platform,
+	home: string = homedir(),
+): NodeJS.ProcessEnv {
+	if (platform !== "win32") return env;
+	return {
+		...env,
+		APPDATA: env["APPDATA"] || win32.join(home, "AppData", "Roaming"),
+		LOCALAPPDATA: env["LOCALAPPDATA"] || win32.join(home, "AppData", "Local"),
+	};
+}
+
 function runTern(tern: string, env: NodeJS.ProcessEnv, args: readonly string[], timeout = TERN_TIMEOUT_MS): string {
-	const result = spawnSync(tern, ["plugin", ...args], { env, encoding: "utf8", timeout });
+	const result = spawnSync(tern, ["plugin", ...args], { env: ternEnvironment(env), encoding: "utf8", timeout });
 	if (result.error === undefined && result.status === 0) return result.stdout;
 	const said = `${result.stderr ?? ""}`.trim() || result.error?.message || `exit ${result.status ?? "by signal"}`;
 	throw new Error(`Tern did not do it: ${said}`);

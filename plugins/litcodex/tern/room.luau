@@ -7,6 +7,7 @@ export type Room = {
 	side: number, -- px of a chat that its card never gets
 	outer: string, -- the width of the card in the chat
 	inner: string, -- the same width in the input's part
+	after: string?, -- the room right of the card in that part, where the card is not in the middle
 }
 
 local room = {}
@@ -22,7 +23,15 @@ local SPINE = { Standard = 824, Wide = 1144, Full = 9999 }
 function room.of(style: string?, width: string?, font: number?): Room
 	local scale = (font or 13) / 13
 	if style == "Console" then
-		return { scale = scale, most = 1040, side = EDGE, outer = "min(1040px, 100%)", inner = "min(1040px, 100%)" }
+		-- Tern moves this input's left end in by the width of three terminal letters (--cn-gut) and back out by 12 px.
+		return {
+			scale = scale,
+			most = 1028,
+			side = EDGE + 12,
+			outer = "min(1040px, 100%)",
+			inner = "calc(min(1040px, 100%) + 12px - var(--cn-gut, 12px))",
+			after = "max(0px, (100% - 1040px) / 2)",
+		}
 	end
 	if style == "Spine" then
 		local most = SPINE[width or ""] or SPINE.Standard

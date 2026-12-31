@@ -1701,6 +1701,8 @@
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/chat.sh",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/chats.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/column.txt",
+		"plugins/litcodex/components/lit-loop/test/fixtures/tern/composer.sh",
+		"plugins/litcodex/components/lit-loop/test/fixtures/tern/console.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/late.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/look.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/looks.json",

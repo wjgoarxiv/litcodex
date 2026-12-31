@@ -1,0 +1,20 @@
+# Tern's Console style, where the input starts further right than its column: a wide chat, a narrow one, larger letters.
+size 1700 900
+ready
+agent-command "{dir}/composer.sh"
+block agent
+plugins expect "Ask"
+plugins run chat:console
+zoom
+wait 2500
+shot console-wide
+size 700 900
+wait 1500
+shot console-narrow
+size 1700 900
+font 18
+wait 1500
+shot console-large
+font 13
+plugins run chat:reader
+zoom

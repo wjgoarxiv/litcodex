@@ -19,6 +19,7 @@ import {
 } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inflateSync } from "node:zlib";
 
 const repo = resolve(fileURLToPath(import.meta.url), "..", "..");
 const fixtures = join(repo, "plugins/litcodex/components/lit-loop/test/fixtures/tern");
@@ -87,6 +88,54 @@ function heights(folder, shot) {
 		.map(({ rect }) => Math.round(rect[3]));
 }
 
+/** One row of a picture's pixels, `[red, green, blue]` each. Tern's pictures have 8 bits a colour, some of them with alpha. */
+function pixels(png, row) {
+	const [width, size] = [png.readUInt32BE(16), png[25] === 6 ? 4 : 3];
+	const data = [];
+	for (let at = 8; at < png.length; at += png.readUInt32BE(at) + 12) {
+		if (png.toString("latin1", at + 4, at + 8) === "IDAT")
+			data.push(png.subarray(at + 8, at + 8 + png.readUInt32BE(at)));
+	}
+	const bytes = inflateSync(Buffer.concat(data));
+	const length = width * size;
+	let line = Buffer.alloc(length);
+	for (let y = 0; y <= row; y += 1) {
+		const up = line;
+		const filter = bytes[y * (length + 1)];
+		line = Buffer.from(bytes.subarray(y * (length + 1) + 1, (y + 1) * (length + 1)));
+		for (let k = 0; k < length; k += 1) {
+			const left = k < size ? 0 : line[k - size];
+			const corner = k < size ? 0 : up[k - size];
+			if (filter === 1) line[k] += left;
+			else if (filter === 2) line[k] += up[k];
+			else if (filter === 3) line[k] += (left + up[k]) >> 1;
+			else if (filter === 4) {
+				const [dl, du, dc] = [up[k] - corner, left - corner, left + up[k] - 2 * corner].map(Math.abs);
+				line[k] += dl <= du && dl <= dc ? left : du <= dc ? up[k] : corner;
+			}
+		}
+	}
+	return Array.from({ length: width }, (_, x) => [...line.subarray(x * size, x * size + 3)]);
+}
+
+/** Where the card and the input of the only chat in a picture begin and end, in px of the page. */
+function edges(folder, shot) {
+	const { elements, viewport } = JSON.parse(readFileSync(join(resolve(out), folder, `${shot}.layout.json`), "utf8"));
+	const find = (path) => elements.find((element) => element.visible && path.test(element.path)).rect;
+	const [x, y, width] = find(/\.sf-dock[^>]*$/u);
+	const input = find(/\.sf-dock[^>]*>.*div\.sf\.sf-row[^>]*$/u);
+	const png = readFileSync(join(resolve(out), folder, `${shot}.png`));
+	const scale = png.readUInt32BE(16) / viewport.width;
+	// 50 px below its top the card has its frame at both ends.
+	const row = pixels(png, Math.round((y + 50) * scale)).slice(
+		Math.round((x + 1) * scale),
+		Math.round((x + width - 1) * scale),
+	);
+	const drawn = row.flatMap((colour, k) => (colour.some((part, c) => Math.abs(part - row[0][c]) > 12) ? [k] : []));
+	const at = (k) => Math.round((x + 1) * scale + k) / scale;
+	return { card: [at(drawn[0]), at(drawn.at(-1) + 1)], input: [input[0], input[0] + input[2]] };
+}
+
 /** Stands in for the command the plugin asks who is connected, and says that a phone is. */
 const STAND_IN = `#!/bin/sh
 echo "$@" >> "$0.log"
@@ -106,7 +155,7 @@ function scene(name, { seed = {}, state = {}, look = "", other, phone, check }) 
 		write(join(dir, "seed"), seed);
 		write(join(dir, "state"), state);
 		mkdirSync(join(dir, "tern"));
-		cpSync(join(fixtures, "chat.sh"), join(dir, "chat.sh"));
+		for (const chat of ["chat.sh", "composer.sh"]) cpSync(join(fixtures, chat), join(dir, chat));
 		if (phone === undefined) {
 			const program = join(dir, "tern-command");
 			writeFileSync(program, STAND_IN);
@@ -141,7 +190,7 @@ function scene(name, { seed = {}, state = {}, look = "", other, phone, check }) 
 		assert.equal(run.status, 0, "Tern failed");
 		// `tern plugin test` keeps a scene's pictures in a folder of its name, `tern shot` beside the others.
 		const folder = existsSync(join(resolve(out), name)) ? name : ".";
-		for (const theme of ["", "-dark"]) check((shot) => heights(folder, `${shot}${theme}`), dir, theme);
+		for (const theme of ["", "-dark"]) check((shot) => heights(folder, `${shot}${theme}`), dir, theme, folder);
 		return true;
 	} catch (error) {
 		console.error(`qa-tern-card: ${name} ${look}: ${error.message}`);
@@ -186,6 +235,18 @@ const done = [
 				Math.abs(bare - (BARE * 15) / 13) <= 2 && Math.abs(work - (withCard(8) * 15) / 13) <= 2,
 				`the card grows with the font as the input does: ${work}, ${bare}`,
 			);
+		},
+	}),
+	scene("console", {
+		state: { "4.json": file("work") },
+		check: (_high, _dir, theme, folder) => {
+			for (const shot of ["wide", "narrow", "large"]) {
+				const { card, input } = edges(folder, `console-${shot}${theme}`);
+				assert.ok(
+					card.every((end, k) => Math.abs(end - input[k]) <= 3),
+					`${shot}: the card stands from ${card.join(" to ")}, the input from ${input.join(" to ")}`,
+				);
+			}
 		},
 	}),
 	scene("column", {

@@ -19,7 +19,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { synthwaveRows } from "../synthwave.js";
 import { PIXEL_ROWS } from "../synthwave-data.js";
 import { managedMarketplaceRoot } from "./marketplace.js";
-import { offerTernBar, removeTernBar, type TernDeps, ternCommand, ternFiles } from "./tern-bar.js";
+import { offerTernBar, removeTernBar, type TernDeps, ternCommand, ternEnvironment, ternFiles } from "./tern-bar.js";
 
 const SOURCE = fileURLToPath(new URL("../../../../plugins/litcodex/tern", import.meta.url));
 
@@ -393,6 +393,18 @@ describe("the second plugin, for a phone", () => {
 		expect((await tern(alone, ["install", "--yes"], null, { ...alone.env, FAKE_FAIL: "litcodex" })).code).toBe(1);
 		expect(existsSync(alone.phone)).toBe(false);
 	});
+});
+
+it("gives Tern the two Windows folders that an update in the background does not pass on", () => {
+	const home = "C:\\Users\\me";
+	const given = { PATH: "p", USERPROFILE: home };
+	expect(ternEnvironment(given, "win32", home)).toEqual({
+		...given,
+		APPDATA: `${home}\\AppData\\Roaming`,
+		LOCALAPPDATA: `${home}\\AppData\\Local`,
+	});
+	expect(ternEnvironment({ ...given, APPDATA: "D:\\roam" }, "win32", home)["APPDATA"]).toBe("D:\\roam");
+	expect(ternEnvironment(given, "darwin", home)).toBe(given);
 });
 
 describe("the question at the end of install and update", () => {
