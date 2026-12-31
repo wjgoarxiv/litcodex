@@ -57,7 +57,7 @@ const file = (look, facts = {}) => {
 		stages: stages.map(([name, state]) => ({ name, state })),
 		...(tool === undefined ? {} : { tool: { name: tool.name, at: now - tool.ago * 1000 } }),
 		foot: FOOT,
-		plugin: "1.1.27",
+		plugin: "1.1.28",
 		handoff: 40,
 		last: 'lit start work <plans/tern-hud.md> & "tell me", 끝나면 알려 줘 🔥',
 		...facts,

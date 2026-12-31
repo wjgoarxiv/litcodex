@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [1.1.28] - 2026-12-31
 
 - The LIT card and the status line in Tern now look like the ones in a terminal, with the same letters, pills, gauges and sun, and they use the font you set in Tern. A new font shows at once.
 - Tern's sidebar now lists your Codex chats, from every tab of the window: the ones that wait for you first, then what failed, what finished while you looked elsewhere, what works and what rests. Each names its stage and title, its plan count, and the helpers it sent out with their task, tool and time. A click on a chat takes you there, and a click on the head folds the list.
