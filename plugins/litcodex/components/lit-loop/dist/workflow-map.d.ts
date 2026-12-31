@@ -124,15 +124,22 @@ export declare function renderWorkflowMap(mode: string | null, signals: Workflow
 /** The text line for a map already built. */
 export declare function workflowMapText(map: WorkflowMap): string;
 export declare function workflowMapLine(repoRoot: string, sessionId: string | null, mode: string | null): string | null;
-/** Remember that this turn is a LIT activation and where its progress started. Never throws. */
-export declare function recordWorkflowTurn(repoRoot: string, sessionId: string, turnId: string, mode: string, now?: number): void;
+/** A LIT activation: its skill and when it started. */
+interface Activation {
+    readonly mode: string;
+    readonly startedAt: number;
+}
+/**
+ * Remember that this turn is a LIT activation and where its progress started. `unchecked` keeps the checks at the end of
+ * the turn on the activation before this one. Never throws.
+ */
+export declare function recordWorkflowTurn(repoRoot: string, sessionId: string, turnId: string, mode: string, now?: number, unchecked?: boolean): void;
 /** Remember what a card of this turn shows; true when the card before it already showed the same. Never throws. */
 export declare function rememberShown(repoRoot: string, sessionId: string, content: string): boolean;
 /** The LIT activation this session last recorded: its skill and when it started; null when none. */
-export declare function workflowTurn(repoRoot: string, sessionId: string): {
-    mode: string;
-    startedAt: number;
-} | null;
+export declare function workflowTurn(repoRoot: string, sessionId: string): Activation | null;
+/** The activation the checks at the end of a turn go by: a skill called by name without a typed `lit` is passed over. */
+export declare function checkedTurn(repoRoot: string, sessionId: string): Activation | null;
 /**
  * The plan start-work will carry on with after this Stop, or null when its continuation hook stays
  * quiet. It repeats that hook's decision read-only (transcript, the one active work this session owns with

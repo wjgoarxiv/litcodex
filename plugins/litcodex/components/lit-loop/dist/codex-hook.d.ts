@@ -33,6 +33,8 @@ export type HookDecision = {
     readonly kind: "show";
     readonly stdout: string;
     readonly mode: string;
+    /** Set when no `lit` was typed: the checks at the end of the turn pass this skill over. */
+    readonly unchecked?: true;
 } | {
     readonly kind: "noop";
 };

@@ -675,15 +675,21 @@ export function workflowMapLine(repoRoot: string, sessionId: string | null, mode
 
 // ── Turn record: lets the Stop hook tell a LIT turn apart and count what it finished ──
 
-interface TurnRecord {
-	readonly version: 1;
-	readonly turnId: string;
+/** A LIT activation: its skill and when it started. */
+interface Activation {
 	readonly mode: string;
 	readonly startedAt: number;
+}
+
+interface TurnRecord extends Activation {
+	readonly version: 1;
+	readonly turnId: string;
 	readonly workDone: number | null;
 	readonly goalsDone: number | null;
 	/** What the last card of this turn showed, as a hash. */
 	readonly shown?: string;
+	/** Set for a skill called by name without a typed `lit`: the activation before it, which the checks still go by. */
+	readonly checks?: Activation | null;
 }
 
 function turnPath(repoRoot: string, sessionId: string): string | null {
@@ -692,13 +698,17 @@ function turnPath(repoRoot: string, sessionId: string): string | null {
 	return join(repoRoot, TURN_DIR, `${id}.json`);
 }
 
-/** Remember that this turn is a LIT activation and where its progress started. Never throws. */
+/**
+ * Remember that this turn is a LIT activation and where its progress started. `unchecked` keeps the checks at the end of
+ * the turn on the activation before this one. Never throws.
+ */
 export function recordWorkflowTurn(
 	repoRoot: string,
 	sessionId: string,
 	turnId: string,
 	mode: string,
 	now = Date.now(),
+	unchecked = false,
 ): void {
 	const path = turnPath(repoRoot, sessionId);
 	if (path === null || turnId.length === 0) return;
@@ -710,6 +720,7 @@ export function recordWorkflowTurn(
 		startedAt: now,
 		workDone: signals.work?.done ?? null,
 		goalsDone: signals.goals?.done ?? null,
+		...(unchecked ? { checks: checkedTurn(repoRoot, sessionId) } : {}),
 	};
 	try {
 		if (!plainDirsOrMissing(repoRoot, TURN_DIR)) return;
@@ -720,25 +731,25 @@ export function recordWorkflowTurn(
 	}
 }
 
+function readActivation(value: unknown): Activation | null {
+	if (!isRecord(value) || typeof value["mode"] !== "string" || typeof value["startedAt"] !== "number") return null;
+	return { mode: value["mode"], startedAt: value["startedAt"] };
+}
+
 function readTurn(repoRoot: string, path: string): TurnRecord | null {
 	const record = readJson(repoRoot, path);
-	if (
-		!isRecord(record) ||
-		record["version"] !== 1 ||
-		typeof record["turnId"] !== "string" ||
-		typeof record["mode"] !== "string" ||
-		typeof record["startedAt"] !== "number"
-	)
+	const activation = readActivation(record);
+	if (!isRecord(record) || activation === null || record["version"] !== 1 || typeof record["turnId"] !== "string")
 		return null;
 	const count = (value: unknown): number | null => (typeof value === "number" ? value : null);
 	return {
 		version: 1,
 		turnId: record["turnId"],
-		mode: record["mode"],
-		startedAt: record["startedAt"],
+		...activation,
 		workDone: count(record["workDone"]),
 		goalsDone: count(record["goalsDone"]),
 		...(typeof record["shown"] === "string" ? { shown: record["shown"] } : {}),
+		...("checks" in record ? { checks: readActivation(record["checks"]) } : {}),
 	};
 }
 
@@ -758,10 +769,19 @@ export function rememberShown(repoRoot: string, sessionId: string, content: stri
 }
 
 /** The LIT activation this session last recorded: its skill and when it started; null when none. */
-export function workflowTurn(repoRoot: string, sessionId: string): { mode: string; startedAt: number } | null {
+export function workflowTurn(repoRoot: string, sessionId: string): Activation | null {
 	const path = turnPath(repoRoot, sessionId);
 	const turn = path === null ? null : readTurn(repoRoot, path);
 	return turn === null ? null : { mode: turn.mode, startedAt: turn.startedAt };
+}
+
+/** The activation the checks at the end of a turn go by: a skill called by name without a typed `lit` is passed over. */
+export function checkedTurn(repoRoot: string, sessionId: string): Activation | null {
+	const path = turnPath(repoRoot, sessionId);
+	const turn = path === null ? null : readTurn(repoRoot, path);
+	if (turn === null || turn.checks === null) return null;
+	const { mode, startedAt } = turn.checks ?? turn;
+	return { mode, startedAt };
 }
 
 /** Highest wave number in the newest research journal written since `since`, or null. */

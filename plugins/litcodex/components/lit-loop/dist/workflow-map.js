@@ -581,8 +581,11 @@ function turnPath(repoRoot, sessionId) {
         return null;
     return join(repoRoot, TURN_DIR, `${id}.json`);
 }
-/** Remember that this turn is a LIT activation and where its progress started. Never throws. */
-export function recordWorkflowTurn(repoRoot, sessionId, turnId, mode, now = Date.now()) {
+/**
+ * Remember that this turn is a LIT activation and where its progress started. `unchecked` keeps the checks at the end of
+ * the turn on the activation before this one. Never throws.
+ */
+export function recordWorkflowTurn(repoRoot, sessionId, turnId, mode, now = Date.now(), unchecked = false) {
     const path = turnPath(repoRoot, sessionId);
     if (path === null || turnId.length === 0)
         return;
@@ -594,6 +597,7 @@ export function recordWorkflowTurn(repoRoot, sessionId, turnId, mode, now = Date
         startedAt: now,
         workDone: signals.work?.done ?? null,
         goalsDone: signals.goals?.done ?? null,
+        ...(unchecked ? { checks: checkedTurn(repoRoot, sessionId) } : {}),
     };
     try {
         if (!plainDirsOrMissing(repoRoot, TURN_DIR))
@@ -605,23 +609,25 @@ export function recordWorkflowTurn(repoRoot, sessionId, turnId, mode, now = Date
         // Without the record the Stop hook simply stays quiet for this turn.
     }
 }
+function readActivation(value) {
+    if (!isRecord(value) || typeof value["mode"] !== "string" || typeof value["startedAt"] !== "number")
+        return null;
+    return { mode: value["mode"], startedAt: value["startedAt"] };
+}
 function readTurn(repoRoot, path) {
     const record = readJson(repoRoot, path);
-    if (!isRecord(record) ||
-        record["version"] !== 1 ||
-        typeof record["turnId"] !== "string" ||
-        typeof record["mode"] !== "string" ||
-        typeof record["startedAt"] !== "number")
+    const activation = readActivation(record);
+    if (!isRecord(record) || activation === null || record["version"] !== 1 || typeof record["turnId"] !== "string")
         return null;
     const count = (value) => (typeof value === "number" ? value : null);
     return {
         version: 1,
         turnId: record["turnId"],
-        mode: record["mode"],
-        startedAt: record["startedAt"],
+        ...activation,
         workDone: count(record["workDone"]),
         goalsDone: count(record["goalsDone"]),
         ...(typeof record["shown"] === "string" ? { shown: record["shown"] } : {}),
+        ...("checks" in record ? { checks: readActivation(record["checks"]) } : {}),
     };
 }
 /** Remember what a card of this turn shows; true when the card before it already showed the same. Never throws. */
@@ -646,6 +652,15 @@ export function workflowTurn(repoRoot, sessionId) {
     const path = turnPath(repoRoot, sessionId);
     const turn = path === null ? null : readTurn(repoRoot, path);
     return turn === null ? null : { mode: turn.mode, startedAt: turn.startedAt };
+}
+/** The activation the checks at the end of a turn go by: a skill called by name without a typed `lit` is passed over. */
+export function checkedTurn(repoRoot, sessionId) {
+    const path = turnPath(repoRoot, sessionId);
+    const turn = path === null ? null : readTurn(repoRoot, path);
+    if (turn === null || turn.checks === null)
+        return null;
+    const { mode, startedAt } = turn.checks ?? turn;
+    return { mode, startedAt };
 }
 /** Highest wave number in the newest research journal written since `since`, or null. */
 function researchWave(repoRoot, since) {
