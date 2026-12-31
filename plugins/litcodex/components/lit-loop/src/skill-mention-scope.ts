@@ -19,9 +19,13 @@ export function isCodexSkillMentionToken(prompt: string, tokenIndex: number): bo
 	return dollar !== -1 && mention.includes(":") && tokenIndex > start + dollar;
 }
 
-const QUOTED_SPAN = /"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』|«[^»\n]*»|(?<![\p{L}\p{N}])'[^'\n]*'/gu;
+const QUOTED_SPAN =
+	/"[^"\n]*"|“[^”\n]*”|‘[^’\n]*’|「[^」\n]*」|『[^』\n]*』|«[^»\n]*»|\([^)\n]*\)|\[[^\]\n]*\](?!\()|(?<![\p{L}\p{N}])'[^'\n]*'/gu;
 
-/** The text with every mention inside quotes blanked at the same length: a quoted name is talked about, not called. */
+/**
+ * The text with every mention inside quotes or brackets blanked at the same length: talked about, not called. A link on
+ * the name, `[$litcodex:lit-plan](path)`, stays a call.
+ */
 export function maskQuotedMentions(text: string): string {
 	return text.replace(QUOTED_SPAN, (span) =>
 		span.replace(CODEX_SKILL_MENTION_PATTERN, (mention) => " ".repeat(mention.length)),
@@ -43,7 +47,7 @@ export function litcodexSkillMentions(text: string): SkillMention[] {
 /** The skill named right after the `lit` at `tokenIndex`: `lit $litcodex:<skill> …`. */
 export function skillNameRightAfterLit(text: string, tokenIndex: number): string | null {
 	const next = litcodexSkillMentions(text).find(({ index }) => index > tokenIndex);
-	return next !== undefined && /^lit\s+$/iu.test(text.slice(tokenIndex, next.index)) ? next.name : null;
+	return next !== undefined && /^lit\s+\[?$/iu.test(text.slice(tokenIndex, next.index)) ? next.name : null;
 }
 
 export function scopedTokenForBareLit(prompt: string, tokenIndex: number): LitTriggerToken | null {

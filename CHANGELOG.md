@@ -6,9 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- A skill you pick in the Codex skill picker, or call by name such as `$litcodex:lit-team fix it`, now lights the LIT picture and the card with its name: in the chat, in `litcodex hud`, in the footer and in Tern. Before, such a call showed nothing. Codex loads the skill itself, so the model gets no extra text. The checks at the end of a turn now know the skill too, as they do after a typed `lit`.
-- With a typed `lit` beside the name, the skill you named runs. Before, `$litcodex:lit-team fix it lit` ran as `lit-loop`.
-- A skill name in quotes or brackets starts nothing. Before, `why does "$litcodex:lit-team" not work?` started `lit-loop`.
+- A skill you pick in the Codex skill picker, or call by name such as `$litcodex:lit-team fix it`, now lights the LIT picture and the card with its name: in the chat, in `litcodex hud`, in the footer and in Tern. Before, such a call showed nothing. Codex loads the skill itself, so these calls give the model no extra text. The few names that already did, such as `$litcodex:autoresearch` and `$litcodex:wikify`, still do. The checks at the end of a turn now know the skill too, as they do after a typed `lit`.
+- With a typed `lit` beside the name, the skill you named runs. Before, `$litcodex:lit-team fix it lit` ran as `lit-loop`. If the skill has a `lit` workflow of its own, such as `lit-plan` or `litresearch`, the model still gets the short summary of that workflow. `lit $litcodex:litresearch READMEs` now sends the summary of `litresearch`. Before, it sent the one of `lit-loop`.
+- A skill name in quotes, brackets or code starts nothing. Before, `why does "$litcodex:lit-team" not work?` started `lit-loop`. A typed `lit` in the same prompt works as if the name were not there.
 - `litcodex why` names the skill such a prompt calls.
 - In Tern's sidebar a chat that waits for you now shows its question, and how long it has waited. A step that waits for your `lit approve` still comes first. A chat that finished or failed shows how long ago.
 - `Next Codex chat that needs me` in Tern's command palette goes from one such chat to the next. It has no key until you give it one in Tern.

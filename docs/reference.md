@@ -293,8 +293,10 @@ close the session, and in the next one ask Codex to read that packet and the pro
 ### Also in the box
 
 Every skill can be picked in the Codex skill picker or mentioned by name, such as `$litcodex:debugging`.
-A prompt that starts with such a name, or that has a typed `lit` after it, lights the LIT picture and the card with that
-skill. Codex loads the skill itself, so LitCodex adds only what you see.
+A prompt that starts with such a name, or has a typed `lit` after or right before it, lights the LIT picture and the card
+with that skill. A name in quotes, brackets or code lights nothing. Codex loads the skill itself. LitCodex adds a short
+workflow summary only for a typed `lit` beside a skill with a `lit` workflow, such as `lit-plan`, and for Start Work and
+a few other names, such as `wikify`.
 [The skills page](./skills.md) has a picture and a one-line description for each.
 
 | For | Skills |

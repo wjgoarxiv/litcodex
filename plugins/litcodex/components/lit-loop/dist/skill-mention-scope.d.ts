@@ -1,6 +1,9 @@
 import type { LitTriggerToken } from "./trigger.js";
 export declare function isCodexSkillMentionToken(prompt: string, tokenIndex: number): boolean;
-/** The text with every mention inside quotes blanked at the same length: a quoted name is talked about, not called. */
+/**
+ * The text with every mention inside quotes or brackets blanked at the same length: talked about, not called. A link on
+ * the name, `[$litcodex:lit-plan](path)`, stays a call.
+ */
 export declare function maskQuotedMentions(text: string): string;
 /** One LitCodex skill called by name in text whose code, relayed and quoted parts are already blanked. */
 export interface SkillMention {

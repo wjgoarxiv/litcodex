@@ -1,8 +1,8 @@
 // src/skill-call.ts — the LitCodex skill a prompt calls by name, as the Codex picker inserts it (`$litcodex:<skill>`).
 //
 // Codex loads that skill by itself, so the hook only shows it: the picture and the card, and no context. A call counts
-// at the start of the prompt, or beside a typed `lit`. Code, relayed text and quoted names call nothing, and neither
-// does a name no installed LitCodex skill has.
+// at the start of the prompt, or beside a typed `lit`. Code, relayed text and quoted or bracketed names call nothing, and
+// neither does a name no installed LitCodex skill has.
 import { existsSync } from "node:fs";
 import { resolveSkillPath } from "./modes.js";
 import { litcodexSkillMentions, maskQuotedMentions, skillNameRightAfterLit } from "./skill-mention-scope.js";

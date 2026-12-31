@@ -116,6 +116,10 @@ describe("a typed `lit` beside a call keeps the named skill", () => {
 		["$litcodex:lit-plan build a plan\n\nlit", "inject lit-plan"],
 		["조사하자 $litcodex:litresearch 하고 lit", "inject litresearch"],
 		["lit $litcodex:litresearch READMEs", "inject litresearch"],
+		// A link on the name is a call, not a name in brackets.
+		["[$litcodex:lit-plan](/x/SKILL.md) build a plan lit", "inject lit-plan"],
+		["[$litcodex:lit-team](/x/skills/lit-team/SKILL.md) fix it lit", "show lit-team"],
+		["lit [$litcodex:lit-team](/x/SKILL.md) fix it", "show lit-team"],
 		// The skill with a route of its own keeps winning, as before.
 		["$litcodex:lit-plan plan it with $litcodex:debugging lit", "inject lit-plan"],
 		// A workflow phrase and a `lit` task of its own stay what they say.
@@ -134,6 +138,7 @@ describe("a name that calls nothing", () => {
 		"“$litcodex:lit-team” 이 왜 안 돼",
 		'"$litcodex:lit-team fix it"',
 		"use ($litcodex:lit-team) for it",
+		"use ($litcodex:teammode) for it",
 		"why does `$litcodex:lit-team` not work?",
 		"`$litcodex:lit-team fix it`",
 		"`x` $litcodex:lit-team does what?",
@@ -153,6 +158,20 @@ describe("a name that calls nothing", () => {
 		"why does `$litcodex:lit-plan` not work? lit",
 		'why does "$litcodex:lit-plan" not work? lit',
 		"why does '$litcodex:lit-team' not work? lit",
+		"use ($litcodex:lit-team) for it lit",
+		"use ($litcodex:lit-plan) for it lit",
+		"use [$litcodex:lit-team] for it lit",
+		"use [$litcodex:lit-plan] for it lit",
+		"use (the skill $litcodex:lit-plan) for it lit",
+		"use (see [$litcodex:lit-plan](/x/SKILL.md)) for it lit",
+		"use ($litcodex:lit-team (the fan-out one)) for it lit",
+		"use ($litcodex:start-work) for it lit",
+		"use ($litcodex:teammode) for it lit",
+		"($litcodex:lit-plan) fix it\n\nlit",
+		"lit ($litcodex:lit-team) what does it do",
+		"lit [$litcodex:lit-plan] what does it do",
+		'lit "$litcodex:lit-team" what does it do',
+		"lit `$litcodex:lit-team` what does it do",
 	])("%j is an ordinary lit prompt", (prompt) => {
 		expect(route(prompt)).toBe("inject lit-loop");
 	});
