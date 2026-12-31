@@ -163,7 +163,7 @@ function findPhraseLine(text, needle) {
 /**
  * Strip a leading global-or-npx invocation prefix, then return the subcommand word for route-checking,
  * or null if the line is not a litcodex invocation (G16.1). Accepted prefixes (exact):
- * "litcodex " | "npx --yes litcodex-ai ".
+ * "litcodex " | "npx [--yes ]@litfamily/litcodex@latest " | "npm exec … -- litcodex " | "npx --yes litcodex-ai ".
  * @param {string} commandLine
  * @returns {string|null}
  */
@@ -173,8 +173,11 @@ export function extractLitcodexSubcommand(commandLine) {
 	const scoped = trimmed.match(
 		/^npm exec --yes --package @litfamily\/litcodex@(?:[0-9]+\.[0-9]+\.[0-9]+|latest) -- litcodex (.*)$/,
 	);
+	const latest = trimmed.match(/^npx (?:--yes )?@litfamily\/litcodex@latest (.*)$/);
 	if (scoped) {
 		rest = scoped[1];
+	} else if (latest) {
+		rest = latest[1];
 	} else if (trimmed.startsWith("npx --yes litcodex-ai ")) {
 		rest = trimmed.slice("npx --yes litcodex-ai ".length);
 	} else if (trimmed.startsWith("litcodex ")) {
@@ -261,8 +264,9 @@ export function auditReadme(text, contractRaw, readmePath = "") {
 	}
 
 	// 5. Command-surface consistency: every documented `litcodex loop <word>`,
-	//    `litcodex <word>`, and `npx --yes litcodex-ai <word>` must be routable.
-	const loopRe = /\b(?:litcodex|npx --yes litcodex-ai) loop (--?[a-z][\w-]*|[a-z][\w-]*)/g;
+	//    `litcodex <word>`, `npx @litfamily/litcodex@latest <word>` and `npx --yes litcodex-ai <word>`
+	//    must be routable.
+	const loopRe = /\b(?:litcodex(?:@latest)?|npx --yes litcodex-ai) loop (--?[a-z][\w-]*|[a-z][\w-]*)/g;
 	for (const m of text.matchAll(loopRe)) {
 		const sub = m[1];
 		if (sub.startsWith("--")) continue; // flags like --json on a loop command are fine
@@ -274,7 +278,7 @@ export function auditReadme(text, contractRaw, readmePath = "") {
 			});
 		}
 	}
-	const topRe = /\b(litcodex|npx --yes litcodex-ai) (--?[a-z][\w-]*|[a-z][\w-]*)/g;
+	const topRe = /\b(litcodex(?:@latest)?|npx --yes litcodex-ai) (--?[a-z][\w-]*|[a-z][\w-]*)/g;
 	for (const m of text.matchAll(topRe)) {
 		const prefix = m[1];
 		const sub = m[2];
@@ -284,7 +288,7 @@ export function auditReadme(text, contractRaw, readmePath = "") {
 		// Only flag bare-word subs that are clearly a top-level invocation (skip prose adjacency).
 		offenders.push({
 			kind: "unknown-subcommand",
-			value: prefix === "litcodex" ? `litcodex ${sub}` : `litcodex-ai ${sub}`,
+			value: prefix.startsWith("litcodex") ? `litcodex ${sub}` : `litcodex-ai ${sub}`,
 			line: lineOfIndex(text, m.index),
 		});
 	}
@@ -306,6 +310,13 @@ export function auditReadme(text, contractRaw, readmePath = "") {
 				: text;
 		const hit = findPhraseLine(checkedText, phrase);
 		if (hit) offenders.push({ kind: "forbidden-phrase", value: phrase, line: hit.line });
+	}
+	// 7b. npx may fetch one package only, by its exact name and tag. A look-alike name, a path, a URL or an
+	//     extra flag after the name is an install of something else.
+	for (const m of text.matchAll(/\bnpx (?:--yes |-y )?([^\s`]+)( --(?!dry-run )[\w-]+)?/g)) {
+		if (m[1] === "@litfamily/litcodex@latest" && !m[2]) continue;
+		if (m[1] === "litcodex-ai") continue; // the retired name is route-checked above
+		offenders.push({ kind: "foreign-npx-package", value: m[0], line: lineOfIndex(text, m.index) });
 	}
 	// 6b. The "or"-join anti-pattern: npx framed as interchangeable with the global install (G16.1).
 	const orJoin = /litcodex install\s+or\s+(?:npx|npm exec)/i;

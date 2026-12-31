@@ -2,11 +2,14 @@
 	"requiredSections": [
 		"# LitCodex",
 		"## Install",
-		"## Quick start",
-		"## What you can type",
 		"## What you see",
-		"## Let it run while you are away",
-		"## Extensions",
+		"## Quick start",
+		"## What it is good at",
+		"### Watch it from a second window",
+		"### Let it run while you are away",
+		"## It also does this",
+		"### Extensions",
+		"## Limits",
 		"## Check, update, remove",
 		"## Learn more",
 		"## LitFamily"
@@ -14,19 +17,19 @@
 	"requiredPhrases": [
 		"LitCodex",
 		"npm install -g @litfamily/litcodex",
-		"npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install",
 		"litcodex install",
-		"litcodex doctor",
-		"litcodex uninstall",
 		"lit-loop",
 		"~/.codex/config.toml",
 		"./docs/reference.md"
 	],
 	"requiredCommands": [
 		"litcodex install",
-		"litcodex doctor",
-		"litcodex uninstall",
-		"npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install"
+		"npx @litfamily/litcodex@latest install",
+		"npx @litfamily/litcodex@latest --dry-run install",
+		"npx @litfamily/litcodex@latest hud",
+		"npx @litfamily/litcodex@latest doctor",
+		"npx @litfamily/litcodex@latest update",
+		"npx @litfamily/litcodex@latest uninstall"
 	],
 	"requiredSkillIds": ["frontend-ui-ux", "readme-studio", "visual-qa"],
 	"reference": {

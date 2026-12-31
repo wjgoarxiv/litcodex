@@ -13,35 +13,40 @@
 
 **Keep the work lit.**
 
-LitCodex is an add-on for Codex CLI. It makes Codex check its own work before it says "done", and leaves a note
-so the next session starts where this one stopped.
-
-You ask Codex for a feature. It writes the code and says it is finished, and a day later you find the tests never
-ran. You open a new session and explain the whole project again.
-
-With LitCodex you add `lit` to the same request. Codex first writes down what "finished" means for this task, adds a
-test that fails, makes it pass, and ends by telling you what it checked and what it could not. When you stop, type
-`handoff`. Codex saves a note, and the next session reads it and carries on.
+LitCodex is an add-on for Codex CLI. Put `lit` in front of a request, and Codex tests its own work and tells you what it
+checked and what it could not. You can watch it on a live card in a second terminal window.
 
 **[Full guide on GitHub](https://github.com/wjgoarxiv/litcodex#readme)** · [한국어](https://github.com/wjgoarxiv/litcodex/blob/main/packages/litcodex-ai/README-Ko-KR.md)
 
 ## Install
 
-You need Node.js 22 or later and Codex CLI.
-
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install
+npx @litfamily/litcodex@latest install
 ```
 
-The installer asks which model leads, which model helps, which output style you like and at what context percent LIT saves a handoff, shows what it is
-about to write, and changes only the keys it manages in `~/.codex/config.toml`. Then it asks about the LitFamily block in
-your global `AGENTS.md`, a no-attribution line and the sunset footer, which Enter turns on. If you use the Tern terminal on macOS, Linux or
-Windows, it also asks once whether to show the LIT card inside Tern's Codex chats, with a list in the sidebar of
-all your chats and their helpers, the ones that wait for you first. A click there takes you to a chat, and the card says how
-long such work usually takes on your computer. `litcodex tern install` adds it later. If you use WSL in Tern for Windows and have a Tern inside WSL too, install from WSL: the card then goes into both. Restart Codex afterwards and approve the LitCodex hooks. In a terminal each question is a card
-you answer with the arrow keys or a number and Enter; pipes, CI and `TERM=dumb` keep plain prompts. To see the plan first, run
-`npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex --dry-run install`. To skip the
-questions, add `--yes` after `install`; the footer then stays off unless you add `--sunset-footer` too.
+Run it once, from any terminal. You need Codex CLI, and Node.js 22 or later.
+
+- **Look first:** `npx @litfamily/litcodex@latest --dry-run install` prints every step and writes nothing.
+- **Take it out:** `npx @litfamily/litcodex@latest uninstall` removes what LitCodex added to Codex.
+
+**Then do this:**
+
+1. Answer the installer's questions: which model leads, which one helps, how replies should read, and when to save a
+   handoff note. It shows what it is about to write, and changes only the keys it manages in `~/.codex/config.toml`.
+   A few short questions follow. Enter means **No** for three of them: a line that asks Codex to keep AI credits out of your
+   commits, the pack of extra skills, and the card for the Tern terminal, which is asked only when Tern is on your computer. Enter
+   means yes for a short LitFamily block in your global `AGENTS.md`, and for a small card in Codex's footer.
+2. Restart Codex and approve the LitCodex hooks when it asks. Until you do, `lit` does nothing.
+3. Open a project and put `lit` in front of your next request.
+
+In a terminal each question is a card you answer with the arrow keys or a number and Enter; pipes, CI and `TERM=dumb` keep
+plain prompts. To install without questions, add `--yes` after `install`; the footer then stays off unless you add
+`--sunset-footer` too.
+
+[Tern](https://docs.stencil.so/tern) is a terminal that opens `codex` in a chat window of its own. If you say yes, the LIT card
+stands inside those chats, and the sidebar lists your chats and their helpers, the ones that wait for you first.
+`litcodex tern install` adds it later. If you use WSL in Tern for Windows and have a Tern inside WSL too, install from WSL: the
+card then goes into both.
 
 The installer, `litcodex doctor` and `litcodex --help` open with the synthwave LIT mark, sized to the terminal. Without
 colour it is drawn in plain block characters, and a pipe, a CI log or a terminal without UTF-8 gets one plain
@@ -56,7 +61,7 @@ A global install prints the install line and downloads nothing. npm hides this o
 appear; `LITCODEX_POSTINSTALL_SKIP=1` turns it off. The
 [install guide](https://github.com/wjgoarxiv/litcodex/blob/main/docs/install.md#a-global-command) has the details.
 
-> Without a global install, use `npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex <command>`.
+> Without a global install, write `npx @litfamily/litcodex@latest` where this page says `litcodex`.
 
 ## Two ways to use it
 
@@ -67,7 +72,13 @@ fix the date parsing bug in src/dates.js lit
 ```
 
 Codex sets the goal, writes a failing test, fixes the bug, checks the result and tells you what it checked.
-Most tasks need nothing more.
+Most tasks need nothing more. To watch it work, open a second terminal window and run:
+
+```sh
+npx @litfamily/litcodex@latest hud
+```
+
+The card there shows the stage, the next task and the helpers, and says `YOUR TURN` when Codex waits for you.
 
 Either end works the same way: with `lit` at the end, the words before it become the goal, and in a project with a
 test command the hook asks `Set goal for this lit-loop: /goal <condition>? (yes / no)` first. A trailing `lit-loop`
@@ -76,14 +87,14 @@ or `litwork` picks the same mode as a leading one.
 **The full workflow.** For a bigger job, go one step at a time. Each step hands its result to the next, and you can
 skip any step you do not need.
 
-| Step | Type | What happens |
-| --- | --- | --- |
-| 1. Explore | `lit brainstorm <question>` | Many options, scored and cut to a short list you pick from |
-| 2. Clarify | `lit deep interview <idea>` | Codex asks questions until the goal is clear |
-| 3. Plan | `lit-crucible <approach>` or `lit plan <task>` | Crucible attacks the approach first and hands what survives to lit-plan; lit-plan writes the steps and waits for your yes. Once a plan is saved, `lit crucible` names its likely failure points before the start and answers `CONTINUE`, `FIX` or `STOP` while work is under way |
-| 4. Build | `yes` to the plan, or `lit <task>` | Codex works through it with tests and checks |
-| 5. Review | `lit review` | A review in five lanes, findings first |
-| 6. Hand off | `handoff` | The decisions and the next step, saved to a file |
+| Type | What happens |
+| --- | --- |
+| `lit brainstorm <question>` | Many options, scored and cut to a short list you pick from |
+| `lit deep interview <idea>` | Codex asks questions until the goal is clear |
+| `lit-crucible <approach>` or `lit plan <task>` | Crucible attacks the approach first and hands what survives to lit-plan; lit-plan writes the steps and waits for your yes. Once a plan is saved, `lit crucible` names its likely failure points before the start and answers `CONTINUE`, `FIX` or `STOP` while work is under way |
+| `yes` to the plan, or `lit <task>` | Codex works through it with tests and checks |
+| `lit review` | A review in five lanes, findings first |
+| `handoff` | The decisions and the next step, saved to a file |
 
 ## First task
 
@@ -98,14 +109,14 @@ checks. It counts as done once every check has passing evidence. The records liv
 `.litcodex/lit-loop/` in your project. Type `lit now` to hear where things stand and what you have to do; in a new
 session it shows a card of your recent sessions, and `lit now detail` shows all of them on one board. `lit adhd` is the
 same as `lit now`. Before you leave, send
-exact bare `handoff` and the next session gets a continuation packet to start from. When you need
+exact bare `handoff`: Codex writes a note for the next session and says where it is. Next time, ask Codex to read it. When you need
 publication plots, send the exact bare `lit-scientific-visualization` hook route. The plotting skill is an extension:
 if it is missing, Codex asks once whether to install it. The route itself does not install Python dependencies.
 
 ## Let a plan run to the end
 
 Start an approved plan with `lit start work <plan-name>` and walk away. A run you start yourself saves a copy of the
-project first, asks you nothing while it works and skips only the actions it must never take for you, such as a push or a
+project first (this needs Git), asks you nothing while it works and skips only the actions it must never take for you, such as a push or a
 publish. It also skips a commit unless the plan has the line `Run charter: commit on <branch> in <repo>`. One report at the end lists what was skipped and the command that puts the project back. To have those steps
 parked and asked about once at the end instead, run `litcodex config autonomy ask`; `litcodex config autonomy status`
 shows the choice. A prompt without `lit` starts none of this. The
@@ -132,7 +143,7 @@ Pick any skill in the Codex skill picker or mention it by scoped name, such as `
 - Documents, figures and screens: `lit-docx`, `lit-pptx`, `lit-xlsx`, `lit-diagram-drawer`,
   `lit-schematic`, `lit-scientific-visualization`, `lit-typographic-motion`, `lit-humanizer`, `readme-studio`,
   `frontend-ui-ux`, `visual-qa` and `browser-drive`. All of these except `lit-humanizer` and `browser-drive` now
-  live in wjgoarxiv-skills; their names here are stubs: ask for one, and Codex asks y/n and installs it.
+  live in wjgoarxiv-skills: ask for one, and Codex asks y/n and installs it.
 - Code: `debugging`, `refactor`, `lit-code`, `lit-commit`, `lit-burnoff`, `lit-burnoff-file`,
   `structural-search`, `lsp-setup` and `lit-init`.
 - Upkeep: `litcodex-doctor`, `litcodex-report-bug` and `litcodex-contribute-bug-fix`. `rules`, `lsp`
@@ -144,7 +155,7 @@ LitCodex carries the LitFamily core, which is complete and works on its own. 17 
 documents, spreadsheets, figures, design, video and covers, 3D scenes) are LitFamily extensions, kept in the extension shelf
 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills). Install the ones you use alongside LitCodex to
 get the full LitFamily experience. Ask Codex for one you do not have and it asks one short y/n, then installs it for
-you; the seven 3D skills have no stub, so they come from the offer below or `litcodex extensions install --family 3dscenes`.
+you. It does not offer the seven 3D skills by itself: they come from the offer below or `litcodex extensions install --family 3dscenes`.
 Rendering a scene needs Blender, which the pack does not install. At the end of `litcodex install` and `litcodex update` a terminal gets one `[y/N]` offer of the whole pack (Enter
 is No, a No is remembered, `--yes` is not consent to it). In a terminal `install`, `update` and `remove` show their plan
 and ask `Install now? [y/N]`; without a terminal, and with `--yes`, `--json`, `--dry-run` or CI set, a command only
@@ -199,10 +210,19 @@ updater can install a newer global package after an eligible interactive managem
 rather have neither, set `LITCODEX_NO_UPDATE_CHECK=1`. A doctor run that failed, or ran with `--json`,
 `--dry-run`, in a non-TTY or CI shell, or with the opt-out set, stays side-effect-free.
 
+## Limits
+
+- Codex can still be wrong. LitCodex makes it test and report. Read the report before you rely on the work.
+- The stop before a push is no sandbox. The guard reads each command as text, and a script in your project can still do
+  whatever its author wrote.
+- The saved copy leaves out files over 5 MB, `node_modules`, `.env` files and keys.
+- `codex exec` shows no hook messages. Use the terminal `codex` or the Codex app to see the end report.
+- The card in a second window is tested on macOS. Terminals on Linux and Windows are not tested yet.
+
 ## Check, fix, remove
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex doctor
+npx @litfamily/litcodex@latest doctor
 ```
 
 `litcodex doctor` checks registration, hooks, config and host capabilities; `litcodex loop doctor` checks
@@ -211,7 +231,7 @@ in Codex. A state lock left by a crashed process clears on its own. More fixes a
 [troubleshooting](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference.md#troubleshooting).
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex uninstall
+npx @litfamily/litcodex@latest uninstall
 ```
 
 This removes the plugin and the config LitCodex manages, and leaves your other settings alone.
@@ -224,3 +244,5 @@ This removes the plugin and the config LitCodex manages, and leaves your other s
 [Privacy](https://github.com/wjgoarxiv/litcodex/blob/main/docs/privacy.md) ·
 [Issues](https://github.com/wjgoarxiv/litcodex/issues) · MIT license ·
 [Trademark policy](https://github.com/wjgoarxiv/litcodex/blob/main/TRADEMARK.md)
+
+LitCodex is an independent project, not made by or affiliated with OpenAI.

@@ -5,7 +5,8 @@
 // surface. For README.md it delegates to the full M16 auditReadme (sections/phrases/tokens). For
 // EVERY user-facing doc — including README — it additionally runs a pure command-surface audit:
 //
-//   - every documented `litcodex …` / `npx --yes litcodex-ai …` invocation must map to a real route
+//   - every documented `litcodex …` / `npx @litfamily/litcodex@latest …` / `npx --yes litcodex-ai …`
+//     invocation must map to a real route
 //     (install / doctor / uninstall / hud / `config migrate` / `hook user-prompt-submit` from the
 //     litcodex-ai dispatcher, plus the canonical M09 LOOP_SUBCOMMANDS), OR be an explicitly-marked
 //     negative/example (a line carrying a negation cue such as "never"/"instead of"), and
@@ -105,11 +106,13 @@ const WRONG_LOOP_VERB_RE = /\blitcodex\s+lit-loop\b/;
 // marked reference, not an aspirational command. Such a line is exempt from surface offenses.
 const NEGATION_CUE_RE = /\b(never|not|don't|do not|instead of|rather than|avoid|wrong|incorrect|n't)\b/i;
 
-// A documented invocation candidate: `litcodex` or `npx --yes litcodex-ai` followed (on the SAME
+// A documented invocation candidate: `litcodex`, `npx [--yes ]@litfamily/litcodex@latest` or
+// `npx --yes litcodex-ai` followed (on the SAME
 // line) by a bare-word subcommand or a flag. The leading capture is the prefix so the offender
 // value reads back cleanly. Same-line whitespace only ([ \t]) so a value like `VAR=litcodex` on its
 // own line never grabs the next line's first word.
-const INVOCATION_RE = /(litcodex|npx --yes litcodex-ai)[ \t]+(--?[a-z][\w-]*|[a-z][\w-]*)((?:[ \t]+[\w./<>-]+)*)/g;
+const INVOCATION_RE =
+	/(litcodex|npx (?:--yes )?@litfamily\/litcodex@latest|npx --yes litcodex-ai)[ \t]+(--?[a-z][\w-]*|[a-z][\w-]*)((?:[ \t]+[\w./<>-]+)*)/g;
 
 // Left-edge command-position guard: the char immediately before `litcodex`/`npx` must NOT make the
 // token a value, path, or identifier (so `LIT_LOOP_CLI=litcodex`, `bin/litcodex`, `"...litcodex`
@@ -196,14 +199,15 @@ export function auditCommandSurface(text) {
 		const tail = m[3].trim().split(/\s+/).filter(Boolean);
 
 		// Wrong loop verb: `litcodex lit-loop …` — flagged regardless of the following sub.
-		if (prefix === "litcodex" && first === "lit-loop") {
+		const retired = prefix === "npx --yes litcodex-ai";
+		if (!retired && first === "lit-loop") {
 			offenders.push({ kind: "wrong-verb-command", value: `litcodex lit-loop ${tail[0] ?? ""}`.trim(), line });
 			continue;
 		}
 
 		const verdict = classifyInvocation(first, tail);
 		if (verdict.ok) continue;
-		const label = prefix === "litcodex" ? "litcodex" : "litcodex-ai";
+		const label = retired ? "litcodex-ai" : "litcodex";
 		offenders.push({ kind: "unknown-command", value: `${label} ${verdict.shown}`.trim(), line });
 	}
 

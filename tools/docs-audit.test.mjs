@@ -129,6 +129,17 @@ describe("docs-audit command surface (pure)", () => {
 		evidence("task-27-surface-fake-top.txt", `flagged ${hit.value}\nSTATUS: PASS`);
 	});
 
+	test("the npx form is route-checked like the short form", () => {
+		for (const run of ["npx @litfamily/litcodex@latest", "npx --yes @litfamily/litcodex@latest"]) {
+			const real = `\`\`\`sh\n${run} install\n${run} --dry-run install\n${run} hud\n${run} loop status --json\n\`\`\``;
+			assert.deepEqual(auditCommandSurface(real).offenders, []);
+			const kinds = (command) => auditCommandSurface(`Run \`${run} ${command}\`.`).offenders.map((o) => o.kind);
+			assert.deepEqual(kinds("foo-bar"), ["unknown-command"]);
+			assert.deepEqual(kinds("loop wander"), ["unknown-command"]);
+			assert.deepEqual(kinds("lit-loop status"), ["wrong-verb-command"]);
+		}
+	});
+
 	test("only the changelog may keep the retired runtime routes, as history", () => {
 		const text = "- Add `litcodex office-runtime install|status` and `litcodex motion-runtime install`.\n";
 		const kinds = (rel) => auditDoc(text, rel).offenders.filter((o) => o.kind === "unknown-command").length;

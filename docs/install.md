@@ -108,6 +108,11 @@ last card lists the route the installer is about to write, and nothing is writte
 the steps it asks about the short LitFamily block for the global `~/.codex/AGENTS.md`, with `y` and `n` or the arrow
 keys. Ctrl+C stops at any card, and Esc never answers one.
 
+A few more short questions follow, as far as they fit your computer. Enter means yes for the LitFamily block and for the
+sunset footer. Enter means no for the no-attribution line, for the extension pack, and for the LIT card in the
+[Tern](https://docs.stencil.so/tern) terminal. With `--yes` none of them is asked. The block goes in, the footer stays
+off unless you add `--sunset-footer` too, and the other three stay out.
+
 The cards need a terminal at least 40 columns by 12 rows. `NO_COLOR` keeps them without color, and a locale without
 UTF-8 draws them in plain ASCII. Pipes, CI, `--yes`, `TERM=dumb` and smaller windows keep the plain prompts and output.
 On a dark truecolor terminal the pills, the highlighted row and the buttons end round where the HUD's do, by the same

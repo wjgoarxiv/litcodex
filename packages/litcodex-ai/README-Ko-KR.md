@@ -13,33 +13,37 @@
 
 **Keep the work lit.**
 
-LitCodex는 Codex CLI에 붙이는 추가 기능입니다. Codex가 "다 됐어요"라고 말하기 전에 자기 작업을 직접 확인하게 하고,
-다음 세션이 이어서 시작할 수 있도록 기록을 남기게 합니다.
-
-Codex에게 기능을 하나 맡기면 코드를 쓰고 끝났다고 말합니다. 그런데 다음 날 보니 테스트는 한 번도 돌지 않았습니다.
-새 세션을 열면 프로젝트를 처음부터 다시 설명해야 합니다.
-
-LitCodex가 있으면 같은 요청에 `lit`만 붙이면 됩니다. Codex는 먼저 이 작업에서 "끝났다"가 무슨 뜻인지 적어 두고,
-실패하는 테스트를 추가해 통과시킨 다음, 무엇을 확인했고 무엇은 확인하지 못했는지 알려 줍니다. 작업을 멈출 때
-`handoff`라고 보내면 Codex가 기록을 남기고, 다음 세션은 그 기록을 읽고 이어서 일합니다.
+LitCodex는 Codex CLI에 붙이는 추가 기능입니다. 요청 앞에 `lit`을 붙이면 Codex가 자기가 한 일을 직접 테스트하고, 무엇을
+확인했고 무엇은 확인하지 못했는지 알려 줍니다. 어디까지 왔는지는 두 번째 터미널 창의 카드에서 실시간으로 볼 수 있습니다.
 
 **[GitHub에서 전체 안내 보기](https://github.com/wjgoarxiv/litcodex/blob/main/README-Ko-KR.md)** · [English](https://github.com/wjgoarxiv/litcodex#readme)
 
 ## 설치
 
-Node.js 22 이상과 Codex CLI가 필요합니다.
-
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install
+npx @litfamily/litcodex@latest install
 ```
 
-설치기는 어떤 모델이 이끌지, 어떤 모델이 거들지, 답변 스타일은 무엇으로 할지, 컨텍스트가 몇 퍼센트 찼을 때 LIT이 핸드오프를 남길지 묻고, 쓰려는 내용을 먼저 보여 준 뒤
-`~/.codex/config.toml`에서 자기가 관리하는 항목만 고칩니다. 그다음 전역 `AGENTS.md`의 LitFamily 블록, 커밋에 'AI가 작성함' 같은 문구를 넣지 않게 하는 부탁, 노을 푸터를 쓸지 묻습니다. 푸터 질문은 Enter를 누르면 켜집니다.
-macOS, Linux, Windows에서 Tern 터미널을 쓴다면 Tern의 Codex 채팅에도 LIT 카드를 넣을지 한 번 물어봅니다. 넣으면 사이드바에도 채팅과 도우미의 목록이 나오고, 내 답을 기다리는 채팅이 맨 위에 옵니다. 채팅을 누르면 그리로 가고, 카드에는 이런 작업이 이 컴퓨터에서 보통 얼마나 걸리는지 나옵니다. 나중에 넣으려면 `litcodex tern install`을 실행하세요. Windows용 Tern에서 WSL을 쓰고 WSL 안에도 Tern이 있다면 WSL에서 설치하세요. 카드가 두 Tern에 모두 들어갑니다.
-끝나면 Codex를 다시 켜고 LitCodex 훅을 승인하세요. 터미널에서는 질문마다 카드가 나와 방향키나 번호와 Enter로
-답하고, 파이프와 CI, `TERM=dumb`에서는 예전처럼 글자로만 묻습니다. 계획만 먼저 보려면
-`npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex --dry-run install`을 실행하고, 묻는 단계 없이
+아무 터미널에서나 한 번만 실행하세요. Codex CLI와 Node.js 22 이상이 있어야 합니다.
+
+- **먼저 살펴보기:** `npx @litfamily/litcodex@latest --dry-run install`은 할 일을 모두 보여 주기만 하고, 아무것도 쓰지 않습니다.
+- **다시 빼기:** `npx @litfamily/litcodex@latest uninstall`은 LitCodex가 Codex에 넣은 것을 지웁니다.
+
+**그다음 할 일:**
+
+1. 설치기의 질문에 답합니다. 일을 이끌 모델, 거들 모델, 답변 말투, 인계 메모를 남길 시점을 묻습니다. 쓰려는 내용을 먼저 보여 주고,
+   `~/.codex/config.toml`에서는 자기가 관리하는 항목만 고칩니다. 그 뒤에 짧은 질문이 몇 개 더 나옵니다. 그중 세 가지는
+   Enter가 **아니요**입니다. 커밋에 AI 표기를 넣지 말라고 Codex에 부탁하는 줄, 추가 스킬 묶음, 그리고 컴퓨터에 Tern 터미널이 있을 때만 묻는
+   Tern용 카드입니다. 전역 `AGENTS.md`에 넣는 짧은 LitFamily 구역과 Codex 푸터의 작은 카드는 Enter가 예입니다.
+2. Codex를 다시 시작하고, Codex가 물으면 LitCodex 훅을 승인합니다. 승인하기 전에는 `lit`을 써도 아무 일도 일어나지 않습니다.
+3. 프로젝트를 열고 다음 요청 앞에 `lit`을 붙여 보세요.
+
+터미널에서는 질문마다 카드가 나오고, 방향키나 번호와 Enter로 답합니다. 파이프와 CI, `TERM=dumb`에서는 글자로만 묻습니다. 묻지 않고
 설치하려면 `install` 뒤에 `--yes`를 붙이세요. 이때 푸터는 `--sunset-footer`도 붙여야 켜집니다.
+
+[Tern](https://docs.stencil.so/tern)은 `codex`를 자체 채팅창으로 여는 터미널입니다. 예라고 답하면 그 채팅 안에 LIT 카드가 나오고,
+사이드바에 채팅과 도우미가 모입니다. 내 답을 기다리는 채팅이 맨 위에 옵니다. 나중에 넣으려면 `litcodex tern install`을 실행하세요.
+Windows용 Tern에서 WSL을 쓰고 WSL 안에도 Tern이 있다면 WSL에서 설치하세요. 카드가 두 Tern에 모두 들어갑니다.
 
 설치기와 `litcodex doctor`, `litcodex --help`는 터미널 폭에 맞춘 신스웨이브 LIT 마크로 시작합니다. 색이 꺼져 있으면
 블록 문자만으로 그리고, 파이프나 CI 로그, UTF-8을 쓰지 않는 터미널에는 `LIT · codex cli` 한 줄만 나옵니다.
@@ -52,7 +56,7 @@ litcodex install
 전역으로 설치하면 설치 명령 한 줄을 출력하고 아무것도 내려받지 않습니다. npm은 이 출력을 기본으로 숨기므로 줄이 보이지 않을
 수 있고, `LITCODEX_POSTINSTALL_SKIP=1`로 끌 수 있습니다. 자세한 내용은 [설치 안내](https://github.com/wjgoarxiv/litcodex/blob/main/docs/install-Ko-KR.md#전역-명령으로-쓰기)에 있습니다.
 
-> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex <command>` 형식을 사용하세요.
+> 전역 설치가 없다면 이 페이지의 `litcodex` 자리에 `npx @litfamily/litcodex@latest`를 쓰세요.
 
 ## 두 가지 사용법
 
@@ -63,7 +67,13 @@ src/dates.js의 날짜 파싱 버그 고쳐줘 lit
 ```
 
 Codex가 목표를 정하고, 실패하는 테스트를 쓰고, 버그를 고치고, 결과를 확인한 뒤 무엇을 확인했는지 알려 줍니다.
-웬만한 작업은 이걸로 충분합니다.
+웬만한 작업은 이걸로 충분합니다. 일하는 모습을 보려면 터미널 창을 하나 더 열고 이렇게 실행하세요.
+
+```sh
+npx @litfamily/litcodex@latest hud
+```
+
+그 카드에는 지금 단계, 다음 할 일, 도우미가 나오고, Codex가 내 답을 기다리면 `YOUR TURN`이 뜹니다.
 
 `lit`은 앞에 붙이든 끝에 붙이든 똑같이 움직입니다. 끝에 붙이면 그 앞의 말이 목표가 되고, 테스트 명령이 있는
 프로젝트라면 훅이 먼저 `Set goal for this lit-loop: /goal <조건>? (yes / no)`라고 묻습니다. 끝에 붙인 `lit-loop`이나
@@ -71,14 +81,14 @@ Codex가 목표를 정하고, 실패하는 테스트를 쓰고, 버그를 고치
 
 **본격적으로.** 큰 작업은 한 단계씩 밟아 갑니다. 앞 단계의 결과를 다음 단계가 이어받고, 필요 없는 단계는 건너뛰어도 됩니다.
 
-| 단계 | 입력 | 하는 일 |
-| --- | --- | --- |
-| 1. 넓게 보기 | `lit brainstorm <질문>` | 선택지를 많이 낸 뒤 점수를 매겨 고를 만한 몇 개로 추립니다 |
-| 2. 구체화 | `lit deep interview <아이디어>` | 목표가 분명해질 때까지 Codex가 질문합니다 |
-| 3. 계획 | `lit-crucible <접근법>` 또는 `lit plan <작업>` | crucible은 접근법의 약점부터 찌르고 살아남은 내용을 lit-plan에 넘깁니다. lit-plan은 단계를 적고 승인을 기다립니다. 저장된 계획에 `lit crucible`을 쓰면 시작 전에는 실패할 만한 이유를, 작업 도중에는 `CONTINUE`, `FIX`, `STOP` 중 하나를 알려 줍니다 |
-| 4. 실행 | 계획에 `yes`, 또는 `lit <작업>` | 테스트와 확인을 거치며 작업합니다 |
-| 5. 검토 | `lit review` | 다섯 갈래로 검토하고, 찾은 문제부터 알려 줍니다 |
-| 6. 넘겨주기 | `handoff` | 내린 결정과 다음 할 일을 파일로 남깁니다 |
+| 입력 | 하는 일 |
+| --- | --- |
+| `lit brainstorm <질문>` | 선택지를 많이 낸 뒤 점수를 매겨 고를 만한 몇 개로 추립니다 |
+| `lit deep interview <아이디어>` | 목표가 분명해질 때까지 Codex가 질문합니다 |
+| `lit-crucible <접근법>` 또는 `lit plan <작업>` | crucible은 접근법의 약점부터 찌르고 살아남은 내용을 lit-plan에 넘깁니다. lit-plan은 단계를 적고 승인을 기다립니다. 저장된 계획에 `lit crucible`을 쓰면 시작 전에는 실패할 만한 이유를, 작업 도중에는 `CONTINUE`, `FIX`, `STOP` 중 하나를 알려 줍니다 |
+| 계획에 `yes`, 또는 `lit <작업>` | 테스트와 확인을 거치며 작업합니다 |
+| `lit review` | 다섯 갈래로 검토하고, 찾은 문제부터 알려 줍니다 |
+| `handoff` | 내린 결정과 다음 할 일을 파일로 남깁니다 |
 
 ## 첫 작업
 
@@ -91,14 +101,14 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 답변이 `🔥 **LIT IGNITED · <discipline>** 🔥` 한 줄로 시작하고, 그때부터 요청은 확인 기준이 붙은 목표가 됩니다.
 모든 기준에 통과 증거가 있어야 완료되고, 기록은 프로젝트의 `.litcodex/lit-loop/` 아래에 남습니다. `lit now`라고 치면
 지금 상황과 내가 할 일을 알려 주고, 새 세션에서는 최근 세션들을 모은 카드를 보여 줍니다. `lit now 자세히`는
-최근 세션 전체를 보드 하나로 보여 주고, `lit adhd`라고 쳐도 `lit now`와 똑같습니다. 세션을 마치기 전에 `handoff`만 따로 보내면 다음 세션이 시작할 인수인계 문서가 생깁니다. 출판용
+최근 세션 전체를 보드 하나로 보여 주고, `lit adhd`라고 쳐도 `lit now`와 똑같습니다. 세션을 마치기 전에 `handoff`만 따로 보내면 Codex가 인계 메모를 쓰고 어디에 두었는지 알려 줍니다. 다음에는 그 파일을 읽어 달라고 하세요. 출판용
 그래프가 필요할 때는 `lit-scientific-visualization`만 보내세요. 그래프 스킬은 확장이라, 없으면 Codex가 설치할지 한 번 묻습니다.
 이 경로가 Python 패키지를 설치하지는 않습니다.
 
 ## 계획을 끝까지 맡기기
 
 승인된 계획을 `lit start work <plan-name>`으로 시작하고 자리를 떠도 됩니다. 내가 직접 시작한 실행은 먼저 프로젝트의 사본을
-저장하고, 일하는 동안 아무것도 묻지 않으며, 푸시나 배포처럼 절대 대신 하면 안 되는 단계만 건너뜁니다. 커밋도 계획에 `Run charter: commit on <branch> in <repo>` 줄이 없으면 건너뜁니다. 끝에 보고 하나가
+저장하고(Git이 필요합니다), 일하는 동안 아무것도 묻지 않으며, 푸시나 배포처럼 절대 대신 하면 안 되는 단계만 건너뜁니다. 커밋도 계획에 `Run charter: commit on <branch> in <repo>` 줄이 없으면 건너뜁니다. 끝에 보고 하나가
 건너뛴 단계와 프로젝트를 되돌리는 명령을 알려 줍니다. 그런 단계를 보관했다가 끝에 한 번 묻게 하려면
 `litcodex config autonomy ask`를 실행하세요. `litcodex config autonomy status`는 지금 값을 보여 줍니다. `lit` 없는
 프롬프트는 이 중 어느 것도 시작하지 않습니다. 자세한 내용은
@@ -123,7 +133,7 @@ lit 회원가입 폼에 입력 검증을 추가해줘
   `coding-session-audit`, `lit-comprehend`, `lit-hijack`, `lit-adhd`.
 - 문서, 그림, 화면: `lit-docx`, `lit-pptx`, `lit-xlsx`, `lit-diagram-drawer`, `lit-schematic`, `lit-scientific-visualization`,
   `lit-typographic-motion`, `lit-humanizer`, `readme-studio`, `frontend-ui-ux`, `visual-qa`, `browser-drive`.
-  `lit-humanizer`와 `browser-drive`를 뺀 나머지는 이제 wjgoarxiv-skills에 있고, 여기 있는 이름은 스텁입니다. 하나를 부탁하면
+  `lit-humanizer`와 `browser-drive`를 뺀 나머지는 이제 wjgoarxiv-skills에 있습니다. 하나를 부탁하면
   Codex가 y/n으로 묻고 설치해 줍니다.
 - 코드: `debugging`, `refactor`, `lit-code`, `lit-commit`, `lit-burnoff`, `lit-burnoff-file`,
   `structural-search`, `lsp-setup`, `lit-init`.
@@ -135,7 +145,7 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 LitCodex에는 LitFamily 코어가 들어 있고, 이 코어는 혼자서도 완결되어 동작합니다. 파일과 3D 장면을 만드는 스킬 17
 개(발표자료, 문서, 스프레드시트, 그림, 디자인, 영상과 커버, 3D 장면)는 LitFamily 확장이며 확장 선반인
 [wjgoarxiv-skills](https://github.com/wjgoarxiv/wjgoarxiv-skills)에 있습니다. 쓰는 것만 LitCodex 옆에 설치하면
-LitFamily를 온전히 쓸 수 있습니다. 없는 확장을 요청하면 Codex가 y/n 한 번만 묻고 예라고 하면 설치해 줍니다. 3D 스킬 일곱 개는 스텁이 없으니
+LitFamily를 온전히 쓸 수 있습니다. 없는 확장을 요청하면 Codex가 y/n 한 번만 묻고 예라고 하면 설치해 줍니다. 3D 스킬 일곱 개는 Codex가 먼저 권하지 않으니
 아래 제안이나 `litcodex extensions install --family 3dscenes`로 설치하세요. 장면을 그리려면 Blender가 필요한데 이 묶음은 Blender를 설치하지 않습니다.
 `litcodex install`과 `litcodex update` 끝에서는 터미널에서 묶음 전체를 `[y/N]` 한 번으로 권하고(Enter는 아니오,
 아니오는 기억, `--yes`는 동의 아님), 터미널에서 `install`, `update`, `remove`는 할 일을 보여 준 뒤
@@ -178,7 +188,7 @@ cx="${CODEX_HOME:-$HOME/.codex}"; [ -f "$cx/skills/lit-docx/SKILL.md" ] && print
 - Codex에 플러그인·훅·에이전트가 등록되고 `~/.codex/config.toml`의 관리 항목이 갱신됩니다. 관련 없는 Codex
   설정은 그대로 둡니다.
 - 프로젝트마다 `.litcodex/lit-loop/` 아래에 로컬 기록이 생기며, Git과 패키지에서는 제외됩니다.
-- [자동 핸드오프](https://github.com/wjgoarxiv/litcodex/blob/main/docs/auto-handoff-Ko-KR.md)는 기본으로 켜져 있고
+- [자동 인계 메모](https://github.com/wjgoarxiv/litcodex/blob/main/docs/auto-handoff-Ko-KR.md)는 기본으로 켜져 있고
   컨텍스트 창의 40%에서 동작합니다. 모든 프로젝트의 값은 `litcodex config auto-handoff <percent|off>`로 바꾸고,
   한 프로젝트에서만 끄려면 Codex에 `lit-handoff auto off`라고 입력하세요.
 - 테스트, 픽스처, 테스트 헬퍼, Vitest 설정은 저장소에만 있습니다. npm 패키지와 설치된 마켓플레이스 플러그인에는
@@ -191,10 +201,18 @@ cx="${CODEX_HOME:-$HOME/.codex}"; [ -f "$cx/skills/lit-docx/SKILL.md" ] && print
 `LITCODEX_NO_UPDATE_CHECK=1`을 설정하세요. 실패했거나 `--json`·`--dry-run`으로 돌렸거나, 비TTY·CI 환경이거나
 이 설정으로 끈 doctor 실행은 아무것도 바꾸지 않습니다.
 
+## 알아 둘 한계
+
+- Codex는 여전히 틀릴 수 있습니다. LitCodex는 테스트하고 보고하게 만들 뿐입니다. 결과를 쓰기 전에 보고를 읽어 보세요.
+- 푸시를 막는 보호 장치는 샌드박스가 아닙니다. 명령을 글로 읽고 판단하므로, 프로젝트 안의 스크립트가 하는 일까지 막지는 못합니다.
+- 사본에는 5 MB가 넘는 파일, `node_modules`, `.env` 파일, 키 파일이 들어가지 않습니다.
+- `codex exec`는 훅 메시지를 보여 주지 않습니다. 마지막 보고서를 보려면 터미널 `codex`나 Codex 앱을 쓰세요.
+- 두 번째 창의 카드는 macOS에서 확인했습니다. Linux와 Windows의 터미널은 아직 확인하지 못했습니다.
+
 ## 확인, 문제 해결, 제거
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex doctor
+npx @litfamily/litcodex@latest doctor
 ```
 
 `litcodex doctor`는 등록·훅·설정·호스트 기능을, `litcodex loop doctor`는 현재 프로젝트의 루프 상태를 확인합니다.
@@ -203,7 +221,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex doctor
 [문제 해결](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference-Ko-KR.md#문제-해결)에 있습니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex uninstall
+npx @litfamily/litcodex@latest uninstall
 ```
 
 플러그인과 LitCodex가 관리하는 설정을 지우고, 관련 없는 설정은 그대로 둡니다.
@@ -216,3 +234,5 @@ npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex uninstall
 [개인정보](https://github.com/wjgoarxiv/litcodex/blob/main/docs/privacy.md) ·
 [이슈](https://github.com/wjgoarxiv/litcodex/issues) · MIT 라이선스 ·
 [상표 정책](https://github.com/wjgoarxiv/litcodex/blob/main/TRADEMARK.md)
+
+LitCodex는 독립된 프로젝트이며, OpenAI가 만들었거나 OpenAI와 제휴한 제품이 아닙니다.

@@ -77,6 +77,67 @@ function materializeFixtureValue(value) {
 	return typeof value === "string" ? value : value.parts.join("");
 }
 
+// The landing pages and the npm cards run the released package by name; the docs pages keep the pinned form.
+const RUN = "npx @litfamily/litcodex@latest";
+const PAGE_WORDS = {
+	en: {
+		install: "## Install",
+		next: "## What you see",
+		look: "- **Look first:**",
+		out: "- **Take it out:**",
+		todo: "**Then do this:**",
+		no: "Enter means **No**",
+		approve: "approve the LitCodex hooks",
+		limits: "## Limits",
+		independent: "independent project, not made by or affiliated with OpenAI",
+	},
+	ko: {
+		install: "## 설치",
+		next: "## 이런 화면을 봅니다",
+		look: "- **먼저 살펴보기:**",
+		out: "- **다시 빼기:**",
+		todo: "**그다음 할 일:**",
+		no: "Enter가 **아니요**",
+		approve: "LitCodex 훅을 승인",
+		limits: "## 알아 둘 한계",
+		independent: "OpenAI가 만들었거나 OpenAI와 제휴한 제품이 아닙니다",
+	},
+};
+
+// A reader must see what it is, how to install it, how to look first and how to take it out before anything else.
+function assertPageShape(source, words) {
+	const install = source.indexOf(`\n${words.install}\n\n\`\`\`sh\n${RUN} install\n\`\`\`\n`);
+	assert.ok(install > 0, "the install section opens with the install line");
+	assert.equal(source.indexOf("\n## "), install, "install is the first section");
+	const top = source.slice(0, install);
+	assert.equal(top.match(/<img /g)?.length, 1, "only the cover stands above the install line");
+	assert.ok(!top.includes("<details>"), "nothing is folded above the install line");
+	const end = source.indexOf(`\n${words.next}\n`);
+	assert.ok(end > install, "the pictures come after the install section");
+	const section = source.slice(install, end);
+	const at = [words.look, words.out, words.todo, "<details>", "https://img.shields.io/"].map((mark) => {
+		assert.ok(section.includes(mark), `the install section has ${mark}`);
+		return section.indexOf(mark);
+	});
+	assert.deepEqual(
+		at,
+		[...at].sort((a, b) => a - b),
+		"look first, take it out, what to do next, the agent prompt and the badges stand in this order",
+	);
+	const lineAt = (mark) => section.slice(section.indexOf(mark)).split("\n", 1)[0];
+	assert.ok(lineAt(words.look).includes(`\`${RUN} --dry-run install\``), "looking first has its command");
+	assert.ok(lineAt(words.out).includes(`\`${RUN} uninstall\``), "taking it out has its command");
+	const steps = section.slice(at[2], at[3]);
+	assert.ok(steps.includes(words.no), "the steps say where Enter means no");
+	assert.ok(steps.includes(words.approve), "the steps say that the hooks need an approval");
+	assert.ok(!section.slice(0, at[3]).includes("<img "), "no picture stands between the install line and its steps");
+	assert.ok(source.indexOf("<!-- demo-gif -->") > end, "the film comes after the install section");
+	assert.ok(source.includes(`\n${words.limits}\n`), "the page names its limits");
+	assert.ok(source.includes(words.independent), "the page says it is independent of OpenAI");
+	for (const row of source.match(/^\|(?: -{3,} \|)+$/gm) ?? [])
+		assert.equal(row.split("---").length - 1, 2, "a table has two columns, so a phone does not cut it");
+}
+
 // Temp-fixture harness: write a README variant, return its absolute path.
 let scratch;
 before(() => {
@@ -309,8 +370,8 @@ describe("readme content invariants", () => {
 			}
 			assert.doesNotMatch(source, /README visual draft|img\.shields\.io|unpkg\.com|raw\.githubusercontent/);
 		}
-		assert.ok(README.includes("](#install)"));
-		assert.ok(README_KO.includes("](#설치)"));
+		assert.ok(README.includes('href="#install"'));
+		assert.ok(README_KO.includes('href="#설치"'));
 		assert.match(MEDIA_KO, /<summary>ASCII 로고 복사<\/summary>/);
 	});
 
@@ -471,7 +532,13 @@ describe("readme content invariants", () => {
 
 	test("install command uses the scoped installer", () => {
 		const report = auditReadme(README, CONTRACT);
-		assert.ok(!report.offenders.some((o) => o.kind === "missing-command" && o.value === "litcodex install"));
+		assert.deepEqual(
+			report.offenders.filter((o) => o.kind === "missing-command"),
+			[],
+		);
+		assert.ok(CONTRACT.requiredCommands.includes(`${RUN} install`), "the contract asks for the npx install line");
+		const without = auditReadme(README.replaceAll(`${RUN} install`, "see the docs"), CONTRACT);
+		assert.ok(without.offenders.some((o) => o.kind === "missing-command" && o.value === `${RUN} install`));
 		assert.ok(!report.offenders.some((o) => o.kind === "forbidden-token"));
 		// Negative: a non-LitCodex install identity would be a forbidden-token hit.
 		const bad = auditReadme(`${README}\n\n    ${["lazy", "codex"].join("")}-ai install\n`, CONTRACT);
@@ -643,17 +710,44 @@ describe("readme content invariants", () => {
 	// --- G16.1 install-path identity ---
 	test("npx install is the primary path", () => {
 		const installIdx = README.indexOf("## Install");
-		const nextSection = README.indexOf("## Quick start", installIdx);
+		const nextSection = README.indexOf("\n## ", installIdx);
 		const installSection = README.slice(installIdx, nextSection);
 		const globalIdx = installSection.indexOf("npm install -g @litfamily/litcodex");
-		const npxIdx = installSection.indexOf("npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install");
+		const npxIdx = installSection.indexOf(`${RUN} install`);
 		assert.ok(npxIdx >= 0, "npx install present in Install section");
 		assert.ok(globalIdx === -1 || npxIdx < globalIdx, "npx install precedes optional global install");
 		evidence("task-21-install-primary.txt", "npx install is first\nSTATUS: PASS");
 	});
 
+	test("both landing pages open with the install line, the way to look first and the way out", () => {
+		assertPageShape(README, PAGE_WORDS.en);
+		assertPageShape(README_KO, PAGE_WORDS.ko);
+		const badge = '<img src="https://img.shields.io/npm/v/@litfamily/litcodex" alt="npm" />';
+		for (const [what, broken] of [
+			["a badge above the install line", README.replace("\n## Install\n", `\n${badge}\n\n## Install\n`)],
+			["words before the install line", README.replace("\n## Install\n\n", "\n## Install\n\nSome words first.\n\n")],
+			["another section first", README.replace("\n## Install\n", "\n## Why\n\nWords.\n\n## Install\n")],
+			["no way to look first", README.replace("- **Look first:**", "- **Note:**")],
+			["looking first without its command", README.replace(`${RUN} --dry-run install`, `${RUN} doctor`)],
+			["no way out", README.replace("- **Take it out:**", "- **Note:**")],
+			[
+				"a picture between the line and its steps",
+				README.replace("- **Look first:**", `${badge}\n\n- **Look first:**`),
+			],
+			["no word on Enter", README.replace("Enter means **No**", "Enter is fine")],
+			["no word on the hooks", README.replace("approve the LitCodex hooks", "go on")],
+			["a film above the install line", README.replace("\n## Install\n", "\n<!-- demo-gif -->\n\n## Install\n")],
+			["a table with three columns", README.replace("\n| --- | --- |\n", "\n| --- | --- | --- |\n")],
+			["no limits", README.replace("\n## Limits\n", "\n## Notes\n")],
+			["no word on independence", README.replace(PAGE_WORDS.en.independent, "project")],
+		]) {
+			assert.notEqual(broken, README, `the case "${what}" changes the page`);
+			assert.throws(() => assertPageShape(broken, PAGE_WORDS.en), what);
+		}
+	});
+
 	test("documents npx no-global alternative", () => {
-		assert.ok(README.includes("npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install"));
+		assert.ok(REFERENCE.includes("npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install"));
 		assert.ok(/>\s*Without a global install/i.test(REFERENCE), "labeled callout present");
 		evidence("task-21-install-npx-alt.txt", "npx alt labeled\nSTATUS: PASS");
 	});
@@ -869,6 +963,8 @@ describe("readme content invariants", () => {
 			CONTRACT,
 		);
 		assert.ok(bad.offenders.some((o) => o.kind === "forbidden-phrase" && o.value === "or-join"));
+		const badNpx = auditReadme(`${README}\n\nlitcodex install or ${RUN} install\n`, CONTRACT);
+		assert.ok(badNpx.offenders.some((o) => o.kind === "forbidden-phrase" && o.value === "or-join"));
 		evidence("task-21-install-not-interchangeable.txt", "npx not interchangeable\nSTATUS: PASS");
 	});
 
@@ -892,7 +988,33 @@ describe("readme content invariants", () => {
 		}
 	});
 
+	test("npx fetches this package by its exact name and tag only", () => {
+		const foreign = (text) => auditReadme(text, CONTRACT).offenders.filter((o) => o.kind === "foreign-npx-package");
+		for (const source of [README, README_KO, PKG_README, PKG_README_KO]) assert.deepEqual(foreign(source), []);
+		assert.deepEqual(foreign(`${README}\n\nnpx --yes @litfamily/litcodex@latest doctor\n`), []);
+		for (const target of [
+			"@litfamily/litcodex-evil@latest",
+			"@litfamily/litcodex/extra@latest",
+			"@litfamily/litcodex@next",
+			"@litfamily/litcodex",
+			"litcodex",
+			"https://example.invalid/pkg",
+			"../codex",
+			"@litfamily/litcodex@latest --ignore-scripts",
+		]) {
+			for (const yes of ["", "--yes "])
+				assert.equal(foreign(`${README}\n\nnpx ${yes}${target} install\n`).length, 1, `${yes}${target}`);
+		}
+	});
+
 	test("npx alias is route-checked too", () => {
+		assert.equal(extractLitcodexSubcommand(`${RUN} install`), "install");
+		assert.equal(extractLitcodexSubcommand("npx --yes @litfamily/litcodex@latest hud"), "hud");
+		assert.equal(extractLitcodexSubcommand("npx @litfamily/litcodex-evil@latest install"), null);
+		for (const command of ["steer", "loop wander"]) {
+			const badNpx = auditReadme(`${README}\n\n    ${RUN} ${command}\n`, CONTRACT);
+			assert.ok(badNpx.offenders.some((o) => o.kind === "unknown-subcommand" && o.value.endsWith(command)));
+		}
 		assert.equal(
 			extractLitcodexSubcommand("npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install"),
 			"install",
@@ -1186,7 +1308,7 @@ describe("GitHub and npm README split", () => {
 		for (const source of [INSTALL_DOC, INSTALL_DOC_KO]) {
 			assert.ok(source.includes("./assets/screens/README.md"), "install guide links the media notes");
 		}
-		// The landing READMEs show the session film, an animated WebP, in the demo slot before the first section;
+		// The landing READMEs show the session film, an animated WebP, in the demo slot after the install section;
 		// the Korean page plays its own copy with Korean lines.
 		const films = new Map([
 			[README_PATH, "demo.webp"],
@@ -1208,7 +1330,11 @@ describe("GitHub and npm README split", () => {
 				`${path} demo plays ${films.get(path)}`,
 			);
 			assert.match(demo, /alt="[^"]{80,}"/u, `${path} demo shows the session film with a full alt text`);
-			assert.ok(source.indexOf(demo) < source.indexOf("\n## "), `${path} shows the demo before the first section`);
+			const caption = source
+				.slice(source.indexOf(demo) + demo.length)
+				.trimStart()
+				.split("\n", 1)[0];
+			assert.match(caption, /earlier release|예전 릴리스/, `${path} says that the film shows an earlier release`);
 		}
 		const packed = join(REPO_ROOT, "packages", "litcodex-ai", "readme-assets");
 		for (const file of [...files, "demo.webp", "demo-ko.webp", "demo.gif"])
@@ -1320,7 +1446,14 @@ describe("GitHub and npm README split", () => {
 				installHeading,
 				"install is the first section",
 			);
-			assert.ok(npm.includes("npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install"));
+			assert.ok(
+				npm.includes(`${installHeading}\n\n\`\`\`sh\n${RUN} install\n\`\`\`\n`),
+				"the card opens with the install line",
+			);
+			assert.ok(npm.includes(`${RUN} --dry-run install`), "the card says how to look first");
+			assert.ok(npm.includes(`${RUN} uninstall`), "the card says how to take it out");
+			for (const row of npm.match(/^\|(?: -{3,} \|)+$/gm) ?? [])
+				assert.equal(row.split("---").length - 1, 2, "a table on the card has two columns");
 			// The guide on GitHub is the landing README plus its reference page.
 			const ratio = npm.length / (github.length + reference.length);
 			assert.ok(ratio > 0.15 && ratio < 0.5, `npm README is ${Math.round(ratio * 100)}% of the GitHub guide`);
