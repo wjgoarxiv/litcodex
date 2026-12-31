@@ -291,10 +291,10 @@ home stay refused in both modes and are never parked.
 | `litcodex install` | Register the LitCodex plugin and hook |
 | `litcodex doctor` | Diagnose installation, loop state, host capabilities, and effective config |
 | `litcodex uninstall` | Remove the plugin and LitCodex-managed config |
-| `litcodex update` | Check the npm registry now and install the newest LitCodex; a copy that fails its check is rolled back |
+| `litcodex update` | Check the npm registry now and install the newest LitCodex as a global npm package and into Codex; a copy that fails its check is rolled back |
 | `litcodex extensions list`, `check`, `install`, `update`, `remove`, `prune-backups`, `prune-versions` | Manage the 17 LitFamily extensions in `~/.codex/skills/`; in a terminal `install`, `update` and `remove` show the plan and ask `[y/N]`, otherwise every write is a dry run until `--yes`. `prune-versions` removes nothing: Codex keeps one copy of each |
 | `litcodex config` | Show every setting with its value and choices; writes nothing |
-| `litcodex config <key> <value>` | Change one setting: `autonomy`, `park-notice`, `receipt-gate`, `verify-nudge`, `agentFile`, `attribution`, `mark`, `club`, `look`, `motion`, `accent`, `appearance`, `band`, `notify`, `glyphs`, `screen-status`, `sunset`. A wrong key or value exits 64 and writes nothing |
+| `litcodex config <key> <value>` | Change one setting: `autonomy`, `park-notice`, `receipt-gate`, `verify-nudge`, `agentFile`, `attribution`, `mark`, `club`, `look`, `motion`, `accent`, `appearance`, `band`, `notify`, `spinner`, `glyphs`, `screen-status`, `sunset`. A wrong key or value exits 64 and writes nothing |
 | `litcodex config mark on\|meta\|off` | How extension engines mark the files they make: visible mark and metadata, metadata only, or none |
 | `litcodex config club on\|off` | Show the club look on the card once an inviter is recorded |
 | `litcodex config autonomy zero-touch\|ask\|status` | Pick the Start Work run that does not ask or the run that asks; see the Start Work runs section below |

@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { handleCardMessage } from "./card-mcp.js";
 import type { CardStatus } from "./card-status.js";
+import { footerWord } from "./fire-words.js";
 import { displayWidth } from "./hud.js";
 import { endLiveStep, recordTurnStart, writeThreadPointer } from "./live-step.js";
 import { loadedPluginVersion } from "./restart-chip.js";
@@ -417,6 +418,28 @@ describe("what the footer says", () => {
 		);
 	});
 
+	it("says a fire word for `working` only, at the same width, and none when it is switched off", () => {
+		const fiery = (agent: string, columns: number, fire: boolean, card = status()) =>
+			text(footerTree(snapshot(agent), { now: 1_000, size: at(columns), caps: false, status: card, fire }));
+		const word = footerWord(1_000);
+		for (const columns of [44, 80, 110]) {
+			expect(fiery("working", columns, true)).toContain(word);
+			expect(fiery("working", columns, true).replace(word, "working")).toBe(fiery("working", columns, false));
+			for (const agent of ["waiting", "ready"])
+				expect(fiery(agent, columns, true)).toBe(fiery(agent, columns, false));
+		}
+		const finished = status({ state: "complete" });
+		expect(fiery("ready", 110, true, finished)).toContain("done");
+		const env = { HOME: dir(), CODEX_HOME: dir() };
+		const read = (more: NodeJS.ProcessEnv = {}) =>
+			text(readFooter({ _meta: { [FOOTER_STATE_KEY]: snapshot() } }, { ...env, ...more }, 1_000));
+		expect(read()).toContain(word);
+		expect(read({ LITCODEX_HUD_SPINNER: "off" })).toContain("working");
+		mkdirSync(join(env.CODEX_HOME, "litcodex"));
+		writeFileSync(join(env.CODEX_HOME, "litcodex", "settings.json"), '{"spinner":"off"}');
+		expect(read()).toContain("working");
+	});
+
 	it("shows the folder and branch while no LIT skill runs", () => {
 		expect(said(snapshot("ready"), undefined, status({ state: "ready", mode: null }))).toMatch(
 			/LIT {2}ready .*shop · main/u,
@@ -558,7 +581,7 @@ describe("the card server's footer", () => {
 		const read = call("resources/read", { uri: FOOTER_URI, _meta: { [FOOTER_STATE_KEY]: snapshot() } });
 		const [content] = read["contents"] as { uri: string; mimeType: string; text: string }[];
 		expect(content).toMatchObject({ uri: FOOTER_URI, mimeType: "application/json" });
-		expect(text(JSON.parse(content?.text ?? "") as UiNode)).toContain("working");
+		expect(text(JSON.parse(content?.text ?? "") as UiNode)).toContain(footerWord(5_000));
 	});
 });
 

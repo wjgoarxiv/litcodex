@@ -31,6 +31,7 @@ describe("screen settings (H04, H06, X33, Y03, C05)", () => {
 			band: "always",
 			notify: "off",
 			club: "on",
+			spinner: "on",
 		});
 	});
 
@@ -44,6 +45,7 @@ describe("screen settings (H04, H06, X33, Y03, C05)", () => {
 				band: "auto",
 				notify: "finish",
 				club: "off",
+				spinner: "off",
 			}),
 		);
 		expect(settings).toEqual({
@@ -54,6 +56,7 @@ describe("screen settings (H04, H06, X33, Y03, C05)", () => {
 			band: "auto",
 			notify: "finish",
 			club: "off",
+			spinner: "off",
 		});
 
 		const bad = readScreenSettings(envWithSettings({ motion: "turbo", band: "sometimes", notify: "loud" }));
@@ -74,6 +77,7 @@ describe("screen settings (H04, H06, X33, Y03, C05)", () => {
 					LITCODEX_HUD_ACCENT: "violet",
 					LITCODEX_HUD_NOTIFY: "finish+sound",
 					LITCODEX_HUD_CLUB: "off",
+					LITCODEX_HUD_SPINNER: "off",
 				},
 			),
 		);
@@ -85,6 +89,7 @@ describe("screen settings (H04, H06, X33, Y03, C05)", () => {
 			band: "off",
 			notify: "finish+sound",
 			club: "off",
+			spinner: "off",
 		});
 	});
 

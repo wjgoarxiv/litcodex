@@ -1,0 +1,63 @@
+# Two chats end while a shell is in front, one of them with an error, and a third asks. Their marks stay when the plugins
+# load anew. The command goes from one to the next until none needs the user, and a chat that works again loses its mark.
+size 1200 780
+ready
+tabs vertical
+confirm-close never
+run "cp {dir}/seed/*.json {dir}/state/"
+agent-command "{dir}/chat.sh at-work turns {dir}/a called 'first job'"
+block agent
+plugins expect "Ask"
+tab new
+ready
+agent-command "{dir}/chat.sh at-work turns {dir}/b called 'second job'"
+block agent
+plugins expect "Ask"
+tab new
+ready
+agent-command "{dir}/chat.sh called 'third job' says 'Shall I go on?'"
+block agent
+plugins expect "Ask"
+tab new
+ready
+wait 2500
+shot working
+run "echo 0 > {dir}/a; echo 2 > {dir}/b; sleep 1.5" done
+wait 2500
+shot ended
+run "cp {dir}/model.json {dir}/ended.json"
+palette "Reload plugins"
+key Enter
+wait 2500
+shot reloaded
+run "cp {dir}/model.json {dir}/reloaded.json"
+plugins run plugin.litcodex.next-chat
+wait 1500
+shot next-1
+plugins run plugin.litcodex.next-chat
+wait 1500
+shot next-2
+plugins run plugin.litcodex.next-chat
+wait 1500
+shot next-3
+plugins run plugin.litcodex.next-chat
+wait 300
+shot next-none
+tab 4
+run "echo 3 > {dir}/a; sleep 1.5; echo 2 > {dir}/a; sleep 1.5" done
+wait 2500
+shot again
+run "echo 3 > {dir}/a; sleep 1.5" done
+wait 2500
+shot at-work
+run "echo 0 > {dir}/a; sleep 1.5" done
+wait 2500
+tab 1
+wait 1500
+tab 4
+wait 2500
+shot looked
+tab 3
+close
+wait 2500
+shot closed

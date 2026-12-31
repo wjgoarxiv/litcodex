@@ -215,6 +215,7 @@ function renderHelp(tern: boolean): string {
 		"  litcodex config appearance auto|dark|light  Card colour appearance (auto by default)",
 		"  litcodex config band always|auto|off     Show the card always, only during active tasks (auto), or never (off)",
 		"  litcodex config notify off|finish|finish+sound  Notify when LIT work completes or a long turn ends (off by default)",
+		"  litcodex config spinner on|off           Fire words while Codex works, on the LIT card and in the LIT footer (on by default)",
 		"  litcodex config screen-status|sunset <value>  The same as litcodex screen-status or litcodex sunset",
 		"  litcodex config agentFile on|off        Add or remove the LitFamily block in the global AGENTS.md",
 		"  litcodex config attribution keep|off    Ask the model not to add AI attribution to commits and PRs (a request, not a guarantee)",

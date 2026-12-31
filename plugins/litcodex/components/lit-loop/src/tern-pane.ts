@@ -18,6 +18,7 @@ import {
 	type Usage,
 	usageFromTranscript,
 } from "./card-status.js";
+import { cardWord } from "./fire-words.js";
 import {
 	changeHomeRecord,
 	closingQuestion,
@@ -80,14 +81,20 @@ function lookOf(status: CardStatus): { readonly look: Look; readonly state: stri
 	return { look: "work", state: STAGE_WORDS[stage?.key ?? ""] ?? "WORK" };
 }
 
+/** The words about a step that waits for the user, or null. */
+function parkedWords({ parked }: CardStatus): string | null {
+	if (parked?.state !== "approval" && parked?.state !== "waiting") return null;
+	const steps = parked.state === "approval" ? parked.runnableCount : 0;
+	if (steps === 0) return "a step waits for you";
+	return `\`lit approve\` runs ${steps} step${steps === 1 ? "" : "s"} · \`lit deny\` drops ${steps === 1 ? "it" : "them"}`;
+}
+
 function waitingFor(status: CardStatus, look: Look, waitReason: string | null): string | null {
 	if (look === "paused") return "`lit resume` goes on";
 	if (look !== "turn") return null;
 	if (waitReason === "blocked") return "blocked, needs your help";
 	if (waitReason !== null) return "answer the question above";
-	const steps = status.parked?.state === "approval" ? status.parked.runnableCount : 0;
-	if (steps === 0) return "a step waits for you";
-	return `\`lit approve\` runs ${steps} step${steps === 1 ? "" : "s"} · \`lit deny\` drops ${steps === 1 ? "it" : "them"}`;
+	return parkedWords(status) ?? "a step waits for you";
 }
 
 function helperOf(row: ThreadRow, crew: readonly CrewMember[]): Record<string, unknown> {
@@ -170,12 +177,14 @@ function paneFacts(
 		// A goal's title can repeat the prompt, so only a plan's next row is named.
 		next: plan === null || look === "done" ? null : (status.map?.next ?? null),
 		waiting: waitingFor(status, look, project === null ? null : (readLiveStep(project, session)?.waitReason ?? null)),
+		// The card names the question first; the list in the sidebar shows that itself and puts the step before it.
+		parked: look === "turn" ? parkedWords(status) : null,
 		note: status.mode === null ? "no skill yet · type `lit <task>` to start one" : null,
 		tool:
 			status.step !== null
 				? { name: status.step.tool, at: status.step.startedAt }
 				: status.working && started !== null
-					? { name: "thinking", at: started }
+					? { name: screen.spinner === "on" ? cardWord(started, env["TERN_PANE"] ?? "") : "thinking", at: started }
 					: null,
 		lanes: look === "review" ? (status.reviewLanes ?? []).map((lane) => LANE_STATES[lane]) : [],
 		skills: [...new Set(skills)]

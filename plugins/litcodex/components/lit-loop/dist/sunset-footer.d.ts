@@ -42,6 +42,8 @@ export interface FooterOptions {
     readonly branch?: string | null;
     /** Whether sunset animation is allowed (`motion !== "off"`). */
     readonly animate?: boolean;
+    /** Whether a fire word stands for `working` (`spinner` is on). */
+    readonly fire?: boolean;
     /** The running plugin version, shown as `v<version>` in the pill where the line has room and the nodes allow. */
     readonly version?: string | null;
 }

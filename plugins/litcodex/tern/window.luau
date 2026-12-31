@@ -8,6 +8,8 @@ local card = require("./card")
 local grid = require("./grid")
 local room = require("./room")
 local roster = require("./roster")
+local marks = require("./marks")
+local question = require("./question")
 
 local MAX_BYTES = 64 * 1024
 local PICTURES_MS = 150 -- what Tern needs to read new pictures
@@ -43,7 +45,7 @@ local sheet, clock = "", ""
 local coming: string? = nil -- the sheet whose pictures Tern is reading
 local told = { looks = 0, limits = "" }
 local states: { [number]: string } = {} -- Tern's word for each chat; it tells every change
-local ended: { [number]: string } = {} -- how a turn ended while its tab was not in front
+local answers: { [number]: { text: string?, question: any } } = {} -- the last answer of each chat and, once looked for, its question or false
 local list = { on = false, away = false, text = "", folded = tern.kv.get("chats-folded") == true, asked = 0 }
 
 -- Tern writes no pane id on the page, only which edges of the window a pane touches. Two chats that touch the same ones
@@ -307,37 +309,58 @@ local function in_front(session, pane: number): boolean
 end
 
 -- A chat of another program has no file and does not greet as Codex, so it is not on the list.
-local function chat_of(session, info: any, now: number): any
+local function chat_of(session, info: any, mark: any, now: number): any
 	local pane = info.pane
 	if not reachable(info) then
 		return nil
 	end
 	local ok, raw = pcall(tern.fs.read, string.format("%s/%d.json", dir, pane), MAX_BYTES)
 	local m = if ok and raw then facts.chat(raw, now) elseif is_empty(session, pane) then facts.chat(facts.blank(now, version), now) else nil
-	return m and roster.chat(info, m, states[pane], ended[pane], now)
+	return m and roster.chat(info, m, states[pane], mark, function()
+		local answer = answers[pane]
+		if answer and answer.question == nil and type(answer.text) == "string" then
+			answer.question = question(answer.text) or false
+		end
+		return answer and answer.question or nil
+	end, now)
 end
 
-local function show_list(cx)
+-- The Codex chats of this window. A look at a chat ends its mark, and so does new work.
+local function all_chats(cx): { any }
 	local session, now = cx.session, os.time()
-	if now - list.asked >= LIST_SECONDS then
+	local fresh = now - list.asked >= LIST_SECONDS
+	if fresh then
 		list.asked = now
 		for _, agent in cx.agents:list() do
 			states[agent.pane] = agent.state
+			local known = answers[agent.pane]
+			if not known or known.text ~= agent.last_message then
+				answers[agent.pane] = { text = agent.last_message }
+			end
 		end
 	end
-	local chats = {}
+	local all, chats = marks.all(now), {}
 	for _, info in session:panes() do
 		if info.kind == "agent" then
-			if ended[info.pane] and in_front(session, info.pane) then
-				ended[info.pane] = nil
+			local pane = info.pane
+			local mark = table.clone(all[tostring(pane)] or {})
+			if in_front(session, pane) or (fresh and states[pane] == "working") then
+				mark.ended, mark.at = nil, nil
 			end
-			local chat = chat_of(session, info, now * 1000)
+			local chat = chat_of(session, info, mark, now * 1000)
+			mark.ask = chat and chat.asked
+			marks.put(pane, mark, now)
 			if chat then
-				chat.here = info.pane == session:focused()
+				chat.here = pane == session:focused()
 				table.insert(chats, chat)
 			end
 		end
 	end
+	return chats
+end
+
+local function show_list(cx)
+	local chats = all_chats(cx)
 	if #chats == 0 or list.away then
 		if list.on then
 			tern.ui.unmount("chats")
@@ -373,26 +396,54 @@ local function show_list(cx)
 				pcall(show_list, later)
 			end
 		end,
-		closed = function(_, why)
+		closed = function(reason)
 			list.on, list.text = false, ""
-			list.away = why ~= "detached" -- put away by the user, or broken: not again in this window
+			list.away = reason ~= "detached" -- put away by the user, or broken: not again in this window
 		end,
 	})
 end
 
-tern.on("agent_state", function(ev)
+tern.command({
+	id = "next-chat",
+	title = "Next Codex chat that needs me",
+	run = function(cx)
+		local pane = roster.next(all_chats(cx), cx.session:focused() or 0)
+		if pane then
+			cx.layout:focus(pane)
+		else
+			cx:toast("info", "No other Codex chat needs you")
+		end
+	end,
+})
+
+-- A turn ended. Its chat has a mark until the user looks at it.
+local function finish(session, pane: number, how: string)
+	local now = os.time()
+	if not in_front(session, pane) then
+		local mark = marks.all(now)[tostring(pane)]
+		marks.put(pane, { ended = how, at = now, ask = mark and mark.ask }, now)
+	end
+end
+tern.on("agent_state", function(ev, cx)
 	states[ev.pane] = ev.new
+	list.asked = 0 -- the last answer is another one now
+	local now = os.time()
+	local mark = marks.all(now)[tostring(ev.pane)]
 	if ev.new == "working" then
-		ended[ev.pane] = nil
+		marks.put(ev.pane, nil, now)
+	elseif ev.old == "working" and ev.new == "idle" and not (mark and mark.ended) then
+		finish(cx.session, ev.pane, "done") -- Tern does not tell the end of every turn, but that it failed can come first
 	end
 end)
 tern.on("agent_finished", function(ev, cx)
-	if (ev.result == "done" or ev.result == "failed") and not in_front(cx.session, ev.pane) then
-		ended[ev.pane] = ev.result
+	list.asked = 0
+	if ev.result == "done" or ev.result == "failed" then
+		finish(cx.session, ev.pane, ev.result)
 	end
 end)
 tern.on("pane_closed", function(ev)
-	states[ev.pane], ended[ev.pane] = nil, nil
+	states[ev.pane], answers[ev.pane] = nil, nil
+	marks.put(ev.pane, nil, os.time())
 end)
 
 local function tick(cx)

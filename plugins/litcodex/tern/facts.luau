@@ -5,6 +5,7 @@ local mark = require("./mark")
 
 local KEPT_MS = 24 * 60 * 60 * 1000
 local QUIET_MS = 30 * 60 * 1000 -- Codex tells no hook that a turn was interrupted, so a chat without news is not at work, and neither is a helper
+local NEARLY_FULL = 80 -- percent of the context
 local LOOKS = { work = true, idle = true, turn = true, done = true, paused = true, review = true, rewind = true }
 
 local function text(value: any): string?
@@ -187,12 +188,19 @@ function facts.read(raw: string, now: number): (any, number?)
 	}, at
 end
 
---- What the list in the sidebar says of a chat beside that: what its last answer asked, and its helpers.
+--- What the list in the sidebar says of a chat beside that: what its last answer asked, a parked step, whether and when its
+--- turn was over, how full its context is once that is nearly full, and its helpers.
 function facts.chat(raw: string, now: number): any
-	local m = facts.read(raw, now)
+	local m, at = facts.read(raw, now)
 	if m then
 		local file = tern.json.decode(raw)
-		m.asks, m.crew = text(file.asks), crew(file, now)
+		m.asks, m.parked, m.crew = text(file.asks), text(file.parked), crew(file, now)
+		m.over, m.at = number(file.turn) == nil, at
+		for _, fact in m.foot do
+			if fact.kind == "ctx" and fact.percent >= NEARLY_FULL then
+				m.full = fact.percent
+			end
+		end
 	end
 	return m
 end

@@ -1,6 +1,6 @@
 // src/screen-settings.ts — screen and card preferences saved in `<CODEX_HOME>/litcodex/settings.json`.
 //
-// Reads motion, accent, appearance, look, band, notify and club with environment-variable overrides.
+// Reads motion, accent, appearance, look, band, notify, club and spinner with environment-variable overrides.
 // Never writes, refuses symlinks, and falls back to defaults on any unreadable or unknown value.
 import { closeSync, fstatSync, readSync } from "node:fs";
 import { join } from "node:path";
@@ -13,6 +13,7 @@ export const SCREEN_SETTING_CHOICES = Object.freeze({
     band: Object.freeze(["always", "auto", "off"]),
     notify: Object.freeze(["off", "finish", "finish+sound"]),
     club: Object.freeze(["on", "off"]),
+    spinner: Object.freeze(["on", "off"]),
 });
 export const DEFAULT_SCREEN_SETTINGS = Object.freeze({
     motion: "full",
@@ -22,6 +23,7 @@ export const DEFAULT_SCREEN_SETTINGS = Object.freeze({
     band: "always",
     notify: "off",
     club: "on",
+    spinner: "on",
 });
 const ACCENT_HEX = Object.freeze({
     sunset: 0xff9b5e,
@@ -93,6 +95,7 @@ export function readScreenSettings(env) {
         band: pick(env["LITCODEX_HUD_BAND"], saved["band"], SCREEN_SETTING_CHOICES.band, "always"),
         notify: pick(env["LITCODEX_HUD_NOTIFY"], saved["notify"], SCREEN_SETTING_CHOICES.notify, "off"),
         club: pick(env["LITCODEX_HUD_CLUB"], saved["club"], SCREEN_SETTING_CHOICES.club, "on"),
+        spinner: pick(env["LITCODEX_HUD_SPINNER"], saved["spinner"], SCREEN_SETTING_CHOICES.spinner, "on"),
     };
 }
 /** Whether the card should stay hidden for this `band` setting and card state (`Y03`). */

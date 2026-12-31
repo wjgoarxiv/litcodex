@@ -240,7 +240,7 @@ and IDE show colour codes in hook text as raw characters.
 LitCodex listens for `lit` as a word of its own. Words that merely contain the letters, such as `split`,
 `literal` or `litmus`, pass through untouched, and so does `lit` inside a code span or a code block.
 Slash commands are left alone as well, with one exception: `/litresearch` starts research.
-A prompt without `lit` starts no workflow, loads no skill steps and calls no helpers. Only the short always-on rules and the safety hooks apply to it.
+A prompt without `lit` starts no workflow, loads no skill steps and calls no helpers. Only the short always-on rules and the safety hooks apply to it, with [two exceptions](#in-both-runs): a plain question about where things stand, and a request that fits an installed extension.
 To see which route a prompt would take and why, run `litcodex why "lit fix the flaky test"`: it prints the route,
 the rule that chose it and the runner-up, and writes nothing.
 
@@ -664,6 +664,12 @@ appear by themselves. One small plugin puts both inside each chat, and a list of
 - The sidebar lists every Codex chat of the window: first the ones that wait for you (`?`), then failed (`!`), finished
   while you looked elsewhere (`✓`), at work and at rest. Each has its title, stage, plan count and usual time, and up to
   six helpers with task, name, tool and time. A click on a chat takes you there; a click on the head folds the list.
+- A chat that waits shows the question its last answer ends with, in up to 80 letters, or general words when LitCodex finds
+  none. A step that waits for your `lit approve` goes before the question. At the end of that line is how long the chat has
+  waited, or how long ago it finished or failed. These marks outlast a reload of the plugins and go when you look at the
+  chat, when it works again, or after a day. A chat whose context is 80% full or more has a warning mark with the percent.
+- `Next Codex chat that needs me` in Tern's command palette goes to the next chat that waits, failed or finished unseen,
+  round and round. It has no key of its own; you can give it one in Tern.
 
 Codex does not tell its hooks when a command in the background ends, so neither says that nothing runs. A helper's task
 shows only where Codex gives it a name.
@@ -707,6 +713,9 @@ It shows chats that run on this computer, not ones in a pane connected to anothe
 pane in `$CODEX_HOME/litcodex/tern/`, which only you can read: names, counts, times and the first 120 characters of your
 last request without its keys and passwords, the task names Codex gave to helpers, and nothing else of the chat. It goes when the chat ends. The
 usual times are in `$CODEX_HOME/litcodex/lit-loop/tern-times.json`, also only for you: workflow names and seconds. With more than one `CODEX_HOME`, the card follows the one `litcodex tern install` ran with.
+
+For the question in the sidebar the plugin reads each chat's last answer from Tern and stores nothing of it. When a chat
+finished, failed or began to wait is kept in the plugin's own data in Tern, as pane numbers and times, for a day at most.
 
 A phone takes only the style files of your plugins. So a second small one, `litcodex-phone`, goes in and out with the first
 and carries the cards, in `phone.css` beside the files above. They go to a connected phone or computer over Tern's own
@@ -939,8 +948,8 @@ one line. A plan can also carry `Run charter: commit on feat/x in .` to let the 
 
 Without the word `lit`, LitCodex starts no run, loads no skill steps and calls no helpers. Its short always-on rules and
 its safety hooks still apply. A few local detectors notice a request to plot data or draw a diagram or a P&ID, and offer
-the matching extension skill, when it is installed, for the agent to take or leave. Core skills are reached through `lit`, so they are never offered this way, and any other prompt
-gets nothing added. Nothing loads by itself and nothing leaves your machine.
+the matching extension skill, when it is installed, for the agent to take or leave. Core skills are reached through `lit`, so they are never offered this way. A prompt that only asks
+where things stand, such as `what's next?`, gets the `lit now` answer. Any other prompt gets nothing added. Nothing loads by itself and nothing leaves your machine.
 
 ## Commands
 
@@ -1080,6 +1089,7 @@ change the card in the Codex app, which has no editor of its own for them.
 | `accent`, `appearance` | `sunset`, `amber`, `lime`, `violet`, `rose`; `auto`, `dark`, `light` | The card's accent colour and its light or dark ink |
 | `band` | `always`, `auto`, `off` | Whether the card shows always, only while a task is active, or never |
 | `notify` | `off`, `finish`, `finish+sound` | One thread line when LIT work completes or a turn of three minutes or more ends |
+| `spinner` | `on`, `off` | A fire word such as `blazing` stands for `working` in the LIT footer, and for `thinking` on the card in Tern. Codex's own `Working` line stays as it is: Codex has no setting for that word |
 | `screen-status`, `sunset` | as the commands of the same names | The colour card in the terminal `codex` and the footer sunset |
 | `auto-handoff` | `litcodex config auto-handoff <percent\|off\|status>` sets your default for every project; typing `lit-handoff auto on <percent>`, `on <percent> compact` or `off` in Codex sets one project | Whether Codex is asked to save a handoff at a context percent; see the [automatic handoff guide](./auto-handoff.md) |
 
@@ -1145,7 +1155,8 @@ hooks in its hook review, which `codex exec` never shows. A new version takes ef
 `litcodex doctor` shows the update state and what to do about it.
 
 `litcodex update` does it in one step: it checks the registry now, installs the newest version and puts the old copy back
-when the new one fails its check.
+when the new one fails its check. It installs the new version as a global npm package (`npm install --global`), also when you
+start it with `npm exec`, and from there into Codex.
 
 To remove LitCodex, run this from any folder. It removes the plugin and the config LitCodex manages, and leaves your
 other settings alone.

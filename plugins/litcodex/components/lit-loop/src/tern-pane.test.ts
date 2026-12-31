@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
+import { emptyWork, parkStep, updateAutopilot, withWork } from "../../start-work-continuation/src/autopilot-store.js";
 import { readCardStatus } from "./card-status.js";
 import {
 	runPostToolUseLiveHookCli,
@@ -118,17 +119,18 @@ describe("the pane file", () => {
 			state: "WORK",
 			title: "lit-loop",
 			skills: [{ id: "lit-loop", now: true }],
-			tool: { name: "thinking" },
+			tool: { name: expect.stringMatching(/^[A-Z]{1,8}$/u) },
 			waiting: null,
 			last: "lit-loop fix the secret parser",
 			lit: { name: "lit-loop", at: expect.any(Number) },
 		});
+		const { name: word } = read(env)["tool"] as { name: string };
 		run(root, 2, 5);
 		const tool = { tool_name: "Bash", tool_use_id: "u1", tool_input: { command: "ls" } };
 		await hook("PreToolUse", root, env, tool);
 		expect(read(env)).toMatchObject({ look: "work", title: "lit-loop", tool: { name: "Bash" } });
 		await hook("PostToolUse", root, env, tool);
-		expect(read(env)).toMatchObject({ title: "tern-hud", done: 2, total: 5, tool: { name: "thinking" } });
+		expect(read(env)).toMatchObject({ title: "tern-hud", done: 2, total: 5, tool: { name: word } });
 		expect(read(env)["next"]).toBe("Do part 3");
 		expect(read(env)["stages"]).toContainEqual({ name: "work 2/5", state: "now" });
 		await hook("Stop", root, env, {
@@ -139,6 +141,40 @@ describe("the pane file", () => {
 		expect(read(env)["waiting"]).toEqual(expect.stringMatching(/\S/u));
 		expect(read(env)["last"]).toBe("lit-loop fix the secret parser");
 		expect(readFileSync(paneFile(env), "utf8")).not.toContain(root);
+	});
+
+	it("says `thinking` once the fire words are switched off", async () => {
+		const env = inPane("7");
+		mkdirSync(join(env["CODEX_HOME"] ?? "", "litcodex"), { recursive: true });
+		writeFileSync(join(env["CODEX_HOME"] ?? "", "litcodex", "settings.json"), '{"spinner":"off"}');
+		await hook("UserPromptSubmit", workspace(), env, { prompt: "lit-loop fix the parser" });
+		expect(read(env)["tool"]).toMatchObject({ name: "thinking" });
+	});
+
+	it("tells a parked step apart from the question of the last answer, so the sidebar can put it first", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("UserPromptSubmit", root, env, { prompt: "lit-loop push it" });
+		const stop = { stop_hook_active: true, last_assistant_message: "Shall I go on with the rest?" };
+		run(root, 1, 2);
+		await hook("Stop", root, env, stop);
+		expect(read(env)["parked"]).toBeNull();
+		run(root, 2, 2);
+		updateAutopilot(root, (file) => {
+			const { work } = parkStep(
+				emptyWork("codex:sess-a"),
+				{ command: "git push origin main", cwd: root, tier: "X", held: null, outward: true, row: "2" },
+				"2026-12-31T00:00:00.000Z",
+			);
+			return { next: withWork(file, "w1", work), result: null };
+		});
+		await hook("Stop", root, env, stop);
+		expect(read(env)).toMatchObject({
+			look: "turn",
+			parked: "`lit approve` runs 1 step · `lit deny` drops it",
+			waiting: "answer the question above",
+			asks: "answer its question",
+		});
 	});
 
 	it("keeps only the start of the last request, on one line, and forgets it with the session", async () => {

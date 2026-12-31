@@ -15,6 +15,7 @@ import { basename, isAbsolute } from "node:path";
 import { WriteStream } from "node:tty";
 import { clock, limitLabel, readBranch, readCardStatus, resetTime, spokenMap } from "./card-status.js";
 import { clean, clipped, graphemes } from "./control-chars.js";
+import { footerWord } from "./fire-words.js";
 import { displayWidth, fit, tilde } from "./hud.js";
 import { roundGlyphs } from "./hud-glyphs.js";
 import { BLANK, brandPill } from "./hud-paint.js";
@@ -295,13 +296,13 @@ export function countNodes(node) {
     return node.children.reduce((sum, child) => sum + countNodes(child), 1);
 }
 /** What LIT and Codex are doing, in words. */
-function headline(state, status) {
+function headline(state, status, atWork) {
     const agent = record(record(state["thread"])["agent"])["state"];
     const moving = agent === "working" || agent === "thinking";
     const lit = status !== null && status.state !== "ready" ? status : null;
     const waiting = agent === "waiting" || (!moving && lit?.look === "turn");
     const done = !moving && !waiting && (lit?.look === "done" || lit?.state === "complete");
-    const word = waiting ? "your turn" : moving ? "working" : done ? "done ✓" : "ready";
+    const word = waiting ? "your turn" : moving ? atWork : done ? "done ✓" : "ready";
     const tint = waiting ? "yellow" : moving ? "accent" : done ? "green" : "status-metadata";
     const words = [];
     if (lit !== null)
@@ -369,7 +370,7 @@ function drawFooter(snapshot, options, version) {
     const { status } = options;
     const open = options.size === null;
     const width = Math.min(MAX_WIDTH, Math.max(10, options.size === null ? MAX_WIDTH : options.size.columns - MARGIN));
-    const said = headline(state, status);
+    const said = headline(state, status, options.fire === true ? footerWord(options.now) : "working");
     const { words: head, moving, waiting, look } = said;
     const branch = status?.branch ?? options.branch ?? null;
     const brand = brandPill(options.caps, look === null ? undefined : STATE_COLOURS[look].pill, version);
@@ -531,7 +532,7 @@ export function readFooter(params, env, now) {
         const resting = status === null || (!status.working && status.step === null);
         idleRead = quiet && read && resting ? { key, at: now, agent, cost: Date.now() - began, status, branch } : null;
     }
-    const animate = readScreenSettings(env).motion !== "off";
+    const { motion, spinner } = readScreenSettings(env);
     const version = loadedPluginVersion();
     return footerTree(snapshot, {
         now,
@@ -539,7 +540,8 @@ export function readFooter(params, env, now) {
         caps: footerCaps(env, now),
         status,
         branch,
-        animate,
+        animate: motion !== "off",
+        fire: spinner === "on",
         version,
     });
 }

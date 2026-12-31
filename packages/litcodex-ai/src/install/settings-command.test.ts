@@ -91,6 +91,21 @@ describe("C15: one `litcodex config` that shows and changes every setting", () =
 		expect(list(w)).toMatch(/^mark\s+meta\s/mu);
 	});
 
+	it("`config spinner off` stores the choice beside the others, and the fire words are on until then", () => {
+		const w = world();
+		expect(list(w)).toMatch(/^spinner\s+on\s+\(on, off\)/mu);
+		set(w, "club", "off");
+		expect(set(w, "spinner", "off").out).toBe("spinner off (on, off)\n");
+		expect(JSON.parse(readFileSync(join(w.codexHome, "litcodex", "settings.json"), "utf8"))).toEqual({
+			club: "off",
+			spinner: "off",
+		});
+		expect(readdirSync(w.codexHome)).toEqual(["litcodex"]);
+		expect(dispatch(["config", "spinner", "off"]).exitCode).toBe(0);
+		expect(dispatch(["config", "spinner", "maybe"]).exitCode).toBe(64);
+		expect(dispatch(["--help"]).stdout).toContain("litcodex config spinner on|off");
+	});
+
 	it("a value outside the key's choices exits 64, names the choices and writes nothing", () => {
 		const w = world();
 		const result = set(w, "mark", "yes");

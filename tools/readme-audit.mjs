@@ -82,6 +82,7 @@ export const CONFIG_SUBCOMMANDS = Object.freeze([
 	"appearance",
 	"band",
 	"notify",
+	"spinner",
 	"glyphs",
 	"screen-status",
 	"sunset",

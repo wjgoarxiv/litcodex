@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - With a typed `lit` beside the name, the skill you named runs. Before, `$litcodex:lit-team fix it lit` ran as `lit-loop`.
 - A skill name in quotes or brackets starts nothing. Before, `why does "$litcodex:lit-team" not work?` started `lit-loop`.
 - `litcodex why` names the skill such a prompt calls.
+- In Tern's sidebar a chat that waits for you now shows its question, and how long it has waited. A step that waits for your `lit approve` still comes first. A chat that finished or failed shows how long ago.
+- `Next Codex chat that needs me` in Tern's command palette goes from one such chat to the next. It has no key until you give it one in Tern.
+- In that list, the marks of chats that finished or failed while you looked elsewhere now outlast a reload of the plugins. A chat whose context is 80% full or more has a warning mark.
+- While Codex works, the LIT card in Tern and the LIT footer now say a fire word such as `BLAZING` in place of `thinking` and `working`. `litcodex config spinner off` brings the plain words back. Codex's own `Working` line stays as it is, because Codex has no setting for that word.
+- The READMEs, the npm pages and the guides, in English and Korean, now say that the installer asks about the footer, that `litcodex update` installs a global npm package, that a long run commits only with a `Run charter:` line in the plan, and which two prompts without `lit` LitCodex still answers to.
 
 ## [1.1.29] - 2026-12-31
 

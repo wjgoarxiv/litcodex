@@ -25,6 +25,7 @@ export const SETTING_KEYS = Object.freeze([
 	"appearance",
 	"band",
 	"notify",
+	"spinner",
 	"screen-status",
 	"sunset",
 	"auto-handoff",
@@ -40,6 +41,7 @@ const OWN_KEYS = {
 	appearance: { values: ["auto", "dark", "light"], fallback: "auto" },
 	band: { values: ["always", "auto", "off"], fallback: "always" },
 	notify: { values: ["off", "finish", "finish+sound"], fallback: "off" },
+	spinner: { values: ["on", "off"], fallback: "on" },
 } as const;
 type OwnKey = keyof typeof OWN_KEYS;
 
@@ -53,6 +55,7 @@ export const SETTING_VERB_KEYS = Object.freeze([
 	"appearance",
 	"band",
 	"notify",
+	"spinner",
 ]);
 
 export interface SettingRow {
@@ -118,6 +121,7 @@ export function settingRows(ctx: { codexHome: string; env: NodeJS.ProcessEnv; cw
 		{ key: "appearance", current: ownValue(ctx.codexHome, "appearance"), choices: "(auto, dark, light)" },
 		{ key: "band", current: ownValue(ctx.codexHome, "band"), choices: "(always, auto, off)" },
 		{ key: "notify", current: ownValue(ctx.codexHome, "notify"), choices: "(off, finish, finish+sound)" },
+		{ key: "spinner", current: ownValue(ctx.codexHome, "spinner"), choices: "(on, off)" },
 		{
 			key: "screen-status",
 			current: `${screen.enabled ? "on" : "off"}${screen.light === true ? " light" : ""}${screen.depth === 256 ? " 256" : ""}`,

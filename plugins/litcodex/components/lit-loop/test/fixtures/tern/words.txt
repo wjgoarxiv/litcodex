@@ -1,0 +1,4 @@
+# Runs the plugin's own modules in Tern, without a chat. qa-tern-card.mjs gives the cases.
+ready
+wait 300
+shot words

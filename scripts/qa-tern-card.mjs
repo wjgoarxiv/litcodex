@@ -1,8 +1,9 @@
 // scripts/qa-tern-card.mjs — draws the LIT card and the status line of `plugins/litcodex/tern/` in a
 // headless Tern, keeps the pictures and checks how high they stand in each chat.
 //
-// Usage: node scripts/qa-tern-card.mjs <out folder>. Draws every scene in the light and the dark theme on a copy of
-// the plugin, with its own settings folder and daemon socket. Exits 1 when a scene fails, 2 when this computer has no Tern.
+// Usage: node scripts/qa-tern-card.mjs <out folder> [scene ...]. Draws every scene, or the named ones, in the light and the
+// dark theme on a copy of the plugin, with its own settings folder and daemon socket. Exits 1 when a scene fails, 2 when this
+// computer has no Tern.
 
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -25,9 +26,9 @@ const repo = resolve(fileURLToPath(import.meta.url), "..", "..");
 const fixtures = join(repo, "plugins/litcodex/components/lit-loop/test/fixtures/tern");
 const APP = "/Applications/Tern.app/Contents/MacOS/tern";
 
-const out = process.argv[2];
+const [out, ...only] = process.argv.slice(2);
 if (out === undefined) {
-	console.error("usage: node scripts/qa-tern-card.mjs <out folder>");
+	console.error("usage: node scripts/qa-tern-card.mjs <out folder> [scene ...]");
 	process.exit(1);
 }
 const { TERN_PANE, TERN_PANE_SOCKET, TERN_WINDOW_KEY, ...env } = process.env;
@@ -95,6 +96,30 @@ end`;
 		code.replace('local tern = require("tern")', (line) => `${line}\n${give}`),
 	);
 }
+
+/** Changes a file of the copy in `to`; fails when it no longer has the text to change. */
+function patch(to, name, from, by) {
+	const path = join(to, name);
+	const code = readFileSync(path, "utf8");
+	assert.ok(code.includes(from), `${name} has no ${from}`);
+	writeFileSync(
+		path,
+		code.replace(from, () => by),
+	);
+}
+
+/** Makes the copy in `to` write what the list shows to `dir/model.json`, and every change of its marks to `dir/marks`. */
+function told(to, dir) {
+	mkdirSync(join(dir, "marks"));
+	patch(to, "window.luau", "list.text = text\n", `list.text = text\n\ttern.fs.write("${dir}/model.json", text)\n`);
+	const keep = `function(key, value)
+	tern.kv.set(key, value)
+	local folder = "${dir}/marks"
+	tern.fs.write(string.format("%s/%d.json", folder, 1000 + #tern.fs.list(folder)), tern.json.encode(value or {}))
+end`;
+	patch(to, "marks.luau", "pcall(tern.kv.set,", `pcall(${keep},`);
+}
+const json = (...path) => JSON.parse(readFileSync(join(...path), "utf8"));
 
 /** The pictures in a sheet, as SVG. */
 const drawings = (css) =>
@@ -207,9 +232,10 @@ echo '{"clients":[{"kind":"remote","identity":{"hops":[{"method":"local"}]}}]}'
 
 /**
  * Draw one scene; `state` is what the pane files hold from the start, `seed` what the scene copies there itself. With `phone`,
- * the sheet for phones, only the small phone plugin runs.
+ * the sheet for phones, only the small phone plugin runs. `change` changes the copy of the plugin.
  */
-function scene(name, { seed = {}, state = {}, look = "", other, phone, sheets, check }) {
+function scene(name, { seed = {}, state = {}, look = "", other, phone, sheets, change, check }) {
+	if (only.length > 0 && !only.includes(name)) return true;
 	// Tern's sockets sit below this folder and a socket path must stay short.
 	const dir = mkdtempSync("/tmp/lcq-");
 	try {
@@ -227,6 +253,7 @@ function scene(name, { seed = {}, state = {}, look = "", other, phone, sheets, c
 				version: "9.9.9",
 			});
 			if (sheets) kept(join(dir, "both/litcodex"), join(dir, "sheets"));
+			change?.(join(dir, "both/litcodex"), dir);
 		} else {
 			cpSync(join(repo, "plugins/litcodex/tern-phone"), join(dir, "both/litcodex"), { recursive: true });
 			writeFileSync(join(dir, "both/litcodex/phone.css"), phone);
@@ -269,6 +296,60 @@ const onPhone = (rows, lines) => Math.floor(rows * ROW + 14 + 6 + lines * ROW + 
 /** The same with a card of `rows` rows above and `lines` lines below; Tern's own room above it (16 px) goes. */
 const withCard = (rows, lines = 3) => Math.floor(BARE + rows * ROW + 14 + 6 + lines * ROW - 16);
 const LOW = withCard(1, 1);
+
+const KOREAN =
+	"지금 가입 화면의 이메일 확인 단계를 먼저 고치고 나서 비밀번호 재설정 화면과 로그인 화면도 같은 방식으로 한꺼번에 바꾸는 순서로 진행해도 괜찮을까요?";
+/** Last answers, and the question the list shows of each. */
+const QUESTIONS = {
+	"": "",
+	"All done.": "",
+	"Two folders.\n\n**Shall I delete `build/old` and [the cache](https://x.test/?a=1)?**\n- yes\n- no":
+		"Shall I delete build/old and the cache?",
+	"Is it red? It is.\n\nWhich one do you want, the *first* or the __second__?":
+		"Which one do you want, the first or the second?",
+	"Look at https://x.test/?a=1 first.": "",
+	"What is it?\n```sh\necho really?\n```": "What is it?",
+	"Run `ls ?` now.": "",
+	"- [ ] Keep snake_case_name and 2 * 3 * 4?": "Keep snake_case_name and 2 * 3 * 4?",
+	"> 2. Use a library, e.g. React?": "Use a library, e.g. React?",
+	"## Why?\nBecause.": "",
+	"変更しました。進めますか？": "進めますか?",
+	"다 했습니다. 올릴까요？ 아니면 기다릴까요?": "아니면 기다릴까요?",
+	[`방법이 둘입니다. ${KOREAN}`]: `${[...KOREAN].slice(0, 79).join("")}…`,
+	[`${"🔥".repeat(100)}?`]: `${"🔥".repeat(79)}…`,
+	[`Shall I?${"\nMore words.".repeat(12)}`]: "",
+	[`${"long ".repeat(9000)}\nShall\tI go on ?`]: "Shall I go on ?",
+	"Shall I\u0007 go on?\r\n\r\nSay \u201cyes\u201d or \u201cno\u201d.": "Shall I go on?",
+	"한글 \u2018이름\u2019을 쓸까요? \u201c네\u201d": "한글 '이름'을 쓸까요?",
+};
+/** Stands in for the window's half and asks the modules themselves. */
+const PROBE = `local tern = require("tern")
+local question = require("./question")
+local marks = require("./marks")
+local questions = {}
+for k, text in tern.json.decode(tern.fs.read("cases.json", 256 * 1024)) do
+	questions[k] = question(text) or ""
+end
+local function panes(now)
+	local found = {}
+	for pane in marks.all(now) do
+		table.insert(found, pane)
+	end
+	return found
+end
+local now = os.time()
+local day = 24 * 60 * 60
+marks.put(4, { ended = "done", at = now - day - 60 }, now - day - 60)
+local old = #panes(now)
+for _ = 1, 3 do
+	marks.put(8, { ended = "failed", at = now }, now)
+end
+local after = panes(now)
+marks.put(8, nil, now)
+marks.put(12, nil, now)
+local found = { questions = questions, marks = { old = old, after = after, gone = tern.kv.get("chats-marks") == nil } }
+tern.fs.write("{dir}/probe.json", tern.json.encode(found))
+`;
 
 // Tern numbers the panes of a fresh window 2, 4, 6; the first is a shell.
 const done = [
@@ -476,6 +557,129 @@ const done = [
 			};
 			const [own, set] = [wide("open"), wide("font")];
 			assert.ok(Math.abs(own - set) > 1, `the count of a chat has the user's font: ${own}, ${set}`);
+		},
+	}),
+	scene("words", {
+		change: (to, dir) => {
+			writeFileSync(join(to, "cases.json"), JSON.stringify(Object.keys(QUESTIONS)));
+			told(to, dir);
+			writeFileSync(join(to, "window.luau"), PROBE.replaceAll("{dir}", dir));
+		},
+		check: (_high, dir) => {
+			const found = json(dir, "probe.json");
+			assert.deepEqual(found.questions, Object.values(QUESTIONS));
+			assert.ok(found.questions.every((one) => [...one].length <= 80));
+			assert.deepEqual(found.marks, { old: 0, after: ["8"], gone: true });
+			const names = readdirSync(join(dir, "marks"));
+			assert.equal(names.length % 3, 0, `the same mark again is not written: ${names.length}`);
+		},
+	}),
+	scene("asks", {
+		state: {
+			"4.json": file("idle", {
+				asks: "answer its question",
+				at: now - 5 * 60_000,
+				foot: [{ kind: "ctx", percent: 84 }],
+			}),
+			"8.json": file("turn", {
+				asks: "answer its question",
+				waiting: "answer the question above",
+				parked: "`lit approve` runs 2 steps · `lit deny` drops them",
+			}),
+			"12.json": file("idle", { asks: "answer its question" }),
+			"16.json": file("idle", { asks: "blocked, needs your help" }),
+			"20.json": file("work", { turn: now }),
+			"24.json": file("work", { turn: now, foot: [{ kind: "ctx", percent: 80 }] }),
+		},
+		change: told,
+		check: (_high, dir, theme, folder) => {
+			const { chats } = json(dir, "model.json");
+			assert.deepEqual(
+				chats.map(({ name, mood, line }) => [name, mood, line]),
+				[
+					["clean the build", "ask", "Shall I delete build/old and the cache?"],
+					["ship the page", "ask", "lit approve runs 2 steps · lit deny drops them"],
+					["가입 화면", "ask", `${[...KOREAN].slice(0, 79).join("")}…`],
+					["fetch the data", "ask", "blocked, needs your help"],
+					["run the tests", "ask", "it asks you something"],
+					["write the docs", "work", chats[5].line],
+				],
+			);
+			assert.match(chats[0].time, /^\d+m$/u, "it waits since its answer");
+			assert.deepEqual(
+				chats.map(({ full }) => full ?? null),
+				[84, null, null, null, null, 80],
+				"a context that is nearly full, in every tab",
+			);
+			for (const shot of ["asks", "asks-wide", "asks-narrow"]) {
+				const seen = (mark) => inSidebar(folder, `${shot}${theme}`, mark).length;
+				assert.deepEqual([seen(/>span\.full$/u), seen(/>span\.ago$/u)], [2, 5], shot);
+				const text = readFileSync(join(resolve(out), folder, `${shot}${theme}.layout.json`), "utf8");
+				const { elements } = JSON.parse(text);
+				const [left, , wide] = elements.find(({ path }) => />div\.list$/u.test(path)).rect;
+				for (const { path, rect } of elements.filter((one) => />span\.(full|ago|count)$/u.test(one.path)))
+					assert.ok(rect[2] > 0 && rect[0] + rect[2] <= left + wide, `${shot}: ${path} stands in the list`);
+			}
+		},
+	}),
+	scene("needs", {
+		seed: {
+			"4.json": file("idle", { title: "ready", last: null }),
+			"8.json": file("idle", { title: "ready", last: null }),
+			"12.json": file("idle", { asks: "answer its question" }),
+		},
+		change: told,
+		check: (_high, dir, theme, folder) => {
+			const ended = json(dir, "ended.json").chats;
+			assert.deepEqual(
+				ended.map(({ name, mood, line }) => [name, mood, line]),
+				[
+					["third job", "ask", "Shall I go on?"],
+					["second job", "failed", "its last turn failed"],
+					["first job", "done", "finished"],
+				],
+			);
+			assert.ok(ended.every(({ time }) => /^(<1|\d+)m$/u.test(time)));
+			const same = json(dir, "reloaded.json").chats;
+			assert.deepEqual(
+				same.map(({ name, mood }) => [name, mood]),
+				ended.map(({ name, mood }) => [name, mood]),
+				"the marks are there after a reload",
+			);
+			const chats = (shot) => inSidebar(folder, `${shot}${theme}`, />div\.chat[^>]*$/u).map((one) => one.slice(9));
+			assert.deepEqual(chats("reloaded"), ["ask", "failed", "done"]);
+			assert.deepEqual(chats("next-1"), ["ask", "failed", "rest.here"], "from the last tab round to the first");
+			assert.deepEqual(chats("next-2"), ["ask", "rest", "rest.here"]);
+			assert.deepEqual(chats("next-3"), ["ask.here", "rest", "rest"]);
+			assert.deepEqual(chats("next-none"), ["ask.here", "rest", "rest"], "no other chat needs the user");
+			assert.deepEqual(chats("again"), ["ask", "failed", "rest"]);
+			assert.deepEqual(chats("at-work"), ["ask", "work", "rest"], "a chat that works again has no mark");
+			assert.deepEqual(chats("looked"), ["ask", "rest", "rest"], "nor has one the user looked at");
+			assert.deepEqual(chats("closed"), ["rest", "rest"]);
+			const names = readdirSync(join(dir, "marks")).sort();
+			assert.ok(names.length <= 30, `marks are written when they change: ${names.length}`);
+			assert.deepEqual(json(dir, "marks", names.at(-1)), {}, "a closed pane leaves no mark");
+		},
+	}),
+	scene("broken", {
+		seed: { "4.json": file("idle"), "broken.json": file("idle", { title: "broken" }) },
+		change: (to) =>
+			patch(
+				to,
+				"chats.luau",
+				"text = SIGN[chat.mood] })\n",
+				// In the middle of a row: a failure before the first part is drawn would hide that the view is spent.
+				`text = SIGN[chat.mood] })
+	if chat.line == "broken" then
+		error("broken")
+	end
+`,
+			),
+		check: (_high, _dir, theme, folder) => {
+			const heads = ["whole", "gone", "back", "away"].map(
+				(shot) => inSidebar(folder, `${shot}${theme}`, />button\.head$/u).length,
+			);
+			assert.deepEqual(heads, [1, 0, 1, 0], "one more try after a minute, and only one");
 		},
 	}),
 	scene("two-products", {

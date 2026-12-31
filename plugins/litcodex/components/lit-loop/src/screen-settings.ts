@@ -1,6 +1,6 @@
 // src/screen-settings.ts — screen and card preferences saved in `<CODEX_HOME>/litcodex/settings.json`.
 //
-// Reads motion, accent, appearance, look, band, notify and club with environment-variable overrides.
+// Reads motion, accent, appearance, look, band, notify, club and spinner with environment-variable overrides.
 // Never writes, refuses symlinks, and falls back to defaults on any unreadable or unknown value.
 
 import { closeSync, fstatSync, readSync } from "node:fs";
@@ -15,6 +15,7 @@ export const SCREEN_SETTING_CHOICES = Object.freeze({
 	band: Object.freeze(["always", "auto", "off"] as const),
 	notify: Object.freeze(["off", "finish", "finish+sound"] as const),
 	club: Object.freeze(["on", "off"] as const),
+	spinner: Object.freeze(["on", "off"] as const),
 });
 
 export type MotionChoice = (typeof SCREEN_SETTING_CHOICES.motion)[number];
@@ -24,6 +25,7 @@ export type LookChoice = (typeof SCREEN_SETTING_CHOICES.look)[number];
 export type BandChoice = (typeof SCREEN_SETTING_CHOICES.band)[number];
 export type NotifyChoice = (typeof SCREEN_SETTING_CHOICES.notify)[number];
 export type ClubChoice = (typeof SCREEN_SETTING_CHOICES.club)[number];
+export type SpinnerChoice = (typeof SCREEN_SETTING_CHOICES.spinner)[number];
 
 export interface ScreenSettings {
 	readonly motion: MotionChoice;
@@ -33,6 +35,7 @@ export interface ScreenSettings {
 	readonly band: BandChoice;
 	readonly notify: NotifyChoice;
 	readonly club: ClubChoice;
+	readonly spinner: SpinnerChoice;
 }
 
 export const DEFAULT_SCREEN_SETTINGS: ScreenSettings = Object.freeze({
@@ -43,6 +46,7 @@ export const DEFAULT_SCREEN_SETTINGS: ScreenSettings = Object.freeze({
 	band: "always",
 	notify: "off",
 	club: "on",
+	spinner: "on",
 });
 
 const ACCENT_HEX: Readonly<Record<AccentChoice, number>> = Object.freeze({
@@ -113,6 +117,7 @@ export function readScreenSettings(env: NodeJS.ProcessEnv): ScreenSettings {
 		band: pick(env["LITCODEX_HUD_BAND"], saved["band"], SCREEN_SETTING_CHOICES.band, "always"),
 		notify: pick(env["LITCODEX_HUD_NOTIFY"], saved["notify"], SCREEN_SETTING_CHOICES.notify, "off"),
 		club: pick(env["LITCODEX_HUD_CLUB"], saved["club"], SCREEN_SETTING_CHOICES.club, "on"),
+		spinner: pick(env["LITCODEX_HUD_SPINNER"], saved["spinner"], SCREEN_SETTING_CHOICES.spinner, "on"),
 	};
 }
 

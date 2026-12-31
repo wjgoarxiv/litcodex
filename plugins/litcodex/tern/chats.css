@@ -27,10 +27,13 @@ button:focus-visible { outline: 1.5px solid var(--t3); outline-offset: -1.5px; }
 .name { flex: 1; color: var(--t1); }
 .rest > .row .name { color: var(--t2); }
 .count { font: 11px/18px var(--litcodex-font, var(--mono)); color: var(--t3); }
+.full { flex: none; display: flex; align-items: center; gap: 2px; font: 11px/18px var(--litcodex-font, var(--mono)); color: var(--warn); }
+.warn { display: flex; width: 11px; height: 11px; line-height: 0; }
 .line { display: flex; gap: 8px; padding: 0 8px 0 27px; font-size: 11px; line-height: 15px; }
 .chat:not(.ask, .failed) > .line { color: var(--t3); }
 .says { flex: 1; }
 .usual { flex: none; }
+.ago { flex: none; font: 10px/15px var(--litcodex-font, var(--mono)); color: var(--t3); }
 
 .crew { margin: 2px 0 0 13px; padding-left: 9px; border-left: 1px solid color-mix(in srgb, var(--t1) 16%, transparent); }
 .helper { display: grid; grid-template-columns: 12px 1fr auto; column-gap: 5px; padding: 1px 8px 1px 0; font-size: 11px; line-height: 16px; }

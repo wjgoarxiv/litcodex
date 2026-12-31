@@ -1,0 +1,24 @@
+# The list cannot be drawn while the chat's title is `broken`. It comes back after a minute, once.
+size 1200 780
+ready
+tabs vertical
+run "cp {dir}/seed/4.json {dir}/state/4.json"
+agent-command "{dir}/chat.sh"
+block agent
+plugins expect "Ask"
+tab new
+ready
+wait 2500
+shot whole
+run "cp {dir}/seed/broken.json {dir}/state/4.json"
+wait 2500
+run "cp {dir}/seed/4.json {dir}/state/4.json"
+wait 30000
+shot gone
+wait 35000
+shot back
+run "cp {dir}/seed/broken.json {dir}/state/4.json"
+wait 2500
+run "cp {dir}/seed/4.json {dir}/state/4.json"
+wait 70000
+shot away

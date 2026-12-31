@@ -1,0 +1,48 @@
+# Chats that ask, each in a tab of its own: one with a question before its options, one with a parked step, one with a long
+# Korean question, one that is blocked, and one that waits in the middle of its turn. The last chat works.
+size 1200 780
+ready
+tabs vertical
+agent-command "{dir}/chat.sh called 'clean the build' says 'I found two old folders.\\n\\n**Shall I delete `build/old` and [the cache](https://x.test/?a=1)?**\\n- yes\\n- no'"
+block agent
+plugins expect "Ask"
+tab new
+ready
+agent-command "{dir}/chat.sh called 'ship the page' says 'Two steps are parked. Shall I go on with the rest?'"
+block agent
+plugins expect "Ask"
+tab new
+ready
+agent-command "{dir}/chat.sh called '가입 화면' says '두 가지 방법이 있습니다. 지금 가입 화면의 이메일 확인 단계를 먼저 고치고 나서 비밀번호 재설정 화면과 로그인 화면도 같은 방식으로 한꺼번에 바꾸는 순서로 진행해도 괜찮을까요?'"
+block agent
+plugins expect "Ask"
+tab new
+ready
+agent-command "{dir}/chat.sh called 'fetch the data' says 'BLOCKED: the key is missing.'"
+block agent
+plugins expect "Ask"
+tab new
+ready
+agent-command "{dir}/chat.sh waits called 'run the tests' says 'Shall I run them?'"
+block agent
+plugins expect "Ask"
+tab new
+ready
+agent-command "{dir}/chat.sh at-work called 'write the docs'"
+block agent
+plugins expect "Ask"
+wait 2500
+shot asks
+# The edge of the sidebar, to a wide one and to a narrow one.
+down 235 420
+move 300 420
+move 360 420
+up
+wait 1500
+shot asks-wide
+down 360 420
+move 250 420
+move 170 420
+up
+wait 1500
+shot asks-narrow
