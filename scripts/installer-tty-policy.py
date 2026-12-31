@@ -29,39 +29,40 @@ ANSI = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 SGR = re.compile(rb"\x1b\[[0-9;]*m")
 AGENT_FILE = "Your own text stays as it is. [Y/n] "
 ATTRIBUTION = "commits or pull requests? [y/N] "
+HANDOFF = "at what percent of the context? (1-99 or off) [40]: "
+PACK = "skill of yours is never replaced. [y/N] "
 QUESTION = re.compile("|".join([r"Select 0-\d+ \[\d+\]: ", "  Press Enter to install · Ctrl-C to abort: ",
-                                re.escape(AGENT_FILE), re.escape(ATTRIBUTION)]))
+                                *map(re.escape, (AGENT_FILE, ATTRIBUTION, HANDOFF, PACK))]))
 # A question card, once its last line (the key hints) is on screen. Redraws repeat a step; a step is one question.
-CARD = re.compile(r"LIT (\d/\d)[\s\S]*?Ctrl\+C stop")
+CARD = re.compile(r"LIT\]? +(?:[·-] )?(\d+/\d+|LitFamily extensions)[\s\S]*?Ctrl\+C stop")
 
 
 def model_prompts():
+    """Model, then the effort of the default model, for the lead and then for the helper."""
     catalog_path = ROOT / "packages/litcodex-ai/model-catalog.json"
     catalog = json.loads(catalog_path.read_text())
     prompts = []
-    for role in ("lead", "helper"):
-        row_count = sum(
-            len(model.get("installer_menu", {}).get(role, []))
-            for model in catalog.get("models", [])
-            if model.get("visibility") == "list"
-        )
-        if row_count < 1:
-            raise ValueError(f"model catalog has no {role} installer menu rows")
-        prompts.append((f"Select 0-{row_count - 1} [0]: ", ""))
+    for role, default in (("lead", catalog["current"]["model"]), ("helper", catalog["roles"]["default"]["model"])):
+        efforts = {model["id"]: model["installer_menu"][role] for model in catalog["models"]}
+        for rows in (sum(1 for menu in efforts.values() if menu), len(efforts[default])):
+            prompts.append((f"Select 0-{rows - 1} [0]: ", ""))
     return prompts
 
 
 MODEL_PROMPTS = model_prompts()
 STYLE_PROMPT = [("Select 0-4 [0]: ", "3")]
 CONFIRM = [("  Press Enter to install · Ctrl-C to abort: ", "")]
-AGENT_PROMPTS = [(AGENT_FILE, ""), (ATTRIBUTION, "")]
-ALL_PROMPTS = MODEL_PROMPTS + STYLE_PROMPT + CONFIRM + AGENT_PROMPTS
-# The same six questions as cards: Enter, Enter, the fourth style by arrows, Enter, `y`, then Right and Enter.
+AGENT_PROMPTS = [(AGENT_FILE, ""), (ATTRIBUTION, ""), (PACK, "")]
+ALL_PROMPTS = MODEL_PROMPTS + STYLE_PROMPT + [(HANDOFF, "")] + CONFIRM + AGENT_PROMPTS
+# The same questions as cards: Enter for the four model ones, the fourth style by arrows, Enter for the handoff and
+# the route, `y`, then Right and Enter. The skill pack is offered once the install is done, outside the count.
 DOWN, RIGHT = "\x1b[B", "\x1b[C"
-ALL_CARDS = [("1/6", "\r"), ("2/6", "\r"), ("3/6", DOWN * 3 + "\r"), ("4/6", "\r"), ("5/6", "y"),
-             ("6/6", RIGHT + "\r")]
-CARD_STOP = [("1/6", "\r"), ("2/6", "\x03")]
-STYLE_CARDS = [("1/5", "\r"), ("2/5", "\r"), ("3/5", "\r"), ("4/5", "\r"), ("5/5", "n")]
+PACK_CARD = ("LitFamily extensions", "\r")
+ALL_CARDS = [("1/9", "\r"), ("2/9", "\r"), ("3/9", "\r"), ("4/9", "\r"), ("5/9", DOWN * 3 + "\r"), ("6/9", "\r"),
+             ("7/9", "\r"), ("8/9", "y"), ("9/9", RIGHT + "\r"), PACK_CARD]
+CARD_STOP = [("1/9", "\r"), ("2/9", "\x03")]
+STYLE_CARDS = [("1/8", "\r"), ("2/8", "\r"), ("3/8", "\r"), ("4/8", "\r"), ("5/8", "\r"), ("6/8", "\r"),
+               ("7/8", "\r"), ("8/8", "n"), PACK_CARD]
 
 
 def environment(sandbox):

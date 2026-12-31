@@ -8,7 +8,7 @@ import { NEW_IN_CODEX } from "../config-migration/codex-models.js";
 import type { Gpt56Profile, ReasoningEffort } from "../config-migration/gpt56-policy.js";
 import { dim } from "../ui-style.js";
 import { InstallError } from "./errors.js";
-import type { CardChoice, InstallCards } from "./install-cards.js";
+import type { InstallCards } from "./install-cards.js";
 
 export interface ModelRouteSelection {
 	readonly profile: Gpt56Profile;
@@ -22,40 +22,52 @@ interface ConfirmationReader {
 	readonly question: (prompt: string) => Promise<string>;
 }
 
+type Role = "lead" | "helper";
+
 interface MenuRow {
 	readonly model: string;
 	readonly profile: Gpt56Profile;
-	readonly effort: ReasoningEffort;
+	/** What this role may take, the recommended one first. */
+	readonly efforts: readonly ReasoningEffort[];
 	readonly note: string;
 }
 
-/** The rows for what this run knows: the preferred model, then what only the installed Codex lists, then the rest. */
-export function menuRows(role: "lead" | "helper"): readonly MenuRow[] {
+/** One row on the screen. */
+interface MenuItem {
+	readonly label: string;
+	readonly note: string;
+}
+
+/** The models for what this run knows: the preferred model, then what only the installed Codex lists, then the rest. */
+export function menuRows(role: Role): readonly MenuRow[] {
 	const preferredModel = role === "lead" ? FALLBACK_CATALOG.current.model : FALLBACK_CATALOG.roles["default"]?.model;
 	const rank = (model: ModelDefinition): number =>
 		model.id === preferredModel ? 0 : model.recommendedRole === NEW_IN_CODEX ? 1 : 2;
 	const orderedModels = [...modelsOf()].sort(
 		(left, right) => rank(left) - rank(right) || left.priority - right.priority,
 	);
-	return orderedModels.flatMap((definition) =>
-		definition.installerMenu[role].map((effort) => catalogRow(definition, effort, role)),
-	);
+	return orderedModels
+		.filter((definition) => definition.installerMenu[role].length > 0)
+		.map((definition) => catalogRow(definition, role));
 }
 
-function catalogRow(definition: ModelDefinition, effort: ReasoningEffort, role: "lead" | "helper"): MenuRow {
-	if (!definition.configurableEfforts.includes(effort)) {
-		throw new Error(`Invalid installer menu route: ${definition.id} · ${effort}`);
-	}
+function catalogRow(definition: ModelDefinition, role: Role): MenuRow {
+	const { id, recommendedEffort } = definition;
+	const efforts = definition.installerMenu[role];
+	const unknown = efforts.find((effort) => !definition.configurableEfforts.includes(effort));
+	if (unknown !== undefined) throw new Error(`Invalid installer menu route: ${id} · ${unknown}`);
 	return {
-		model: definition.id,
+		model: id,
 		profile: definition.configProfile,
-		effort,
-		note: menuNote(definition, effort, role),
+		efforts: [
+			...efforts.filter((effort) => effort === recommendedEffort),
+			...efforts.filter((effort) => effort !== recommendedEffort),
+		],
+		note: menuNote(definition, role),
 	};
 }
 
-function menuNote(definition: ModelDefinition, effort: ReasoningEffort, role: "lead" | "helper"): string {
-	if (effort !== definition.recommendedEffort) return "";
+function menuNote(definition: ModelDefinition, role: Role): string {
 	if (definition.recommendedRole === NEW_IN_CODEX) return "— new in your Codex";
 	if (definition.recommendedRole === "lead") return "— recommended lead";
 	if (definition.recommendedRole === "coding-lead") return "— coding-lead alternative";
@@ -73,20 +85,31 @@ export const LEAD_MENU_ROWS: readonly MenuRow[] = menuRows("lead");
 
 export const HELPER_MENU_ROWS: readonly MenuRow[] = menuRows("helper");
 
-function menuLines(rows: readonly MenuRow[]): readonly string[] {
-	const model = Math.max(13, ...rows.map((row) => row.model.length));
-	const effort = Math.max(8, ...rows.map((row) => row.effort.length + 1));
-	return rows.map((row, index) =>
-		`  ${String(index).padStart(2)}. ${row.model.padEnd(model)} · ${row.effort.padEnd(effort)}${row.note}`.trimEnd(),
+const modelItems = (rows: readonly MenuRow[]): readonly MenuItem[] =>
+	rows.map(({ model, note }) => ({ label: model, note }));
+
+const effortItems = ({ efforts }: MenuRow): readonly MenuItem[] =>
+	efforts.map((effort, index) => ({ label: effort, note: index === 0 ? "— recommended" : "" }));
+
+function menuLines(items: readonly MenuItem[]): readonly string[] {
+	const width = Math.max(...items.map(({ label }) => label.length));
+	return items.map(({ label, note }, index) =>
+		`  ${String(index).padStart(2)}. ${label.padEnd(width)}  ${note}`.trimEnd(),
 	);
 }
 
 export function renderLeadModelMenu(): string {
-	return ["Choose the LEAD model (plans and reviews).", ...menuLines(menuRows("lead"))].join("\n");
+	return ["Choose the LEAD model (plans and reviews).", ...menuLines(modelItems(menuRows("lead")))].join("\n");
 }
 
 export function renderHelperModelMenu(): string {
-	return ["Choose the HELPER model (spawned/delegated agents).", ...menuLines(menuRows("helper"))].join("\n");
+	return ["Choose the HELPER model (spawned/delegated agents).", ...menuLines(modelItems(menuRows("helper")))].join(
+		"\n",
+	);
+}
+
+export function renderEffortMenu(role: Role, row: MenuRow): string {
+	return [`Choose the ${role.toUpperCase()} effort for ${row.model}.`, ...menuLines(effortItems(row))].join("\n");
 }
 
 /** Contract §Summary card: printed before any write; the caller waits for Enter. */
@@ -117,39 +140,38 @@ async function chooseIndex(
 	stdout: NodeJS.WritableStream,
 	menu: string,
 	rowCount: number,
-	defaultIndex: number,
+	part: "model" | "effort",
 ): Promise<number> {
 	stdout.write(`\n${menu}\n`);
-	const answer = ((await rl.question(`Select 0-${String(rowCount - 1)} [${String(defaultIndex)}]: `)) ?? "").trim();
-	if (answer.length === 0) return defaultIndex;
+	const answer = ((await rl.question(`Select 0-${String(rowCount - 1)} [0]: `)) ?? "").trim();
+	if (answer.length === 0) return 0;
 	const selected = Number.parseInt(answer, 10);
 	if (Number.isInteger(selected) && selected >= 0 && selected < rowCount) return selected;
-	throw new InstallError("LITCODEX_INSTALL_BAD_FLAG", `Invalid model selection: ${answer}`, { flag: "--model" });
+	throw new InstallError("LITCODEX_INSTALL_BAD_FLAG", `Invalid ${part} selection: ${answer}`, { flag: `--${part}` });
 }
 
-/** Both menus' rows, after every list of the installed Codex has been read. */
-function offeredRows(): { readonly leads: readonly MenuRow[]; readonly helpers: readonly MenuRow[] } {
+/** How one kind of screen asks; each answer is the index of a row. */
+interface RouteQuestions {
+	readonly model: (role: Role, rows: readonly MenuRow[]) => Promise<number>;
+	readonly effort: (role: Role, row: MenuRow) => Promise<number>;
+}
+
+/** Lead model, lead effort, helper model, helper effort. A model with one effort takes it without a question. */
+async function askRoute(ask: RouteQuestions): Promise<ModelRouteSelection> {
 	while (learnModels()) {
-		// Each call reads one list.
+		// Each call reads one list of the installed Codex.
 	}
-	return { leads: menuRows("lead"), helpers: menuRows("helper") };
-}
-
-/** Run the contract's lead + helper prompts. The caller decides when prompting is allowed. */
-export async function promptModelRoute(
-	rl: readline.Interface,
-	stdout: NodeJS.WritableStream,
-): Promise<ModelRouteSelection> {
-	const { leads, helpers } = offeredRows();
-	const leadIndex = await chooseIndex(rl, stdout, renderLeadModelMenu(), leads.length, 0);
-	const helperIndex = await chooseIndex(rl, stdout, renderHelperModelMenu(), helpers.length, 0);
-	return routeSelection(leads[leadIndex], helpers[helperIndex]);
-}
-
-function routeSelection(lead: MenuRow | undefined, helper: MenuRow | undefined): ModelRouteSelection {
-	if (lead === undefined || helper === undefined) {
-		throw new InstallError("LITCODEX_INSTALL_BAD_FLAG", "Model menu selection failed.", { flag: "--model" });
-	}
+	const choose = async (role: Role) => {
+		const rows = menuRows(role);
+		const row = rows[await ask.model(role, rows)];
+		const effort = row?.efforts[row.efforts.length > 1 ? await ask.effort(role, row) : 0];
+		if (row === undefined || effort === undefined) {
+			throw new InstallError("LITCODEX_INSTALL_BAD_FLAG", "Model menu selection failed.", { flag: "--model" });
+		}
+		return { ...row, effort };
+	};
+	const lead = await choose("lead");
+	const helper = await choose("helper");
 	return {
 		profile: lead.profile,
 		leadModel: lead.model,
@@ -159,27 +181,42 @@ function routeSelection(lead: MenuRow | undefined, helper: MenuRow | undefined):
 	};
 }
 
-function menuChoices(rows: readonly MenuRow[]): readonly CardChoice[] {
-	const width = Math.max(...rows.map((row) => row.model.length));
-	const effort = Math.max(...rows.map((row) => row.effort.length));
-	return rows.map((row) => ({
-		label: `${row.model.padEnd(width)} · ${row.effort.padEnd(effort)}`,
-		detail: row.note.replace(/^— /u, ""),
-		answer: `${row.model} · ${row.effort}`,
-	}));
+/** Run the contract's lead + helper prompts. The caller decides when prompting is allowed. */
+export function promptModelRoute(rl: readline.Interface, stdout: NodeJS.WritableStream): Promise<ModelRouteSelection> {
+	return askRoute({
+		model: (role, rows) =>
+			chooseIndex(
+				rl,
+				stdout,
+				role === "lead" ? renderLeadModelMenu() : renderHelperModelMenu(),
+				rows.length,
+				"model",
+			),
+		effort: (role, row) => chooseIndex(rl, stdout, renderEffortMenu(role, row), row.efforts.length, "effort"),
+	});
 }
 
-/** The same two questions as cards. */
-export async function chooseModelRoute(cards: InstallCards): Promise<ModelRouteSelection> {
-	const pick = async (title: string, work: string, rows: readonly MenuRow[]): Promise<MenuRow | undefined> => {
-		const choices = menuChoices(rows);
-		const note = `${work}; press Enter to take ${choices[0]?.answer ?? "the first row"}.`;
-		return rows[await cards.choose({ title, note, choices, initial: 0 })];
-	};
-	const { leads, helpers } = offeredRows();
-	const lead = await pick("Lead model", "Plans and reviews the work", leads);
-	const helper = await pick("Helper model", "Runs spawned and delegated agents", helpers);
-	return routeSelection(lead, helper);
+/** The same questions as cards. */
+export function chooseModelRoute(cards: InstallCards): Promise<ModelRouteSelection> {
+	const pick = (title: string, work: string, items: readonly MenuItem[]): Promise<number> =>
+		cards.choose({
+			title,
+			note: `${work}; press Enter to take ${items[0]?.label ?? "the first row"}.`,
+			choices: items.map(({ label, note }) => ({ label, detail: note.replace(/^— /u, "") })),
+			initial: 0,
+		});
+	return askRoute({
+		model: (role, rows) =>
+			role === "lead"
+				? pick("Lead model", "Plans and reviews the work", modelItems(rows))
+				: pick("Helper model", "Runs spawned and delegated agents", modelItems(rows)),
+		effort: (role, row) => {
+			const work = `How hard ${row.model} thinks`;
+			return role === "lead"
+				? pick("Lead effort", work, effortItems(row))
+				: pick("Helper effort", work, effortItems(row));
+		},
+	});
 }
 
 /** The route about to be written, and the Enter that starts the install. */

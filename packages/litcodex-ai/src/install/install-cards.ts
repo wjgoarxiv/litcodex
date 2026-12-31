@@ -88,8 +88,6 @@ interface Key {
 export interface CardChoice {
 	readonly label: string;
 	readonly detail?: string;
-	/** The short form shown once answered; `label` when absent. */
-	readonly answer?: string;
 }
 
 export type RowMark = "done" | "warn" | "fail" | "note";
@@ -322,7 +320,7 @@ export class InstallCards {
 		return this.ask({
 			title: question.title,
 			view: () => this.choiceRows(tag, question, at),
-			fold: (index) => choices[index]?.answer ?? choices[index]?.label ?? "",
+			fold: (index) => choices[index]?.label ?? "",
 			onKey: (text, name) => {
 				if (name === "return" || name === "enter") return { value: at };
 				if (name === "up" || name === "k") return move(at === 0 ? choices.length - 1 : at - 1);

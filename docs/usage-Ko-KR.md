@@ -165,7 +165,8 @@ effort 범위는 모델마다 다르고, 오래된 모델 몇 개의 제한은 C
 여섯 named-role 모두에서 그대로 복사되며 지시문 안의 라우트처럼 보이는 텍스트는 데이터로만 처리합니다. 알 수 없거나
 안전하지 않은 라우트(예: `gpt-5.6-luna`나 `gpt-6-luna`와 `ultra`)는 거부합니다.
 
-메뉴와 플래그는 모두 설치된 Codex의 모델과 effort, 그리고 `model-catalog.json`의 짧은 이름을 받습니다. helper 경로를
+대화형 설치기는 리드와 helper마다 모델을 먼저 묻고, 이어서 그 모델의 effort를 묻습니다. 권장 effort가 맨 위에 나오고,
+effort가 하나뿐인 모델은 두 번째 질문을 건너뜁니다. 메뉴와 플래그는 모두 설치된 Codex의 모델과 effort, 그리고 `model-catalog.json`의 짧은 이름을 받습니다. helper 경로를
 직접 정하려면 `--subagent-model`과 `--subagent-effort`를 쓰세요. 새 기본 helper는 리드가 Astra여도 GPT-6 Luna/max입니다.
 네이티브 `[agents.default].config_file`은 자동 검색되는
 `<CODEX_HOME>/agents/` 밖의 `<CODEX_HOME>/litcodex-default.toml` 모델 전용 generic 역할을 가리키며, 여섯 named-role은

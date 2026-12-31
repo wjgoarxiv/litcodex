@@ -598,7 +598,8 @@ unsafe routes, such as `gpt-5.6-luna` or `gpt-6-luna` with `ultra`.
 
 Since 0.4.2 the interactive installer asks for the LEAD model (plans and reviews) and the HELPER
 model (spawned/delegated agents) with numbered menus, drawn as question cards on a terminal, and shows the model
-route before any write. Both menus and the flags take the models and efforts that your installed Codex lists, plus the
+route before any write. For each it asks for the model first and then for that model's effort, the recommended one
+listed first; a model with a single effort skips the second question. The menus and the flags take the models and efforts that your installed Codex lists, plus the
 short names from `model-catalog.json`; `--subagent-model` and `--subagent-effort` select an explicit helper route. The fresh/default helper is GPT-6 Luna/max even
 when the lead is Astra. The native Codex `[agents.default].config_file`
 binding points to the installed model-only generic role at `<CODEX_HOME>/litcodex-default.toml`, outside the

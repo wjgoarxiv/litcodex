@@ -13,8 +13,8 @@ npm exec --yes --package @litfamily/litcodex@1.1.27 -- litcodex install
 ```
 
 설치기는 Codex 안에 LitCodex 자리를 만듭니다. 플러그인과 훅, 에이전트를 등록하고,
-`~/.codex/config.toml`에서는 자기가 관리하는 항목만 고칩니다. 설치 중에 세 가지를 묻습니다. 어떤 모델이
-작업을 이끌지, 어떤 모델이 거들지, 답변을 어떤 스타일로 받을지입니다. 설치 자체가 끝나면 한 가지를 더 묻습니다.
+`~/.codex/config.toml`에서는 자기가 관리하는 항목만 고칩니다. 설치 중에 어떤 모델이
+작업을 이끌고 추론 수준은 얼마로 할지, 어떤 모델이 거들고 그 추론 수준은 얼마로 할지, 답변을 어떤 스타일로 받을지 묻습니다. 설치 자체가 끝나면 한 가지를 더 묻습니다.
 전역 `~/.codex/AGENTS.md`에 짧은 LitFamily 블록을 넣을지입니다. 예라고 하면 쓰고, 아니오라면 파일을 그대로 두고
 꺼짐으로 기억하고, `install --yes`는 예로 답하고, `--no-agent-file`은 건너뜁니다. 예라고 했고 전에 정해 둔 적이 없으면
 AI 저작 표시를 넣지 말라는 한 줄도 블록에 넣을지 마지막으로 묻습니다. 새로 설치하면 이끄는 쪽(리드)은
@@ -96,11 +96,12 @@ Windows에서 돌 수 없어서 `BLOCKED_UNSUPPORTED_PYTHON_POSIX_RUNTIME`으로
 사진을 짧게 하려고 뺀 줄은 사진마다 설명에 적었습니다. 사진은 Codex CLI 0.162와 0.163에서 만들었으며, Codex 버전에 따라 훅 줄의 표현이나
 위치가 조금 다를 수 있습니다.
 
-대화형으로 실행하면 설치기가 네 가지를 묻습니다. 어떤 모델이 이끌지, 어떤 모델이 거들지, 답변을 어떤 스타일로 받을지,
+대화형으로 실행하면 설치기가 여섯 가지를 묻습니다. 어떤 모델이 이끌지, 그 모델의 추론 수준, 어떤 모델이 거들지, 그 모델의 추론 수준, 답변을 어떤 스타일로 받을지,
 컨텍스트 창의 몇 퍼센트에서 LIT이 핸드오프를 남길지입니다. 마지막은 다이얼이며 [자동 핸드오프](./auto-handoff-Ko-KR.md#설치할-때-기본값-고르기)에 있습니다.
 질문마다 카드가 하나씩 나옵니다. 방향키로 옮기거나 줄 번호를 치고 Enter를 누르세요. Enter만 누르면 강조된 기본값이
-골라집니다. 권장 모델과 현재 출력 스타일입니다. 모델 카드에는 설치된 Codex가 지원하는 모델이 나오고, 지금 쓰는 LitCodex보다
-나중에 나온 모델에는 "new in your Codex"라는 표시가 붙습니다. 답한 카드는 한 줄로 접힙니다. 마지막 카드는 설치기가 쓰려는 경로를
+골라집니다. 권장 모델과 모델마다 권장하는 추론 수준, 현재 출력 스타일입니다. 모델 카드에는 설치된 Codex가 지원하는 모델이 나오고, 지금 쓰는 LitCodex보다
+나중에 나온 모델에는 "new in your Codex"라는 표시가 붙습니다. 모델을 고르면 다음 카드에 그 모델의 추론 수준만 나오고, 추론 수준이 하나뿐인 모델은
+이 카드를 건너뜁니다. 답한 카드는 한 줄로 접힙니다. 마지막 카드는 설치기가 쓰려는 경로를
 보여 주고, 거기서 Enter를 누르기 전까지는 아무것도 쓰지 않습니다. 설치 단계가 끝나면 전역 `~/.codex/AGENTS.md`에 짧은
 LitFamily 블록을 넣을지 묻고, `y`와 `n`이나 방향키로 답합니다. 어느 카드에서든 Ctrl+C로 멈출 수 있고, Esc는 답으로 치지 않습니다.
 
@@ -108,7 +109,7 @@ LitFamily 블록을 넣을지 묻고, `y`와 `n`이나 방향키로 답합니다
 그립니다. 파이프, CI, `--yes`, `TERM=dumb`, 더 작은 창에서는 예전처럼 글자로만 묻고 출력합니다. 배경이 어두운 트루컬러
 터미널에서는 알약과 강조된 줄, 버튼의 끝이 HUD와 똑같은 기준으로 둥글게 나옵니다([둥근 끝](#둥근-끝)).
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-install-questions-dark.webp" /><img src="./assets/screens/screen-install-questions-light.webp" width="688" alt="터미널 창에서 litcodex install을 실행한 화면입니다. LIT 1/7 &quot;Lead model&quot; 카드에는 &quot;Plans and reviews the work; press Enter to take gpt-6.3-astra · xhigh.&quot;라고 나오고, 57줄 중 첫 열두 줄이 보이며 gpt-6.3-astra · xhigh가 recommended lead이자 default로 강조되어 있습니다. 그 아래 접힌 답 세 줄은 Lead model gpt-6.3-astra · xhigh, Helper model gpt-6-luna · max, Output style ELI5 (English)입니다. LIT 4/7 &quot;Ready to install&quot; 카드에는 Provider openai, Lead, Helpers, Writes ~/.codex/config.toml (managed keys only)와 Install 버튼, &quot;Ctrl+C stop, nothing written yet&quot;가 있습니다." /></picture><br /><sub>임시 홈에서 끝을 둥글게 켜고 실제 litcodex install을 실행해 캡처했습니다. 시작 배너와 두 번째, 세 번째 카드는 뺐습니다. …는 뺀 자리입니다.</sub></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-install-questions-dark.webp" /><img src="./assets/screens/screen-install-questions-light.webp" width="688" alt="터미널 창에서 litcodex install을 실행한 화면입니다. LIT 1/7 &quot;Lead model&quot; 카드에는 &quot;Plans and reviews the work; press Enter to take gpt-6.3-astra · xhigh.&quot;라고 나오고, 57줄 중 첫 열두 줄이 보이며 gpt-6.3-astra · xhigh가 recommended lead이자 default로 강조되어 있습니다. 그 아래 접힌 답 세 줄은 Lead model gpt-6.3-astra · xhigh, Helper model gpt-6-luna · max, Output style ELI5 (English)입니다. LIT 4/7 &quot;Ready to install&quot; 카드에는 Provider openai, Lead, Helpers, Writes ~/.codex/config.toml (managed keys only)와 Install 버튼, &quot;Ctrl+C stop, nothing written yet&quot;가 있습니다." /></picture><br /><sub>임시 홈에서 끝을 둥글게 켜고 실제 litcodex install을 실행해 캡처했습니다. 시작 배너와 두 번째, 세 번째 카드는 뺐습니다. …는 뺀 자리입니다. 모든 모델과 추론 수준을 첫 카드 한 목록에 보여 주던 이전 버전의 화면입니다.</sub></p>
 
 그 Enter 뒤에는 카드 하나가 모든 검사와 단계를 먼저 보여 주고, 도는 단계와 끝난 단계를 차례로 표시합니다. 탈 없이 끝나면
 카드가 한 줄로 접힙니다. Codex가 늘 하는 말은 빼고, 다른 말을 하면 영수증 카드에 남깁니다. 마지막은 영수증

@@ -28,12 +28,12 @@ export const AGENT_STOP =
 export const inCodexAgent = (env: NodeJS.ProcessEnv): boolean =>
 	Boolean(env["CODEX_THREAD_ID"] || env["CODEX_SANDBOX"]);
 
-const route = (row: { readonly model: string; readonly effort: string } | undefined): string =>
-	`${row?.model} · ${row?.effort}`;
+const route = (row: { readonly model: string; readonly efforts: readonly string[] } | undefined): string =>
+	`${row?.model} · ${row?.efforts[0]}`;
 
 const question = (title: string, rest: string) => ({ title, line: `${title}${rest}` });
 
-/** The installer's own questions, in the order its cards ask them. */
+/** The installer's own questions, in the order its cards ask them; a model and its effort share one line. */
 export const INSTALL_QUESTIONS: readonly { readonly title: string; readonly line: string }[] = [
 	question(
 		"Lead model",

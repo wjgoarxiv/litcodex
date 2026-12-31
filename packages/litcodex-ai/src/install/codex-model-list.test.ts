@@ -17,10 +17,10 @@ import type readline from "node:readline/promises";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import { dispatch } from "../cli.js";
-import { FALLBACK_CATALOG, setModelSources } from "../config-migration/catalog.js";
+import { FALLBACK_CATALOG, modelsOf, setModelSources } from "../config-migration/catalog.js";
 import type { SpawnLike } from "./codex.js";
 import { askInstalledCodex } from "./host-capabilities.js";
-import { menuRows, promptModelRoute, renderHelperModelMenu, renderLeadModelMenu } from "./install-model-prompt.js";
+import { menuRows, promptModelRoute } from "./install-model-prompt.js";
 
 const BIN = fileURLToPath(new URL("../../bin/litcodex.js", import.meta.url));
 const roots: string[] = [];
@@ -292,46 +292,105 @@ describe("the menus and the plain dispatcher", () => {
 		(_cmd, args) => ({ status: 0, stdout: args.includes("--bundled") ? bundled : live });
 	const list = (...models: readonly unknown[]) => JSON.stringify({ models });
 	const env = { CODEX_BIN: "/fake/codex" };
+	/** Answers the plain questions in order, then Enter; returns the route and what was on the screen. */
+	const plain = async (...answers: string[]) => {
+		const shown: string[] = [];
+		const route = await promptModelRoute(
+			{
+				question: async (prompt: string) => {
+					shown.push(prompt);
+					return answers.shift() ?? "";
+				},
+			} as unknown as readline.Interface,
+			{ write: (chunk: string) => shown.push(chunk) } as unknown as NodeJS.WritableStream,
+		);
+		const text = shown.join("");
+		return { route, text, titles: text.match(/^Choose .*$/gmu) };
+	};
 	const fs = { existsSync: () => true, readFileSync: () => "" };
+
+	it("Enter through everything takes the default route, model first and then its effort", async () => {
+		askInstalledCodex(env, fs, spawn(list(ASTRA, NEW, HIDDEN), list(LIVE_ONLY)));
+		const { route, titles } = await plain();
+		expect(route).toEqual({
+			profile: "astra",
+			leadModel: "gpt-6.3-astra",
+			effort: "xhigh",
+			subagentModel: "gpt-6-luna",
+			subagentEffort: "max",
+		});
+		expect(titles).toEqual([
+			"Choose the LEAD model (plans and reviews).",
+			"Choose the LEAD effort for gpt-6.3-astra.",
+			"Choose the HELPER model (spawned/delegated agents).",
+			"Choose the HELPER effort for gpt-6-luna.",
+		]);
+	});
 
 	it("shows new models right after the recommended one, in both menus, and returns the picked row", async () => {
 		askInstalledCodex(env, fs, spawn(list(ASTRA, NEW, HIDDEN), list(LIVE_ONLY)));
-		const text: string[] = [];
-		const answers = ["8", "1"];
-		const picked = await promptModelRoute(
-			{ question: async () => answers.shift() ?? "" } as unknown as readline.Interface,
-			{ write: (chunk: string) => text.push(chunk) } as unknown as NodeJS.WritableStream,
-		);
-		expect(
-			menuRows("lead")
-				.map((r) => `${r.model}/${r.effort}`)
-				.slice(0, 13),
-		).toEqual([
-			...["xhigh", "low", "medium", "high", "max", "ultra", "persistent"].map((e) => `gpt-6.3-astra/${e}`),
-			...["xhigh", "low", "hyperfocus"].map((e) => `gpt-7-astra/${e}`),
-			...["low", "hyperfocus"].map((e) => `gpt-7-luna/${e}`),
-			"gpt-6.2-sol/xhigh",
+		const { route, text } = await plain("1", "2", "0", "1");
+		expect(menuRows("lead").slice(0, 4)).toMatchObject([
+			{ model: "gpt-6.3-astra", efforts: ["xhigh", "low", "medium", "high", "max", "ultra", "persistent"] },
+			{ model: "gpt-7-astra", efforts: ["xhigh", "low", "hyperfocus"] },
+			{ model: "gpt-7-luna", efforts: ["low", "hyperfocus"] },
+			{ model: "gpt-6.2-sol" },
 		]);
 		expect(
 			menuRows("helper")
 				.map((r) => r.model)
-				.filter((id, at, all) => all.indexOf(id) === at)
 				.slice(0, 3),
 		).toEqual(["gpt-6-luna", "gpt-7-astra", "gpt-7-luna"]);
-		expect(text.join("")).toMatch(/gpt-7-astra +· xhigh +— new in your Codex\n/u);
-		expect(text.join("")).not.toContain("codex-hidden");
-		expect(picked).toEqual({
+		expect(text).toMatch(/ 1\. gpt-7-astra +— new in your Codex\n/u);
+		expect(text).not.toContain("codex-hidden");
+		expect(route).toEqual({
 			profile: "astra",
 			leadModel: "gpt-7-astra",
-			effort: "low",
+			effort: "hyperfocus",
 			subagentModel: "gpt-6-luna",
 			subagentEffort: "high",
 		});
-		for (const menu of [renderLeadModelMenu(), renderHelperModelMenu()]) {
-			const lines = menu.split("\n").slice(1);
-			expect(new Set(lines.map((line) => line.indexOf("·"))).size).toBe(1);
-			expect(new Set(lines.flatMap((line) => (line.includes("—") ? [line.indexOf("—")] : []))).size).toBe(1);
+	});
+
+	it.each([
+		["our own list", "", ""],
+		["what Codex adds", list(ASTRA, NEW, HIDDEN), list(LIVE_ONLY)],
+	])("the two questions reach every pair a role may take, once, and no other: %s", async (_name, bundled, live) => {
+		const reached = { lead: [] as string[], helper: [] as string[] };
+		askInstalledCodex(env, fs, spawn(bundled, live));
+		await plain();
+		for (const role of ["lead", "helper"] as const) {
+			for (const [at, row] of menuRows(role).entries()) {
+				for (const index of row.efforts.keys()) {
+					const { route } = await plain(...(role === "lead" ? [] : ["", ""]), String(at), String(index));
+					reached[role].push(
+						role === "lead"
+							? `${route.leadModel}/${route.effort}`
+							: `${route.subagentModel}/${route.subagentEffort}`,
+					);
+				}
+			}
+			const allowed = modelsOf().flatMap((model) =>
+				model.installerMenu[role].map((effort) => `${model.id}/${effort}`),
+			);
+			expect(reached[role].sort()).toEqual(allowed.sort());
 		}
+	});
+
+	it("takes the only effort of a model without asking", async () => {
+		askInstalledCodex(env, fs, spawn(list(row("gpt-7-mono", ["hyperfocus"], 0)), ""));
+		const { route, titles } = await plain("1", "1");
+		expect(route).toMatchObject({ leadModel: "gpt-7-mono", effort: "hyperfocus" });
+		expect(route).toMatchObject({ subagentModel: "gpt-7-mono", subagentEffort: "hyperfocus" });
+		expect(titles?.filter((title) => title.includes("effort"))).toEqual([]);
+	});
+
+	it("refuses a row that is not there, in the model and in the effort question", async () => {
+		const [models, efforts] = [menuRows("lead").length, menuRows("lead")[0]?.efforts.length];
+		await expect(plain(String(models))).rejects.toThrow(`Invalid model selection: ${models}`);
+		await expect(plain("0", String(efforts))).rejects.toThrow(`Invalid effort selection: ${efforts}`);
+		await expect(plain("0", "0", "x")).rejects.toThrow("Invalid model selection: x");
+		await expect(plain("0", "0", "0", "-1")).rejects.toThrow("Invalid effort selection: -1");
 	});
 
 	it("reads a list longer than the 1 MiB Node keeps by default", () => {

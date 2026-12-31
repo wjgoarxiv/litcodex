@@ -13,8 +13,8 @@ npm exec --yes --package @litfamily/litcodex@1.1.27 -- litcodex install
 ```
 
 The installer sets LitCodex up inside Codex. It registers the plugin, its hooks and its agents, and
-it changes only the keys it manages in `~/.codex/config.toml`. Along the way it asks three questions:
-which model leads, which model helps, and which output style you like. Once the install itself is done,
+it changes only the keys it manages in `~/.codex/config.toml`. Along the way it asks
+which model leads and at which effort, which model helps and at which effort, and which output style you like. Once the install itself is done,
 it asks one more: whether to add the short LitFamily block to the global `~/.codex/AGENTS.md` — yes writes
 it, no leaves the file alone and remembers off, `install --yes` answers yes, and `--no-agent-file` skips it. If you
 say yes and have not chosen before, a last question asks whether the block should also ask for no AI attribution.
@@ -98,11 +98,12 @@ Five pictures show what LitCodex prints, from the first install to your first ta
 real program in a temporary home, and each caption says which lines were cut to keep the picture short. They come
 from Codex CLI 0.162 and 0.163; other Codex versions may word or place hook lines a little differently.
 
-Run interactively, the installer asks four questions: which model leads, which model helps, which output style
-you like, and at what percent of the context window LIT saves a handoff (a dial; see
+Run interactively, the installer asks six questions: which model leads, that model's effort, which model helps, that
+model's effort, which output style you like, and at what percent of the context window LIT saves a handoff (a dial; see
 [automatic handoff](./auto-handoff.md#choose-the-default-when-you-install)). Each one is a card. Move with the arrow keys, or type a row's number, and press Enter; Enter alone keeps the
-highlighted default: the recommended models and your current output style. The model cards list what your installed Codex
-offers; a model newer than your LitCodex carries the note "new in your Codex". Answered cards fold to one line each. The
+highlighted default: the recommended models, the recommended effort of each and your current output style. The model cards list what your installed Codex
+offers; a model newer than your LitCodex carries the note "new in your Codex". The effort card after each one lists only
+the efforts of the model you picked, and a model with a single effort skips it. Answered cards fold to one line each. The
 last card lists the route the installer is about to write, and nothing is written until you press Enter there. After
 the steps it asks about the short LitFamily block for the global `~/.codex/AGENTS.md`, with `y` and `n` or the arrow
 keys. Ctrl+C stops at any card, and Esc never answers one.
@@ -112,7 +113,7 @@ UTF-8 draws them in plain ASCII. Pipes, CI, `--yes`, `TERM=dumb` and smaller win
 On a dark truecolor terminal the pills, the highlighted row and the buttons end round where the HUD's do, by the same
 rule (see [Round ends](#round-ends)).
 
-<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-install-questions-dark.webp" /><img src="./assets/screens/screen-install-questions-light.webp" width="688" alt="A terminal window running litcodex install. The card LIT 1/7, &quot;Lead model&quot;, says &quot;Plans and reviews the work; press Enter to take gpt-6.3-astra · xhigh.&quot; and shows the first twelve of 57 rows with gpt-6.3-astra · xhigh highlighted as the recommended lead and default. Three folded answers follow: Lead model gpt-6.3-astra · xhigh, Helper model gpt-6-luna · max, Output style ELI5 (English). The card LIT 4/7, &quot;Ready to install&quot;, lists Provider openai, Lead, Helpers and Writes ~/.codex/config.toml (managed keys only), with an Install button and &quot;Ctrl+C stop, nothing written yet&quot;." /></picture><br /><sub>Captured from a real litcodex install in a temporary home, with the round ends on. The start banner and the second and third cards are cut; each … marks a cut.</sub></p>
+<p><picture><source media="(prefers-color-scheme: dark)" srcset="./assets/screens/screen-install-questions-dark.webp" /><img src="./assets/screens/screen-install-questions-light.webp" width="688" alt="A terminal window running litcodex install. The card LIT 1/7, &quot;Lead model&quot;, says &quot;Plans and reviews the work; press Enter to take gpt-6.3-astra · xhigh.&quot; and shows the first twelve of 57 rows with gpt-6.3-astra · xhigh highlighted as the recommended lead and default. Three folded answers follow: Lead model gpt-6.3-astra · xhigh, Helper model gpt-6-luna · max, Output style ELI5 (English). The card LIT 4/7, &quot;Ready to install&quot;, lists Provider openai, Lead, Helpers and Writes ~/.codex/config.toml (managed keys only), with an Install button and &quot;Ctrl+C stop, nothing written yet&quot;." /></picture><br /><sub>Captured from a real litcodex install in a temporary home, with the round ends on. The start banner and the second and third cards are cut; each … marks a cut. The picture is from an earlier release, whose first card listed every model with every effort.</sub></p>
 
 After that Enter one card names every check and step up front and marks each as it runs and finishes. A clean run folds
 it to one line. Codex's usual messages are left out; anything else it says is kept on the receipt card. The

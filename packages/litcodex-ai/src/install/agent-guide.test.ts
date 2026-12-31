@@ -118,7 +118,10 @@ describe("what binds the guide, the parser, the questions and the READMEs", () =
 	});
 
 	it("the questions are the cards' own, in the order they are asked", () => {
-		const models = [...source("install-model-prompt.ts").matchAll(/pick\("([^"]+)"/gu)].map((found) => found[1]);
+		// One line asks for a model with its effort; the cards ask for the effort right after the model.
+		const picks = [...source("install-model-prompt.ts").matchAll(/pick\("([^"]+)"/gu)].map((found) => found[1]);
+		const models = picks.filter((title) => title?.endsWith(" model"));
+		expect([...picks].sort()).toEqual(["Helper effort", "Helper model", "Lead effort", "Lead model"]);
 		const ready = [...source("install-model-prompt.ts").matchAll(/title: "([^"]+)"/gu)].map((found) => found[1]);
 		const cards = [...source("index.ts").matchAll(/title: "([^"]+)"/gu)].map((found) => found[1]);
 		const titles = INSTALL_QUESTIONS.map(({ title }) => title);
@@ -133,11 +136,11 @@ describe("what binds the guide, the parser, the questions and the READMEs", () =
 	it("the defaults are the installer's", () => {
 		const [lead, helper] = [LEAD_MENU_ROWS[0], HELPER_MENU_ROWS[0]];
 		const opts = parseInstallOptions([], { env: { CODEX_HOME: "/x" }, repoRoot: "/r" });
-		expect([opts.leadModel, opts.effort]).toEqual([lead?.model, lead?.effort]);
-		expect([opts.subagentModel, opts.subagentEffort]).toEqual([helper?.model, helper?.effort]);
+		expect([opts.leadModel, opts.effort]).toEqual([lead?.model, lead?.efforts[0]]);
+		expect([opts.subagentModel, opts.subagentEffort]).toEqual([helper?.model, helper?.efforts[0]]);
 		for (const [name, text] of Object.entries(TEXTS)) {
-			expect(text, name).toContain(`${lead?.model} · ${lead?.effort}`);
-			expect(text, name).toContain(`${helper?.model} · ${helper?.effort}`);
+			expect(text, name).toContain(`${lead?.model} · ${lead?.efforts[0]}`);
+			expect(text, name).toContain(`${helper?.model} · ${helper?.efforts[0]}`);
 			expect(text, name).toContain(OUTPUT_STYLE_IDS.join("|"));
 		}
 	});

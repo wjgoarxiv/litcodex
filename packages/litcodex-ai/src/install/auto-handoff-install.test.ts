@@ -118,6 +118,12 @@ describe("--auto-handoff", () => {
 		const given = [...base, "--auto-handoff", "70"];
 		expect(questionCount(given, parse(given), io)).toBe(asked - 1);
 	});
+
+	it("counts two models, their two efforts and the route itself when no model flag is given", () => {
+		const io = { stdout: process.stdout, stderr: process.stderr, env: { CODEX_HOME: "/x" }, repoRoot: "/r" };
+		const count = (args: string[]) => questionCount(args, parse(args), io);
+		expect(count([]) - count(["--model", "gpt-6.3-astra"])).toBe(5);
+	});
 });
 
 describe.skipIf(process.platform === "win32")("the default from install to uninstall", { timeout: 60_000 }, () => {

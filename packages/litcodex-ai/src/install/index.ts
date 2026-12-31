@@ -238,7 +238,7 @@ function installCards(opts: InstallOptions, io: RouteIo): InstallCards | undefin
 export function questionCount(args: readonly string[], opts: InstallOptions, io: RouteIo): number {
 	const { codexHome, noAgentFile } = opts;
 	return (
-		(hasExplicitModelRouteFlags(args) ? 0 : 3) +
+		(hasExplicitModelRouteFlags(args) ? 0 : 5) +
 		(opts.style === undefined ? 1 : 0) +
 		(opts.autoHandoff === undefined ? 1 : 0) +
 		agentFileQuestionCount({ env: io.env, codexHome, version: PACKAGE_VERSION, noAgentFile }) +

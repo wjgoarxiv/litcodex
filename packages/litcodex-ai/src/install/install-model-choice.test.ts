@@ -8,6 +8,7 @@ import { modelContextsForWrites } from "./host-capabilities.js";
 import {
 	HELPER_MENU_ROWS,
 	LEAD_MENU_ROWS,
+	renderEffortMenu,
 	renderHelperModelMenu,
 	renderLeadModelMenu,
 	renderModelRouteSummary,
@@ -81,8 +82,8 @@ describe("install --model / --subagent-model matrix", () => {
 				.sort(),
 		);
 
-		const pairs = (rows: readonly { readonly model: string; readonly effort: string }[]) =>
-			rows.map((row) => `${row.model}/${row.effort}`).sort();
+		const pairs = (rows: readonly { readonly model: string; readonly efforts: readonly string[] }[]) =>
+			rows.flatMap((row) => row.efforts.map((effort) => `${row.model}/${effort}`)).sort();
 		const leadPairs = authoredModels.flatMap((model) =>
 			model.installer_menu.lead.map((effort) => `${model.id}/${effort}`),
 		);
@@ -145,7 +146,7 @@ describe("install --model / --subagent-model matrix", () => {
 				["lead", LEAD_MENU_ROWS],
 				["helper", HELPER_MENU_ROWS],
 			] as const) {
-				const offered = rows.filter((row) => row.model === id).map((row) => row.effort as string);
+				const offered = rows.find((row) => row.model === id)?.efforts ?? [];
 				for (const effort of efforts) if (!offered.includes(effort)) missing.push(`${role} ${id}/${effort}`);
 				expect(offered.filter((effort) => !efforts.includes(effort))).toEqual([]);
 			}
@@ -240,13 +241,13 @@ describe("install --model / --subagent-model matrix", () => {
 	it("leads the menu with GPT-6.3 Astra and recommends GPT-6.2 Sol as the coding-lead alternative", () => {
 		expect(GPT6_MODELS.astra).toBe("gpt-6.3-astra");
 		expect(GPT6_MODELS.sol).toBe("gpt-6.2-sol");
-		expect(LEAD_MENU_ROWS[0]).toMatchObject({ model: "gpt-6.3-astra", effort: "xhigh", profile: "astra" });
-		expect(renderLeadModelMenu()).toContain("gpt-6.3-astra · xhigh   — recommended lead");
-		expect(renderLeadModelMenu()).toContain("gpt-6.2-sol   · xhigh   — coding-lead alternative");
-		expect(renderHelperModelMenu()).toMatch(/gpt-6\.3-astra\s+· max/);
-		expect(renderHelperModelMenu()).not.toMatch(/gpt-6\.3-astra\s+· ultra/);
-		expect(renderHelperModelMenu()).toMatch(/gpt-6\.2-astra\s+· ultra/);
-		expect(renderHelperModelMenu()).toMatch(/gpt-6\.2-sol\s+· ultra/);
+		expect(LEAD_MENU_ROWS[0]).toMatchObject({ model: "gpt-6.3-astra", profile: "astra" });
+		expect(renderLeadModelMenu()).toContain("  0. gpt-6.3-astra  — recommended lead\n");
+		expect(renderLeadModelMenu()).toContain("  1. gpt-6.2-sol    — coding-lead alternative\n");
+		const helperEfforts = (id: string) => HELPER_MENU_ROWS.find((row) => row.model === id)?.efforts;
+		expect(helperEfforts("gpt-6.3-astra")).toEqual(["xhigh", "low", "medium", "high", "max"]);
+		expect(helperEfforts("gpt-6.2-astra")).toContain("ultra");
+		expect(helperEfforts("gpt-6.2-sol")).toContain("ultra");
 		const next = parseInstallOptions(["--model", "gpt-6.2-sol", "--effort", "ultra"], CONTEXT);
 		expect(next.leadModel).toBe("gpt-6.2-sol");
 		expect(next.profile).toBe("sol");
@@ -270,12 +271,12 @@ describe("install --model / --subagent-model matrix", () => {
 
 	it("keeps GPT-6.2 Astra, GPT-6 Astra, GPT-6.1 Sol and GPT-6 Sol selectable as the previous generation", () => {
 		const menu = renderLeadModelMenu();
-		expect(menu).toMatch(/gpt-6\.2-astra\s+· xhigh\s+— previous-generation GPT-6\.2 Astra/);
-		expect(menu).toMatch(/gpt-6-astra\s+· xhigh\s+— previous-generation GPT-6 Astra/);
-		expect(menu).toMatch(/gpt-6\.1-sol\s+· xhigh\s+— previous-generation GPT-6\.1 Sol/);
-		expect(menu).toMatch(/gpt-6-sol\s+· xhigh\s+— previous-generation/);
-		expect(menu).not.toMatch(/gpt-6(?:\.1)?-sol\s+· \w+\s+— coding-lead/);
-		expect(menu).not.toMatch(/gpt-6(?:\.2)?-astra\s+· \w+\s+— recommended lead/);
+		expect(menu).toMatch(/gpt-6\.2-astra\s+— previous-generation GPT-6\.2 Astra/);
+		expect(menu).toMatch(/gpt-6-astra\s+— previous-generation GPT-6 Astra/);
+		expect(menu).toMatch(/gpt-6\.1-sol\s+— previous-generation GPT-6\.1 Sol/);
+		expect(menu).toMatch(/gpt-6-sol\s+— previous-generation/);
+		expect(menu).not.toMatch(/gpt-6(?:\.1)?-sol\s+— coding-lead/);
+		expect(menu).not.toMatch(/gpt-6(?:\.2)?-astra\s+— recommended lead/);
 		for (const id of ["gpt-6.2-astra", "gpt-6-astra", "gpt-6.1-sol"]) {
 			const lead = parseInstallOptions(["--model", id, "--effort", "ultra"], CONTEXT);
 			expect(lead.leadModel).toBe(id);
@@ -394,45 +395,34 @@ describe("installer menus and summary card (contract snapshot)", () => {
 		expect(() => assertRowsUseBundledCatalog([{ model: "gpt-fictional" }])).toThrow("gpt-fictional");
 	});
 
-	it("renders the LEAD menu from every authored installer row", () => {
-		expect(LEAD_MENU_ROWS).toHaveLength(
-			authoredModels.reduce((count, model) => count + model.installer_menu.lead.length, 0),
-		);
-		expect(LEAD_MENU_ROWS.some((row) => row.model === "gpt-5.6")).toBe(false);
-		expect(LEAD_MENU_ROWS[0]).toMatchObject({
-			model: FALLBACK_CATALOG.current.model,
-			effort: FALLBACK_CATALOG.current.model_reasoning_effort,
-		});
-		for (const model of authoredModels.filter((entry) => entry.generation === "gpt-6")) {
-			for (const effort of model.supported_efforts) {
-				expect(renderLeadModelMenu()).toContain(`${model.id.padEnd(13)} · ${effort}`);
+	it.each([
+		["lead", LEAD_MENU_ROWS, renderLeadModelMenu, FALLBACK_CATALOG.current],
+		["helper", HELPER_MENU_ROWS, renderHelperModelMenu, FALLBACK_CATALOG.roles["default"]],
+	] as const)(
+		"renders one %s row per model and one effort row per effort, the default first",
+		(role, rows, render, preferred) => {
+			const offered = authoredModels.filter((model) => model.installer_menu[role].length > 0);
+			expect(rows.map((row) => row.model).sort()).toEqual(offered.map((model) => model.id).sort());
+			expect(rows.some((row) => row.model === "gpt-5.6")).toBe(false);
+			expect(rows[0]?.model).toBe(preferred?.model);
+			expect(rows[0]?.efforts[0]).toBe(preferred?.model_reasoning_effort);
+			expect(render().split("\n")).toHaveLength(1 + offered.length);
+			for (const [index, row] of rows.entries()) {
+				expect(render()).toContain(`\n  ${String(index).padStart(2)}. ${row.model}`);
+				const model = offered.find((entry) => entry.id === row.model);
+				expect(row.efforts[0]).toBe(model?.recommended_effort);
+				const [title, first, ...rest] = renderEffortMenu(role, row).split("\n");
+				expect(title).toBe(`Choose the ${role.toUpperCase()} effort for ${row.model}.`);
+				expect(first).toMatch(new RegExp(`^   0\\. ${row.efforts[0]} +— recommended$`, "u"));
+				expect(rest).toEqual(row.efforts.slice(1).map((effort, at) => `   ${at + 1}. ${effort}`));
 			}
-		}
-	});
+		},
+	);
 
-	it("renders the HELPER menu from every authored installer row", () => {
-		expect(HELPER_MENU_ROWS).toHaveLength(
-			authoredModels.reduce((count, model) => count + model.installer_menu.helper.length, 0),
-		);
-		expect(HELPER_MENU_ROWS.some((row) => row.model === "gpt-5.6")).toBe(false);
-		expect(HELPER_MENU_ROWS[0]).toMatchObject({
-			model: FALLBACK_CATALOG.roles["default"]?.model,
-			effort: FALLBACK_CATALOG.roles["default"]?.model_reasoning_effort,
-		});
-		for (const model of authoredModels.filter((entry) => entry.generation === "gpt-6")) {
-			for (const effort of model.supported_efforts) {
-				expect(renderHelperModelMenu()).toContain(`${model.id.padEnd(13)} · ${effort}`);
-			}
-		}
-	});
-
-	it("keeps the effort marker aligned across every rendered menu row", () => {
+	it("keeps the notes aligned across the rows of a model menu", () => {
 		for (const menu of [renderLeadModelMenu(), renderHelperModelMenu()]) {
-			const markerColumns = menu
-				.split("\n")
-				.slice(1)
-				.map((line) => line.indexOf("·"));
-			expect(new Set(markerColumns)).toEqual(new Set([20]));
+			const columns = menu.split("\n").flatMap((line) => (line.includes("—") ? [line.indexOf("—")] : []));
+			expect(new Set(columns).size).toBe(1);
 		}
 	});
 

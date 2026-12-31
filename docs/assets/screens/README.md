@@ -7,7 +7,8 @@ How each picture was made:
 
 - `screen-install-questions`: a real `litcodex install` with Codex CLI 0.178 in a temporary home, run in an 80-column
   terminal with the round ends on. The picture stacks two moments: the first card, then the folded answers above the fourth card. The start
-  banner and the second and third cards are cut. Each `…` marks a cut.
+  banner and the second and third cards are cut. Each `…` marks a cut. It predates the separate effort cards, so its
+  first card still lists every model with every effort.
 - `screen-install-receipt`: the same install, also two moments: the step card while the plugin step runs, then the folded
   steps above the receipt card. The Settings rows of the receipt card and the extensions notice are cut.
 - `screen-doctor`: a real `litcodex doctor` run in that home after the install. The start banner, the rows about model

@@ -632,28 +632,46 @@ describe("how the cards look", () => {
 });
 
 describe("the installer's own questions", () => {
-	it("offers the same rows, defaults and result as the plain menus", async () => {
+	/** Presses `keys` on one card after the other. */
+	const press = async (fake: ReturnType<typeof setup>, ...cards: string[]) => {
+		for (const keys of cards) {
+			await fake.ready();
+			for (const key of keys) fake.input.key(key);
+		}
+	};
+
+	it("asks for the model and then its effort, with the rows, defaults and result of the plain menus", async () => {
 		const fake = setup();
 		const pending = chooseModelRoute(fake.cards);
 		await fake.ready();
-		expect(fake.output.screen).toMatch(/❯ {2}0 gpt-6\.3-astra +· xhigh +recommended lead {2}default/u);
-		expect(fake.output.screen).toContain(`1/${LEAD_MENU_ROWS.length}`);
+		expect(fake.output.screen).toMatch(/❯ 0 gpt-6\.3-astra +recommended lead {2}default/u);
+		// Every model fits on the card, so nothing scrolls.
+		for (const { model } of LEAD_MENU_ROWS) expect(fake.output.screen).toContain(model);
+		expect(fake.output.screen).toContain(`0-${LEAD_MENU_ROWS.length - 1} jump`);
 		fake.input.key("\r");
 		await fake.ready();
-		expect(fake.output.screen).toContain("✓ Lead model           gpt-6.3-astra · xhigh");
-		for (const digit of String(HELPER_MENU_ROWS.length - 1)) fake.input.key(digit);
+		expect(fake.output.screen).toContain("✓ Lead model           gpt-6.3-astra");
+		expect(fake.output.screen).toContain("Lead effort");
+		expect(fake.output.screen).toContain("How hard gpt-6.3-astra thinks; press Enter to take xhigh.");
+		expect(fake.output.screen).toMatch(/❯ 0 xhigh +recommended {2}default/u);
 		fake.input.key("\r");
+		await fake.ready();
+		expect(fake.output.screen).toContain("✓ Lead effort          xhigh");
 		const last = HELPER_MENU_ROWS.at(-1);
+		await press(fake, `${HELPER_MENU_ROWS.length - 1}\r`);
+		await fake.ready();
+		expect(fake.output.screen).toContain(`How hard ${last?.model} thinks`);
+		await press(fake, "1\r");
 		expect(await pending).toEqual({
 			profile: LEAD_MENU_ROWS[0]?.profile,
 			leadModel: "gpt-6.3-astra",
 			effort: "xhigh",
 			subagentModel: last?.model,
-			subagentEffort: last?.effort,
+			subagentEffort: last?.efforts[1],
 		});
 	}, 60_000);
 
-	it("offers a model only the installed Codex lists right after the recommended one", async () => {
+	it("offers a model only the installed Codex lists right after the recommended one, and asks no single effort", async () => {
 		const row = (slug: string, efforts: readonly string[]) => ({
 			slug,
 			visibility: "list",
@@ -666,11 +684,8 @@ describe("the installer's own questions", () => {
 			const fake = setup();
 			const pending = chooseModelRoute(fake.cards);
 			await fake.ready();
-			expect(fake.output.screen).toMatch(/ 5 gpt-7-astra +· hyper +new in your Codex/u);
-			fake.input.key("5");
-			fake.input.key("\r");
-			await fake.ready();
-			for (const key of ["6", "\r"]) fake.input.key(key);
+			expect(fake.output.screen).toMatch(/ 1 gpt-7-astra +new in your Codex/u);
+			await press(fake, "1\r", "1\r");
 			expect(await pending).toEqual({
 				profile: "astra",
 				leadModel: "gpt-7-astra",
@@ -678,20 +693,23 @@ describe("the installer's own questions", () => {
 				subagentModel: "gpt-7-astra",
 				subagentEffort: "hyper",
 			});
+			expect(fake.output.screen).not.toContain("effort");
 		} finally {
 			setModelSources([]);
 		}
 	});
 
-	it("answers both model questions on a slow machine, where a card takes longer than 8 ms to listen", async () => {
+	it("answers every model question on a slow machine, where a card takes longer than 8 ms to listen", async () => {
 		const fake = setup({ settleMs: 60 });
 		const pending = chooseModelRoute(fake.cards);
-		await fake.ready();
-		fake.input.key("\r");
-		await fake.ready();
-		fake.input.key("\r");
-		const answers = await pending;
-		expect(answers.leadModel).toBe("gpt-6.3-astra");
+		await press(fake, "\r", "\r", "\r", "\r");
+		expect(await pending).toEqual({
+			profile: "astra",
+			leadModel: "gpt-6.3-astra",
+			effort: "xhigh",
+			subagentModel: "gpt-6-luna",
+			subagentEffort: "max",
+		});
 	}, 10_000);
 
 	it("starts the install only on Enter, after showing the route", async () => {

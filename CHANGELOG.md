@@ -4,6 +4,12 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+- On Windows, an update that runs in the background now renews the LIT card in the Tern terminal too. Before, the old card could stay there without a word.
+- The installer now asks for the model first and then for its effort, for the lead and for the helper. Each question is a short list: about 11 models, then the 5 to 7 efforts of the one you picked, with the recommended one first. Before, one list held every model with every effort, about 65 rows. Enter through all of them still gives the same models and efforts, everything you could pick before is still there, and a model with a single effort skips the second question.
+- In Tern's Console chat style the LIT card, the LIT picture above it and the status line start at the same place as the Codex input. They used to start 11 px to its left, and further with a larger font.
+
 ## [1.1.27] - 2026-12-31
 
 - A new Codex model or effort works without a new LitCodex release. The installer now asks your installed Codex which models and efforts it has, also offline and without a login, and you can pick any of them in the menu or with `--model`, `--effort`, `--subagent-model` and `--subagent-effort`; `litcodex config migrate` takes them too. A model LitCodex does not know yet is marked "new in your Codex". Before, the installer refused every model and effort that was not in its own list, such as `ultra` for GPT-6.3 Astra. The default models stay the same, an ordinary install or update still leaves a model you have set alone, and a name neither Codex nor LitCodex knows is still refused.
