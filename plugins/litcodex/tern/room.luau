@@ -7,6 +7,7 @@ export type Room = {
 	side: number, -- px of a chat that its card never gets
 	outer: string, -- the width of the card in the chat
 	inner: string, -- the same width in the input's part
+	wide: string?, -- the width in the chat of a card that is not as wide as its column
 	after: string?, -- the room right of the card in that part, where the card is not in the middle
 }
 
@@ -30,6 +31,7 @@ function room.of(style: string?, width: string?, font: number?): Room
 			side = EDGE + 12,
 			outer = "min(1040px, 100%)",
 			inner = "calc(min(1040px, 100%) + 12px - var(--cn-gut, 12px))",
+			wide = "calc(min(1040px, 100%) + 12px - 3ch)", -- that width is known in the input's part only
 			after = "max(0px, (100% - 1040px) / 2)",
 		}
 	end
@@ -42,15 +44,22 @@ function room.of(style: string?, width: string?, font: number?): Room
 	return { scale = scale, most = if width == "Full" then 9999 elseif width == "Wide" then 840 else 720, side = EDGE + (if width == "Full" then 160 else 32), outer = wide, inner = wide }
 end
 
+local function ask(settings: any, name: string): any
+	local ok, answer = pcall(function()
+		return settings:get(name)
+	end)
+	return if ok then answer else nil
+end
+
 --- What the user chose in Tern's settings. A Tern without one of them has its usual look.
 function room.chosen(settings: any): Room
-	local function ask(name: string): any
-		local ok, answer = pcall(function()
-			return settings:get(name)
-		end)
-		return if ok then answer else nil
-	end
-	return room.of(ask("surface_chat"), ask("chat_width"), tonumber(ask("ui_font_size") or ask("font_size")))
+	return room.of(ask(settings, "surface_chat"), ask(settings, "chat_width"), tonumber(ask(settings, "ui_font_size") or ask(settings, "font_size")))
+end
+
+--- The font of the user's terminal, one name or a list of them; "" when none is set.
+function room.font(settings: any): string
+	local name = ask(settings, "font_family")
+	return if type(name) == "string" then name else ""
 end
 
 return room

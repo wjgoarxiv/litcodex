@@ -5,17 +5,19 @@
 local tern = require("tern")
 local facts = require("./facts")
 local card = require("./card")
+local grid = require("./grid")
 local room = require("./room")
 local roster = require("./roster")
 
 local MAX_BYTES = 64 * 1024
 local PICTURES_MS = 150 -- what Tern needs to read new pictures
 local INPUT_MS = 5000 -- how often the numbers in a chat's own input are looked up
+local DRAW_SECONDS = 0.02 -- a look draws one new card and more only within this time; Tern stops a plugin for a while after 0.05
 local LIST_SECONDS = 15 -- how often Tern is asked for the state of every chat, in case a change was missed
 local TELL_AGAIN = 5 -- looks; then the other half hears them again, because it may have started anew and know nothing
 
 type Input = { at: number, five: number?, week: number?, five_reset: number?, week_reset: number? }
-type Drawn = { key: string, css: string, pictures: { string } }
+type Drawn = { where: string, key: string, css: string, pictures: { string }, most: number }
 type Work = { names: { [string]: boolean }, fresh: { [string]: boolean }, round: number }
 
 local ok, config = pcall(function()
@@ -29,7 +31,8 @@ local version: string? = if type(config.version) == "string" then config.version
 local inputs: { [number]: Input } = {}
 local drawn: { [number]: Drawn } = {}
 local works: { [number]: Work } = {} -- the badges each chat works at
-local evenings: { [string]: boolean } = {} -- the evenings the page has
+local evenings: { [string]: string } = {} -- the evenings the page has, each with the font of its letters
+local font = "" -- the user's
 local wanted: { [string]: { look: string, moves: boolean } } = {}
 local sheet, clock = "", ""
 local coming: string? = nil -- the sheet whose pictures Tern is reading
@@ -209,6 +212,8 @@ local function look(cx)
 	local kept: { [number]: Drawn }, working: { [number]: Work } = {}, {}
 	wanted = {}
 	local size = room.chosen(cx.settings)
+	font = room.font(cx.settings)
+	local began, late = os.clock(), false
 	for _, chat in chats(session) do
 		local pane = chat.pane
 		local ok, raw = pcall(tern.fs.read, string.format("%s/%d.json", dir, pane), MAX_BYTES)
@@ -220,7 +225,7 @@ local function look(cx)
 			end
 		end
 		if m then
-			m.room = size
+			m.room, m.font = size, font
 			if m.works and (states[pane] or "working") ~= "working" then
 				m.whose = nil -- the turn was interrupted, which no hook hears
 			end
@@ -236,21 +241,24 @@ local function look(cx)
 			local key = string.format("%s %s %d %s", chat.where, tern.json.encode({ status.five.percent or "", status.five.left or "", status.week.percent or "", status.week.left or "" }), work.round, tern.json.encode(m))
 			m.tool = tool
 			local one = drawn[pane]
-			if not one or one.key ~= key then
-				local css, own = card.sheet(chat.where, m, status, string.format("litcodex-%d-%d", pane, work.round), work.fresh)
-				one = { key = key, css = css, pictures = own }
+			if (not one or one.key ~= key) and not late then
+				local css, own, most = card.sheet(chat.where, m, status, string.format("litcodex-%d-%d", pane, work.round), work.fresh)
+				one = { where = chat.where, key = key, css = css, pictures = own, most = most }
+				late = os.clock() - began > DRAW_SECONDS
 			end
-			kept[pane] = one
-			table.insert(sheets, one.css)
-			table.move(one.pictures, 1, #one.pictures, #pictures + 1, pictures)
-			if m.tool then
-				table.insert(ticks, card.clock(chat.where, m, now))
+			if one and one.where == chat.where then -- or its card comes with the next look
+				kept[pane] = one
+				table.insert(sheets, one.css)
+				table.move(one.pictures, 1, #one.pictures, #pictures + 1, pictures)
+				if m.tool then
+					table.insert(ticks, card.clock(chat.where, m, now, one.most))
+				end
 			end
 		end
 	end
 	drawn, works = kept, working
 	for pane in inputs do
-		if not kept[pane] then
+		if not working[pane] then
 			inputs[pane] = nil
 		end
 	end
@@ -279,9 +287,9 @@ local function dusk()
 	for name, one in wanted do
 		for _, theme in { "dark", "light" } do
 			local key = name .. theme
-			if not evenings[key] then
-				evenings[key] = true
-				tern.css("evening-" .. string.lower(key), card.evening(one.look, theme, one.moves))
+			if evenings[key] ~= font then
+				evenings[key] = font
+				tern.css("evening-" .. string.lower(key), card.evening(one.look, theme, one.moves, font))
 				return
 			end
 		end
@@ -330,6 +338,7 @@ local function show_list(cx)
 		return
 	end
 	local model = roster.of(chats, list.folded)
+	model.font = grid.listed(room.font(cx.settings)) -- the sidebar knows no font of the terminal
 	local text = tern.json.encode(model)
 	if text == list.text then
 		return

@@ -54,6 +54,7 @@ local function draw(ui: any, model: any)
 	view.render(ui, "", nil, function(root)
 		local head = kit.el(root, "head", "button", {
 			class = "head",
+			["--litcodex-font"] = model.font,
 			["aria-expanded"] = if model.folded then "false" else "true",
 			on = { click = function(sender)
 				sender.send("head", "fold", "")
@@ -64,7 +65,7 @@ local function draw(ui: any, model: any)
 		kit.el(head, "sum", "span", { class = if model.asks > 0 then "sum ask" else "sum", text = model.sum, title = model.tip })
 		kit.el(head, "fold", "span", { class = if model.folded then "fold" else "fold open", icon = "chev-r" })
 		if not model.folded then
-			local list = kit.el(root, "list", "div", { class = "list" })
+			local list = kit.el(root, "list", "div", { class = "list", ["--litcodex-font"] = model.font })
 			for _, chat in model.chats do
 				draw_chat(list, chat)
 			end

@@ -666,7 +666,7 @@ appear by themselves. One small plugin puts both inside each chat, and a list of
 Codex does not tell its hooks when a command in the background ends, so neither says that nothing runs. A helper's task
 shows only where Codex gives it a name.
 
-Both move with the input, so they cover nothing, and every chat has its own, also side by side. A long status line
+Both use your Tern font and move with the input, so they cover nothing, and every chat has its own, also side by side. A long status line
 goes on in the next row. A chat less than 460 px high keeps one row of each. A number LitCodex does not know reads `--%`; context and limits come after the first answer.
 In a crowded split, two chats that touch the same edges of the window (the middle ones of four in a column) cannot be
 told apart, so neither shows a card.

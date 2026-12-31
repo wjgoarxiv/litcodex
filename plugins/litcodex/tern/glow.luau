@@ -1,54 +1,58 @@
--- What moves on the card itself while Codex works: the LIT mark and the badge of the stage breathe, a light sweeps over
--- that badge and the skill in use, a new badge opens with a flash, a comet runs along the upper edge and back along the
--- lower one, and a light walks the rail to the stage at work and those of running helpers. A badge is a film as the
--- evening is, with its frames a card's height apart, so that only one of them is ever in the card.
+-- What moves on the card itself while Codex works: the LIT mark and the badge of the stage breathe, a light runs over the
+-- cells of that badge and of the skill in use, a new badge opens with a flash, a comet runs along the upper edge and back
+-- along the lower one, and a light walks the rail to the stage at work and those of running helpers. A badge is a film as
+-- the evening is, with its frames more than a card's height apart, so that only one of them is ever in the card.
+
+local grid = require("./grid")
 
 local glow = {}
 
+local CELL = grid.CELL
 local BEATS, OPENING = 24, 12 -- frames of a round, and of a badge that opens
 local STEPS, SECONDS = 96, 4.8 -- two rounds: the comet needs one for each edge
-glow.COMET = 84 -- px, twelve cells
+glow.COMET = 12 * CELL -- px
 
-export type Badge = { x: number, y: number, wide: number, fill: { string }, breath: number, sweep: boolean, fresh: boolean }
-export type Light = { x: number, y: number, wide: number, cells: number, late: number }
+export type Badge = { x: number, y: number, cells: number, fill: { string }, breath: number, sweep: boolean, fresh: boolean }
+export type Light = { x: number, y: number, cells: number, late: number }
 
-local function stops(colours: { string }): string
-	local out = {}
-	for k, colour in colours do
-		out[k] = string.format('<stop offset="%.2f" stop-color="%s"/>', (k - 1) / math.max(1, #colours - 1), colour)
-	end
-	return table.concat(out)
-end
-
---- The film of one badge in a card `high` px high. Returns its size and its shapes.
-function glow.film(badge: Badge, high: number): (number, number, { string })
-	local wide = badge.wide
-	local out = { string.format('<defs><linearGradient id="f">%s</linearGradient><linearGradient id="b"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".62"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>', stops(badge.fill)) }
+--- The film of one badge, its frames `pitch` px apart. Returns its size and its shapes.
+function glow.film(badge: Badge, pitch: number): (number, number, string)
+	local cells = badge.cells
+	local out = {
+		string.format('<defs><clipPath id="c"><path d="%s"/></clipPath><g id="b" clip-path="url(#c)">%s</g><path id="w" fill="#fff" d="%s"/></defs>', grid.outline(cells), grid.steps(grid.graded(badge.fill, cells)), grid.outline(cells)),
+	}
 	local frames = if badge.fresh then BEATS + OPENING else BEATS
 	for k = 0, frames - 1 do
-		local y = k * high
+		local y = k * pitch
 		if k < BEATS then
+			table.insert(out, string.format('<use href="#b" y="%.1f"/>', y))
 			local lift = badge.breath * (0.5 - 0.5 * math.cos(2 * math.pi * k / BEATS))
-			table.insert(out, string.format('<rect y="%d" width="%.1f" height="18" rx="9" fill="url(#f)"/>', y, wide))
 			if lift > 0.01 then
-				table.insert(out, string.format('<rect y="%d" width="%.1f" height="18" rx="9" fill="#fff" fill-opacity="%.2f"/>', y, wide, lift))
+				table.insert(out, string.format('<use href="#w" y="%.1f" fill-opacity="%.2f"/>', y, lift))
 			end
 			if badge.sweep then
-				local beam = math.max(16, wide * 0.36)
-				local x = -beam + (wide + beam) * ((k / BEATS) * 1.3)
-				if x < wide then
-					table.insert(out, string.format('<clipPath id="c%d"><rect y="%d" width="%.1f" height="18" rx="9"/></clipPath><rect clip-path="url(#c%d)" x="%.1f" y="%d" width="%.1f" height="18" fill="url(#b)"/>', k, y, wide, k, x, y, beam))
+				local reach = math.max(2, cells * 0.2)
+				local beam = -reach + (cells + 2 * reach) * (k / BEATS) * 1.3
+				local lit = {}
+				for n = 0, cells - 1 do
+					local share = 0.6 * (1 - math.abs(n + 0.5 - beam) / reach)
+					if share > 0.04 then
+						table.insert(lit, string.format('<path fill-opacity="%.2f" d="M%.1f 0h7.8v16.5h-7.8z"/>', share, n * CELL))
+					end
+				end
+				if #lit > 0 then
+					table.insert(out, string.format('<g transform="translate(0 %.1f)"><g clip-path="url(#c)" fill="#fff" shape-rendering="crispEdges">%s</g></g>', y, table.concat(lit)))
 				end
 			end
 		else
 			-- It opens past its size, comes back, and cools down from white.
 			local t = (k - BEATS + 1) / OPENING
 			local size = math.min(1, 1 + 2.7 * (t - 1) ^ 3 + 1.7 * (t - 1) ^ 2)
-			local now = math.max(18, wide * size)
-			table.insert(out, string.format('<rect y="%d" width="%.1f" height="18" rx="9" fill="url(#f)"/><rect y="%d" width="%.1f" height="18" rx="9" fill="#fff" fill-opacity="%.2f"/>', y, now, y, now, 0.8 * (1 - t)))
+			local now = grid.outline(math.clamp(math.round(cells * size), 3, cells))
+			table.insert(out, string.format('<g transform="translate(0 %.1f)"><path fill="%s" d="%s"/><path fill="#fff" fill-opacity="%.2f" d="%s"/></g>', y, grid.along(badge.fill, 0.5), now, 0.8 * (1 - t), now))
 		end
 	end
-	return wide, frames * high, out
+	return cells * CELL, frames * pitch, table.concat(out)
 end
 
 --- The two comets, one for each edge, as pictures of the sheet: a head in `bright`, with a tail that cools down.
@@ -58,26 +62,27 @@ function glow.comets(bright: string): { string }
 end
 
 --- The keyframes that move all of it at once: a style has one position list, so every layer is in every step.
---- `before` and `after` are the places of the layers that stand still.
-function glow.keyframes(name: string, before: { string }, badges: { Badge }, lights: { Light }, after: { string }, high: number, edge: { from: number, ends: number, foot: number }, z: (number) -> string): string
+--- The lights lie over all else; `before` and `after` are the places of the layers that stand still. The edges lie at `line` px from the top of their row.
+function glow.keyframes(name: string, before: { string }, badges: { Badge }, lights: { Light }, after: { string }, pitch: number, edge: { from: number, ends: number, foot: number, line: number }, z: (number) -> string): string
 	local function step(k: number, opening: number?): string
-		local list = table.clone(before)
-		for _, badge in badges do
-			local beat = if opening and badge.fresh then BEATS + opening else (k // 2) % BEATS
-			table.insert(list, z(badge.x) .. " " .. z(badge.y - beat * high))
-		end
+		local list = {}
 		for _, light in lights do
 			local at = math.floor(((k / STEPS * 3.4 + light.late) % 1) * light.cells)
-			table.insert(list, z(light.x + at * light.wide) .. " " .. z(light.y))
+			table.insert(list, z(light.x + at * CELL) .. " " .. z(light.y))
+		end
+		table.move(before, 1, #before, #list + 1, list)
+		for _, badge in badges do
+			local beat = if opening and badge.fresh then BEATS + opening else (k // 2) % BEATS
+			table.insert(list, z(badge.x) .. " " .. z(badge.y - beat * pitch))
 		end
 		-- The comet keeps to the line: from behind the title to before the state, and back from the corner to the facts.
 		local u = k / (STEPS / 2)
 		if u < 1 then
-			table.insert(list, string.format("calc(%s + (100%% - %s) * %.4f) %s", z(edge.from), z(edge.from + edge.ends), u, z(8.8)))
+			table.insert(list, string.format("calc(%s + (100%% - %s) * %.4f) %s", z(edge.from), z(edge.from + edge.ends), u, z(edge.line)))
 			table.insert(list, "-200px 0")
 		else
 			table.insert(list, "-200px 0")
-			table.insert(list, string.format("calc(var(--litcodex-base) + max(0px, 100%% - var(--litcodex-base) - %s) * %.4f) %s", z(14), 2 - u, z(edge.foot + 8.8)))
+			table.insert(list, string.format("calc(var(--litcodex-base) + max(0px, 100%% - var(--litcodex-base) - %s) * %.4f) %s", z(12.2), 2 - u, z(edge.foot + edge.line)))
 		end
 		table.move(after, 1, #after, #list + 1, list)
 		return table.concat(list, ", ")

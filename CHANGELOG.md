@@ -6,6 +6,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 
+- The LIT card and the status line in Tern now look like the ones in a terminal, with the same letters, pills, gauges and sun, and they use the font you set in Tern. A new font shows at once.
 - Tern's sidebar now lists your Codex chats, from every tab of the window: the ones that wait for you first, then what failed, what finished while you looked elsewhere, what works and what rests. Each names its stage and title, its plan count, and the helpers it sent out with their task, tool and time. A click on a chat takes you there, and a click on the head folds the list.
 - The LIT card in Tern now says whose turn it is in its last row. While Codex works it shows how long this workflow usually takes on your computer (`usually 4–8 min`), or how long the rest of the plan may take (`about 13–19 min left`), from the fifth time on. At rest it says `helpers still work` or `nothing waits for you`. Codex does not tell its hooks when a background command ends, so neither the card nor the list says that nothing runs.
 - A helper that works on after the answer no longer turns a chat that waits for you back into a working one, on every LIT card.

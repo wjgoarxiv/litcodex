@@ -1,117 +1,127 @@
--- The evening of the card: half a sun with light running up it, stars, a shooting star and the sea. It is a film: the
--- frames stand one below the other in one picture without letters, and Tern moves the picture. Nothing here runs then.
+-- The evening of the card, in the cells of a terminal: half a sun of blocks with light running up it, stars, a shooting star
+-- and the sea, both as letters. It is a film: the frames stand one below the other in one picture, and Tern moves the
+-- picture. Nothing here runs then.
+
+local grid = require("./grid")
 
 local evening = {}
 
-evening.WIDE, evening.HIGH = 480, 58 -- px of a frame
-evening.SIDE = 214 -- px the sun takes with the sea and the stars on its right
+local CELL, ROW = grid.CELL, grid.ROW
+evening.SUN = 18 -- cells
+evening.BEFORE = 45 -- cells of a frame before the sun
+local WIDE = evening.BEFORE + evening.SUN + 27 -- cells of a frame
+local PITCH = 3 * ROW + 4.5 -- px from one frame to the next
 local FRAMES, SECONDS = 40, 4.8
-local CELL = 7.2
-local MID = evening.WIDE - 122 -- the middle of the sun
 local TURN = 2 * math.pi
 
-local SUN = {
-	"M%d %dA62 52 0 0 1 %d %dZ",
-	"M%d %dH%dA62 52 0 0 1 %d %dH%dA62 52 0 0 1 %d %dZ",
-}
--- In cells from the sun's left edge, with their row.
-local STARS = { { 0, -43 }, { 1, -38 }, { 0, -33 }, { 1, -30 }, { 0, -27 }, { 1, -21 }, { 0, -16 }, { 1, -11 }, { 0, -7 }, { 1, -4 }, { 0, 20.5 }, { 1, 23 } }
+-- Row and cell, from the sun's left edge.
+local STARS = { { 0, -36 }, { 0, -30 }, { 0, -18 }, { 0, -9 }, { 0, 22 }, { 0, 26 }, { 1, -40 }, { 1, -24 }, { 1, -13 }, { 1, -5 }, { 1, 20 }, { 1, 25 } }
+local DASH = { { "*", "#e6ebff" }, { "-", "#b3c0f8" }, { "-", "#9db0f6" }, { ".", "#7aa2f7" } }
 
-local function rgb(hex: string): (number, number, number)
-	return tonumber(string.sub(hex, 2, 3), 16) :: number, tonumber(string.sub(hex, 4, 5), 16) :: number, tonumber(string.sub(hex, 6, 7), 16) :: number
-end
--- In eight steps, so equal neighbours share one path.
-local kept: { [string]: string } = {}
-local function mixed(a: string, b: string, k: number): string
-	local n = math.clamp(math.round(k * 8), 0, 8) / 8
-	local key = a .. b .. n
-	if kept[key] then
-		return kept[key]
+-- The sun: the height of each column in eighths of a row, for each of its rows, with a slit over the lower two.
+local HEIGHTS: { { number } } = {}
+for row = 1, 3 do
+	HEIGHTS[row] = {}
+	for x = 1, evening.SUN do
+		local reach = (x - (evening.SUN + 1) / 2) / (evening.SUN / 2)
+		local full = math.round(math.sqrt(1 - reach * reach) * 24)
+		HEIGHTS[row][x] = math.clamp(full - (3 - row) * 8, 0, 9 - row)
 	end
-	local r, g, c = rgb(a)
-	local x, y, w = rgb(b)
-	kept[key] = string.format("#%02x%02x%02x", r + (x - r) * n, g + (y - g) * n, c + (w - c) * n)
-	return kept[key]
 end
 
 local function frame(k: number, sun: { string }, sea: { string }, faint: string, still: boolean, out: { string })
 	local t = k / FRAMES
-	local top = k * evening.HIGH
-	-- Every wave comes round a whole number of times, so the film has no seam.
-	local lines: { [string]: { string } } = {}
-	local function line(colour: string, wide: number, path: string)
-		local key = string.format('stroke="%s" stroke-width="%.1f"', colour, wide)
-		lines[key] = lines[key] or {}
-		table.insert(lines[key], path)
+	local top = k * PITCH
+	local runs: { [string]: { string } } = {}
+	local order = {}
+	local function put(letter: string, row: number, cell: number, colour: string, bold: boolean?)
+		local key = string.format('y="%.1f" fill="%s"%s', top + row * ROW + 12.5, colour, if bold then ' font-weight="700"' else "")
+		if not runs[key] then
+			runs[key] = {}
+			table.insert(order, key)
+		end
+		table.insert(runs[key], letter)
+		table.insert(runs[key], string.format("%.1f", (evening.BEFORE + cell + 0.5) * CELL))
 	end
-	for cell = -math.floor((MID - 4) / CELL), math.floor((evening.WIDE - 14 - MID) / CELL) do
-		local far = math.abs(cell)
-		if far * CELL > 65 then
-			local level = 1.05 - far / 34 + 0.62 * (math.sin(far * 0.62 - 2 * TURN * t) + 0.8 * math.sin(cell * 0.31 + TURN * t) + 0.6 * math.sin(cell * 1.37 - TURN * t))
+	-- Every wave comes round a whole number of times, so the film has no seam.
+	for x = 0, WIDE - 1 do
+		local cell = x - evening.BEFORE
+		if cell < 0 or cell >= evening.SUN then
+			local off = cell - (evening.SUN - 1) / 2
+			local far = math.abs(off)
+			local level = 1.05 - far / 34 + 0.62 * (math.sin(far * 0.62 - 2 * TURN * t) + 0.8 * math.sin(off * 0.31 + TURN * t) + 0.6 * math.sin(off * 1.37 - TURN * t))
 			if level >= 0.22 then
-				local hue = math.min(3.99, far / 13)
-				local colour = mixed(faint, mixed(sea[math.floor(hue) + 1], sea[math.floor(hue) + 2], hue % 1), math.min(1, 0.24 + level * 0.6))
-				local x, y = MID + cell * CELL - 3, top + 48
-				if level > 1 then
-					line(colour, if level > 1.5 then 1.9 else 1.4, string.format("M%.1f %dq1.7 -3.6 3.2 0t3.2 0", x, y))
-				elseif level > 0.55 then
-					line(colour, 1.4, string.format("M%.1f %dh4.4", x + 0.8, y))
-				else
-					line(colour, 1.6, string.format("M%.1f %dh.1", x + 3, y + 2))
-				end
+				local colour = grid.mixed(faint, grid.along(sea, math.round(far / 52 * 16) / 16), math.min(8, math.round((0.2 + level * 0.55) * 8)) / 8)
+				put(if level > 1 then "~" elseif level > 0.55 then "-" else ".", 2, cell, colour, level > 1.5)
 			end
 		end
 	end
 	for _, star in STARS do
 		local light = 0.5 + 0.5 * math.sin(TURN * t + star[2] * 2.1)
-		local x, y = MID - 62 + star[2] * CELL, top + 8 + star[1] * 19
-		local colour = mixed(faint, if star[2] % 2 == 1 then "#bb9af7" else "#7dcfff", 0.35 + 0.65 * light)
-		if light > 0.85 then
-			line(colour, 1.2, string.format("M%.1f %.1fv7M%.1f %.1fl6 3.4M%.1f %.1fl6 -3.4", x, y - 3.5, x - 3, y - 1.7, x - 3, y + 1.7))
-		elseif light > 0.45 then
-			line(colour, 1.2, string.format("M%.1f %.1fv6M%.1f %.1fh6", x, y - 3, x - 3, y))
-		else
-			line(colour, 1.6, string.format("M%.1f %.1fh.1", x, y))
-		end
+		put(if light > 0.85 then "*" elseif light > 0.45 then "+" else ".", star[1], star[2], grid.mixed(faint, if star[2] % 2 == 1 then "#bb9af7" else "#7dcfff", 0.35 + 0.65 * math.round(light * 8) / 8))
 	end
-	-- One shooting star a round, behind the sun: its head, two dashes and a point.
+	-- One shooting star a round, behind the sun.
 	local dash = (t * SECONDS - 0.4) / 1.1
 	if not still and dash >= 0 and dash < 1 then
-		local x, y = evening.WIDE - 16 - dash * 300, top + 8
-		line("#7aa2f7", 1.6, string.format("M%.1f %dh.1", x + 25, y))
-		line("#9db0f6", 1.3, string.format("M%.1f %dh5", x + 14, y))
-		line("#b3c0f8", 1.5, string.format("M%.1f %dh6", x + 6, y))
-		line("#e6ebff", 1.5, string.format("M%.1f %.1fv7M%.1f %.1fl6 3.4M%.1f %.1fl6 -3.4", x, y - 3.5, x - 3, y - 1.7, x - 3, y + 1.7))
-	end
-	for look, paths in lines do
-		table.insert(out, string.format('<path fill="none" %s stroke-linecap="round" d="%s"/>', look, table.concat(paths)))
-	end
-	local shapes = {
-		string.format(SUN[1], MID - 46, top + 20, MID + 46, top + 20),
-		string.format(SUN[2], MID - 49, top + 23, MID + 49, MID + 58, top + 38, MID - 58, MID - 49, top + 23),
-		string.format(SUN[2], MID - 60, top + 41, MID + 60, MID + 62, top + 55, MID - 62, MID - 60, top + 41),
-	}
-	for row, shape in shapes do
-		-- Light runs up the sun and ripples across it.
-		local stops = {}
-		for n = 0, 6 do
-			local heat = if still then 0.12 else 0.5 + 0.5 * math.sin(2 * TURN * t + (row - 1) * 1.5 + 0.55 * math.sin(n * 2.4 + TURN * t))
-			stops[n + 1] = string.format('<stop offset="%.2f" stop-color="%s"/>', n / 6, mixed(sun[row], "#ffffff", 0.45 * heat))
+		local head = math.round(evening.SUN + 22 - dash * 34)
+		for n, piece in DASH do
+			local cell = head + n - 1
+			if cell < 2 or cell > 15 then
+				put(piece[1], 0, cell, piece[2], n == 1)
+			end
 		end
-		table.insert(out, string.format('<linearGradient id="s%d-%d">%s</linearGradient><path fill="url(#s%d-%d)" d="%s"/>', k, row, table.concat(stops), k, row, shape))
 	end
+	for _, key in order do
+		local letters, places = {}, {}
+		for n = 1, #runs[key], 2 do
+			table.insert(letters, runs[key][n])
+			table.insert(places, runs[key][n + 1])
+		end
+		table.insert(out, string.format('<text %s x="%s">%s</text>', key, table.concat(places, " "), table.concat(letters)))
+	end
+	table.insert(out, '<g shape-rendering="crispEdges">')
+	for row = 1, 3 do
+		-- Light runs up the sun and ripples across it.
+		local from = 1
+		local function colour(x: number): string
+			local heat = if still then 0.25 else 0.5 + 0.5 * math.sin(2 * TURN * t + (row - 1) * 1.5 + 0.55 * math.sin(x * 0.8 + TURN * t))
+			return grid.mixed(sun[row], "#ffffff", 0.38 * math.round(heat * 12) / 12)
+		end
+		local now = colour(1)
+		for x = 1, evening.SUN do
+			local high, next = HEIGHTS[row][x], if x < evening.SUN then colour(x + 1) else ""
+			if next ~= now or HEIGHTS[row][x + 1] ~= high then
+				if high > 0 then
+					table.insert(out, string.format('<path fill="%s" d="M%.1f %.2fV%.2fH%.1fV%.2fz"/>', now, (evening.BEFORE + from - 1) * CELL, top + row * ROW, top + row * ROW - high * ROW / 8, (evening.BEFORE + x) * CELL, top + row * ROW))
+				end
+				from = x + 1
+			end
+			now = next
+		end
+	end
+	table.insert(out, "</g>")
 end
 
---- The film in these colours; `still` has its first frame alone.
-function evening.film(sun: { string }, sea: { string }, faint: string, still: boolean): (number, number, { string })
-	local out = {}
+--- The size of a film. Without it a picture keeps its own, which does not grow with the user's font.
+function evening.size(still: boolean): string
+	return string.format("%.1fpx %.1fpx", WIDE * CELL, PITCH * (if still then 1 else FRAMES))
+end
+
+--- The film in these colours, in the user's font; `still` has its first frame alone.
+function evening.film(sun: { string }, sea: { string }, faint: string, still: boolean, family: string?): string
+	local out = { '<g text-anchor="middle">' }
 	for k = 0, if still then 0 else FRAMES - 1 do
 		frame(k, sun, sea, faint, still, out)
 	end
-	return evening.WIDE, evening.HIGH * (if still then 1 else FRAMES), out
+	table.insert(out, "</g>")
+	return grid.picture(WIDE * CELL, PITCH * (if still then 1 else FRAMES), table.concat(out), family)
 end
 
-evening.PLAY = string.format("animation: litcodex-evening %.1fs steps(%d) infinite;", SECONDS, FRAMES)
-evening.KEYFRAMES = string.format("@keyframes litcodex-evening { from { background-position: 100%% 0; } to { background-position: 100%% -%dpx; } }", FRAMES * evening.HIGH)
+--- The keyframes and the animation of the picture that has the film as its last layer: a style has one position list, so
+--- the places `before` it are in both of them.
+function evening.play(name: string, before: string, x: string, y: string): (string, string)
+	local frames = string.format("@keyframes %s { from { background-position: %s%s %s; } to { background-position: %s%s calc(%s - %.1fpx); } }", name, before, x, y, before, x, y, FRAMES * PITCH)
+	return frames, string.format("animation: %s %.1fs steps(%d) infinite;", name, SECONDS, FRAMES)
+end
 
 return evening

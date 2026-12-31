@@ -6,7 +6,7 @@ button.head { gap: 6px; }
 button.row { gap: 7px; }
 button.head:hover, button.row:hover { background: color-mix(in srgb, var(--t1) 6%, transparent); }
 button:focus-visible { outline: 1.5px solid var(--t3); outline-offset: -1.5px; }
-.lit { padding: 0 6px; border-radius: 5px; font: 700 10px/15px var(--mono); color: #0b0f14; background: linear-gradient(90deg, #7dcfff, #7aa2f7, #bb9af7, #f7768e); }
+.lit { padding: 0 6px; border-radius: 5px; font: 700 10px/15px var(--litcodex-font, var(--mono)); color: #0b0f14; background: linear-gradient(90deg, #7dcfff, #7aa2f7, #bb9af7, #f7768e); }
 .of { color: var(--t3); }
 .sum { margin-left: auto; font-size: 11px; white-space: nowrap; color: var(--t3); }
 .sum.ask { color: var(--warn); }
@@ -26,7 +26,7 @@ button:focus-visible { outline: 1.5px solid var(--t3); outline-offset: -1.5px; }
 .name, .says, .what, .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .name { flex: 1; color: var(--t1); }
 .rest > .row .name { color: var(--t2); }
-.count { font: 11px/18px var(--mono); color: var(--t3); }
+.count { font: 11px/18px var(--litcodex-font, var(--mono)); color: var(--t3); }
 .line { display: flex; gap: 8px; padding: 0 8px 0 27px; font-size: 11px; line-height: 15px; }
 .chat:not(.ask, .failed) > .line { color: var(--t3); }
 .says { flex: 1; }
@@ -38,8 +38,8 @@ button:focus-visible { outline: 1.5px solid var(--t3); outline-offset: -1.5px; }
 .runs .dot { width: 6px; height: 6px; margin: 0 3px; border-radius: 50%; background: var(--ok); animation: pulse 1.6s ease-in-out infinite; }
 .what { color: var(--t2); }
 .back .what, .more { color: var(--t3); }
-.time { font: 10px/16px var(--mono); color: var(--t3); }
-.who { grid-column: 2 / 4; margin-top: -2px; font: 10px/14px var(--mono); color: var(--t3); }
+.time { font: 10px/16px var(--litcodex-font, var(--mono)); color: var(--t3); }
+.who { grid-column: 2 / 4; margin-top: -2px; font: 10px/14px var(--litcodex-font, var(--mono)); color: var(--t3); }
 .more { padding-left: 17px; font-size: 11px; line-height: 16px; }
 
 @keyframes pulse { 50% { opacity: 0.35; } }

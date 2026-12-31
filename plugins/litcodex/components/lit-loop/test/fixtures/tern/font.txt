@@ -1,0 +1,14 @@
+# The user changes the font while a chat is open, at last to a name that is none. The sheets are kept as files.
+size 1400 900
+ready
+agent-command "{dir}/chat.sh"
+block agent
+plugins expect "Ask"
+wait 6500
+shot font-own
+font-family "Courier New, Menlo"
+wait 6500
+shot font-changed
+font-family "A\"B'C\\D) <x> & 50% #1"
+wait 6500
+shot font-odd

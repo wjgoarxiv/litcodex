@@ -79,6 +79,42 @@ function plugin(to, panes, id = "litcodex", config = {}) {
 	writeFileSync(join(to, "config.json"), JSON.stringify({ dir: panes, ...config }));
 }
 
+/** Makes the copy in `to` keep every sheet it gives to Tern in `sheets`, numbered from the first to the last. */
+function kept(to, sheets) {
+	mkdirSync(sheets);
+	const path = join(to, "window.luau");
+	const code = readFileSync(path, "utf8").replaceAll("tern.css(", "give(");
+	const give = `local count = 1000
+local function give(name, css)
+	count += 1
+	tern.css(name, css)
+	tern.fs.write(string.format("${sheets}/%d-%s.css", count, name), css)
+end`;
+	writeFileSync(
+		path,
+		code.replace('local tern = require("tern")', (line) => `${line}\n${give}`),
+	);
+}
+
+/** The pictures in a sheet, as SVG. */
+const drawings = (css) =>
+	[...css.matchAll(/url\("data:image\/svg\+xml,([^"]*)"\)/gu)].map(([, svg]) => decodeURIComponent(svg));
+
+/** The words of the pictures in a sheet that do not stand in the middle of their cells, which are 7.8 px wide. */
+function besideTheGrid(css) {
+	return drawings(css).flatMap((svg) => {
+		const letters = [...svg.matchAll(/<text x='([^']*)'[^>]*>([^<]*)</gu)].flatMap(([, places, words]) => {
+			const signs = [...words.replace(/&\w+;/gu, "&")];
+			return places.split(" ").map((x, k) => {
+				const wide = /[\u1100-\u115f\uac00-\ud7a3\u{1f000}-\u{1faff}]/u.test(signs[k]) ? 2 : 1;
+				return { sign: signs[k], cell: x / 7.8 - wide / 2 };
+			});
+		});
+		const off = (cell) => cell - letters[0].cell - Math.round(cell - letters[0].cell);
+		return letters.filter(({ cell }) => Math.abs(off(cell)) > 0.02).map(({ sign }) => sign);
+	});
+}
+
 /** How high the input's part of each chat is in a picture, from left to right and from top to bottom. */
 function heights(folder, shot) {
 	const { elements } = JSON.parse(readFileSync(join(resolve(out), folder, `${shot}.layout.json`), "utf8"));
@@ -138,7 +174,7 @@ function edges(folder, shot) {
 	// 50 px below its top the card has its frame at both ends.
 	const row = pixels(png, Math.round((y + 50) * scale)).slice(
 		Math.round((x + 1) * scale),
-		Math.round((x + width - 1) * scale),
+		Math.round((x + width) * scale),
 	);
 	const drawn = row.flatMap((colour, k) => (colour.some((part, c) => Math.abs(part - row[0][c]) > 12) ? [k] : []));
 	const at = (k) => Math.round((x + 1) * scale + k) / scale;
@@ -157,7 +193,7 @@ echo '{"clients":[{"kind":"remote","identity":{"hops":[{"method":"local"}]}}]}'
  * Draw one scene; `state` is what the pane files hold from the start, `seed` what the scene copies there itself. With `phone`,
  * the sheet for phones, only the small phone plugin runs.
  */
-function scene(name, { seed = {}, state = {}, look = "", other, phone, check }) {
+function scene(name, { seed = {}, state = {}, look = "", other, phone, sheets, check }) {
 	// Tern's sockets sit below this folder and a socket path must stay short.
 	const dir = mkdtempSync("/tmp/lcq-");
 	try {
@@ -174,6 +210,7 @@ function scene(name, { seed = {}, state = {}, look = "", other, phone, check }) 
 				tern: program,
 				version: "9.9.9",
 			});
+			if (sheets) kept(join(dir, "both/litcodex"), join(dir, "sheets"));
 		} else {
 			cpSync(join(repo, "plugins/litcodex/tern-phone"), join(dir, "both/litcodex"), { recursive: true });
 			writeFileSync(join(dir, "both/litcodex/phone.css"), phone);
@@ -210,10 +247,11 @@ function scene(name, { seed = {}, state = {}, look = "", other, phone, check }) 
 }
 
 const BARE = 69; // px, the input's part of the stand-in chat without us
+const ROW = 16.5; // px, a row of the card: the height of a terminal's cell at 13 px, and no gap between two rows
 /** On a phone Tern has no room to give back, and 8 px more stand between the card and what is above it. */
-const onPhone = (rows, lines) => rows * 20 + 14 + 6 + lines * 20 + 8;
+const onPhone = (rows, lines) => Math.floor(rows * ROW + 14 + 6 + lines * ROW + 8);
 /** The same with a card of `rows` rows above and `lines` lines below; Tern's own room above it (16 px) goes. */
-const withCard = (rows, lines = 3) => BARE + rows * 20 + 14 + 6 + lines * 20 - 16;
+const withCard = (rows, lines = 3) => Math.floor(BARE + rows * ROW + 14 + 6 + lines * ROW - 16);
 const LOW = withCard(1, 1);
 
 // Tern numbers the panes of a fresh window 2, 4, 6; the first is a shell.
@@ -236,9 +274,9 @@ const done = [
 			"8.json": JSON.stringify({ version: 1, at: now, look: 7, state: ["x"], stages: "no", foot: { ctx: 1 } }),
 		},
 		check: (high) => {
-			assert.deepEqual(high("two"), [withCard(8), withCard(5, 2)], "each chat shows its own file");
+			assert.deepEqual(high("two"), [withCard(8, 4), withCard(5, 3)], "each chat shows its own file");
 			assert.deepEqual(high("from-the-shell"), high("two"), "nothing jumps when the focus moves");
-			assert.deepEqual(high("broken"), [withCard(8), LOW, BARE], "a broken file draws nothing");
+			assert.deepEqual(high("broken"), [withCard(8, 4), LOW, BARE], "a broken file draws nothing");
 			const [work, , bare] = high("large");
 			assert.ok(
 				Math.abs(bare - (BARE * 15) / 13) <= 2 && Math.abs(work - (withCard(8) * 15) / 13) <= 2,
@@ -285,6 +323,40 @@ const done = [
 			},
 		}),
 	),
+	scene("font", {
+		state: { "4.json": file("helpers", { at: now - 31 * 60 * 1000, title: "가입 화면 signup" }) },
+		sheets: true,
+		check: (_high, dir, theme) => {
+			if (theme !== "") return;
+			const all = readdirSync(join(dir, "sheets")).sort();
+			// The sheets with the font of each picture of the scene: what the card has, and its evening.
+			const given = (part) =>
+				all.filter((name) => name.includes(part)).map((name) => readFileSync(join(dir, "sheets", name), "utf8"));
+			const cards = given("-chats.css").filter((css) => css.includes("font-family"));
+			for (const [what, sheets] of [
+				["the card and the status line", cards],
+				["the evening", given("-evening-")],
+			]) {
+				const fonts = sheets.map((css) => [
+					...new Set(drawings(css).map((svg) => /font-family='([^']*)'/u.exec(svg)[1])),
+				]);
+				assert.ok(
+					fonts.every((one) => one.length === 1),
+					`all pictures of ${what} have one font`,
+				);
+				const [own, changed, odd, ...more] = new Set(fonts.flat());
+				assert.deepEqual(more, []);
+				assert.ok(!own.includes("Courier New"));
+				assert.match(changed, /^&apos;Courier New&apos;, Menlo, .*monospace$/u, `${what}: the user's font`);
+				assert.match(
+					odd,
+					/^&apos;ABCD\) &lt;x&gt; &amp; 50% #1&apos;, .*monospace$/u,
+					`${what}: a name that is none`,
+				);
+			}
+			for (const css of cards) assert.deepEqual(besideTheGrid(css), []);
+		},
+	}),
 	scene("list", {
 		state: {
 			"8.json": file("work", {
@@ -329,12 +401,18 @@ const done = [
 			assert.deepEqual([seen("folded", chats).length, seen("folded", />button\.head$/u).length], [0, 1]);
 			assert.equal(seen("open", chats).length, 3);
 			assert.deepEqual(seen("other", />button\.head$/u), [], "no Codex chat, no list");
+			const wide = (shot) => {
+				const text = readFileSync(join(resolve(out), folder, `${shot}${theme}.layout.json`), "utf8");
+				return JSON.parse(text).elements.find(({ path }) => />span\.count$/u.test(path)).rect[2];
+			};
+			const [own, set] = [wide("open"), wide("font")];
+			assert.ok(Math.abs(own - set) > 1, `the count of a chat has the user's font: ${own}, ${set}`);
 		},
 	}),
 	scene("two-products", {
 		state: { "4.json": file("work") },
 		other: { "6.json": file("helpers") },
-		check: (high) => assert.deepEqual(high("two-products"), [withCard(5), withCard(8)]),
+		check: (high) => assert.deepEqual(high("two-products"), [withCard(5, 4), withCard(8, 4)]),
 	}),
 ];
 
@@ -354,11 +432,11 @@ done.push(
 			firstSheet = readFileSync(join(dir, "tern-command.new"), "utf8");
 			assert.deepEqual(
 				high("new"),
-				[withCard(5, 1) + START],
+				[withCard(5, 2) + START],
 				"a chat without a prompt has the picture, without any file",
 			);
 			assert.deepEqual(high("new-narrow"), [withCard(5, 2) + START]);
-			assert.deepEqual(high("new-low"), [withCard(5, 1)], "a low window has no room for it");
+			assert.deepEqual(high("new-low"), [withCard(5, 2)], "a low window has no room for it");
 			assert.deepEqual(high("began"), [withCard(5) + BEGAN], "a lit prompt shows it");
 			assert.deepEqual(high("after"), [withCard(5)], "for a moment");
 			assert.deepEqual(high("other").at(-1), BARE - 24, "the empty chat of another program is left alone");
@@ -392,11 +470,11 @@ done.push(
 			const bare = high("broken")[0];
 			assert.deepEqual(
 				high("phone"),
-				[bare + onPhone(7, 3)],
-				"the chat in front has its card, with two rows of stages, the time left in a row of its own and two status rows",
+				[bare + onPhone(7, 4)],
+				"the chat in front has its card, with two rows of stages, the time left in a row of its own and three status rows",
 			);
 			assert.deepEqual(high("typing"), [bare + onPhone(1, 1)], "over the keyboard one row of each is left");
-			assert.deepEqual(high("second"), [bare + onPhone(5, 3)], "the next chat has its own");
+			assert.deepEqual(high("second"), [bare + onPhone(5, 4)], "the next chat has its own");
 		},
 	}),
 );

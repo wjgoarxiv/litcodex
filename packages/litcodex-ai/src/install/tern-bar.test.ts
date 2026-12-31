@@ -437,6 +437,7 @@ describe("the question at the end of install and update", () => {
 			"card.luau",
 			"evening.luau",
 			"glow.luau",
+			"grid.luau",
 			"mark.luau",
 			"phone.luau",
 			"room.luau",
