@@ -143,6 +143,22 @@ describe("the pane file", () => {
 		expect(readFileSync(paneFile(env), "utf8")).not.toContain(root);
 	});
 
+	it("counts the plan's blocked rows beside done and total, without their reasons", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("UserPromptSubmit", root, env, { prompt: "lit-loop go on" });
+		const tool = { tool_name: "Bash", tool_use_id: "u1", tool_input: { command: "ls" } };
+		run(root, 1, 3);
+		await hook("PostToolUse", root, env, tool);
+		expect(read(env)).toMatchObject({ done: 1, total: 3, blocked: null });
+		const plan = join(root, ".litcodex", "plans", "tern-hud.md");
+		writeFileSync(plan, `${readFileSync(plan, "utf8")}  BLOCKED: waits on a private key\n`);
+		await hook("PostToolUse", root, env, tool);
+		expect(read(env)).toMatchObject({ done: 1, total: 3, blocked: 1 });
+		expect(read(env)["stages"]).toContainEqual({ name: "work 1/3", state: "now" });
+		expect(readFileSync(paneFile(env), "utf8")).not.toContain("private key");
+	});
+
 	it("says `thinking` once the fire words are switched off", async () => {
 		const env = inPane("7");
 		mkdirSync(join(env["CODEX_HOME"] ?? "", "litcodex"), { recursive: true });

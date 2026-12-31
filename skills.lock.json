@@ -1721,6 +1721,7 @@
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/composer.sh",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/console.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/font.txt",
+		"plugins/litcodex/components/lit-loop/test/fixtures/tern/held.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/late.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/list.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/long.txt",

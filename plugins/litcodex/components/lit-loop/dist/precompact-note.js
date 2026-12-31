@@ -92,7 +92,7 @@ function planLines(root, plan) {
  * A body note that holds its row, read as the start-work Stop reader reads it: with inline code removed, the line
  * starts with `BLOCKED:`/`IMPOSSIBLE:` (after an optional bullet) or has it right after a finished sentence.
  */
-function heldNote(line) {
+export function heldNote(line) {
     const visible = line.replace(/`[^`]*`/gu, "");
     return (/^[ \t]+(?:[-*][ \t]+)?(?:BLOCKED|IMPOSSIBLE):/u.test(visible) ||
         /^[ \t]+\S.*?(?<!\b(?:e\.g|i\.e|etc|cf|vs))(?:[.;!?]|\.\))[ \t]+(?:BLOCKED|IMPOSSIBLE):/u.test(visible));

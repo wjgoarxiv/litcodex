@@ -17,7 +17,7 @@ import { LANE_COLORS, laneColor, REVIEW_LANE_IDS } from "./card-looks.js";
 import { clock } from "./card-status.js";
 import { cells, displayWidth } from "./hud.js";
 import { ACCENT, along, BLANK, bar, brandPill, cut, FAINT, MUTED, mix, PINK, pill, SUNSET, VIOLET, WHITE, words, } from "./hud-paint.js";
-import { AMBER, DUSK, layoutSunset, SUN_ROWS, SUN_WIDTH, sunFits, sunLeft, WHEEL } from "./hud-sunset.js";
+import { AMBER, DUSK, layoutSunset, SUN_CLEAR, SUN_ROWS, SUN_WIDTH, sunFits, sunLeft, WHEEL } from "./hud-sunset.js";
 import { accentColor, shouldHideCard, } from "./screen-settings.js";
 import { STATE_COLOURS } from "./state-colours.js";
 import { formatTurnUsage, handoffPercent } from "./turn-usage.js";
@@ -234,8 +234,12 @@ function reviewMarks(status, room) {
     });
     return [form(20), form(4), form(0)].find((cells_) => cells_.length <= room) ?? form(0);
 }
-/** `└ task 2/5 ▰▰▱▱▱ · next ▸ …`, or the paused work and the way back. */
-function detail(status, look, caps, room) {
+/** A plan's blocked rows, beside its count. */
+const blockedCells = (blocked) => words(`${blocked} blocked`, AMBER_INK, { bold: true });
+/** The cells the next row's title keeps before the blocked rows go. */
+const MIN_TITLE = 16;
+/** `└ task 2/5 ▰▰▱▱▱ · 1 blocked · next ▸ …`, or the paused work and the way back. */
+function detail(status, look, caps, room, held = true) {
     const lead = words("└ ", DIM);
     const progress = [...(status.map?.cells ?? [])].reverse().find((cell) => cell.progress !== null)?.progress ?? null;
     const parts = [];
@@ -259,6 +263,9 @@ function detail(status, look, caps, room) {
             drop: 3,
         });
     }
+    const blocked = held ? progress?.blocked : undefined;
+    if (blocked !== undefined)
+        parts.push({ cells: blockedCells(blocked), drop: 0 });
     if (status.reviewLanes)
         parts.push({ cells: reviewMarks(status, room - lead.length), drop: 0 });
     if (status.autoloop) {
@@ -280,6 +287,13 @@ function detail(status, look, caps, room) {
     }
     else if (status.parked?.state === "waiting") {
         parts.push({ cells: words("paused · waiting on you", AMBER_INK, { bold: true }), drop: 0 });
+    }
+    const title = status.map?.next == null ? 0 : displayWidth(safe(status.map.next));
+    if (blocked !== undefined) {
+        const size = parts.reduce((sum, part) => sum + part.cells.length + 3, lead.length - 3);
+        const rest = title === 0 ? 0 : " · next ▸ ".length + Math.min(MIN_TITLE, title);
+        if (size + rest > room)
+            return detail(status, look, caps, room, false);
     }
     const left = joined(parts, room - lead.length);
     if (status.map?.next == null)
@@ -393,7 +407,12 @@ function threadRows(status, look, inner, caps, limit = Infinity) {
                 ...(showState ? [BLANK, ...words(row.state, color)] : []),
                 ...(row.session === undefined ? [] : words(" · in another session", DIM)),
             ];
-            return ends(tail.length > 0 ? cut(body, inner - tail.length - 2) : body, tail, inner);
+            const room = tail.length > 0 ? inner - tail.length - 2 : inner;
+            const held = row.blocked === undefined ? [] : [...words(" · ", DIM), ...blockedCells(row.blocked)];
+            // A row that stood clear of the sun's cells stays clear of them, so the card keeps its height.
+            const sky = inner + 4 < SUN_MIN ? inner : sunLeft(inner) - SUN_CLEAR;
+            const end = body.length > sky ? room : Math.min(room, sky);
+            return ends(cut(body.length + held.length > end ? body : [...body, ...held], room), tail, inner);
         };
         return { kind: line.row === undefined ? "fork" : "thread", draw };
     });

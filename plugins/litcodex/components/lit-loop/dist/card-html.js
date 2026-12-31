@@ -63,7 +63,7 @@ border:1px solid color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 0 0 
 .is-done .brand::after,.is-idle .brand::after,.folded .brand::after{display:none}
 .row{display:flex;align-items:center;gap:8px;white-space:nowrap;min-height:20px}
 .tl{display:inline-flex;align-items:center;gap:6px;overflow:hidden;min-width:0}
-.nx{overflow:hidden;text-overflow:ellipsis}
+.nx{overflow:hidden;text-overflow:ellipsis}.blk{color:var(--amber)}
 .bar{display:inline-flex;gap:2px;vertical-align:middle}.seg{display:inline-block;width:6px;height:10px;border-radius:1.5px}.seg.off{background:var(--faint)}
 .live{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}.row .tl+.live{margin-left:auto}
 .live .tool{font-weight:700}.live .last{font-weight:600;overflow:hidden;text-overflow:ellipsis}.live.done{color:var(--green);font-weight:700}
@@ -207,6 +207,16 @@ function spinner(soft){
  svg.appendChild(c);return svg;
 }
 function progressOf(map){if(!map)return null;for(var i=0;i<map.cells.length;i++)if(map.cells[i].progress)return map.cells[i].progress;return null;}
+/* the plan's blocked rows, beside its count */
+function held(n){return n>0?el("span","blk","· "+n+" blocked"):null;}
+/* a row short of room lets them go first: they never cut a word, nor leave the next title under 16 of its letters */
+function fitHeld(){
+ card.querySelectorAll(".blk").forEach(function(b){
+  var row=b.parentNode,nx=row.querySelector(".nx");
+  var cut=nx&&nx.clientWidth<nx.scrollWidth*Math.min(1,16/nx.textContent.length);
+  if(cut||row.scrollWidth>row.clientWidth+1)row.removeChild(b);
+ });
+}
 function doneWord(s){return progressOf(s.map)?"COMPLETE":"DONE";}
 function took(s){if(s.turnEndedAt)return s.turnEndedAt-(s.turnStartedAt||s.ignitedAt||s.turnEndedAt);return (s.lastStepAt||s.now)-s.ignitedAt;}
 
@@ -264,7 +274,7 @@ function taskRow(s){
  var row=el("div","row"),prog=progressOf(s.map),next=s.map&&s.map.next;
  if(prog||next){
   var left=el("span","tl");add(left,el("span","dim","└"));
-  if(prog)add(left,el("span","dim","task"),el("b",null,prog.done+"/"+prog.total),bar(prog.done,prog.total));
+  if(prog)add(left,el("span","dim","task"),el("b",null,prog.done+"/"+prog.total),bar(prog.done,prog.total),held(prog.blocked));
   if(next){if(prog)left.appendChild(joiner());add(left,el("span","dim","next"),el("span","acc","▸"),el("span","nx",next));}
   add(row,left,liveNode(s));return row;
  }
@@ -291,7 +301,7 @@ function threadRow(t,lead){
  var r=el("div","row tr "+t.state);
  add(r,el("span","dim ld",lead||""),el("span","tg",GLYPH[t.state]||"●"),el("span","fr",t.name));
  if(t.stage)r.appendChild(el("span","dim",t.stage));
- if(t.gauge)r.appendChild(el("span","dim",t.gauge));
+ if(t.gauge)add(r,el("span","dim",t.gauge),held(t.blocked));
  else{if(t.note)r.appendChild(el("span","dim",t.note));if(t.state==="running")r.appendChild(pulse());}
  r.appendChild(el("span","tw",t.state));
  if(t.session)r.appendChild(el("span","dim","· other session "+t.session));
@@ -344,7 +354,7 @@ function timeline(s){
   add(l1,w,meta);add(g,el("span","pt"),l1);
   if(cur){
    var d=el("div","detail"),prog=c.progress;
-   if(prog){var r1=el("div","row");add(r1,el("span","dim","tasks"),el("b",null,prog.done+"/"+prog.total),bar(prog.done,prog.total));d.appendChild(r1);}
+   if(prog){var r1=el("div","row");add(r1,el("span","dim","tasks"),el("b",null,prog.done+"/"+prog.total),bar(prog.done,prog.total),held(prog.blocked));d.appendChild(r1);}
    if(s.map.next){var r2=el("div","row");add(r2,el("span","dim","next"),el("span","acc","▸"),el("span","nx",s.map.next));d.appendChild(r2);}
    var r3=el("div","row"),live=liveNode(s);if(live){r3.appendChild(live);d.appendChild(r3);}
    g.appendChild(d);
@@ -399,6 +409,7 @@ function render(){
  card.className="lc"+(s.state==="complete"?" is-done":s.state==="ready"?" is-idle":"")+(s.state!=="ready"?(s.look==="rewind"?" rewind":s.look==="review"?" review":s.look==="turn"?" turn":s.look==="done"?" done":""):"")+(hostLook?" host":"")+(still?" still":"");
  card.textContent="";
  if(p)renderPane(s);else renderInline(s);
+ fitHeld();
  if(!still&&s.look==="rewind"&&s.state==="ignited")card.appendChild(sparks());
  if(!still&&s.look==="done"){var key=(s.thread||"")+"/"+(s.ignitedAt||0)+"/"+(s.turnEndedAt||0);if(burstKey!==key){burstKey=key;card.appendChild(doneBurst());}}
  reportSize();

@@ -1,0 +1,4 @@
+# Has the plugin's own modules write the sheets of cards with blocked rows, one after the other. qa-tern-card.mjs gives the cases.
+ready
+wait 4000
+shot held

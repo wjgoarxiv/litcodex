@@ -16,6 +16,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { emptyWork, parkStep, updateAutopilot, withWork } from "../../start-work-continuation/src/autopilot-store.js";
 import { runStopHook } from "../../start-work-continuation/src/codex-hook.js";
 import { analyzePlanProgress } from "../../start-work-continuation/src/plan-progress.js";
+import { readPlanFacts } from "../../start-work-continuation/src/plan-rows.js";
 import { cardStatusText, readCardStatus, spokenMap } from "./card-status.js";
 import { runStopPlanPersistenceHookCli, runUserPromptSubmitHookCli } from "./hook-cli.js";
 import { activationMessage } from "./lit-mark.js";
@@ -25,6 +26,7 @@ import { workflowCard } from "./screen-card.js";
 import { statuslineText } from "./statusline.js";
 import {
 	countPlanRows,
+	planProgress,
 	progressBar,
 	readChecklist,
 	readWorkflowSignals,
@@ -134,6 +136,67 @@ describe("plan rows", () => {
 
 	it("counts every row when the plan has no contract sections", () => {
 		expect(countPlanRows("- [x] a\n- [ ] b\n")).toEqual({ done: 1, total: 2, next: "b" });
+	});
+});
+
+/** Every way a row can carry a mark, or only seem to. */
+const HELD_PLAN = [
+	"# Plan",
+	"  BLOCKED: before any row",
+	"## Todos",
+	"- [x] 1. Done, its mark still there",
+	"  BLOCKED: was waiting on a key",
+	"- [ ] 2. Waits on a login",
+	"",
+	"  - BLOCKED: needs a login",
+	"  - BLOCKED: and a second note",
+	"- [ ] 3. Half done",
+	"  Committed abc123. BLOCKED: needs a push",
+	"- [ ] 4. Cannot be done",
+	"\tIMPOSSIBLE: the service is gone",
+	"- [ ] 5. Only speaks of the mark",
+	"  Write `BLOCKED:` under a row, e.g. BLOCKED: no key",
+	"  BLOCKED:",
+	"```",
+	"  BLOCKED: quoted",
+	"```",
+	"- [ ] 6. Ends before the note",
+	"Prose at the margin.",
+	"  BLOCKED: under the prose",
+	"## Notes",
+	"- [ ] 7. Outside the contract",
+	"  BLOCKED: outside too",
+	"## Final verification wave",
+	"- [ ] F1. Audit",
+	"",
+].join("\n");
+
+describe("blocked plan rows", () => {
+	it("counts the open rows start-work itself reads as blocked", () => {
+		const held = readPlanFacts(HELD_PLAN).rows.filter(
+			(row) => !row.done && (row.blocked !== null || row.impossible !== null),
+		);
+		expect(held.map((row) => row.id)).toEqual(["2", "3", "4"]);
+		expect(countPlanRows(HELD_PLAN)).toMatchObject({ done: 1, total: 7, blocked: 3 });
+	});
+
+	it("says nothing where no open row is blocked, and for a plan without rows", () => {
+		expect(countPlanRows("- [x] a\n  BLOCKED: old\n- [ ] b\n")).toEqual({ done: 1, total: 2, next: "b" });
+		expect(countPlanRows("# Plan\n\n  BLOCKED: no row above\n")).toEqual({ done: 0, total: 0, next: null });
+	});
+
+	it("reaches the work stage of the map, and only the number does", () => {
+		const root = repo();
+		writePlan(root, HELD_PLAN);
+		writeWork(root, "active");
+		expect(planProgress(root, ".litcodex/plans/boost.md")).toEqual({ done: 1, total: 7, blocked: 3 });
+		const map = workflowMapCells("start-work", readWorkflowSignals(root, "s1"));
+		expect(map?.cells.find((item) => item.key === "work")?.progress).toEqual({ done: 1, total: 7, blocked: 3 });
+		const review = workflowMapCells("review-work", readWorkflowSignals(root, "s1"));
+		expect(review?.cells.find((item) => item.key === "work")?.progress).toEqual({ done: 1, total: 7, blocked: 3 });
+		expect(JSON.stringify(map)).not.toMatch(/needs|push|service/u);
+		// The one-line map stays as it was.
+		expect(workflowMapText(map as NonNullable<typeof map>)).toContain("● work 1/7 ──");
 	});
 });
 

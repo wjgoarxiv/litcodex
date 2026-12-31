@@ -161,14 +161,29 @@ function plainRows(input: ScreenCardInput, width: number, safe: number, limit: n
 	return rows.map((row) => fit(row, width));
 }
 
+/** A stage's text, with the plan's blocked rows after its count. */
+function heldText(item: MapCell): string {
+	const text = clean(mapCellText(item));
+	const open = item.state === "current" || item.state === "partial";
+	return open && item.progress?.blocked !== undefined ? `${text} · ${item.progress.blocked} blocked` : text;
+}
+
 /** The stage path in the sunset's colours: warm behind, a pill on the stage at work, dim ahead. */
-function pathCells(map: WorkflowMap, turn: boolean, row: WorkflowMap["cells"], inks: Inks, caps: boolean): Cell[] {
+function pathCells(
+	map: WorkflowMap,
+	turn: boolean,
+	row: WorkflowMap["cells"],
+	inks: Inks,
+	caps: boolean,
+	held = true,
+): Cell[] {
 	const last = Math.max(1, map.cells.length - 1);
+	const saidOf = held ? heldText : (item: MapCell): string => clean(mapCellText(item));
 	return row.flatMap((item, at) => {
 		const index = map.cells.indexOf(item);
 		const warm = (share: number): Color | null => (inks.warm ? along(turn ? AMBER.rule : SUNSET, share) : null);
 		const join = at === 0 ? [] : words(MAP_JOIN, item.state === "pending" ? inks.rail : warm((index - 0.5) / last));
-		const text = clean(mapCellText(item));
+		const text = saidOf(item);
 		if (item.state === "current") return [...join, ...pill(text, turn ? AMBER.stage : DUSK.stage, caps)];
 		return [...join, ...words(text, item.state === "pending" ? inks.dim : warm(index / last))];
 	});
@@ -224,7 +239,12 @@ function colouredRows(
 		...more.map((text) => words(text, said)),
 	];
 	if (input.map !== null)
-		for (const cells of pathRows(input.map, safe)) rows.push(pathCells(input.map, turn, cells, inks, caps));
+		for (const cells of pathRows(input.map, safe)) {
+			const whole = pathCells(input.map, turn, cells, inks, caps);
+			// The blocked rows are said only where the row has room for them.
+			const fits = whole.length <= Math.min(safe, width);
+			rows.push(fits ? whole : pathCells(input.map, turn, cells, inks, caps, false));
+		}
 	if (input.stack) rows.push(...wrapped(clean(input.stack), limit).map((text) => words(text, inks.dim)));
 	for (const item of input.checklist.slice(0, MAX_CHECKLIST)) {
 		const mark = item.state === "done" ? inks.doneMark : item.state === "current" ? inks.openMark : inks.dim;

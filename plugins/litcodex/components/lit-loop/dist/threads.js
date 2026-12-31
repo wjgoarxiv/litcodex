@@ -36,7 +36,7 @@ function frameCounts(frame, cwd, signals, mainPlan) {
     const worksPlan = frame.skill !== null &&
         (WORK_SKILLS.includes(frame.skill) || (frame.family === "main" && frame.stage === "work"));
     if (work !== null && work.total > 0 && worksPlan)
-        return { done: work.done, total: work.total };
+        return work;
     const plan = frame.ref === undefined ? null : planProgress(cwd, frame.ref.plan);
     if (plan !== null)
         return plan;
@@ -55,6 +55,7 @@ function frameRow(frame, key, counts, active, blocked) {
         name: frame.skill ?? frame.family ?? "work",
         stage: frame.stage,
         gauge,
+        ...(counts?.blocked === undefined ? {} : { blocked: counts.blocked }),
         note: gauge === null ? frameNote(frame) : "",
         state: frame.done === true ? "done" : frame.status === "paused" ? "paused" : blocked ? "blocked" : "running",
         active,

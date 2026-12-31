@@ -1,6 +1,11 @@
-interface Progress {
+/** The count of a plan's rows or of goals. */
+export interface Counts {
     readonly done: number;
     readonly total: number;
+    /** Open plan rows with a `BLOCKED:` or `IMPOSSIBLE:` note; left out when there is none. */
+    readonly blocked?: number;
+}
+interface Progress extends Counts {
     readonly next: string | null;
 }
 /** Where an unfinished research journal stands: the highest wave written and whether verification began. */
@@ -47,11 +52,8 @@ export interface StopContext {
  * `## Todos` or `## Final verification wave` section only rows inside those sections count.
  */
 export declare function countPlanRows(markdown: string): Progress;
-/** Done and total checkbox rows of a project-relative plan file; null when it cannot be read or holds none. */
-export declare function planProgress(repoRoot: string, rel: string): {
-    readonly done: number;
-    readonly total: number;
-} | null;
+/** The counts of a project-relative plan file; null when it cannot be read or holds no row. */
+export declare function planProgress(repoRoot: string, rel: string): Counts | null;
 /** The counted checkbox rows in order, as start-work reads them. */
 export declare function planRows(markdown: string): {
     readonly done: boolean;
@@ -99,10 +101,7 @@ export interface MapCell {
     readonly state: "done" | "current" | "partial" | "pending";
     /** What the current stage says in capitals; for a done research wave stage, how many waves ran. */
     readonly label: string | null;
-    readonly progress: {
-        readonly done: number;
-        readonly total: number;
-    } | null;
+    readonly progress: Counts | null;
 }
 export interface WorkflowMap {
     readonly family: "main" | "research";

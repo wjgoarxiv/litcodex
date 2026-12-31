@@ -145,6 +145,10 @@ function facts.read(raw: string, now: number): (any, number?)
 		return nil
 	end
 	local done, total = counts(file)
+	local blocked = number(file.blocked)
+	if not (blocked and total) or blocked < 1 or blocked > total - (done :: number) then
+		blocked = nil
+	end
 	local quiet = now - at >= QUIET_MS
 	local tool = nil
 	if not quiet and type(file.tool) == "table" and text(file.tool.name) and number(file.tool.at) then
@@ -170,6 +174,7 @@ function facts.read(raw: string, now: number): (any, number?)
 		stages = some(list(file.stages, 8, read_stage)),
 		done = done,
 		total = total,
+		blocked = blocked,
 		next = text(file.next),
 		waiting = text(file.waiting),
 		note = text(file.note),

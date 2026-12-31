@@ -15,7 +15,7 @@
 
 import { type HerdrAgent, type HerdrRunner, readHerdrAgents, runHerdr } from "./herdr-agents.js";
 import { LANE_IDLE_MS, type LaneCounts, type LaneRecord, readLaneSet, readMainPlan } from "./lane-state.js";
-import { planProgress, type WorkflowSignals } from "./workflow-map.js";
+import { type Counts, planProgress, type WorkflowSignals } from "./workflow-map.js";
 import { frameNote, gaugeBar, pausedSpine, readOtherStacks, readStack, type StackFrame } from "./workflow-stack.js";
 
 /** The card shows at most this many thread rows; the rest are counted as `+N more`. */
@@ -36,6 +36,8 @@ export interface ThreadRow {
 	readonly stage: string | null;
 	/** `▉▉░░░ 2/5`, only when both counts are real. */
 	readonly gauge: string | null;
+	/** The plan's blocked rows, when the gauge counts its rows and some are. */
+	readonly blocked?: number;
 	/** What is known in words when there is no gauge: `step 2`, `3 steps`, `starting`, or empty. */
 	readonly note: string;
 	readonly state: ThreadState;
@@ -66,13 +68,13 @@ function frameCounts(
 	cwd: string,
 	signals: WorkflowSignals | null,
 	mainPlan: LaneCounts | null,
-): LaneCounts | null {
+): Counts | null {
 	if (frame.total !== undefined && frame.total > 0) return { done: frame.n ?? 0, total: frame.total };
 	const work = signals?.work ?? null;
 	const worksPlan =
 		frame.skill !== null &&
 		(WORK_SKILLS.includes(frame.skill) || (frame.family === "main" && frame.stage === "work"));
-	if (work !== null && work.total > 0 && worksPlan) return { done: work.done, total: work.total };
+	if (work !== null && work.total > 0 && worksPlan) return work;
 	const plan = frame.ref === undefined ? null : planProgress(cwd, frame.ref.plan);
 	if (plan !== null) return plan;
 	const goals = signals?.goals ?? null;
@@ -85,13 +87,7 @@ function frameCounts(
 	return mainPlan;
 }
 
-function frameRow(
-	frame: StackFrame,
-	key: string,
-	counts: LaneCounts | null,
-	active: boolean,
-	blocked: boolean,
-): ThreadRow {
+function frameRow(frame: StackFrame, key: string, counts: Counts | null, active: boolean, blocked: boolean): ThreadRow {
 	const gauge = gaugeOf(counts);
 	return {
 		key,
@@ -99,6 +95,7 @@ function frameRow(
 		name: frame.skill ?? frame.family ?? "work",
 		stage: frame.stage,
 		gauge,
+		...(counts?.blocked === undefined ? {} : { blocked: counts.blocked }),
 		note: gauge === null ? frameNote(frame) : "",
 		state: frame.done === true ? "done" : frame.status === "paused" ? "paused" : blocked ? "blocked" : "running",
 		active,

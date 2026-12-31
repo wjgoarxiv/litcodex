@@ -76,6 +76,7 @@ function roster.chat(info: any, m: any, state: string?, mark: any, question: () 
 		full = m.full,
 		usual = if busy and mood == "work" then m.whose else nil,
 		count = if m.total then string.format("%d/%d", m.done, m.total) else nil,
+		blocked = if m.blocked then "· " .. m.blocked .. " blocked" else nil,
 		helpers = table.move(helpers, 1, math.min(#helpers, MOST), 1, {}),
 		more = math.max(0, #helpers - MOST),
 		at_work = at_work + (if mood == "work" and busy then 1 else 0),

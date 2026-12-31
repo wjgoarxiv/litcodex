@@ -191,6 +191,56 @@ describe("hud card frame", () => {
 		);
 	});
 
+	it("says how many rows are blocked after the plan's count, and drops that before anything else", () => {
+		const title = "Write the parser tests for the second store";
+		const card = (blocked?: number, extra: Partial<CardStatus> = {}): HudView => {
+			const progress = { done: 3, total: 22, ...(blocked === undefined ? {} : { blocked }) };
+			const work = { ...progress, next: title, status: "active" as const };
+			const map = workflowMapCells("start-work", { work, goals: null, plan: "published", research: null });
+			return view(status({ map, ...extra }));
+		};
+		expect(drawn(card(18))[2]).toContain("└ task 3/22 ▰▱▱▱▱ · 18 blocked · next ▸ Write the parser tests for");
+		const parked = { parked: { parkedCount: 2, state: "waiting" } } as unknown as Partial<CardStatus>;
+		let shown = 0;
+		for (const extra of [{}, { step: null, working: false }, parked]) {
+			for (let width = 39; width <= 160; width++) {
+				const before = drawn(card(undefined, extra), { width });
+				const after = drawn(card(18, extra), { width });
+				const row = after[2] ?? "";
+				expect([...after.slice(0, 2), ...after.slice(3)]).toEqual([...before.slice(0, 2), ...before.slice(3)]);
+				if (!row.includes("blocked")) {
+					expect(row, String(width)).toBe(before[2]);
+					continue;
+				}
+				shown += 1;
+				expect(displayWidth(row)).toBe(displayWidth(before[2] ?? ""));
+				expect(row).toContain(" · 18 blocked · ");
+				const named = /▸ (.*?)(?:…|\s{2,}|\s*│$)/u.exec(row)?.[1] ?? "";
+				expect(title.startsWith(named), row).toBe(true);
+				expect(named.length, row).toBeGreaterThanOrEqual(15);
+				for (const word of ["task 3/22", "Bash · 0:12", "waiting on you"])
+					expect(row.includes(word), `${width} ${word}`).toBe((before[2] ?? "").includes(word));
+			}
+		}
+		expect(shown).toBeGreaterThan(150);
+	});
+
+	it("says it in a thread's row where the row has the room", () => {
+		const of = (blocked?: number): HudView => {
+			const run = row({ key: "frame-0", kind: "frame", name: "start-work", stage: "work", gauge: "▉░░░░ 3/22" });
+			const lead = blocked === undefined ? run : { ...run, blocked };
+			return view(status({ threads: { ...threads(row()), chain: [lead] } as unknown as ThreadView }));
+		};
+		expect(drawn(of(18)).join("\n")).toMatch(/start-work .* 3\/22 .*running · 18 blocked/u);
+		for (let width = 39; width <= 120; width++) {
+			const before = drawn(of(), { width });
+			drawn(of(18), { width }).forEach((line, index) => {
+				if (line.includes("18 blocked")) expect(line).toHaveLength((before[index] ?? "").length);
+				else expect(line, String(width)).toBe(before[index]);
+			});
+		}
+	});
+
 	it("keeps both edges in their column at every width for any record text", () => {
 		const cards = [WORKING, LANES, REVIEW, ...STILL.map(([, card]) => card), ...HOSTILE.map(hostile)];
 		for (const card of cards) {

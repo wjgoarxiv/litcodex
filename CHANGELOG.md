@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `Next Codex chat that needs me` in Tern's command palette goes from one such chat to the next. It has no key until you give it one in Tern.
 - In that list, the marks of chats that finished or failed while you looked elsewhere now outlast a reload of the plugins. A chat whose context is 80% full or more has a warning mark.
 - While Codex works, the LIT card in Tern and the LIT footer now say a fire word such as `BLAZING` in place of `thinking` and `working`. `litcodex config spinner off` brings the plain words back. Codex's own `Working` line stays as it is, because Codex has no setting for that word.
+- The LIT card now says how many open rows of the plan are blocked, beside the plan's count: `3/22 · 18 blocked`. That is in `litcodex hud`, on the card in the desktop app, on the coloured card in the chat, and on the card and in the sidebar of Tern. A row counts while it is open and has a `BLOCKED:` or `IMPOSSIBLE:` note under it. The reason stays in the plan. Where the row is short of room, this goes first.
 - The READMEs, the npm pages and the guides, in English and Korean, now say that the installer asks about the footer, that `litcodex update` installs a global npm package, that a long run commits only with a `Run charter:` line in the plan, and which two prompts without `lit` LitCodex still answers to.
 
 ## [1.1.29] - 2026-12-31
