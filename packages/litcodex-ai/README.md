@@ -38,7 +38,7 @@ about to write, and changes only the keys it manages in `~/.codex/config.toml`. 
 your global `AGENTS.md`, a no-attribution line and the sunset footer. If you use the Tern terminal on macOS, Linux or
 Windows, it also asks once whether to show the LIT card inside Tern's Codex chats, with a list in the sidebar of
 all your chats and their helpers, the ones that wait for you first. A click there takes you to a chat, and the card says how
-long such work usually takes on your computer. `litcodex tern install` adds it later. Restart Codex afterwards and approve the LitCodex hooks. In a terminal each question is a card
+long such work usually takes on your computer. `litcodex tern install` adds it later. If you use WSL in Tern for Windows and have a Tern inside WSL too, install from WSL: the card then goes into both. Restart Codex afterwards and approve the LitCodex hooks. In a terminal each question is a card
 you answer with the arrow keys or a number and Enter; pipes, CI and `TERM=dumb` keep plain prompts. To see the plan first, run
 `npm exec --yes --package @litfamily/litcodex@1.1.28 -- litcodex --dry-run install`. To skip the
 questions, add `--yes` after `install`.
