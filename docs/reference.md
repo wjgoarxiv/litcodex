@@ -683,9 +683,15 @@ It shows what it does and asks first; `--yes` does it at once. `litcodex install
 Tern is on your computer, and a no is remembered. After that an update keeps the plugin current.
 
 This works on macOS, Linux and Windows. LitCodex looks for Tern on `PATH` and where Tern installs itself. If you add Tern
-later, the next install or update asks. In WSL under Tern for Windows, `codex` runs as in any other terminal, with
-LitCodex's usual card and footer; a Linux Tern inside WSL works as on Linux. On Windows the phone's part needs Developer
+later, the next install or update asks. On Windows the phone's part needs Developer
 Mode or an administrator, because it is a file link. Without it, the card shows on the computer only.
+
+In a WSL tab of Tern for Windows, `codex` opens Tern's chat when a Tern is installed inside WSL as well. That window loads
+only the plugins of Windows, so `litcodex tern install` in WSL puts the card into both Terns, and an update brings it to
+Tern for Windows if you already have the card. WSL tabs you open from then on show it. `status`, `remove` and `uninstall`
+cover both. A card you took out in Tern for Windows stays out until you run `tern install` again, and the phone's part does
+not go there this way. Without a Tern inside WSL, `codex` runs as in any other terminal with LitCodex's usual card and
+footer, and LitCodex leaves Tern for Windows alone.
 
 <details>
 <summary>Taking it out, and what it reads</summary>

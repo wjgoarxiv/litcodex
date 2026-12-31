@@ -27,6 +27,11 @@ if not ok or type(config) ~= "table" then
 	config = {}
 end
 local dir = if type(config.dir) == "string" and config.dir ~= "" then config.dir else (tern.getenv("HOME") or "") .. "/.codex/litcodex/tern"
+-- `wsl`: this copy is in Tern for Windows and Codex runs in WSL. `dir` is a network path then, and reading it starts WSL when
+-- it is asleep, so only chats that run in WSL are looked up: their folder is a Linux path.
+local function reachable(info: any): boolean
+	return config.wsl ~= true or string.sub(info.cwd or "", 1, 1) == "/"
+end
 local version: string? = if type(config.version) == "string" then config.version else nil
 local inputs: { [number]: Input } = {}
 local drawn: { [number]: Drawn } = {}
@@ -82,7 +87,7 @@ local function chats(session): { { pane: number, where: string } }
 		end
 	end
 	for k = #out, 1, -1 do
-		if same[out[k].where] > 1 then
+		if same[out[k].where] > 1 or not reachable(session:pane(out[k].pane)) then
 			table.remove(out, k)
 		end
 	end
@@ -304,6 +309,9 @@ end
 -- A chat of another program has no file and does not greet as Codex, so it is not on the list.
 local function chat_of(session, info: any, now: number): any
 	local pane = info.pane
+	if not reachable(info) then
+		return nil
+	end
 	local ok, raw = pcall(tern.fs.read, string.format("%s/%d.json", dir, pane), MAX_BYTES)
 	local m = if ok and raw then facts.chat(raw, now) elseif is_empty(session, pane) then facts.chat(facts.blank(now, version), now) else nil
 	return m and roster.chat(info, m, states[pane], ended[pane], now)

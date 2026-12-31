@@ -39,6 +39,7 @@ import type { OfferQuestion } from "./extensions-offer.js";
 import { CardAbort } from "./install-cards.js";
 import { managedMarketplaceRoot } from "./marketplace.js";
 import { resolveBundledMarketplaceSource } from "./package-root.js";
+import { findWindowsTern, type WindowsDeps, type WindowsTern } from "./tern-windows.js";
 
 const PACKAGE_VERSION = (createRequire(import.meta.url)("../../package.json") as { version: string }).version;
 const PLUGIN_ID = "litcodex";
@@ -58,6 +59,7 @@ export interface TernDeps {
 	readonly source?: string;
 	readonly app?: string;
 	readonly platform?: NodeJS.Platform;
+	readonly windows?: WindowsDeps;
 }
 
 type Files = Readonly<Record<string, string>>;
@@ -67,6 +69,8 @@ interface BarRecord {
 	readonly files?: Files;
 	/** The same for the phone's plugin, absent where it could not go in. */
 	readonly phone?: Files;
+	/** The same for the copy in Tern for Windows, when LitCodex lives in WSL. */
+	readonly windows?: Files;
 	/** The user said no, or took the line out: updates do not ask again. */
 	readonly declined?: boolean;
 }
@@ -162,8 +166,14 @@ export function ternEnvironment(
 	};
 }
 
-function runTern(tern: string, env: NodeJS.ProcessEnv, args: readonly string[], timeout = TERN_TIMEOUT_MS): string {
-	const result = spawnSync(tern, ["plugin", ...args], { env: ternEnvironment(env), encoding: "utf8", timeout });
+function runTern(
+	tern: string,
+	env: NodeJS.ProcessEnv,
+	args: readonly string[],
+	timeout = TERN_TIMEOUT_MS,
+	cwd?: string,
+): string {
+	const result = spawnSync(tern, ["plugin", ...args], { cwd, env: ternEnvironment(env), encoding: "utf8", timeout });
 	if (result.error === undefined && result.status === 0) return result.stdout;
 	const said = `${result.stderr ?? ""}`.trim() || result.error?.message || `exit ${result.status ?? "by signal"}`;
 	throw new Error(`Tern did not do it: ${said}`);
@@ -202,6 +212,10 @@ function pluginId(dir: string): string | null {
 /** Where a plugin with our id stands in Tern's plugins folder, and whether it is the copy with the recorded `files`. */
 function findPlace(tern: string, env: NodeJS.ProcessEnv, id = PLUGIN_ID, files = readRecord(env).files): Place {
 	const { dir } = JSON.parse(runTern(tern, env, ["dir", "--json"])) as { dir: string };
+	return placeIn(dir, id, files);
+}
+
+function placeIn(dir: string, id: string, files: Files | undefined): Place {
 	const own = join(dir, id);
 	let names: string[] = [];
 	try {
@@ -323,7 +337,11 @@ function putIn(tern: string, env: NodeJS.ProcessEnv, deps: TernDeps, place: Plac
 				throw error;
 			}
 		}
-		writeRecord(env, { files, ...(phone === undefined ? {} : { phone }) });
+		writeRecord(env, {
+			files,
+			...(phone === undefined ? {} : { phone }),
+			...(before.windows === undefined ? {} : { windows: before.windows }),
+		});
 		return true;
 	});
 }
@@ -333,6 +351,59 @@ function takeOut(tern: string, env: NodeJS.ProcessEnv): void {
 	const phone = findPlace(tern, env, PHONE_ID, readRecord(env).phone);
 	if (phone.kind === "ours") runTern(tern, env, ["remove", PHONE_ID]);
 	runTern(tern, env, ["remove", PLUGIN_ID]);
+}
+
+/** The copy in Tern for Windows, or null when this is not WSL or there is no such Tern. */
+function windowsPlace(
+	env: NodeJS.ProcessEnv,
+	deps: TernDeps,
+): { readonly tern: WindowsTern; readonly place: Place } | null {
+	const tern = findWindowsTern(env, deps.windows);
+	return tern && { tern, place: placeIn(tern.plugins, PLUGIN_ID, readRecord(env).windows) };
+}
+
+const windowsKept = (place: Theirs): string => keptLine(place).replace("Tern already", "Tern for Windows already");
+
+/**
+ * In WSL the yes for Tern counts for Tern for Windows as well, because its window is the one that shows the chats. The line
+ * to show, or "" when nothing changed. A copy that was taken out there comes back only when it is `asked` for. The phone's
+ * plugin needs a link into WSL and stays out.
+ */
+function putInWindows(env: NodeJS.ProcessEnv, deps: TernDeps, panes: string, asked: boolean): string {
+	const found = windowsPlace(env, deps);
+	if (found === null) return "";
+	const { tern, place } = found;
+	const recorded = readRecord(env).windows;
+	if (place.kind === "theirs") return windowsKept(place);
+	if (place.kind === "absent" && recorded !== undefined && !asked) return "";
+	try {
+		mkdirSync(panes, { recursive: true, mode: 0o700 });
+		const config = { dir: tern.toWindows(panes), version: PACKAGE_VERSION, wsl: true };
+		return withCopy(env, deps, PLUGIN_ID, config, (copy) => {
+			const files = digests(copy) ?? {};
+			if (place.kind === "ours" && sameFiles(files, recorded)) return "";
+			const args = ["install", tern.toWindows(copy), ...(place.kind === "ours" ? ["--force"] : [])];
+			runTern(tern.command, env, args, TERN_TIMEOUT_MS, tern.cwd);
+			if (!sameFiles(digests(place.path), files)) throw new Error("Tern did not keep the files as they were.");
+			writeRecord(env, { ...readRecord(env), windows: files });
+			return "The LIT card is in Tern for Windows too. WSL tabs you open from now on show it.\n";
+		});
+	} catch (error) {
+		return `The LIT card is not in Tern for Windows. ${(error as Error).message} Try again with ${ADD_LATER}.\n`;
+	}
+}
+
+/** Take our own copy out of Tern for Windows: the line to show, or "" when there was none. */
+function takeOutOfWindows(env: NodeJS.ProcessEnv, deps: TernDeps): string {
+	const found = readRecord(env).windows === undefined ? null : windowsPlace(env, deps);
+	if (found === null || found.place.kind === "absent") return "";
+	if (found.place.kind === "theirs") return windowsKept(found.place);
+	try {
+		runTern(found.tern.command, env, ["remove", PLUGIN_ID], TERN_TIMEOUT_MS, found.tern.cwd);
+		return "The LIT card is out of Tern for Windows too.\n";
+	} catch (error) {
+		return `The LIT card stays in Tern for Windows. ${(error as Error).message}\n`;
+	}
 }
 
 const NO_TERN =
@@ -377,6 +448,15 @@ export async function ternCommand(
 						? `The LIT card is in Tern: ${place.path}\n`
 						: keptLine(place),
 			);
+			const there = place.kind === "ours" ? windowsPlace(env, deps)?.place : undefined;
+			if (there !== undefined)
+				io.stdout.write(
+					there.kind === "absent"
+						? `The LIT card is not in Tern for Windows, whose window shows your WSL chats. Add it with ${ADD_LATER}.\n`
+						: there.kind === "ours"
+							? `The LIT card is in Tern for Windows: ${there.path}\n`
+							: windowsKept(there),
+				);
 			return 0;
 		}
 		if (place.kind === "theirs") {
@@ -392,6 +472,11 @@ export async function ternCommand(
 				? `Copies the LIT card plugin into ${place.path} with \`tern plugin install\`. It reads ${panesFolder(env)} and runs inside Tern with your rights: the card in each Codex chat, and a list of the chats in the sidebar. A second small plugin, ${PHONE_ID}, shows the cards on a phone that is connected to this computer. No Tern setting changes.\n`
 				: `Removes ${place.path}, and the phone's part beside it, with \`tern plugin remove\`. Nothing else in Tern changes.\n`,
 		);
+		const beside = verb === "install" ? windowsPlace(env, deps)?.place : undefined;
+		if (beside?.kind === "absent")
+			io.stdout.write(
+				`This is WSL, so it also goes into Tern for Windows, whose window shows your chats: ${beside.path}\n`,
+			);
 		if (!flags.includes("--yes")) {
 			if (!prompt.interactive) {
 				io.stdout.write(`Nothing was changed. Run \`litcodex tern ${verb} --yes\` to do it.\n`);
@@ -416,10 +501,12 @@ export async function ternCommand(
 					? `The LIT card is in Tern. ${WHERE}${phoneNote(env)}\n`
 					: "The LIT card in Tern is already up to date.\n",
 			);
+			io.stdout.write(putInWindows(env, deps, panesFolder(env), true));
 		} else {
 			if (now.kind === "ours") takeOut(tern, env);
+			const line = takeOutOfWindows(env, deps);
 			writeRecord(env, { declined: true });
-			io.stdout.write(`The LIT card is out of Tern. ${ADD_LATER} brings it back.\n`);
+			io.stdout.write(`The LIT card is out of Tern. ${ADD_LATER} brings it back.\n${line}`);
 		}
 		return 0;
 	} catch (error) {
@@ -465,9 +552,11 @@ export async function offerTernBar(input: TernOfferInput, deps: TernDeps = {}): 
 		if (place.kind === "ours") {
 			// The card keeps the Codex home it was added for; `tern install` is the way to change that.
 			const { dir } = JSON.parse(readFileSync(join(place.path, "config.json"), "utf8")) as { dir: string };
-			if (!putIn(tern, env, deps, place, dir)) return "current";
-			write("The LIT card in Tern was brought up to date.\n");
-			return "updated";
+			const renewed = putIn(tern, env, deps, place, dir);
+			if (renewed) write("The LIT card in Tern was brought up to date.\n");
+			const line = putInWindows(env, deps, dir, false);
+			if (line !== "") write(line);
+			return renewed ? "updated" : "current";
 		}
 		// It was in Tern and is gone: the user took it out there.
 		if (record.files !== undefined) {
@@ -487,6 +576,8 @@ export async function offerTernBar(input: TernOfferInput, deps: TernDeps = {}): 
 		}
 		putIn(tern, env, deps, now, panesFolder(env));
 		write(`The LIT card is in Tern. ${WHERE}${phoneNote(env)}\n`);
+		const line = putInWindows(env, deps, panesFolder(env), false);
+		if (line !== "") write(line);
 		return "installed";
 	} catch (error) {
 		if (error instanceof CardAbort) throw error;
@@ -501,14 +592,19 @@ export function removeTernBar(env: NodeJS.ProcessEnv, deps: TernDeps = {}): stri
 		rmSync(ternBarRecordPath(env), { force: true });
 		return null;
 	}
+	const beside = takeOutOfWindows(env, deps).trimEnd();
 	const tern = findTern(env, deps);
-	if (tern === null) return null;
+	if (tern === null) return beside || null;
 	try {
 		const place = findPlace(tern, env);
 		if (place.kind === "theirs") return keptLine(place).trimEnd();
 		if (place.kind === "ours") takeOut(tern, env);
 		rmSync(ternBarRecordPath(env), { force: true });
-		return place.kind === "ours" ? `Removed the LIT card from Tern (${place.path})` : null;
+		return (
+			[place.kind === "ours" ? `Removed the LIT card from Tern (${place.path})` : "", beside]
+				.filter(Boolean)
+				.join(" ") || null
+		);
 	} catch (error) {
 		return `The LIT card stays in Tern; remove it with \`tern plugin remove ${PLUGIN_ID}\`. ${(error as Error).message}`;
 	}

@@ -668,9 +668,14 @@ litcodex tern install
 묻고, 아니오라고 하면 기억합니다. 한 번 넣으면 그다음부터는 업데이트할 때 함께 새 판으로 바뀝니다.
 
 macOS, Linux, Windows에서 모두 됩니다. LitCodex는 `PATH`와 Tern이 스스로 설치되는 자리에서 Tern을 찾습니다. Tern을 나중에
-설치했다면 다음 설치나 업데이트 때 물어봅니다. Windows용 Tern에서 WSL을 열어 `codex`를 실행하면 보통 터미널에서처럼 돌고 LitCodex의
-카드와 푸터도 그대로 나오니 따로 넣을 것이 없습니다. WSL 안에 Linux용 Tern을 설치했다면 Linux에서와 똑같습니다. Windows에서 휴대폰용
+설치했다면 다음 설치나 업데이트 때 물어봅니다. Windows에서 휴대폰용
 부분은 파일 링크를 쓰는데, Windows는 개발자 모드나 관리자에게만 이것을 허락합니다. 안 되면 카드는 컴퓨터에만 나옵니다.
+
+Windows용 Tern의 WSL 탭에서는 WSL 안에도 Tern이 설치되어 있으면 `codex`가 Tern의 채팅으로 열립니다. 그 창은 Windows에 있는 플러그인만
+읽습니다. 그래서 WSL에서 `litcodex tern install`을 실행하면 두 Tern에 모두 카드를 넣고, 이미 카드를 쓰고 있다면 업데이트할 때 Windows용
+Tern에도 넣어 줍니다. 카드는 그 뒤에 여는 WSL 탭부터 보입니다. `status`, `remove`, `uninstall`도 두 곳을 함께 다룹니다. Windows용 Tern에서 직접
+뺀 카드는 `tern install`을 다시 실행할 때까지 넣지 않고, 휴대폰용 부분은 이 방법으로 들어가지 않습니다. WSL 안에 Tern이 없다면 `codex`는
+보통 터미널에서처럼 돌고 LitCodex의 카드와 푸터도 평소처럼 나오며, LitCodex는 Windows용 Tern을 건드리지 않습니다.
 
 <details>
 <summary>빼는 법과 읽는 파일</summary>

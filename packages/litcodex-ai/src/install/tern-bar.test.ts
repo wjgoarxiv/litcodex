@@ -20,6 +20,7 @@ import { synthwaveRows } from "../synthwave.js";
 import { PIXEL_ROWS } from "../synthwave-data.js";
 import { managedMarketplaceRoot } from "./marketplace.js";
 import { offerTernBar, removeTernBar, type TernDeps, ternCommand, ternEnvironment, ternFiles } from "./tern-bar.js";
+import { findWindowsTern } from "./tern-windows.js";
 
 const SOURCE = fileURLToPath(new URL("../../../../plugins/litcodex/tern", import.meta.url));
 
@@ -467,5 +468,96 @@ describe("the question at the end of install and update", () => {
 		await tern(w, ["install", "--yes"]);
 		expect(removeTernBar(w.env, w.deps)).toContain(w.plugin);
 		expect(existsSync(w.plugin)).toBe(false);
+	});
+});
+
+/**
+ * A WSL with Tern for Windows beside the Linux one. `tern.exe` and `wslpath` stand in for the real ones: they take and give
+ * Windows paths only.
+ */
+function wslWorld(): World & { readonly there: string; touched(): boolean } {
+	const w = world();
+	const windows = join(w.root, "windows");
+	mkdirSync(join(windows, "plugins"), { recursive: true });
+	const used = `echo used >> '${w.root}/used'`;
+	program(
+		join(w.root, "bin", "wslpath"),
+		`#!/bin/sh\n${used}\ncase "$1" in -w) printf '%s\\n' "//wsl.localhost/Test$2" | /usr/bin/tr / '\\\\' ;; -u) printf '%s\\n' "$2" ;; esac\n`,
+	);
+	program(
+		join(w.root, "bin", "tern.exe"),
+		`#!/bin/sh\n${used}\nfor x in "$@"; do case "$x" in //wsl.localhost/Test/*) x="\${x#//wsl.localhost/Test}" ;; /*) echo 'no such folder in Windows' >&2; exit 1 ;; esac; set -- "$@" "$x"; shift; done\nTERN_CONFIG_DIR='${windows}' exec '${join(w.root, "bin", "tern")}' "$@"\n`,
+	);
+	return {
+		...w,
+		deps: { ...w.deps, windows: { wsl: true } },
+		there: join(windows, "plugins", "litcodex"),
+		touched: () => existsSync(join(w.root, "used")),
+	};
+}
+const configOf = (plugin: string) => JSON.parse(readFileSync(join(plugin, "config.json"), "utf8"));
+async function updated(w: World): Promise<string> {
+	let text = "";
+	const write = (line: string) => {
+		text += line;
+	};
+	await offerTernBar({ env: w.env, interactive: false, write, confirm: async () => false }, w.deps);
+	return text;
+}
+
+describe.skipIf(process.platform === "win32")("the LIT card from WSL in Tern for Windows", () => {
+	it("goes into both, and the Windows copy reads the same folder over the network path", async () => {
+		const w = wslWorld();
+		expect((await tern(w, ["install"])).text).toContain(w.there);
+		expect(existsSync(w.there)).toBe(false);
+		const yes = await tern(w, ["install", "--yes"]);
+		expect(yes).toMatchObject({ code: 0 });
+		expect(yes.text).toContain("in Tern for Windows too");
+		expect(configOf(w.there)).toMatchObject({
+			dir: `//wsl.localhost/Test${join(w.root, "home", ".codex", "litcodex", "tern")}`,
+			wsl: true,
+		});
+		expect(configOf(w.plugin)).not.toHaveProperty("wsl");
+		expect((await tern(w, ["status"])).text).toContain(`in Tern for Windows: ${w.there}`);
+		expect(await updated(w)).toBe("");
+		expect((await tern(w, ["remove", "--yes"])).text).toContain("out of Tern for Windows too");
+		expect([w.there, w.plugin].some((path) => existsSync(path))).toBe(false);
+	});
+
+	it("comes with an update for those who have the card, and stays out once it was taken out there", async () => {
+		const w = wslWorld();
+		expect(await updated(w)).toBe("");
+		expect(existsSync(w.there)).toBe(false);
+		await tern({ ...w, deps: { ...w.deps, windows: { wsl: false } } }, ["install", "--yes"]);
+		expect(await updated(w)).toContain("in Tern for Windows too");
+		rmSync(w.there, { recursive: true });
+		expect(await updated(w)).toBe("");
+		expect(existsSync(w.there)).toBe(false);
+		await tern(w, ["install", "--yes"]);
+		expect(existsSync(w.there)).toBe(true);
+		expect(removeTernBar(w.env, w.deps)).toContain("out of Tern for Windows too");
+		expect([w.there, w.plugin].some((path) => existsSync(path))).toBe(false);
+	});
+
+	it("leaves a plugin of that name alone that it did not put there", async () => {
+		const w = wslWorld();
+		mkdirSync(w.there, { recursive: true });
+		writeFileSync(join(w.there, "plugin.toml"), 'id = "litcodex"\n');
+		const said = await tern(w, ["install", "--yes"]);
+		expect(said.code).toBe(0);
+		expect(said.text).toContain("Tern for Windows already has a plugin of the same name");
+		expect(existsSync(join(w.there, "config.json"))).toBe(false);
+		expect(existsSync(w.plugin)).toBe(true);
+	});
+
+	it("looks at nothing, says nothing and records nothing outside WSL", async () => {
+		const w = wslWorld();
+		const elsewhere = { ...w, deps: { ...w.deps, windows: { wsl: false } } };
+		const text = (await tern(elsewhere, ["install", "--yes"])).text + (await tern(elsewhere, ["status"])).text;
+		expect(text + (await updated(elsewhere))).not.toMatch(/for Windows/u);
+		const record = JSON.parse(readFileSync(join(w.root, "home", ".litcodex", "tern-bar.json"), "utf8"));
+		expect(Object.keys(record)).toEqual(["schemaVersion", "files", "phone"]);
+		if (process.platform !== "linux") expect(findWindowsTern(w.env)).toBeNull();
+		expect(w.touched()).toBe(false);
 	});
 });

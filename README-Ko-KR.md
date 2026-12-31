@@ -184,8 +184,8 @@ lit src/dates.js의 날짜 파싱 버그를 테스트와 함께 고쳐줘
 **[Tern](https://docs.stencil.so/tern) 터미널을 쓴다면** Codex가 Tern의 채팅창으로 열려서 LIT 카드와 푸터가 보이지 않습니다.
 macOS, Linux, Windows 어디서든 설치기가 Tern을 찾으면 둘 다 채팅 안에 넣을지 한 번 물어봅니다. 넣으면 입력칸 위에는 지금 단계와
 계획, 내 답을 기다리는 일이 카드로 나오고, 아래에는 상태 줄이 나옵니다. 사이드바에는 Codex 채팅과
-도우미가 모두 모이고, 내 답을 기다리는 채팅이 맨 위에 오며, 누르면 그 채팅으로 갑니다. Windows용 Tern에서 WSL을 열어 쓰는 Codex는 보통 터미널에서처럼
-돌기 때문에 따로 넣을 것이 없습니다. 직접 넣을 때는 `litcodex tern install`, 뺄 때는 `litcodex tern remove`를
+도우미가 모두 모이고, 내 답을 기다리는 채팅이 맨 위에 오며, 누르면 그 채팅으로 갑니다. Windows용 Tern에서 WSL을 쓰고 WSL 안에도 Tern이
+있다면 WSL에서 설치하세요. 카드가 두 Tern에 모두 들어갑니다. 직접 넣을 때는 `litcodex tern install`, 뺄 때는 `litcodex tern remove`를
 실행하세요([자세히](./docs/reference-Ko-KR.md#tern-터미널에서)).
 
 [더 많은 화면](./docs/reference-Ko-KR.md#눈으로-보는-litcodex) · [Codex 앱, 두 번째 창, 색을 넣은 카드](./docs/reference-Ko-KR.md#lit-카드-보기)
