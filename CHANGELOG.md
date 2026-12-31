@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [1.1.29] - 2026-12-31
 
 - In WSL the LIT card now also goes into Tern for Windows. With a Tern inside WSL as well, `codex` in a WSL tab opens Tern's chat, but that window loads only the plugins of Windows, so the card was never there. `litcodex tern install` in WSL now puts it into both, and an update brings it to you if you already have the card. WSL tabs you open from then on show it. `tern status`, `tern remove` and `uninstall` cover both.
 - In Tern the status line now always stands below the input. In a chat with background jobs or helpers it had moved above it.

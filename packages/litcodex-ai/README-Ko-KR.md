@@ -1,12 +1,12 @@
-<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.28/readme-assets/cover-motion-still.webp" /><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.28/readme-assets/cover-motion.webp" width="100%" alt="LitFamily 모션 커버: 노을빛 터미널 화면입니다. 위쪽에는 LitCodex의 hud 카드가 단계 지도, 작업 줄, 레인과 함께 있고, 가운데는 픽셀 글자 LITFAMILY와 줄무늬 해가 채우며, 여덟 제품 이름 줄에서 CODEX가 켜지고, 아래에서는 litcodex hud 셸 프롬프트가 기다립니다." /></picture></p>
+<p align="center"><picture><source media="(prefers-reduced-motion: reduce)" srcset="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.29/readme-assets/cover-motion-still.webp" /><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.29/readme-assets/cover-motion.webp" width="100%" alt="LitFamily 모션 커버: 노을빛 터미널 화면입니다. 위쪽에는 LitCodex의 hud 카드가 단계 지도, 작업 줄, 레인과 함께 있고, 가운데는 픽셀 글자 LITFAMILY와 줄무늬 해가 채우며, 여덟 제품 이름 줄에서 CODEX가 켜지고, 아래에서는 litcodex hud 셸 프롬프트가 기다립니다." /></picture></p>
 
 <p align="center">
-<a href="#설치"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.28/readme-assets/badge-version.svg" alt="1.1.28" /></a>
-<a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.28/readme-assets/badge-license.svg" alt="MIT license" /></a>
+<a href="#설치"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.29/readme-assets/badge-version.svg" alt="1.1.29" /></a>
+<a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.29/readme-assets/badge-license.svg" alt="MIT license" /></a>
 </p>
 
 <p align="center">
-<a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/usage-Ko-KR.md"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.28/readme-assets/lucide-book-open.svg" width="16" alt="" /> 문서</a> &nbsp; <a href="#설치">설치</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/media-Ko-KR.md#움직이는-모습-보기"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.28/readme-assets/lucide-play.svg" width="16" alt="" /> 영상</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.28/readme-assets/lucide-shield-check.svg" width="16" alt="" /> MIT</a>
+<a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/usage-Ko-KR.md"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.29/readme-assets/lucide-book-open.svg" width="16" alt="" /> 문서</a> &nbsp; <a href="#설치">설치</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/docs/media-Ko-KR.md#움직이는-모습-보기"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.29/readme-assets/lucide-play.svg" width="16" alt="" /> 영상</a> &nbsp; <a href="https://github.com/wjgoarxiv/litcodex/blob/main/LICENSE"><img src="https://cdn.jsdelivr.net/npm/@litfamily/litcodex@1.1.29/readme-assets/lucide-shield-check.svg" width="16" alt="" /> MIT</a>
 </p>
 
 # LitCodex
@@ -30,7 +30,7 @@ LitCodex가 있으면 같은 요청에 `lit`만 붙이면 됩니다. Codex는 �
 Node.js 22 이상과 Codex CLI가 필요합니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.28 -- litcodex install
+npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install
 ```
 
 설치기는 어떤 모델이 이끌지, 어떤 모델이 거들지, 답변 스타일은 무엇으로 할지, 컨텍스트가 몇 퍼센트 찼을 때 LIT이 핸드오프를 남길지 묻고, 쓰려는 내용을 먼저 보여 준 뒤
@@ -38,7 +38,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.28 -- litcodex install
 macOS, Linux, Windows에서 Tern 터미널을 쓴다면 Tern의 Codex 채팅에도 LIT 카드를 넣을지 한 번 물어봅니다. 넣으면 사이드바에도 채팅과 도우미의 목록이 나오고, 내 답을 기다리는 채팅이 맨 위에 옵니다. 나중에 넣으려면 `litcodex tern install`을 실행하세요. Windows용 Tern에서 WSL을 쓰고 WSL 안에도 Tern이 있다면 WSL에서 설치하세요. 카드가 두 Tern에 모두 들어갑니다.
 끝나면 Codex를 다시 켜고 LitCodex 훅을 승인하세요. 터미널에서는 질문마다 카드가 나와 방향키나 번호와 Enter로
 답하고, 파이프와 CI, `TERM=dumb`에서는 예전처럼 글자로만 묻습니다. 계획만 먼저 보려면
-`npm exec --yes --package @litfamily/litcodex@1.1.28 -- litcodex --dry-run install`을 실행하고, 묻는 단계 없이
+`npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex --dry-run install`을 실행하고, 묻는 단계 없이
 설치하려면 `install` 뒤에 `--yes`를 붙이세요.
 
 설치기와 `litcodex doctor`, `litcodex --help`는 터미널 폭에 맞춘 신스웨이브 LIT 마크로 시작합니다. 색이 꺼져 있으면
@@ -52,7 +52,7 @@ litcodex install
 전역으로 설치하면 설치 명령 한 줄을 출력하고 아무것도 내려받지 않습니다. npm은 이 출력을 기본으로 숨기므로 줄이 보이지 않을
 수 있고, `LITCODEX_POSTINSTALL_SKIP=1`로 끌 수 있습니다. 자세한 내용은 [설치 안내](https://github.com/wjgoarxiv/litcodex/blob/main/docs/install-Ko-KR.md#전역-명령으로-쓰기)에 있습니다.
 
-> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.28 -- litcodex <command>` 형식을 사용하세요.
+> 전역 설치가 없다면 `npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex <command>` 형식을 사용하세요.
 
 ## 두 가지 사용법
 
@@ -194,7 +194,7 @@ cx="${CODEX_HOME:-$HOME/.codex}"; [ -f "$cx/skills/lit-docx/SKILL.md" ] && print
 ## 확인, 문제 해결, 제거
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.28 -- litcodex doctor
+npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex doctor
 ```
 
 `litcodex doctor`는 등록·훅·설정·호스트 기능을, `litcodex loop doctor`는 현재 프로젝트의 루프 상태를 확인합니다.
@@ -203,7 +203,7 @@ npm exec --yes --package @litfamily/litcodex@1.1.28 -- litcodex doctor
 [문제 해결](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference-Ko-KR.md#문제-해결)에 있습니다.
 
 ```sh
-npm exec --yes --package @litfamily/litcodex@1.1.28 -- litcodex uninstall
+npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex uninstall
 ```
 
 플러그인과 LitCodex가 관리하는 설정을 지우고, 관련 없는 설정은 그대로 둡니다.
