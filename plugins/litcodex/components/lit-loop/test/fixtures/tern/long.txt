@@ -1,0 +1,24 @@
+# More facts than the card is wide, in one of Tern's chat styles: a wide chat, the last width that has not the room for one
+# row, one that has it in every style, and larger letters.
+size 1700 900
+ready
+agent-command "{dir}/composer.sh"
+block agent
+plugins expect "Ask"
+plugins run chat:{name}
+zoom
+wait 2500
+shot {name}-wide
+size 1126 900
+wait 1500
+shot {name}-under
+size 1139 900
+wait 1500
+shot {name}-tight
+size 1700 900
+font 18
+wait 1500
+shot {name}-large
+font 13
+plugins run chat:reader
+zoom

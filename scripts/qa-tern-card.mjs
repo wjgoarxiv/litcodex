@@ -163,23 +163,39 @@ function pixels(png, row) {
 	return Array.from({ length: width }, (_, x) => [...line.subarray(x * size, x * size + 3)]);
 }
 
-/** Where the card and the input of the only chat in a picture begin and end, in px of the page. */
-function edges(folder, shot) {
+/**
+ * Where the card, the input and the status line of the only chat in a picture begin and end, in px of the page: the line at
+ * so many rows from its end. `under` tells how much of the input's part is below the input.
+ */
+function edges(folder, shot, rows = 0.5) {
 	const { elements, viewport } = JSON.parse(readFileSync(join(resolve(out), folder, `${shot}.layout.json`), "utf8"));
-	const find = (path) => elements.find((element) => element.visible && path.test(element.path)).rect;
-	const [x, y, width] = find(/\.sf-dock[^>]*$/u);
-	const input = find(/\.sf-dock[^>]*>.*div\.sf\.sf-row[^>]*$/u);
+	const find = (path) => elements.findLast((element) => element.visible && path.test(element.path));
+	const dock = find(/\.sf-dock[^>]*$/u);
+	const [, y, , high] = dock.rect;
+	const [left, , wide] = find(/\.tn-body[^>]*$/u).rect;
+	const box = find(/\.sf-dock[^>]*>div\.sf\.sf-col\.gap-none[^>]*$/u).rect;
+	// In Console the box is as wide as the chat, and the input is the row in it.
+	const input = find(/\.sf-chat-console[^>]*>div\.sf\.sf-col\.gap-none[^>]*>div\.sf\.sf-row[^>]*$/u)?.rect ?? box;
 	const png = readFileSync(join(resolve(out), folder, `${shot}.png`));
 	const scale = png.readUInt32BE(16) / viewport.width;
-	// 50 px below its top the card has its frame at both ends.
-	const row = pixels(png, Math.round((y + 50) * scale)).slice(
-		Math.round((x + 1) * scale),
-		Math.round((x + width) * scale),
-	);
-	const drawn = row.flatMap((colour, k) => (colour.some((part, c) => Math.abs(part - row[0][c]) > 12) ? [k] : []));
-	const at = (k) => Math.round((x + 1) * scale + k) / scale;
-	return { card: [at(drawn[0]), at(drawn.at(-1) + 1)], input: [input[0], input[0] + input[2]] };
+	const zoom = Number.parseFloat(dock.fontSize) / 13;
+	// What is drawn at one height of the chat. The chat itself has a frame.
+	const at = (height) => {
+		const [from, to] = [left + 4, left + wide - 4].map((x) => Math.round(x * scale));
+		const row = pixels(png, Math.round(height * scale)).slice(from, to);
+		const drawn = row.flatMap((colour, k) => (colour.some((part, c) => Math.abs(part - row[0][c]) > 12) ? [k] : []));
+		return [from + drawn[0], from + drawn.at(-1) + 1].map((k) => k / scale);
+	};
+	return {
+		chat: [left, left + wide],
+		card: at(y + 50), // where it has its frame at both ends
+		input: [input[0], input[0] + input[2]],
+		line: at(y + high - rows * ROW * zoom),
+		under: (y + high - box[1] - box[3]) / zoom,
+		zoom,
+	};
 }
+const middle = ([from, to]) => (from + to) / 2;
 
 /** Stands in for the command the plugin asks who is connected, and says that a phone is. */
 const STAND_IN = `#!/bin/sh
@@ -296,6 +312,59 @@ const done = [
 			}
 		},
 	}),
+	...["reader", "spine", "console"].flatMap((look) => [
+		scene("tray", {
+			look,
+			state: { "4.json": file("work") },
+			check: (_high, _dir, theme, folder) => {
+				for (const [shot, rows] of [
+					["", 2],
+					["-low", 1],
+				]) {
+					const { under } = edges(folder, `${look}${shot}${theme}`);
+					assert.ok(
+						under >= 6 + rows * ROW,
+						`tray ${look}${shot}: the status line is below the input, not over it: ${under}`,
+					);
+				}
+				const { card, line } = edges(folder, `${look}${theme}`, 1.5);
+				assert.ok(line[0] <= card[0] + 2, `tray ${look}: the line is there: ${line[0]}, ${card[0]}`);
+			},
+		}),
+		scene("long", {
+			look,
+			state: {
+				"4.json": file("work", {
+					foot: [
+						...FOOT.slice(0, 3),
+						{ kind: "git", text: "feat/a-long-branch-name" },
+						{ kind: "model", text: "gpt-6-astra-with-a-very-long-name" },
+					],
+				}),
+			},
+			check: (_high, _dir, theme, folder) => {
+				for (const shot of ["wide", "tight", "large"]) {
+					// The facts and the last request.
+					const { chat, input, line, under, zoom } = edges(folder, `${look}-${shot}${theme}`, 1.5);
+					const where = `long ${look}-${shot}: the facts stand from ${line.join(" to ")}, the input from ${input.join(" to ")}`;
+					assert.ok(under < 6 + 3 * ROW, `${where}: they are in one row`);
+					assert.ok(Math.abs(middle(line) - middle(input)) <= 2, `${where}: they have one middle`);
+					const [request] = edges(folder, `${look}-${shot}${theme}`, 0.7).line; // its sign has nothing further down
+					assert.ok(
+						Math.abs(request - line[0]) <= 6 * zoom,
+						`${where}: the last request begins there: ${request}`,
+					);
+					assert.ok(
+						line[0] >= chat[0] + 16 * zoom && line[1] <= chat[1] - 16 * zoom,
+						`${where}: they end in the chat`,
+					);
+				}
+				const { card, line, under } = edges(folder, `${look}-under${theme}`, 2.5);
+				assert.ok(under >= 6 + 3 * ROW, `long ${look}-under: two rows of facts`);
+				assert.ok(Math.abs(line[0] - card[0]) <= 2, `long ${look}-under: they begin where the card does`);
+			},
+		}),
+	]),
 	scene("column", {
 		state: Object.fromEntries([4, 6, 8].map((pane) => [`${pane}.json`, file("work")])),
 		check: (high) => assert.deepEqual(high("column").sort(), [BARE, BARE, LOW].sort()),
@@ -432,11 +501,11 @@ done.push(
 			firstSheet = readFileSync(join(dir, "tern-command.new"), "utf8");
 			assert.deepEqual(
 				high("new"),
-				[withCard(5, 2) + START],
+				[withCard(5, 1) + START],
 				"a chat without a prompt has the picture, without any file",
 			);
 			assert.deepEqual(high("new-narrow"), [withCard(5, 2) + START]);
-			assert.deepEqual(high("new-low"), [withCard(5, 2)], "a low window has no room for it");
+			assert.deepEqual(high("new-low"), [withCard(5, 1)], "a low window has no room for it");
 			assert.deepEqual(high("began"), [withCard(5) + BEGAN], "a lit prompt shows it");
 			assert.deepEqual(high("after"), [withCard(5)], "for a moment");
 			assert.deepEqual(high("other").at(-1), BARE - 24, "the empty chat of another program is left alone");

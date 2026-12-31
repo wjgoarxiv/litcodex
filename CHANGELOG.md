@@ -7,7 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## Unreleased
 
 - In WSL the LIT card now also goes into Tern for Windows. With a Tern inside WSL as well, `codex` in a WSL tab opens Tern's chat, but that window loads only the plugins of Windows, so the card was never there. `litcodex tern install` in WSL now puts it into both, and an update brings it to you if you already have the card. WSL tabs you open from then on show it. `tern status`, `tern remove` and `uninstall` cover both.
-- Nothing changes outside WSL, and the card and footer of a terminal are untouched.
+- In Tern the status line now always stands below the input. In a chat with background jobs or helpers it had moved above it.
+- That line takes one row whenever the chat has room for it. A row longer than the input grows to both sides, with the input in its middle. Before, it took two rows even in a wide window.
+- The card and footer of a terminal are untouched, and outside WSL the installer works as before.
 
 ## [1.1.28] - 2026-12-31
 

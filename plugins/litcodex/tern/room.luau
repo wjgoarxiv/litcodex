@@ -9,6 +9,7 @@ export type Room = {
 	inner: string, -- the same width in the input's part
 	wide: string?, -- the width in the chat of a card that is not as wide as its column
 	after: string?, -- the room right of the card in that part, where the card is not in the middle
+	near: number?, -- and px before the scale from the end of a narrow chat to that card
 }
 
 local room = {}
@@ -17,6 +18,7 @@ local room = {}
 room.PHONE = { scale = 1, most = 720, side = 44, outer = "min(720px, 100% - 24px)", inner = "min(720px / var(--sf-zoom, 1), 100% - 24px)" } :: Room
 
 local EDGE = 20 -- px Tern keeps free beside every chat
+local FREE = 16 -- px before the scale from a status line in one row to both ends of its chat
 -- The widest card at Tern's chat widths Standard, Wide and Full.
 local READER = { Standard = "720px", Wide = "840px", Full = "max(720px, 100% - 160px)" }
 local SPINE = { Standard = 824, Wide = 1144, Full = 9999 }
@@ -33,6 +35,7 @@ function room.of(style: string?, width: string?, font: number?): Room
 			inner = "calc(min(1040px, 100%) + 12px - var(--cn-gut, 12px))",
 			wide = "calc(min(1040px, 100%) + 12px - 3ch)", -- that width is known in the input's part only
 			after = "max(0px, (100% - 1040px) / 2)",
+			near = EDGE / 2 / scale + 12, -- the room Tern keeps free is not enlarged
 		}
 	end
 	if style == "Spine" then
@@ -42,6 +45,16 @@ function room.of(style: string?, width: string?, font: number?): Room
 	local most = READER[width or ""] or READER.Standard
 	local wide = string.format("min(%s, 100%% - 32px)", most)
 	return { scale = scale, most = if width == "Full" then 9999 elseif width == "Wide" then 840 else 720, side = EDGE + (if width == "Full" then 160 else 32), outer = wide, inner = wide }
+end
+
+--- The width of the narrowest chat, before the scale, that holds a status line of so many px in one row.
+function room.holds(size: Room, line: number): number
+	local all = line + 1 + FREE
+	if size.near then
+		-- The middle of this input is 6 px right of the chat's, and a line no wider than the input begins where that does.
+		return math.min(all + FREE + 12, math.max(all + size.near, 2 * all - 1016))
+	end
+	return all + FREE
 end
 
 local function ask(settings: any, name: string): any

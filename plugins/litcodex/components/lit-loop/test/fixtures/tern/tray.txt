@@ -1,0 +1,15 @@
+# A chat with a job that is done, folded to a dot over its input, in one of Tern's chat styles: the status line stays below.
+size 1700 900
+ready
+agent-command "{dir}/composer.sh tray"
+block agent
+plugins expect "Ask"
+plugins run chat:{name}
+zoom
+wait 2500
+shot {name}
+size 1700 430
+wait 1500
+shot {name}-low
+plugins run chat:reader
+zoom

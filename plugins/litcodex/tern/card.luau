@@ -478,13 +478,16 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 		end
 	end
 	-- The status line goes on in a second row where the chat is too narrow for one, and in as many as it needs where two are too
-	-- narrow as well, which a phone always has. Each form of it with the width of a chat that needs it.
+	-- narrow as well, which a phone always has. Each form of it with the width of a chat that needs it. One row may be wider than
+	-- the card, the other forms are not.
 	local forms = { { rows = status(line, false, if m.phone then PHONE + 4 else nil), under = nil :: number? } }
+	local long = math.ceil(widest(forms[1].rows))
+	local holds = room.holds(size, long)
 	if not m.phone then
 		for _, rows in { status(line, true), status(line, false, 60), status(line, false, PHONE + 4) } do
 			local wide = widest(forms[#forms].rows)
 			if widest(rows) < wide then
-				table.insert(forms, { rows = rows, under = if wide > size.most then 99999 else wide + 1 + size.side })
+				table.insert(forms, { rows = rows, under = if #forms == 1 then holds else math.min(holds, wide + 1 + size.side) })
 			end
 		end
 	end
@@ -703,7 +706,13 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 		add("background-size: %s%s;", string.rep(string.format("%.1fpx %.1fpx, ", CELL, ROW), count - 1), evening.size(not moves))
 		add("mask-image: %s; mask-size: %s; mask-position: %s; mask-repeat: no-repeat; %s }", table.concat(dusk, ", "), table.concat(dusk_sizes, ", "), table.concat(dusk_seats, ", "), if moves then play else "")
 	end
-	add("%s { %s width: %s; margin: %s %s 0 auto; mask-repeat: no-repeat; }", below, BOX, size.inner, px(6), size.after or "auto")
+	-- Tern gives all that comes after the tray of a chat's jobs this order, the input too, and the line stands below that.
+	add("%s { %s order: 1; width: %s; margin: %s %s 0 auto; mask-repeat: no-repeat; }", below, BOX, size.inner, px(6), size.after or "auto")
+	if not m.phone then
+		-- What one row has more than the card goes to both sides of it.
+		local right = if size.after then string.format("calc(%s - max(0px, (%dpx - %s) / 2))", size.after, long, size.inner) else "auto"
+		add("@container litcodex (width >= %s) { %s { width: max(%s, %dpx); margin-right: %s; } }", seen(holds), below, size.inner, long, right)
+	end
 	for _, form in forms do
 		-- Only the last request can be longer than its row, and then it fades out.
 		local tall = #form.rows * ROW
