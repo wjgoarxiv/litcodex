@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [1.1.27] - 2026-12-31
 
 - A new Codex model or effort works without a new LitCodex release. The installer now asks your installed Codex which models and efforts it has, also offline and without a login, and you can pick any of them in the menu or with `--model`, `--effort`, `--subagent-model` and `--subagent-effort`; `litcodex config migrate` takes them too. A model LitCodex does not know yet is marked "new in your Codex". Before, the installer refused every model and effort that was not in its own list, such as `ultra` for GPT-6.3 Astra. The default models stay the same, an ordinary install or update still leaves a model you have set alone, and a name neither Codex nor LitCodex knows is still refused.
 - After a compaction, LitCodex now fits your project's rules to the real context window of every model Codex lists. Before, it assumed 200,000 tokens for a model it did not know. When your account's model list lacks the model in use, it asks the list built into Codex; before, a session with such a model could get its rules cut to 500 characters.
