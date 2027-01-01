@@ -271,6 +271,8 @@ npx @litfamily/litcodex@latest tern install
 옵니다. 누르면 그 채팅으로 갑니다. `tern remove`로 모두 다시 뺄 수 있습니다.
 [Tern과 WSL에서 보는 카드](./docs/reference-Ko-KR.md#tern-터미널에서)
 
+<p align="center"><img src="./docs/assets/gallery/tern-window.webp" width="820" alt="Tern 앱에서 쓰는 LitCodex, 어두운 화면. 왼쪽에는 Codex 대화 세 개가 있고 그 아래 LIT 목록에 1 for you가 보인다. Add a photo to the Jeju post가 Which one should come first?라고 묻고, Add a search by ingredient는 끝났고, Check the phone number는 3/6이다. 오른쪽에서는 Codex가 테스트 파일을 쓴 뒤이고, 그 아래로 LIT 그림, work 3/6과 다음 일 Send the baker a message가 적힌 카드, 입력창, 상태줄이 이어진다." /><br /><sub>Tern에서 연 Codex 채팅 세 개. 답은 같은 컴퓨터에서 도는 대역 모델이 냅니다.</sub></p>
+
 ## 알아 둘 한계
 
 - **Codex는 여전히 틀릴 수 있습니다.** LitCodex는 테스트하고 보고하게 만들 뿐입니다. 결과를 쓰기 전에 보고를 읽어 보세요.

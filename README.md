@@ -278,6 +278,8 @@ The card then stands above the input, and a status line below it. The sidebar li
 chats that wait for you come first, and a click takes you there. `tern remove` takes all of it out again.
 [The card in Tern, and with WSL](./docs/reference.md#in-the-tern-terminal)
 
+<p align="center"><img src="./docs/assets/gallery/tern-window.webp" width="820" alt="LitCodex in the Tern app, dark: on the left three Codex chats and under them the LIT list with 1 for you, where Add a photo to the Jeju post asks Which one should come first?, Add a search by ingredient is finished and Check the phone number stands at 3/6; on the right Codex has written a test file, and below it stand the LIT picture, the card with work 3/6 and the next task Send the baker a message, the input and the status line." /><br /><sub>Three Codex chats in Tern. The answers come from a stand-in model on the same computer.</sub></p>
+
 ## Limits
 
 - **Codex can still be wrong.** LitCodex makes it test and report. Read the report before you rely on the work.
