@@ -1,6 +1,15 @@
 import { renamedSkillId } from "./skill-renames.js";
 const LITCODEX_PLUGIN_NAME = "litcodex";
 const CODEX_SKILL_MENTION_PATTERN = /\$([A-Za-z0-9_-]+):([A-Za-z0-9_-]+)/gu;
+/** `/$litcodex:<name>` at the very start, as a menu that opens with `/` writes the skill picked in it. */
+const PICKED_SKILL = /^\/(?=\$litcodex:(?!start-work(?:\s|$))[a-z0-9-]+(?:\s|$))/u;
+/**
+ * The prompt without the slash a menu put before the skill it names; Codex loads the skill either way. `start-work`
+ * keeps its slash: that form is no typed start, which is the user's consent to the run.
+ */
+export function withoutPickedSlash(prompt) {
+    return prompt.replace(PICKED_SKILL, "");
+}
 export function isCodexSkillMentionToken(prompt, tokenIndex) {
     let start = tokenIndex;
     while (start > 0 && !/\s/u.test(prompt[start - 1] ?? "")) {

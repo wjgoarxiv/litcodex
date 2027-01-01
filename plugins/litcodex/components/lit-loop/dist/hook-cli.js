@@ -41,6 +41,7 @@ import { screenLook } from "./screen-status.js";
 import { sweepSessionState } from "./session-archive.js";
 import { recordLiveness } from "./session-liveness.js";
 import { standingWait } from "./session-work.js";
+import { withoutPickedSlash } from "./skill-mention-scope.js";
 import { installedExtensions } from "./skill-plan.js";
 import { evaluateSkillPlanStop, evaluateSkillPlanWrite, recordSkillPlan } from "./skill-plan-stop.js";
 import { applyPromptToStack, frameToResume } from "./stack-hook.js";
@@ -748,7 +749,11 @@ async function readHookEvent(stdin, stderr) {
     if (raw.trim().length === 0)
         return { exit: 0 };
     try {
-        return { exit: null, parsed: JSON.parse(raw) };
+        const parsed = JSON.parse(raw);
+        if (isRecord(parsed) && typeof parsed["prompt"] === "string") {
+            parsed["prompt"] = withoutPickedSlash(parsed["prompt"]);
+        }
+        return { exit: null, parsed };
     }
     catch {
         stderr.write(errorLine("LIT_HOOK_STDIN_INVALID_JSON", INVALID_JSON_MESSAGE));

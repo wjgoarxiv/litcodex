@@ -154,7 +154,6 @@ describe("a name that calls nothing", () => {
 		"$something-else:lit-team fix it",
 		"$something-else fix it",
 		"$litcodex:no-such-skill fix it",
-		"/$litcodex:lit-team fix it",
 		"context compacted, go on with $litcodex:lit-team lit",
 	])("%j lights nothing", (prompt) => {
 		expect(route(prompt)).toBe("noop");
@@ -213,6 +212,53 @@ describe("every surface reads the same saved skill", () => {
 		await submit(s, "$litcodex:lit-team fix it", "t2");
 		expect(surfaces(s)).toEqual(showing("lit-team"));
 		expect(readActiveRoute(s.cwd, SESSION)).toBe("lit-plan");
+	});
+});
+
+describe("a skill picked from a menu that writes a slash before its name", () => {
+	it.each([
+		"$litcodex:lit-plan a small page",
+		"$litcodex:lit-team",
+		"$litcodex:lit-team fix it\nand test it",
+		"$litcodex:lit-team fix it lit",
+		"$litcodex:lit-plan fix it lit",
+		"$litcodex:browser-drive",
+		"$litcodex:autoresearch the cache",
+		"$litcodex:teammode fix it",
+		"$litcodex:lit-adhd",
+		"$litcodex:no-such-skill fix it",
+	])("/%s does what it does without the slash", async (prompt) => {
+		const [plain, picked] = [chat(), chat()];
+		const output = JSON.stringify(await submit(plain, prompt));
+		expect(JSON.stringify(await submit(picked, `/${prompt}`)).replaceAll(picked.cwd, plain.cwd)).toBe(output);
+		expect(surfaces(picked)).toEqual(surfaces(plain));
+	});
+
+	it("lights the card and the picture", async () => {
+		const s = chat();
+		const output = await submit(s, "/$litcodex:lit-plan a small page");
+		expect(output["systemMessage"]).toContain("🔥 LIT IGNITED · lit-plan 🔥");
+		expect(output).not.toHaveProperty("hookSpecificOutput");
+		expect(surfaces(s)).toEqual(showing("lit-plan"));
+	});
+
+	it.each([
+		"/$litcodex:start-work plan",
+		"/$litcodex:start-work",
+		"/$litcodex:start-work plan --resume boundary-1 --grant grant-1",
+		"/$LITCODEX:lit-team fix it",
+		" /$litcodex:lit-team fix it",
+		"//$litcodex:lit-team fix it",
+		"path/$litcodex:lit-team fix it",
+		"/$litcodex:lit-team/SKILL.md says what",
+		"/$something-else:lit-team fix it",
+		"look at this /$litcodex:lit-team please",
+		"`/$litcodex:lit-team fix it`",
+		'"/$litcodex:lit-team fix it"',
+	])("%j still lights nothing", async (prompt) => {
+		const s = chat();
+		expect(await submit(s, prompt)).not.toHaveProperty("systemMessage");
+		expect(surfaces(s)).toEqual(showing(null));
 	});
 });
 
@@ -320,7 +366,7 @@ describe("the checks at the end of a turn pass a call by name over", () => {
 });
 
 describe("why", () => {
-	it.each(["$litcodex:lit-team fix it", "$litcodex:lit-team fix it lit"])(
+	it.each(["$litcodex:lit-team fix it", "$litcodex:lit-team fix it lit", "/$litcodex:lit-team fix it"])(
 		"names the skill %j calls and who loads it",
 		(prompt) => {
 			const text = routeWhy(prompt);
@@ -328,4 +374,8 @@ describe("why", () => {
 			expect(text).toContain("Rule: the skill called by name, `$litcodex:lit-team`");
 		},
 	);
+
+	it("names no route for start-work after a slash, because that is no typed start", () => {
+		expect(routeWhy("/$litcodex:start-work plan")).toContain("Route: none (a plain Codex turn)");
+	});
 });

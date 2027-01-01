@@ -7,6 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 - A skill you pick in the Codex skill picker, or call by name such as `$litcodex:lit-team fix it`, now lights the LIT picture and the card with its name: in the chat, in `litcodex hud`, in the footer and in Tern. Before, such a call showed nothing. Codex loads the skill itself, so these calls give the model no extra text. The few names that already did, such as `$litcodex:autoresearch` and `$litcodex:wikify`, still do.
+- A skill picked in the `/` menu of a Codex chat in Tern lights them too. Tern writes a slash before the name, `/$litcodex:lit-plan a small page`, and LitCodex took that for no call. The skill that runs a plan is left out: picked there it lights nothing, so type `lit start work <plan>` to start a run.
 - With a typed `lit` beside the name, the skill you named runs. Before, `$litcodex:lit-team fix it lit` ran as `lit-loop`. If the skill has a `lit` workflow of its own, such as `lit-plan` or `litresearch`, the model still gets the short summary of that workflow. `lit $litcodex:litresearch READMEs` now sends the summary of `litresearch`. Before, it sent the one of `lit-loop`.
 - A skill name in quotes, brackets or code starts nothing. Before, `why does "$litcodex:lit-team" not work?` started `lit-loop`. A typed `lit` in the same prompt works as if the name were not there.
 - `litcodex why` names the skill such a prompt calls.
