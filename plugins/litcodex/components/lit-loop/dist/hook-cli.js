@@ -11,6 +11,7 @@ import { Writable } from "node:stream";
 import { adhdSuggestion } from "./adhd-suggest.js";
 import { claimMovedHandoff, claimReloadContext, evaluateAutoHandoffStop, recordCompaction, takeReloadContext, } from "./auto-handoff.js";
 import { applyAutoHandoffRoute, clearManagedCompactionWhenOff, parseAutoHandoffRoute, } from "./auto-handoff-settings.js";
+import { planWaits } from "./card-status.js";
 import { applyPreToolUseCreateGoalGuard, isLitUserPromptSubmitInput, runUserPromptSubmitHook } from "./codex-hook.js";
 import { hookJson } from "./control-chars.js";
 import { crucibleJudgement } from "./crucible-mode.js";
@@ -401,7 +402,11 @@ export function stopNote(line, waitReason) {
         .replace(" · next ▸ ", " · next: ");
     if (waitReason === null)
         return plain;
-    const turn = waitReason === "blocked" ? "blocked · needs your help above" : "your turn · answer the question above";
+    const turn = waitReason === "blocked"
+        ? "blocked · needs your help above"
+        : waitReason === "rows"
+            ? "your turn · every row left is blocked"
+            : "your turn · answer the question above";
     return plain.startsWith("turn done") ? plain.replace("turn done", turn) : `${turn} · ${plain}`;
 }
 /**
@@ -643,7 +648,11 @@ function answerStop(parsed, stdout, repoRoot, auto) {
         const line = stopLine(true);
         // A turn that start-work carries on is not over and waits for nobody, whatever word began it.
         const continuing = typeof turnId === "string" && continuingWork(scope.cwd, scope.sessionId, turnId, stop) !== null;
-        const waitReason = continuing ? null : (detectWaitReason(lastMsg) ?? (asked ? "question" : standing));
+        const replyWait = continuing ? null : (detectWaitReason(lastMsg) ?? (asked ? "question" : standing));
+        // A plan whose open rows are all blocked waits for the user, also when the reply asks nothing.
+        const mode = workflowTurn(scope.cwd, scope.sessionId)?.mode ?? null;
+        const rowsWait = !continuing && mode !== null && planWaits(scope.cwd, scope.sessionId, mode);
+        const waitReason = replyWait ?? (rowsWait ? "rows" : null);
         // Each skill the prompt planned is loaded or skipped before the turn ends (one block per plan).
         const unplanned = continuing
             ? null
@@ -652,7 +661,7 @@ function answerStop(parsed, stdout, repoRoot, auto) {
                 sessionId: scope.sessionId,
                 transcriptPath: stop.transcriptPath,
                 stopHookActive: stop.stopHookActive,
-                waiting: waitReason !== null,
+                waiting: replyWait !== null,
                 lastMessage: lastMsg,
                 codexHome: codexHomeFrom(auto.env ?? process.env),
             });
@@ -701,7 +710,7 @@ function answerStop(parsed, stdout, repoRoot, auto) {
         const turn = line === null ? null : workflowTurn(scope.cwd, scope.sessionId);
         const card = turn === null || line === null
             ? null
-            : workflowCard(scope.cwd, scope.sessionId, turn.mode, (next) => stopNote((next ? null : stopLine(false)) ?? line, waitReason), {
+            : workflowCard(scope.cwd, scope.sessionId, turn.mode, (next) => stopNote((next && !rowsWait ? null : stopLine(false)) ?? line, waitReason), {
                 ...screenLook(env),
                 quietMap: true,
                 waiting: waitReason !== null,

@@ -54,6 +54,8 @@ export interface StopContext {
 export declare function countPlanRows(markdown: string): Progress;
 /** The counts of a project-relative plan file; null when it cannot be read or holds no row. */
 export declare function planProgress(repoRoot: string, rel: string): Counts | null;
+/** Whether a project-relative plan file has open rows and every one of them is marked as blocked. */
+export declare function planBlocked(repoRoot: string, rel: string): boolean;
 /** The counted checkbox rows in order, as start-work reads them. */
 export declare function planRows(markdown: string): {
     readonly done: boolean;
@@ -68,7 +70,7 @@ export declare function progressBar(done: number, total: number): string;
  */
 export declare function safeTitle(label: string): string | null;
 /**
- * The plan of this session's newest start-work run when that run was cancelled (ended by itself or by `lit cancel`) and
+ * The plan of this session's newest start-work run when that run is abandoned (ended by itself or by `lit cancel`) and
  * no run is active or paused, else null: the run stage is over, so the card stops showing it on later turns (9.186 c).
  */
 export declare function endedRunPlan(repoRoot: string, sessionId: string | null): string | null;

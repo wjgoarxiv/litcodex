@@ -19,7 +19,7 @@ import { readScreenSettings } from "./screen-settings.js";
 import { litLoopRelativeDir, normalizeSessionId } from "./state-paths.js";
 import { readThreads, threadLines } from "./threads.js";
 import { clipLastPrompt, estimateRunOutMs, handoffBadge, turnUsageFromRollout } from "./turn-usage.js";
-import { checkedTurn, endedRunPlan, planProgress, readWorkflowSignals, typedPlans, workflowMapCells, workflowMapText, workflowTurn, } from "./workflow-map.js";
+import { checkedTurn, endedRunPlan, planBlocked, planProgress, readWorkflowSignals, sessionWork, typedPlans, workflowMapCells, workflowMapText, workflowTurn, } from "./workflow-map.js";
 import { breadcrumb, frameNote, readStack, stackGauge, stackRow } from "./workflow-stack.js";
 /** The rollout header carries the base instructions, so it is read up to this many bytes. */
 const MAX_ROLLOUT_HEADER_BYTES = 256 * 1024;
@@ -424,20 +424,30 @@ export function leftMap(map) {
     };
 }
 /**
- * Whether a plan this thread works on has an open row, also when no run counts it: the one start-work was typed for, the
- * one of the run that ended, and the one the thread's stack carries from lit-plan.
+ * The plans this thread works on that have an open row, also when no run counts them: the one start-work was typed for,
+ * the one of the run that ended, and the one the thread's stack carries from lit-plan.
  */
-export function planLeftOpen(cwd, thread, mode) {
+function openPlans(cwd, thread, mode) {
     const ended = mode === "start-work" ? endedRunPlan(cwd, thread) : null;
     const plans = [
         ...(mode === "start-work" ? typedPlans(cwd, thread) : []),
         ...(ended === null ? [] : [ended]),
         readStack(cwd, thread).frames.at(-1)?.ref?.plan ?? "",
     ];
-    return plans.some((plan) => {
+    return plans.filter((plan) => {
         const counts = plan === "" ? null : planProgress(cwd, plan);
         return counts !== null && counts.done < counts.total;
     });
+}
+/** Whether a plan this thread works on has an open row. */
+export function planLeftOpen(cwd, thread, mode) {
+    return openPlans(cwd, thread, mode).length > 0;
+}
+/** Whether every open row of the plans this thread works on is blocked, so that only the user can move them. */
+export function planWaits(cwd, thread, mode) {
+    const { run } = sessionWork(cwd, thread);
+    const plans = [...openPlans(cwd, thread, mode), ...(run === null ? [] : [`.litcodex/plans/${run}`])];
+    return plans.length > 0 && plans.every((plan) => planBlocked(cwd, plan));
 }
 function ready(thread, workspace, cardOpenedAt, now) {
     return {

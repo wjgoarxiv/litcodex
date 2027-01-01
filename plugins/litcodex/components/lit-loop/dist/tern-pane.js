@@ -79,7 +79,7 @@ function waitingFor(status, look, waitReason) {
         return null;
     if (waitReason === "blocked")
         return "blocked, needs your help";
-    if (waitReason !== null)
+    if (waitReason !== null && waitReason !== "rows")
         return "answer the question above";
     return parkedWords(status) ?? "a step waits for you";
 }
@@ -229,7 +229,8 @@ function turnOf({ home, event }, known, facts, status, now) {
     if (name === "Stop" && over && asked !== null)
         noteTime(home, asked.kind, (now - asked.at) / 1000);
     const done = facts.done ?? 0;
-    const rest = facts.plan && facts.total !== null ? facts.total - done : 0;
+    // Codex does not work on a blocked row, so it takes no time.
+    const rest = facts.plan && facts.total !== null ? facts.total - done - (facts.blocked ?? 0) : 0;
     const reached = (known?.["row"] ?? null);
     const row = facts.plan && reached?.id === facts.title ? reached : null;
     if (row !== null && !fresh && done > row.done)

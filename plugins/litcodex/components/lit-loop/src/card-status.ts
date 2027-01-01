@@ -31,8 +31,10 @@ import {
 	checkedTurn,
 	endedRunPlan,
 	type ParkedWorkSummary,
+	planBlocked,
 	planProgress,
 	readWorkflowSignals,
+	sessionWork,
 	typedPlans,
 	type WorkflowMap,
 	type WorkflowSignals,
@@ -523,20 +525,32 @@ export function leftMap(map: WorkflowMap): WorkflowMap {
 }
 
 /**
- * Whether a plan this thread works on has an open row, also when no run counts it: the one start-work was typed for, the
- * one of the run that ended, and the one the thread's stack carries from lit-plan.
+ * The plans this thread works on that have an open row, also when no run counts them: the one start-work was typed for,
+ * the one of the run that ended, and the one the thread's stack carries from lit-plan.
  */
-export function planLeftOpen(cwd: string, thread: string, mode: string | null): boolean {
+function openPlans(cwd: string, thread: string, mode: string | null): string[] {
 	const ended = mode === "start-work" ? endedRunPlan(cwd, thread) : null;
 	const plans = [
 		...(mode === "start-work" ? typedPlans(cwd, thread) : []),
 		...(ended === null ? [] : [ended]),
 		readStack(cwd, thread).frames.at(-1)?.ref?.plan ?? "",
 	];
-	return plans.some((plan) => {
+	return plans.filter((plan) => {
 		const counts = plan === "" ? null : planProgress(cwd, plan);
 		return counts !== null && counts.done < counts.total;
 	});
+}
+
+/** Whether a plan this thread works on has an open row. */
+export function planLeftOpen(cwd: string, thread: string, mode: string | null): boolean {
+	return openPlans(cwd, thread, mode).length > 0;
+}
+
+/** Whether every open row of the plans this thread works on is blocked, so that only the user can move them. */
+export function planWaits(cwd: string, thread: string, mode: string | null): boolean {
+	const { run } = sessionWork(cwd, thread);
+	const plans = [...openPlans(cwd, thread, mode), ...(run === null ? [] : [`.litcodex/plans/${run}`])];
+	return plans.length > 0 && plans.every((plan) => planBlocked(cwd, plan));
 }
 
 function ready(thread: string | null, workspace: string | null, cardOpenedAt: number | null, now: number): CardStatus {

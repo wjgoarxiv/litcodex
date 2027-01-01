@@ -230,7 +230,7 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 
 LIT 턴이 끝나면 Stop 훅이 `🔥 LIT · lit-loop · turn done · next: Write the docs`처럼 쉬운 말로 알려 줍니다.
 지난 카드 뒤로 지도나 체크리스트가 바뀌었으면 그 아래에 둘을 붙이고, 다음 할 일도 거기에 적습니다. 질문을 남기고 끝난 턴은 `your turn · answer the question above`, 막힌
-턴은 `blocked · needs your help above`라고 말합니다. `lit start work`가 중간 점검 지점에 닿은 뒤 같은 턴 안에서 계속
+턴은 `blocked · needs your help above`라고 말합니다. 계획에 남은 줄이 모두 막혔으면 `your turn · every row left is blocked`라고 말합니다. `lit start work`가 중간 점검 지점에 닿은 뒤 같은 턴 안에서 계속
 진행할 때는 `3/7 tasks done · continuing with: Write the docs`라고 말합니다. Codex 데스크톱 앱과 IDE는 훅 문구의 색 코드를 글자
 그대로 보여 주므로, 카드는 기본으로 색 없이 나옵니다.
 

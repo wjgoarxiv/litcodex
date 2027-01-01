@@ -125,6 +125,13 @@ export function planProgress(repoRoot, rel) {
     const { next: _, ...counts } = countPlanRows(text);
     return counts.total > 0 ? counts : null;
 }
+/** Whether a project-relative plan file has open rows and every one of them is marked as blocked. */
+export function planBlocked(repoRoot, rel) {
+    if (!isAbsolute(repoRoot) || rel.includes("..") || isAbsolute(rel))
+        return false;
+    const text = readText(repoRoot, join(repoRoot, rel));
+    return text !== null && summarizeParkedWork(text, []).state === "waiting";
+}
 /** The counted checkbox rows in order, as start-work reads them. */
 export function planRows(markdown) {
     return readRows(markdown).map(({ done, label }) => ({ done, label }));
@@ -262,7 +269,7 @@ function activeWorkPlan(repoRoot, sessionId) {
     return { status, text, waiting, parked };
 }
 /**
- * The plan of this session's newest start-work run when that run was cancelled (ended by itself or by `lit cancel`) and
+ * The plan of this session's newest start-work run when that run is abandoned (ended by itself or by `lit cancel`) and
  * no run is active or paused, else null: the run stage is over, so the card stops showing it on later turns (9.186 c).
  */
 export function endedRunPlan(repoRoot, sessionId) {
@@ -281,7 +288,7 @@ export function endedRunPlan(repoRoot, sessionId) {
     const newest = works
         .filter((entry) => Array.isArray(entry["session_ids"]) && entry["session_ids"].includes(`codex:${sessionId}`))
         .sort((a, b) => at(b).localeCompare(at(a)))[0];
-    return newest?.["status"] === "cancelled" ? String(newest["active_plan"]) : null;
+    return newest?.["status"] === "abandoned" ? String(newest["active_plan"]) : null;
 }
 /** The plans this session's typed start-work was for, as start-work keeps them, whether or not a run was registered. */
 export function typedPlans(repoRoot, sessionId) {

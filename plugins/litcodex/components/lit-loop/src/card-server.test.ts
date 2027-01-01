@@ -334,7 +334,7 @@ describe("card status", () => {
 						work_id: "w1",
 						active_plan: ".litcodex/plans/boost.md",
 						session_ids: ["codex:t1"],
-						status: "cancelled",
+						status: "abandoned",
 						last_transition: { at: "2026-10-14T00:00:00.000Z" },
 					},
 				},

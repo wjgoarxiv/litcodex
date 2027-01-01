@@ -126,11 +126,10 @@ export declare function toolDisplayName(tool: string): string;
 export declare function finishedMap(map: WorkflowMap): WorkflowMap;
 /** The map of a run that ended with rows left: the run is at no stage any more, and its work is neither done nor at work. */
 export declare function leftMap(map: WorkflowMap): WorkflowMap;
-/**
- * Whether a plan this thread works on has an open row, also when no run counts it: the one start-work was typed for, the
- * one of the run that ended, and the one the thread's stack carries from lit-plan.
- */
+/** Whether a plan this thread works on has an open row. */
 export declare function planLeftOpen(cwd: string, thread: string, mode: string | null): boolean;
+/** Whether every open row of the plans this thread works on is blocked, so that only the user can move them. */
+export declare function planWaits(cwd: string, thread: string, mode: string | null): boolean;
 /**
  * Whether the records say the work is done, or a turn that ends now leaves no task, goal or plan row open (`planOpen`,
  * from `planLeftOpen`); null for neither.

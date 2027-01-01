@@ -234,7 +234,7 @@ starts at decomposition when there is none.
 When a LIT turn ends, the Stop hook says so in plain words, such as
 `🔥 LIT · lit-loop · turn done · next: Write the docs`. When the map or the checklist moved since the last card, both
 follow below it, and the next task is named there. A turn that ends with a question to you says `your turn · answer the question above`, and a blocked one says
-`blocked · needs your help above`. If `lit start work` reaches a checkpoint and keeps going in the same turn, it says
+`blocked · needs your help above`. When every open row of the plan is blocked, it says `your turn · every row left is blocked`. If `lit start work` reaches a checkpoint and keeps going in the same turn, it says
 `3/7 tasks done · continuing with: Write the docs`. The card is plain text by default, because the Codex desktop app
 and IDE show colour codes in hook text as raw characters.
 

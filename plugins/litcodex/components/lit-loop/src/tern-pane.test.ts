@@ -181,14 +181,46 @@ describe("the pane file", () => {
 		});
 	});
 
-	it.each(["typed", "carried", "cancelled"])(
+	it.each(["typed", "carried", "abandoned"])(
+		"without a running run a %s plan is your turn once every open row is blocked, on the card and in the Stop card",
+		async (how) => {
+			const root = workspace();
+			const env = inPane("7");
+			run(root, 1, 3);
+			const state = join(root, ".litcodex", "start-work", "state.json");
+			if (how === "abandoned") {
+				const ended = JSON.parse(readFileSync(state, "utf8"));
+				ended.active_work_id = null;
+				ended.works.w1.status = "abandoned";
+				writeFileSync(state, JSON.stringify(ended));
+			} else rmSync(state);
+			const plan = ".litcodex/plans/tern-hud.md";
+			if (how === "carried") recordStackEvent(root, "sess-a", { type: "start", skill: "start-work", ref: { plan } });
+			await hook("UserPromptSubmit", root, env, { prompt: "$start-work tern-hud" });
+			if (how === "typed") recordStartConsent(root, "sess-a", new Date().toISOString(), "tern-hud");
+			const stop = { stop_hook_active: false, last_assistant_message: "Nothing more can be done." };
+			writeFileSync(join(root, plan), "- [x] 1. One\n- [ ] 2. Two\n  BLOCKED: no key\n- [ ] 3. Three\n");
+			expect(await hook("Stop", root, env, stop)).toContain("turn done");
+			expect(read(env)).toMatchObject({ look: "idle", state: "READY", waiting: null });
+			writeFileSync(join(root, plan), "- [x] 1. One\n- [ ] 2. Two\n  BLOCKED: no key\n- [ ] 3. BLOCKED: Three\n");
+			await hook("UserPromptSubmit", root, env, { prompt: "go on" });
+			const shown = await hook("Stop", root, env, stop);
+			expect(shown).toContain("your turn · every row left is blocked");
+			expect(shown).not.toContain("turn done");
+			expect(read(env)).toMatchObject({ look: "turn", state: "YOUR TURN", waiting: "a step waits for you" });
+			await hook("UserPromptSubmit", root, env, { prompt: "here is the key" });
+			expect(read(env)).toMatchObject({ waiting: null });
+		},
+	);
+
+	it.each(["typed", "carried", "abandoned"])(
 		"without a running run a %s plan is done only once no row of it is open",
 		async (how) => {
 			const root = workspace();
 			const env = inPane("7");
 			run(root, 1, 2);
 			const state = join(root, ".litcodex", "start-work", "state.json");
-			if (how === "cancelled") writeFileSync(state, readFileSync(state, "utf8").replace('"active"', '"cancelled"'));
+			if (how === "abandoned") writeFileSync(state, readFileSync(state, "utf8").replace('"active"', '"abandoned"'));
 			else rmSync(state);
 			const plan = ".litcodex/plans/tern-hud.md";
 			if (how === "carried") recordStackEvent(root, "sess-a", { type: "start", skill: "start-work", ref: { plan } });
@@ -598,6 +630,12 @@ describe("whose turn it is", () => {
 		}
 		expect(read(env)["usual"]).toBeNull();
 		expect(minutes(read(env)["left"])).toEqual([8, 16]);
+		// Two of the four rows left are blocked and take no time.
+		const plan = join(root, ".litcodex", "plans", "tern-hud.md");
+		const text = readFileSync(plan, "utf8").replace(/^(- \[ \] [67]\..*)$/gmu, "$1\n  BLOCKED: no key");
+		writeFileSync(plan, text);
+		await hook("PostToolUse", root, env, { tool_name: "Bash", tool_use_id: "u1" });
+		expect(minutes(read(env)["left"])).toEqual([4, 8]);
 	});
 
 	it("leaves no lock behind and takes over one a killed hook left", async () => {
