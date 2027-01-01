@@ -46,7 +46,7 @@
 		"requiredPhrases": [
 			"LitCodex",
 			"npm install -g @litfamily/litcodex",
-			"npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install",
+			"npm exec --yes --package @litfamily/litcodex@1.1.30 -- litcodex install",
 			"litcodex install",
 			"litcodex doctor",
 			"litcodex uninstall",
@@ -64,7 +64,7 @@
 			"litcodex install",
 			"litcodex doctor",
 			"litcodex uninstall",
-			"npm exec --yes --package @litfamily/litcodex@1.1.29 -- litcodex install",
+			"npm exec --yes --package @litfamily/litcodex@1.1.30 -- litcodex install",
 			"litcodex loop create",
 			"litcodex loop status --json",
 			"litcodex loop run",

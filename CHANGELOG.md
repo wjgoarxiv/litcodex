@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.30] - 2027-01-01
 
 - A skill you pick in the Codex skill picker, or call by name such as `$litcodex:lit-team fix it`, now lights the LIT picture and the card with its name: in the chat, in `litcodex hud`, in the footer and in Tern. Before, such a call showed nothing. Codex loads the skill itself, so these calls give the model no extra text. The few names that already did, such as `$litcodex:autoresearch` and `$litcodex:wikify`, still do.
 - A skill picked in the `/` menu of a Codex chat in Tern lights them too. Tern writes a slash before the name, `/$litcodex:lit-plan a small page`, and LitCodex took that for no call. The skill that runs a plan, picked there with the plan's name behind it, now starts the run like `lit start work <plan>`, with its restore point. Before, the plan could run without one and with a dark card.
