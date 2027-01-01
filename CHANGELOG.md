@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## Unreleased
+## [1.1.33] - 2027-01-02
 
 - The card, the footer and the list in Tern now say that it is your turn when every open row of a plan is blocked, also when no plan run is registered or the run has ended. The card at the end of the turn says `your turn · every row left is blocked` in place of `turn done`.
 - A plan run that ended by itself or by `lit cancel` with rows left no longer shows `DONE`. 1.1.32 was meant to fix this, but it looked for the ended run under a name that is never written.
