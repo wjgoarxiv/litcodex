@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.32] - 2027-01-01
 
 - The card, the footer and the list in Tern now say that it is your turn when every open row of the plan has its `BLOCKED:` or `IMPOSSIBLE:` mark on the line below it, which is where a plan run writes it. Before, they looked only in the row itself.
 - The card no longer says `DONE` while the plan has open rows: after a turn on a plan for which no run was registered, and after a run that was cancelled or ended with rows left.
