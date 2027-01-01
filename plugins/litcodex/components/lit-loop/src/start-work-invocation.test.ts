@@ -66,13 +66,7 @@ describe("start-work explicit execution route", () => {
 	});
 
 	it("keeps slash-prefixed scoped near-misses inert without generic lit-loop fallback", () => {
-		for (const prompt of [
-			"/$litcodex:start-work plan",
-			"/$LITCODEX:start-work plan",
-			"/$litcodex:start-work plan --resume boundary-1 --grant grant-1",
-			"/$litcodex:lit-loop lit",
-			"/$litcodex:lit-plan lit plan",
-		]) {
+		for (const prompt of ["/$LITCODEX:start-work plan", "/$litcodex:lit-loop lit", "/$litcodex:lit-plan lit plan"]) {
 			expect(parseExplicitStartWorkPrompt(prompt), prompt).toBeNull();
 			expect(matchLitTrigger(prompt), prompt).toBeNull();
 			expect(runUserPromptSubmitHook(ups(prompt)).kind, prompt).toBe("noop");

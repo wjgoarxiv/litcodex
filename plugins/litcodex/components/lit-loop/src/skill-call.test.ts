@@ -226,6 +226,7 @@ describe("a skill picked from a menu that writes a slash before its name", () =>
 		"$litcodex:autoresearch the cache",
 		"$litcodex:teammode fix it",
 		"$litcodex:lit-adhd",
+		"$litcodex:start-work plan",
 		"$litcodex:no-such-skill fix it",
 	])("/%s does what it does without the slash", async (prompt) => {
 		const [plain, picked] = [chat(), chat()];
@@ -243,9 +244,6 @@ describe("a skill picked from a menu that writes a slash before its name", () =>
 	});
 
 	it.each([
-		"/$litcodex:start-work plan",
-		"/$litcodex:start-work",
-		"/$litcodex:start-work plan --resume boundary-1 --grant grant-1",
 		"/$LITCODEX:lit-team fix it",
 		" /$litcodex:lit-team fix it",
 		"//$litcodex:lit-team fix it",
@@ -375,7 +373,7 @@ describe("why", () => {
 		},
 	);
 
-	it("names no route for start-work after a slash, because that is no typed start", () => {
-		expect(routeWhy("/$litcodex:start-work plan")).toContain("Route: none (a plain Codex turn)");
+	it("names start-work after a slash as without it", () => {
+		expect(routeWhy("/$litcodex:start-work plan")).toContain("Route: start-work");
 	});
 });

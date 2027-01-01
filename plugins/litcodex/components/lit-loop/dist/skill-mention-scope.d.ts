@@ -1,7 +1,6 @@
 import type { LitTriggerToken } from "./trigger.js";
 /**
- * The prompt without the slash a menu put before the skill it names; Codex loads the skill either way. `start-work`
- * keeps its slash: that form is no typed start, which is the user's consent to the run.
+ * The prompt without the slash a menu put before the skill it names; Codex loads the skill either way.
  */
 export declare function withoutPickedSlash(prompt: string): string;
 export declare function isCodexSkillMentionToken(prompt: string, tokenIndex: number): boolean;

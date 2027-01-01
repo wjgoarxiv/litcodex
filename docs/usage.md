@@ -161,7 +161,7 @@ lit add input validation to the signup form
 ```
 
 The hook routes bounded phrases to the matching mode. `split`, `literal`, and `litmus` do not trigger it.
-Code spans and fences are ignored; slash-command-style mentions are ignored except the explicit `/litresearch` research route.
+Code spans and fences are ignored; slash-command-style mentions are ignored except the explicit `/litresearch` research route and `/$litcodex:<skill>`, the form the `/` menu of Tern writes.
 Exact bare `handoff` and exact bare `lit-scientific-visualization` are separate routes.
 Each exact-only hook route loads its own discipline context.
 

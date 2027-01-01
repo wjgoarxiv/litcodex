@@ -242,7 +242,7 @@ and IDE show colour codes in hook text as raw characters.
 
 LitCodex listens for `lit` as a word of its own. Words that merely contain the letters, such as `split`,
 `literal` or `litmus`, pass through untouched, and so does `lit` inside a code span or a code block.
-Slash commands are left alone as well, with one exception: `/litresearch` starts research.
+Slash commands are left alone as well, with two exceptions: `/litresearch` starts research, and `/$litcodex:<skill>`, which the `/` menu of Tern writes, calls that skill.
 A prompt without `lit` starts no workflow, loads no skill steps and calls no helpers. Only the short always-on rules and the safety hooks apply to it, with [two exceptions](#in-both-runs): a plain question about where things stand, and a request that fits an installed extension.
 To see which route a prompt would take and why, run `litcodex why "lit fix the flaky test"`: it prints the route,
 the rule that chose it and the runner-up, and writes nothing.

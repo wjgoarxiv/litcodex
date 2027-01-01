@@ -156,7 +156,9 @@ describe("lit-plan to start-work contract", () => {
 	});
 
 	it("resumes paused work only through explicit start-work activation", () => {
-		expect(skill).toContain("`start-work`, `$start-work`, `lit start work`, or `$litcodex:start-work`");
+		expect(skill).toContain(
+			"`start-work`, `$start-work`, `lit start work`, `$litcodex:start-work`, or `/$litcodex:start-work`",
+		);
 		expect(skill).toContain("transition resume");
 		expect(skill).toContain("--resume <boundary-id> --grant <grant-id>");
 		expect(skill).toContain("start_work_resumed");

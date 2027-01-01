@@ -217,11 +217,11 @@ describe("docs-audit repo-derived facts", () => {
 		assert.deepEqual(documentedModeForms(korean, mode), expectedForms);
 		assert.match(
 			english,
-			/Slash commands are left alone as well, with one\s+exception: `\/litresearch` starts research\./,
+			/Slash commands are left alone as well, with two\s+exceptions: `\/litresearch` starts research, and `\/\$litcodex:<skill>`, which the `\/` menu of Tern writes, calls that skill\./,
 		);
 		assert.match(
 			korean,
-			/슬래시 명령도\s+건드리지\s+않는데,\s+`\/litresearch`\s+하나만\s+예외로\s+조사를\s+시작합니다\./,
+			/슬래시 명령도\s+건드리지\s+않는데,\s+예외가\s+둘\s+있습니다\.\s+`\/litresearch`는\s+조사를\s+시작하고,\s+Tern의\s+`\/`\s+메뉴가\s+쓰는\s+`\/\$litcodex:<skill>`은\s+그\s+스킬을\s+부릅니다\./,
 		);
 		assert.match(korean, /정확히 단독으로 입력한 `handoff`/);
 		assert.match(korean, /정확히 단독으로 입력한 `lit-scientific-visualization`/);
