@@ -4,7 +4,7 @@ All notable changes to this project are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.1.31] - 2027-01-01
 
 - A plan run no longer refuses a harmless edit as "outside the project" because of a path in the edited text. When Codex sends a patch through the shell, a line such as `import { goodPhone } from '../src/phone.js'` in a new test file was taken for a file the patch writes. Now only the files the patch names count, as with the edit tool.
 - A patch whose file line has space before it is now checked too. Codex accepts such a line, but the guard of a plan run did not see it, so an edit of `.env` could pass that way.
