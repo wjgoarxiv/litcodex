@@ -56,6 +56,30 @@ describe("renderScreenCard", () => {
 		expect(rows[1]).toContain("48;2;");
 	});
 
+	it("adds the blocked rows to the stage at work in colour, where the path keeps its rows", () => {
+		const held = MAP.cells.map((item) =>
+			item.progress === null ? item : { ...item, progress: { ...item.progress, blocked: 4 } },
+		);
+		const input = { ...INPUT, map: { ...MAP, cells: held } };
+		const bare = (of: ScreenCardInput, width?: number, fixedRows = false): string[] =>
+			renderScreenCard(of, { color: true, fixedRows, ...(width === undefined ? {} : { width }) })
+				.replace(/\u001b\[[0-9;]*m/gu, "")
+				.split("\n");
+		expect(bare(input, 100)[1]).toMatch(/● work 3\/7 · 4 blocked/u);
+		for (let width = 30; width <= 100; width++) {
+			for (const fixed of [false, true]) {
+				const [before, after] = [bare(INPUT, width, fixed), bare(input, width, fixed)];
+				expect(after).toHaveLength(before.length);
+				if (!after.join("").includes("blocked")) expect(after).toEqual(before);
+				else expect(after.join("\n").replace(" · 4 blocked", "")).toBe(before.join("\n"));
+			}
+		}
+		for (const width of [undefined, 40, 100]) {
+			const options = { color: false, ...(width === undefined ? {} : { width }) };
+			expect(renderScreenCard(input, options)).toBe(renderScreenCard(INPUT, options));
+		}
+	});
+
 	it("turns amber when the turn waits on the user", () => {
 		const turn = renderScreenCard({ ...INPUT, look: "turn", note: "your turn" }, { color: true, width: 100 });
 		expect(turn).toContain("38;2;255;175;60");

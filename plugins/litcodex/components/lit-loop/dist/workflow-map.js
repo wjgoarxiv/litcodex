@@ -11,6 +11,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { clipped, withoutCodes } from "./control-chars.js";
 import { plainDirs, plainDirsOrMissing, writeFileAtomic } from "./live-step.js";
+import { heldNote } from "./precompact-note.js";
 import { LIT_LOOP_DIR, LIT_LOOP_GOALS, normalizeSessionId } from "./state-paths.js";
 import { DISCIPLINE_ENTRY } from "./workflow-stack.js";
 const STAGES = [
@@ -104,25 +105,31 @@ function readText(repoRoot, path) {
  * `## Todos` or `## Final verification wave` section only rows inside those sections count.
  */
 export function countPlanRows(markdown) {
-    const rows = planRows(markdown);
+    const rows = readRows(markdown);
+    const blocked = rows.filter((row) => !row.done && row.held).length;
     return {
         done: rows.filter((row) => row.done).length,
         total: rows.length,
         next: rows.find((row) => !row.done)?.label ?? null,
+        ...(blocked > 0 ? { blocked } : {}),
     };
 }
-/** Done and total checkbox rows of a project-relative plan file; null when it cannot be read or holds none. */
+/** The counts of a project-relative plan file; null when it cannot be read or holds no row. */
 export function planProgress(repoRoot, rel) {
     if (typeof repoRoot !== "string" || !isAbsolute(repoRoot) || rel.includes("..") || isAbsolute(rel))
         return null;
     const text = readText(repoRoot, join(repoRoot, rel));
     if (text === null)
         return null;
-    const { done, total } = countPlanRows(text);
-    return total > 0 ? { done, total } : null;
+    const { next: _, ...counts } = countPlanRows(text);
+    return counts.total > 0 ? counts : null;
 }
 /** The counted checkbox rows in order, as start-work reads them. */
 export function planRows(markdown) {
+    return readRows(markdown).map(({ done, label }) => ({ done, label }));
+}
+/** The rows with `held`, true where start-work reads a note that blocks the row in the lines indented under it. */
+function readRows(markdown) {
     const lines = markdown.split(/\r?\n/);
     const visible = [];
     let fence = null;
@@ -149,6 +156,7 @@ export function planRows(markdown) {
     const sectioned = visible.some((line) => section(line) === true);
     let inside = !sectioned;
     const rows = [];
+    let above = null;
     for (const line of visible) {
         const heading = section(line);
         if (heading !== null)
@@ -157,8 +165,15 @@ export function planRows(markdown) {
             continue;
         const match = line.match(/^- \[([ xX])\] (.*)$/s);
         const label = (match?.[2] ?? "").replace(/\s+/g, " ").trim();
-        if (match !== null && label.length > 0)
-            rows.push({ done: match[1] !== " ", label });
+        if (match !== null && label.length > 0) {
+            const row = { done: match[1] !== " ", label, held: false };
+            rows.push(row);
+            above = row;
+        }
+        else if (/^\S/u.test(line))
+            above = null;
+        else if (above !== null && heldNote(line) && !/(?:BLOCKED|IMPOSSIBLE):$/u.test(line))
+            above.held = true;
     }
     return rows;
 }
@@ -496,6 +511,10 @@ function researchCells(research) {
         pending("synthesis", "🏁"),
     ];
 }
+/** A stage's count, with the blocked rows where the plan has some. */
+function barOf({ done, total, blocked }) {
+    return { done, total, ...(blocked === undefined ? {} : { blocked }) };
+}
 /** The map as stages, or null when there is nothing true to draw. */
 export function workflowMapCells(mode, signals) {
     const entry = mode === null ? undefined : DISCIPLINE_ENTRY[mode];
@@ -519,7 +538,7 @@ export function workflowMapCells(mode, signals) {
         }
         if (index === position.index) {
             const name = stage === "work" && work?.status === "paused" ? "PAUSED" : label;
-            const bar = stage === "work" && progress !== null ? { done: progress.done, total: progress.total } : null;
+            const bar = stage === "work" && progress !== null ? barOf(progress) : null;
             cells.push(cell(stage, icon, "current", name, bar));
             return;
         }
@@ -528,7 +547,7 @@ export function workflowMapCells(mode, signals) {
                 cells.push(cell(stage, icon, "done"));
         }
         else if (stage === "work") {
-            const bar = work === null ? null : { done: work.done, total: work.total };
+            const bar = work === null ? null : barOf(work);
             if (workFinished)
                 cells.push(cell(stage, icon, "done", null, bar));
             else if (work !== null)
@@ -581,8 +600,11 @@ function turnPath(repoRoot, sessionId) {
         return null;
     return join(repoRoot, TURN_DIR, `${id}.json`);
 }
-/** Remember that this turn is a LIT activation and where its progress started. Never throws. */
-export function recordWorkflowTurn(repoRoot, sessionId, turnId, mode, now = Date.now()) {
+/**
+ * Remember that this turn is a LIT activation and where its progress started. `unchecked` keeps the checks at the end of
+ * the turn on the activation before this one. Never throws.
+ */
+export function recordWorkflowTurn(repoRoot, sessionId, turnId, mode, now = Date.now(), unchecked = false) {
     const path = turnPath(repoRoot, sessionId);
     if (path === null || turnId.length === 0)
         return;
@@ -594,6 +616,7 @@ export function recordWorkflowTurn(repoRoot, sessionId, turnId, mode, now = Date
         startedAt: now,
         workDone: signals.work?.done ?? null,
         goalsDone: signals.goals?.done ?? null,
+        ...(unchecked ? { checks: checkedTurn(repoRoot, sessionId) } : {}),
     };
     try {
         if (!plainDirsOrMissing(repoRoot, TURN_DIR))
@@ -605,23 +628,25 @@ export function recordWorkflowTurn(repoRoot, sessionId, turnId, mode, now = Date
         // Without the record the Stop hook simply stays quiet for this turn.
     }
 }
+function readActivation(value) {
+    if (!isRecord(value) || typeof value["mode"] !== "string" || typeof value["startedAt"] !== "number")
+        return null;
+    return { mode: value["mode"], startedAt: value["startedAt"] };
+}
 function readTurn(repoRoot, path) {
     const record = readJson(repoRoot, path);
-    if (!isRecord(record) ||
-        record["version"] !== 1 ||
-        typeof record["turnId"] !== "string" ||
-        typeof record["mode"] !== "string" ||
-        typeof record["startedAt"] !== "number")
+    const activation = readActivation(record);
+    if (!isRecord(record) || activation === null || record["version"] !== 1 || typeof record["turnId"] !== "string")
         return null;
     const count = (value) => (typeof value === "number" ? value : null);
     return {
         version: 1,
         turnId: record["turnId"],
-        mode: record["mode"],
-        startedAt: record["startedAt"],
+        ...activation,
         workDone: count(record["workDone"]),
         goalsDone: count(record["goalsDone"]),
         ...(typeof record["shown"] === "string" ? { shown: record["shown"] } : {}),
+        ...("checks" in record ? { checks: readActivation(record["checks"]) } : {}),
     };
 }
 /** Remember what a card of this turn shows; true when the card before it already showed the same. Never throws. */
@@ -646,6 +671,15 @@ export function workflowTurn(repoRoot, sessionId) {
     const path = turnPath(repoRoot, sessionId);
     const turn = path === null ? null : readTurn(repoRoot, path);
     return turn === null ? null : { mode: turn.mode, startedAt: turn.startedAt };
+}
+/** The activation the checks at the end of a turn go by: a skill called by name without a typed `lit` is passed over. */
+export function checkedTurn(repoRoot, sessionId) {
+    const path = turnPath(repoRoot, sessionId);
+    const turn = path === null ? null : readTurn(repoRoot, path);
+    if (turn === null || turn.checks === null)
+        return null;
+    const { mode, startedAt } = turn.checks ?? turn;
+    return { mode, startedAt };
 }
 /** Highest wave number in the newest research journal written since `since`, or null. */
 function researchWave(repoRoot, since) {

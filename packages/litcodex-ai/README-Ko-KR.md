@@ -110,8 +110,8 @@ lit 회원가입 폼에 입력 검증을 추가해줘
 승인된 계획을 `lit start work <plan-name>`으로 시작하고 자리를 떠도 됩니다. 내가 직접 시작한 실행은 먼저 프로젝트의 사본을
 저장하고(Git이 필요합니다), 일하는 동안 아무것도 묻지 않으며, 푸시나 배포처럼 절대 대신 하면 안 되는 단계만 건너뜁니다. 커밋도 계획에 `Run charter: commit on <branch> in <repo>` 줄이 없으면 건너뜁니다. 끝에 보고 하나가
 건너뛴 단계와 프로젝트를 되돌리는 명령을 알려 줍니다. 그런 단계를 보관했다가 끝에 한 번 묻게 하려면
-`litcodex config autonomy ask`를 실행하세요. `litcodex config autonomy status`는 지금 값을 보여 줍니다. `lit` 없는
-프롬프트는 이 중 어느 것도 시작하지 않습니다. 자세한 내용은
+`litcodex config autonomy ask`를 실행하세요. `litcodex config autonomy status`는 지금 값을 보여 줍니다. 일하는 동안 LIT 카드는
+끝낸 단계 수와 그 옆에 막힌 단계 수를 `3/22 · 18 blocked`처럼 보여 줍니다. `lit` 없는 프롬프트는 이 중 어느 것도 시작하지 않습니다. 자세한 내용은
 [참고 문서](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference-Ko-KR.md#계획을-끝까지-맡기기)에 있습니다.
 
 ## 설정과 명령

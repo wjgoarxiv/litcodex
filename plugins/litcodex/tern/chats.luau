@@ -47,7 +47,13 @@ local function draw_chat(parent: any, chat: any)
 		kit.el(full, "warn", "span", { class = "warn", icon = "warn" })
 		kit.el(full, "percent", "span", { text = chat.full .. "%" })
 	end
-	span(row, "count", "count", chat.count)
+	if chat.blocked then
+		local held = kit.el(row, "held", "span", { class = "held", ["--litcodex-cells"] = tostring(#chat.count) })
+		span(held, "count", "count", chat.count)
+		span(held, "rows", "rows", chat.blocked)
+	else
+		span(row, "count", "count", chat.count)
+	end
 	if chat.line or chat.usual then
 		local line = kit.el(box, "line", "div", { class = "line" })
 		kit.el(line, "says", "span", { class = "says", text = chat.line or "", title = if chat.mood == "ask" then chat.line else nil })

@@ -1,4 +1,8 @@
 import type { LitTriggerToken } from "./trigger.js";
+/**
+ * The prompt without the slash a menu put before the skill it names; Codex loads the skill either way.
+ */
+export declare function withoutPickedSlash(prompt: string): string;
 export declare function isCodexSkillMentionToken(prompt: string, tokenIndex: number): boolean;
 /**
  * The text with every mention inside quotes or brackets blanked at the same length: talked about, not called. A link on

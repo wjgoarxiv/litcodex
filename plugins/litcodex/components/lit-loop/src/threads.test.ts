@@ -417,6 +417,23 @@ describe("count chain", () => {
 		expect(topRow(root, none).gauge).toBe("▉░░░ 1/4");
 	});
 
+	it("carries the blocked rows of the same reading, from the run or the plan, and never beside another count", () => {
+		const { root } = thread();
+		const blockedOf = (signals: WorkflowSignals): number | undefined =>
+			readThreads(root, SID, T0, signals)?.chain.at(-1)?.blocked;
+		lane(root, 1, "Aquinas");
+		stack(root, [{ type: "start", skill: "start-work" }]);
+		const work = { done: 2, total: 6, next: null, status: "active" as const };
+		expect(blockedOf({ ...none, work: { ...work, blocked: 4 } })).toBe(4);
+		expect(blockedOf({ ...none, work })).toBeUndefined();
+		const rel = plan(root, "held", 1, 3);
+		writeFileSync(join(root, rel), "## Todos\n- [x] 1. a\n- [ ] 2. b\n  BLOCKED: no key\n- [ ] 3. c\n");
+		stack(root, [{ type: "start", skill: "lit-loop", ref: { plan: rel } }], SID, T0 - 20_000);
+		expect(blockedOf(none)).toBe(1);
+		stack(root, [{ type: "record", family: "loop", stage: "GREEN", n: 1, total: 3 }], SID, T0 - 10_000);
+		expect(blockedOf(none)).toBeUndefined();
+	});
+
 	it("then the open goal's criteria, for a loop", () => {
 		const { root } = thread();
 		stack(root, [{ type: "start", skill: "lit-loop" }]);

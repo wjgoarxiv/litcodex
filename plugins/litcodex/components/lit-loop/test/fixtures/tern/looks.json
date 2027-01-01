@@ -4,6 +4,12 @@
 		"stages": [["interview", "done"], ["plan", "done"], ["work 1/2", "now"], ["review", "todo"], ["done", "todo"]],
 		"tool": { "name": "thinking", "ago": 5 }, "skills": [{ "id": "start-work", "now": true }]
 	},
+	"blocked": {
+		"look": "idle", "state": "idle", "title": "signup-page", "done": 3, "total": 22, "blocked": 18,
+		"next": "Show a clear error under each field of the form, also for a screen reader",
+		"stages": [["plan", "done"], ["work 3/22", "now"], ["review", "todo"], ["done", "todo"]],
+		"skills": [{ "id": "start-work" }]
+	},
 	"idle": {
 		"look": "idle", "state": "idle", "title": "ready", "note": "no skill yet · type `lit <task>` to start one", "stages": []
 	},

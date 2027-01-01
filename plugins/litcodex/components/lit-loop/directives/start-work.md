@@ -67,7 +67,7 @@ This directive is an LLM-facing contract injected by the LitCodex Codex plugin, 
 
 | Mode | Trigger | Required behavior |
 | --- | --- | --- |
-| Hook route | Exact column-zero `start-work`, `$start-work`, `lit start work`, or `$litcodex:start-work` with canonical single spaces, strict optional selector, paired `--resume <boundary-id> --grant <grant-id>`, and final absolute `--worktree` grammar | Execute the LitCodex start-work contract in this Codex session; leading/flexible whitespace and malformed flags remain inert in both routing hooks. |
+| Hook route | Exact column-zero `start-work`, `$start-work`, `lit start work`, `$litcodex:start-work`, or `/$litcodex:start-work` (the form a `/` menu writes) with canonical single spaces, strict optional selector, paired `--resume <boundary-id> --grant <grant-id>`, and final absolute `--worktree` grammar | Execute the LitCodex start-work contract in this Codex session; leading/flexible whitespace and malformed flags remain inert in both routing hooks. |
 | Skill-file route | Route message names the installed SKILL.md | Let this directive set safety boundaries, then read and apply that skill. |
 | Blocked route | Route cannot safely switch host state or lacks required approval | Emit the required `BLOCKED:` message and stop without side effects. |
 

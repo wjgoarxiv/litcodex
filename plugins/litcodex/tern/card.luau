@@ -17,6 +17,7 @@ local PHONE = 41 -- cells, what a row of a phone holds
 local LOW = 460 -- px of the chat: under this there is one row above and one below
 local TOOL, SHORT = 17, 13 -- cells kept right of the sun for the running tool and its clock, and the least they take
 local WIDEST = 120 -- cells; from there on the sun keeps its distance to the right end
+local TITLE = 16 -- cells the next row's title keeps, or the blocked rows are not said beside it
 
 type Look = { moves: boolean?, lead: string, edge: { string }, chip: { string }, sun: { string }, sea: { string }, task: { string }?, pill: { string }?, light: { edge: { string }, sun: { string }, sea: { string } }? }
 
@@ -112,13 +113,22 @@ local function path(stages: { any }?, chip: { string }, phone: boolean?): { any 
 	return rows
 end
 
--- The words of a row that may be cut are marked: seven cells of them have to stay, or the row ends before them.
-local function step(one: any, m: any, lead: string, task: { string })
+-- The words of a row that may be cut are marked: seven cells of them have to stay, or the row ends before them. With `held`
+-- the row says how many rows of the plan are blocked, and more of the title has to stay.
+local function step(one: any, m: any, lead: string, task: { string }, held: boolean?)
 	if m.total or m.waiting or m.next or (m.note and m.skills) then
 		one:put("└", "dim"):gap()
 	end
 	if m.total then
 		one:put("task ", "dim"):bold(tostring(m.done), "ink"):put("/" .. m.total, "dim"):gap():bar(100 * m.done / m.total, if m.phone then 6 else 8, task)
+		local blocked = if held and m.blocked then m.blocked .. " blocked" else nil
+		if blocked and m.phone then
+			local rest = if m.waiting then grid.cells(m.waiting) + 1 elseif m.next then math.min(TITLE, grid.cells(m.next)) + 3 else 0
+			blocked = if one.at + 3 + grid.cells(blocked) + rest <= PHONE then blocked else nil
+		end
+		if blocked then
+			one:put(" · ", "dim"):bold(blocked, "amber")
+		end
 		one.brief = one.at
 		one:put(if m.phone then " " elseif m.waiting or m.next or (m.note and m.skills) then " · " else "", "dim")
 	end
@@ -126,7 +136,8 @@ local function step(one: any, m: any, lead: string, task: { string })
 		one:sentence(m.waiting, "ink", lead) -- commands: the sun goes before they are cut
 	elseif m.next then
 		one:put(if m.phone then "" else "next ", "dim"):put("▸ ", "cyan")
-		one.least = one.at + 7
+		one.title = one.at
+		one.least = one.at + (if held then math.min(TITLE, grid.cells(m.next)) + 1 else 7)
 		one:put(if m.phone then grid.cut(m.next, PHONE - one.at) else m.next, "ink")
 	elseif m.note and m.skills then
 		one.least = one.at + 7
@@ -172,10 +183,10 @@ local function skills(one: any, m: any)
 end
 
 -- The rows between the two edges of the card.
-local function body(m: any, look: Look): { any }
+local function body(m: any, look: Look, held: boolean?): { any }
 	local rows = path(m.stages, look.chip, m.phone)
 	if m.total or m.waiting or m.next or m.tool or (m.note and m.skills) then
-		table.insert(rows, step(grid.row(INDENT), m, look.lead, look.task or NEON))
+		table.insert(rows, step(grid.row(INDENT), m, look.lead, look.task or NEON, held))
 	end
 	-- The states stand under each other, behind the rails or behind the counts when any helper has one.
 	local counted = false
@@ -447,11 +458,16 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 	local ends = (state.at + 4) * CELL + EDGE -- px from the end of the upper line to the right end
 
 	local head = brand(grid.row(HEAD), look, "brand"):put(" · ", "dim"):bold(grid.cut(m.title, 40), look.lead):gap()
-	local rows = body(m, look)
+	local rows = body(m, look, m.phone)
 	table.insert(rows, 1, head)
+	-- The same rows with the blocked ones of the plan, for every width that has room for them.
+	local told_rows = if m.blocked and not m.phone then body(m, look, true) else nil
+	if told_rows then
+		table.insert(told_rows, 1, head)
+	end
 	local count = #rows
 	local low = count * ROW -- where the lower edge begins
-	local high, wide = low + ROW, widest(rows) + 8
+	local high, wide = low + ROW, math.max(widest(rows), if told_rows then widest(told_rows) else 0) + 8
 	local from = EDGE + head.at * CELL
 
 	local short = brand(grid.row(), look):put(" · ", "dim"):bold(grid.cut(m.title, 40), look.lead)
@@ -541,6 +557,15 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 	local tool = if m.tool then grid.cells(grid.cut(m.tool.name, named_by)) + 9 else nil
 	local function placed(columns: number): { string }
 		local at = places(rows, columns, tool, moves)
+		local words = "bare"
+		if told_rows then
+			-- They are said where the sun and the tool keep their place in the card, and enough of the title is left.
+			local new, one = places(told_rows, columns, tool, moves), told_rows[3]
+			local whole = new.ends[3] >= one.at or one.title ~= nil and new.ends[3] - one.title >= TITLE - 1
+			if whole and (new.sun ~= nil) == (at.sun ~= nil) and new.back == at.back then
+				at, words = new, "told"
+			end
+		end
 		local out = { "--litcodex-sun: " .. (if at.sun then px(EDGE + at.sun * CELL) else AWAY), "--litcodex-end: " .. px(EDGE + (columns - 2) * CELL) }
 		if tool then
 			-- Before the sun it keeps to the sun's cells, which are counted from the left.
@@ -555,6 +580,9 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 			local x = px(EDGE + at.ends[k] * CELL)
 			table.insert(out, string.format("--litcodex-w%d: %s", k, x))
 			table.insert(out, string.format("--litcodex-e%d: %s", k, if at.cut[k] then x else AWAY))
+		end
+		if told_rows then
+			table.insert(out, string.format("--litcodex-words: var(--litcodex-%s)", words))
 		end
 		return out
 	end
@@ -596,7 +624,14 @@ function card.sheet(where: string, m: any, line: any, round: string, fresh: { [s
 			table.insert(out, if limit then string.format("@container litcodex (width < %s) { %s }", seen(limit), text) else text)
 		end
 
-		local left = own(theme, wide, high, grid.draw(rows, ink, EDGE, moves) .. "<path " .. string.format(corner, edge[1], 12.2, 4.4, 0, 0.5, high - 12.4, 0, 4.4, high - 8.5, 12.2))
+		local function words(of: { any }): string
+			return own(theme, wide, high, grid.draw(of, ink, EDGE, moves) .. "<path " .. string.format(corner, edge[1], 12.2, 4.4, 0, 0.5, high - 12.4, 0, 4.4, high - 8.5, 12.2))
+		end
+		local left = words(rows)
+		if told_rows then
+			table.insert(named[theme], string.format("--litcodex-bare: %s; --litcodex-told: %s;", left, words(told_rows)))
+			left = "var(--litcodex-words)"
+		end
 		local bend = "<path " .. string.format(corner, edge[3], right_wide - 12.2, right_wide - 4.4, 1, right_wide - 0.5, high - 12.4, 1, right_wide - 4.4, high - 8.5, right_wide - 12.2)
 		local over = upper(m, ink, edge, px(-from), px(ends))
 		local base_line = string.format("linear-gradient(90deg, %s calc(-1 * var(--litcodex-base)), %s calc(50%% - var(--litcodex-base) / 2), %s)", edge[1], edge[2], edge[3])

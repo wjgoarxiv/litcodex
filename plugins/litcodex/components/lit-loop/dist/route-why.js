@@ -6,6 +6,7 @@
 import { modeForToken } from "./modes.js";
 import { isNowRoute, isStatusQuestion } from "./now-question.js";
 import { calledSkill } from "./skill-call.js";
+import { withoutPickedSlash } from "./skill-mention-scope.js";
 import { firedSkills, namesRoute } from "./suggest.js";
 import { matchLitTrigger } from "./trigger.js";
 const SHOWN = 80;
@@ -33,8 +34,9 @@ function suggestion(prompt) {
     return skills.length === 0 ? null : `suggestion tier: offers ${skills.join(", ")} or none (the model decides)`;
 }
 /** The route block for `prompt`. It reads the prompt and which skills LitCodex ships, and writes nothing. */
-export function routeWhy(prompt) {
-    const lines = [`Prompt: ${shown(prompt)}`];
+export function routeWhy(typed) {
+    const lines = [`Prompt: ${shown(typed)}`];
+    const prompt = withoutPickedSlash(typed);
     const match = matchLitTrigger(prompt);
     const bare = modeForToken("lit");
     const now = isNowRoute(prompt);

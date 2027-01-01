@@ -174,6 +174,7 @@ function paneFacts(
 		}),
 		done: progress?.done ?? null,
 		total: progress?.total ?? null,
+		blocked: progress?.blocked ?? null,
 		// A goal's title can repeat the prompt, so only a plan's next row is named.
 		next: plan === null || look === "done" ? null : (status.map?.next ?? null),
 		waiting: waitingFor(status, look, project === null ? null : (readLiveStep(project, session)?.waitReason ?? null)),

@@ -41,6 +41,7 @@ import { screenLook } from "./screen-status.js";
 import { sweepSessionState } from "./session-archive.js";
 import { recordLiveness } from "./session-liveness.js";
 import { standingWait } from "./session-work.js";
+import { withoutPickedSlash } from "./skill-mention-scope.js";
 import { installedExtensions } from "./skill-plan.js";
 import { evaluateSkillPlanStop, evaluateSkillPlanWrite, recordSkillPlan } from "./skill-plan-stop.js";
 import { applyPromptToStack, frameToResume } from "./stack-hook.js";
@@ -48,7 +49,7 @@ import { recordSuggestion, suggestionDecision } from "./suggest.js";
 import { takeSunsetHint } from "./sunset-settings.js";
 import { recordTernHelpers, recordTernHelperTool, recordTernPane, recordTernTool } from "./tern-pane.js";
 import { maskMarkdownCode, maskProductMentions } from "./trigger.js";
-import { continuingWork, recordWorkflowTurn, runOrGoalActive, workflowStopLine, workflowTurn } from "./workflow-map.js";
+import { checkedTurn, continuingWork, recordWorkflowTurn, runOrGoalActive, workflowStopLine, workflowTurn, } from "./workflow-map.js";
 /** Hard cap on stdin to bound memory / ReDoS exposure inside the 5 s Codex hook budget. 8 MB. */
 export const MAX_STDIN_BYTES = 8_000_000;
 const INVALID_JSON_MESSAGE = "lit hook: stdin was not valid JSON";
@@ -307,7 +308,7 @@ function answerPrompt(parsed, stdout, repoRoot, auto) {
     const own = decision.kind === "inject"
         ? withCardOffer(withWorkflowMap(withLoopGoal(decision, parsed, hookCwd(parsed, repoRoot), auto.now ?? Date.now()), parsed, decision.mode, env), pointer, auto, decision.entry === "continue")
         : decision.kind === "show"
-            ? withWorkflowMap(decision.stdout, parsed, decision.mode, env)
+            ? withWorkflowMap(decision.stdout, parsed, decision.mode, env, decision.unchecked)
             : "";
     const hint = own !== "" && !(decision.kind === "inject" && decision.entry === "continue") ? withSunsetHint(own, env) : own;
     const noted = goNote === null || hint === "" ? hint : (withReloadContext(hint, goNote) ?? hint);
@@ -495,14 +496,14 @@ function inCard(lines) {
  * card. Only an event that names its own absolute `cwd` is mapped, so the card always describes the
  * session's repo.
  */
-function withWorkflowMap(stdout, parsed, mode, env) {
+function withWorkflowMap(stdout, parsed, mode, env, unchecked = false) {
     if (!isRecord(parsed) || typeof parsed["cwd"] !== "string" || !isAbsolute(parsed["cwd"]))
         return stdout;
     const cwd = parsed["cwd"];
     const sessionId = typeof parsed["session_id"] === "string" && parsed["session_id"] !== "" ? parsed["session_id"] : null;
     try {
         if (sessionId !== null && typeof parsed["turn_id"] === "string") {
-            recordWorkflowTurn(cwd, sessionId, parsed["turn_id"], mode);
+            recordWorkflowTurn(cwd, sessionId, parsed["turn_id"], mode, undefined, unchecked);
         }
         const card = workflowCard(cwd, sessionId, mode, "turn started", {
             ...screenLook(env),
@@ -661,6 +662,7 @@ function answerStop(parsed, stdout, repoRoot, auto) {
         }
         // The model's own last reply waits on the user (a pending goal question alone does not excuse the work checks).
         const replyWaits = detectWaitReason(lastMsg) !== null || standing !== null;
+        const checked = checkedTurn(scope.cwd, scope.sessionId);
         // A lit-loop goal with open criteria sends the model back to the next one (capped); never while waiting.
         const autoloop = continuing || replyWaits
             ? null
@@ -668,7 +670,7 @@ function answerStop(parsed, stdout, repoRoot, auto) {
                 cwd: scope.cwd,
                 sessionId: scope.sessionId,
                 turnId: typeof turnId === "string" ? turnId : null,
-                mode: workflowTurn(scope.cwd, scope.sessionId)?.mode ?? null,
+                mode: checked?.mode ?? null,
                 now: auto.now ?? Date.now(),
             });
         if (autoloop !== null) {
@@ -682,8 +684,8 @@ function answerStop(parsed, stdout, repoRoot, auto) {
                 cwd: scope.cwd,
                 sessionId: scope.sessionId,
                 turnId: typeof turnId === "string" ? turnId : null,
-                mode: workflowTurn(scope.cwd, scope.sessionId)?.mode ?? null,
-                turnStartedAt: workflowTurn(scope.cwd, scope.sessionId)?.startedAt ?? null,
+                mode: checked?.mode ?? null,
+                turnStartedAt: checked?.startedAt ?? null,
                 lastMessage: lastMsg,
                 codexHome: codexHomeFrom(auto.env ?? process.env),
                 now: auto.now ?? Date.now(),
@@ -747,7 +749,11 @@ async function readHookEvent(stdin, stderr) {
     if (raw.trim().length === 0)
         return { exit: 0 };
     try {
-        return { exit: null, parsed: JSON.parse(raw) };
+        const parsed = JSON.parse(raw);
+        if (isRecord(parsed) && typeof parsed["prompt"] === "string") {
+            parsed["prompt"] = withoutPickedSlash(parsed["prompt"]);
+        }
+        return { exit: null, parsed };
     }
     catch {
         stderr.write(errorLine("LIT_HOOK_STDIN_INVALID_JSON", INVALID_JSON_MESSAGE));
@@ -939,9 +945,9 @@ export async function runPostToolUseLiveHookCli(stdin, stdout, _stderr, options 
         return 0;
     const scope = toolEventScope(event.parsed);
     const now = options.now ?? Date.now();
-    // Only a LIT thread, or any thread once the verify nudge is on, keeps the edit-and-check record.
+    // Only a thread the turn-end checks know, or any thread once the verify nudge is on, keeps the edit-and-check record.
     const keepsQuality = scope !== null &&
-        (workflowTurn(scope.cwd, scope.sessionId) !== null ||
+        (checkedTurn(scope.cwd, scope.sessionId) !== null ||
             qualitySettings(codexHomeFrom(options.env ?? process.env)).verifyNudge === "on");
     if (keepsQuality && scope !== null) {
         recordQualityToolUse(event.parsed, now);

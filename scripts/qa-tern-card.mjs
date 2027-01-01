@@ -351,6 +351,69 @@ local found = { questions = questions, marks = { old = old, after = after, gone 
 tern.fs.write("{dir}/probe.json", tern.json.encode(found))
 `;
 
+/** Writes the sheet of the card for each pane file of cases.json, as wide as a chat can be and on a phone. */
+const SHEETS = `local tern = require("tern")
+local card, facts, room = require("./card"), require("./facts"), require("./room")
+local now = {now}
+local function draw(k, raw, phone)
+	local m = facts.read(raw, now)
+	m.room, m.phone = if phone then nil else room.of("Reader", "Full"), phone or nil
+	local line = facts.status(m, function()
+		return {}
+	end, now)
+	local css = card.sheet(":scope", m, line, "litcodex-4-1", {})
+	tern.fs.write(string.format("{dir}/%s-%d.css", if phone then "phone" else "chat", k), css)
+end
+for k, raw in tern.json.decode(tern.fs.read("cases.json", 256 * 1024)) do
+	for n, phone in { false, true } do
+		tern.timer(60 * (2 * k + n), function()
+			draw(k, raw, phone)
+		end)
+	end
+end
+`;
+/** Pane files with 18 of 22 rows blocked, and what the card has besides. */
+const HELD = [
+	{},
+	{ tool: undefined },
+	{ next: "Draw it" },
+	{ next: null },
+	{ next: null, waiting: "`lit approve` runs 2 steps · `lit deny` drops them" },
+	{ helpers: looks.helpers.helpers },
+];
+/** Counts no card may show as blocked rows. */
+const ODD = [0, -1, 20, "18", null];
+/** What the sheet of a card says of the row of the task in a chat of so many px. */
+function placesAt(css, width) {
+	const found = {};
+	const told = (text) => {
+		for (const [, name, value] of text.matchAll(/--litcodex-(sun|tool|words|w3): ([^;]*)/gu)) found[name] = value;
+	};
+	told(css.slice(0, css.indexOf("\n")));
+	for (const [, limit, text] of css.matchAll(
+		/@container litcodex \(width < (\d+)px\) \{ :scope \.tv-dock \{ ([^}]*) \}/gu,
+	))
+		if (width < Number(limit)) told(text);
+	return found;
+}
+/** The letters of the row that begins with `task` in a card's picture, without the spaces; "" when it has none. */
+function taskOf(svg) {
+	const letters = [...svg.matchAll(/<text x='([^']*)' y='([^']*)'[^>]*>([^<]*)</gu)].flatMap(
+		([, places, y, words]) => {
+			const signs = [...words.replace(/&\w+;/gu, "&")];
+			return places.split(" ").map((x, k) => ({ x: Number(x), y, sign: signs[k] }));
+		},
+	);
+	const rows = [...new Set(letters.map(({ y }) => y))].map((row) =>
+		letters
+			.filter(({ y }) => y === row)
+			.sort((a, b) => a.x - b.x)
+			.map(({ sign }) => sign)
+			.join(""),
+	);
+	return rows.find((row) => row.startsWith("task")) ?? "";
+}
+
 // Tern numbers the panes of a fresh window 2, 4, 6; the first is a shell.
 const done = [
 	...Object.keys(looks).map((look) =>
@@ -514,6 +577,7 @@ const done = [
 				turn: now - 700_000,
 				asked: { kind: "start-work", at: now - 700_000 },
 				left: [600, 1300],
+				blocked: 1,
 				crew: ["fix the words", "check the form", null, ...Array(5).fill("read the docs")].map((task, k) => ({
 					id: `h${k}`,
 					name: "Popper",
@@ -543,6 +607,7 @@ const done = [
 				"six helpers, the working ones first, and the rest as a number",
 			);
 			assert.equal(seen("list", />span\.usual$/u).length, 1);
+			assert.equal(seen("list", />span\.held$/u).length, 1, "only the chat with a blocked row says so");
 			assert.deepEqual(
 				seen("jumped", chats),
 				["div.chat.ask.here", "div.chat.work", "div.chat.rest"],
@@ -574,6 +639,53 @@ const done = [
 			assert.equal(names.length % 3, 0, `the same mark again is not written: ${names.length}`);
 		},
 	}),
+	scene("held", {
+		change: (to, dir) => {
+			const of = (facts, blocked) => file("work", { done: 3, total: 22, next: KOREAN, ...facts, blocked });
+			const cases = [...HELD.flatMap((facts) => [of(facts), of(facts, 18)]), ...ODD.map((odd) => of({}, odd))];
+			writeFileSync(join(to, "cases.json"), JSON.stringify(cases));
+			writeFileSync(join(to, "window.luau"), SHEETS.replaceAll("{dir}", dir).replace("{now}", String(now)));
+		},
+		check: (_high, dir) => {
+			const sheet = (kind, k) => readFileSync(join(dir, `${kind}-${k}.css`), "utf8");
+			HELD.forEach((facts, k) => {
+				const [bare, told] = [sheet("chat", 2 * k + 1), sheet("chat", 2 * k + 2)];
+				let least = 0; // from here on the row always says it
+				for (let width = 300; width < 1800; width += 1) {
+					const [before, after] = [placesAt(bare, width), placesAt(told, width)];
+					const says = after.words === "var(--litcodex-told)";
+					if (!says) least = width + 1;
+					const { words, ...rest } = after;
+					if (!says) assert.deepEqual(rest, before, `${JSON.stringify(facts)} at ${width}`);
+					assert.equal(after.tool, before.tool);
+					assert.equal(after.sun === "-9999px", before.sun === "-9999px", `the sun stays at ${width}`);
+				}
+				assert.ok(least < 1200, `said in a wide chat: ${least}`);
+				const [plain] = drawings(bare).map(taskOf).filter(Boolean);
+				const [same, full] = drawings(told).map(taskOf).filter(Boolean);
+				assert.equal(same, plain);
+				assert.match(full, /^task3\/22·18blocked/u);
+				assert.equal(full.replace("·18blocked", ""), plain);
+				const high = (css) => /::before \{ content: ""[^}]*? height: ([^;]*);/u.exec(css)[1];
+				assert.equal(high(told), high(bare));
+			});
+			for (const [k, odd] of ODD.entries()) {
+				const at = 2 * HELD.length + 1 + k;
+				for (const kind of ["chat", "phone"])
+					assert.equal(sheet(kind, at), sheet(kind, 1), `${JSON.stringify(odd)} is no count`);
+			}
+			HELD.forEach((facts, k) => {
+				const [bare, told] = [sheet("phone", 2 * k + 1), sheet("phone", 2 * k + 2)];
+				const room = facts.next === null && facts.waiting === undefined;
+				assert.equal(
+					drawings(told).some((svg) => svg.includes("blocked")),
+					room,
+					"on a phone only with room",
+				);
+				if (!room) assert.equal(told, bare);
+			});
+		},
+	}),
 	scene("asks", {
 		state: {
 			"4.json": file("idle", {
@@ -589,7 +701,7 @@ const done = [
 			"12.json": file("idle", { asks: "answer its question" }),
 			"16.json": file("idle", { asks: "blocked, needs your help" }),
 			"20.json": file("work", { turn: now }),
-			"24.json": file("work", { turn: now, foot: [{ kind: "ctx", percent: 80 }] }),
+			"24.json": file("work", { turn: now, blocked: 1, foot: [{ kind: "ctx", percent: 80 }] }),
 		},
 		change: told,
 		check: (_high, dir, theme, folder) => {

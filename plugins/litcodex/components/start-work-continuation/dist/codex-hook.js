@@ -770,7 +770,7 @@ function isTrustedHostContextError(value) {
 export function parseExplicitStartWorkPrompt(prompt) {
     if (/[^\S ]/u.test(prompt) || prompt.includes("  "))
         return null;
-    const match = prompt.match(/^(?:start-work|\$start-work|lit start work|\$litcodex:start-work)(?: (.+))?$/u);
+    const match = prompt.match(/^(?:start-work|\$start-work|lit start work|\/?\$litcodex:start-work)(?: (.+))?$/u);
     if (match === null)
         return null;
     let rest = match[1] ?? "";

@@ -36,7 +36,7 @@ import {
 	WHITE,
 	words,
 } from "./hud-paint.js";
-import { AMBER, DUSK, layoutSunset, SUN_ROWS, SUN_WIDTH, sunFits, sunLeft, WHEEL } from "./hud-sunset.js";
+import { AMBER, DUSK, layoutSunset, SUN_CLEAR, SUN_ROWS, SUN_WIDTH, sunFits, sunLeft, WHEEL } from "./hud-sunset.js";
 import {
 	type AccentChoice,
 	accentColor,
@@ -318,8 +318,14 @@ function reviewMarks(status: CardStatus, room: number): Cell[] {
 	return [form(20), form(4), form(0)].find((cells_) => cells_.length <= room) ?? form(0);
 }
 
-/** `└ task 2/5 ▰▰▱▱▱ · next ▸ …`, or the paused work and the way back. */
-function detail(status: CardStatus, look: Look, caps: boolean, room: number): Cell[] {
+/** A plan's blocked rows, beside its count. */
+const blockedCells = (blocked: number): Cell[] => words(`${blocked} blocked`, AMBER_INK, { bold: true });
+
+/** The cells the next row's title keeps before the blocked rows go. */
+const MIN_TITLE = 16;
+
+/** `└ task 2/5 ▰▰▱▱▱ · 1 blocked · next ▸ …`, or the paused work and the way back. */
+function detail(status: CardStatus, look: Look, caps: boolean, room: number, held = true): Cell[] {
 	const lead = words("└ ", DIM);
 	const progress = [...(status.map?.cells ?? [])].reverse().find((cell) => cell.progress !== null)?.progress ?? null;
 	const parts: Part[] = [];
@@ -343,6 +349,8 @@ function detail(status: CardStatus, look: Look, caps: boolean, room: number): Ce
 			drop: 3,
 		});
 	}
+	const blocked = held ? progress?.blocked : undefined;
+	if (blocked !== undefined) parts.push({ cells: blockedCells(blocked), drop: 0 });
 	if (status.reviewLanes) parts.push({ cells: reviewMarks(status, room - lead.length), drop: 0 });
 	if (status.autoloop) {
 		const left = status.autoloop.minutesLeft === null ? "" : ` · ${status.autoloop.minutesLeft}m left`;
@@ -361,6 +369,12 @@ function detail(status: CardStatus, look: Look, caps: boolean, room: number): Ce
 		parts.push({ cells: words("paused · approval needed", AMBER_INK, { bold: true }), drop: 0 });
 	} else if (status.parked?.state === "waiting") {
 		parts.push({ cells: words("paused · waiting on you", AMBER_INK, { bold: true }), drop: 0 });
+	}
+	const title = status.map?.next == null ? 0 : displayWidth(safe(status.map.next));
+	if (blocked !== undefined) {
+		const size = parts.reduce((sum, part) => sum + part.cells.length + 3, lead.length - 3);
+		const rest = title === 0 ? 0 : " · next ▸ ".length + Math.min(MIN_TITLE, title);
+		if (size + rest > room) return detail(status, look, caps, room, false);
 	}
 	const left = joined(parts, room - lead.length);
 	if (status.map?.next == null) return parts.length === 0 ? [] : [...lead, ...left];
@@ -496,7 +510,12 @@ function threadRows(status: CardStatus, look: Look, inner: number, caps: boolean
 				...(showState ? [BLANK, ...words(row.state, color)] : []),
 				...(row.session === undefined ? [] : words(" · in another session", DIM)),
 			];
-			return ends(tail.length > 0 ? cut(body, inner - tail.length - 2) : body, tail, inner);
+			const room = tail.length > 0 ? inner - tail.length - 2 : inner;
+			const held = row.blocked === undefined ? [] : [...words(" · ", DIM), ...blockedCells(row.blocked)];
+			// A row that stood clear of the sun's cells stays clear of them, so the card keeps its height.
+			const sky = inner + 4 < SUN_MIN ? inner : sunLeft(inner) - SUN_CLEAR;
+			const end = body.length > sky ? room : Math.min(room, sky);
+			return ends(cut(body.length + held.length > end ? body : [...body, ...held], room), tail, inner);
 		};
 		return { kind: line.row === undefined ? ("fork" as const) : ("thread" as const), draw };
 	});

@@ -35,6 +35,7 @@ class FakeElement {
 	constructor(
 		public readonly tagName: string,
 		private readonly measure: (element: FakeElement) => number,
+		private readonly widths: Widths = () => [0, 0],
 	) {
 		const props: Record<string, string> = {};
 		this.style = { setProperty: (name: string, value: string) => (props[name] = value) };
@@ -91,12 +92,18 @@ class FakeElement {
 		return { height: this.measure(this) };
 	}
 	get scrollWidth(): number {
-		return 0;
+		return this.widths(this)[0];
 	}
 	get clientWidth(): number {
-		return 0;
+		return this.widths(this)[1];
+	}
+	get parentNode(): FakeElement | null {
+		return this.parent;
 	}
 }
+
+/** What an element holds and the room it has, in pixels. */
+type Widths = (element: FakeElement) => readonly [scroll: number, client: number];
 
 /** The CSS custom properties of `:root` and `:root.light`, read from the card's own stylesheet. */
 function tokens(selector: string): Record<string, string> {
@@ -118,6 +125,8 @@ interface HostOptions {
 	poll: Record<string, unknown> | null;
 	/** Hide the page while the next MCP poll is still in flight, as a tab switch mid-request does. */
 	hideOnPoll?: boolean;
+	readonly widths?: Widths;
+	readonly displayMode?: string;
 	readonly now: number;
 }
 
@@ -148,7 +157,9 @@ function bootCard(options: HostOptions) {
 					dispatch("message", { source: parent, data: { jsonrpc: "2.0", id: message["id"], result } }),
 				);
 			if (message["method"] === "ui/initialize") {
-				reply({ hostContext: { displayMode: "inline", theme: options.theme ?? "dark" } });
+				reply({
+					hostContext: { displayMode: options.displayMode ?? "inline", theme: options.theme ?? "dark" },
+				});
 				if (options.toolResult) {
 					const params = { structuredContent: options.toolResult };
 					queueMicrotask(() =>
@@ -183,7 +194,7 @@ function bootCard(options: HostOptions) {
 		hidden: false,
 		documentElement: root,
 		getElementById: (id: string) => (id === "card" ? card : null),
-		createElement: (tag: string) => new FakeElement(tag, measure),
+		createElement: (tag: string) => new FakeElement(tag, measure, options.widths),
 		createElementNS: (_ns: string, tag: string) => new FakeElement(tag, measure),
 		createTextNode: (text: string) => new FakeText(text),
 		addEventListener: (type: string, listener: Listener) =>
@@ -620,6 +631,60 @@ describe("LIT card threads", () => {
 			expect(host.card.querySelector(".thr")).toBeNull();
 			expect(host.card.querySelector(".stk")).not.toBeNull();
 		}
+	});
+});
+
+describe("LIT card blocked rows", () => {
+	const TITLE = "Write the parser tests for the second store";
+	const card = (blocked?: number): Record<string, unknown> => {
+		const progress = { done: 3, total: 22, ...(blocked === undefined ? {} : { blocked }) };
+		return working({
+			map: {
+				family: "main",
+				cells: [{ key: "work", word: "work", state: "current", label: null, progress }],
+				next: TITLE,
+			},
+			threads: {
+				...THREADS,
+				chain: [row("start-work", { gauge: "▉░░░░ 3/22", ...(blocked === undefined ? {} : { blocked }) })],
+			},
+		});
+	};
+	const draw = async (blocked?: number, options: Partial<HostOptions> = {}) => {
+		const host = bootCard({ bridge: "mcp", poll: card(blocked), now: T0, ...options });
+		await host.advance(0);
+		return host;
+	};
+
+	it("stands after the plan's count, and in the thread's row", async () => {
+		const host = await draw(18);
+		expect(host.card.querySelector(".tl")?.textContent).toMatch(/task3\/22.*· 18 blocked.*next▸Write/u);
+		expect(host.card.querySelector(".thr")?.textContent).toContain("3/22· 18 blocked");
+		expect((await draw()).text()).toBe(host.text().replaceAll("· 18 blocked", ""));
+	});
+
+	it("stands in the pane's task row too", async () => {
+		const host = await draw(18, { displayMode: "fullscreen" });
+		expect(host.card.querySelector(".detail")?.textContent).toMatch(/tasks3\/22.*· 18 blocked/u);
+	});
+
+	it.each([
+		["the title would keep fewer than 16 of its letters", 43, 15, 0],
+		["the title keeps 16", 43, 16, 1],
+		["the whole title fits", 43, 43, 1],
+	])("where %s", async (_, scroll, client, shown) => {
+		const widths: Widths = (element) => (element.classList.contains("nx") ? [scroll, client] : [0, 0]);
+		const host = await draw(18, { widths });
+		expect(host.card.querySelector(".tl")?.querySelectorAll(".blk")).toHaveLength(shown);
+		if (shown === 0)
+			expect(host.card.querySelector(".tl")?.textContent).toBe(
+				(await draw()).card.querySelector(".tl")?.textContent,
+			);
+	});
+
+	it("leaves a row that would be cut", async () => {
+		const widths: Widths = (element) => [element.textContent.includes("blocked") ? 300 : 200, 200];
+		expect((await draw(18, { widths })).text()).toBe((await draw(undefined, { widths })).text());
 	});
 });
 

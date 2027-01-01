@@ -24,9 +24,13 @@ button:focus-visible { outline: 1.5px solid var(--t3); outline-offset: -1.5px; }
 .failed > .row .sign, .failed > .line { color: var(--bad); }
 .done > .row .sign { color: var(--ok); }
 .name, .says, .what, .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.name { flex: 1; color: var(--t1); }
+.name { flex: 1 1 auto; color: var(--t1); }
 .rest > .row .name { color: var(--t2); }
 .count { font: 11px/18px var(--litcodex-font, var(--mono)); color: var(--t3); }
+/* The blocked rows give their room to the name: where they do not fit whole they go to a second line, which is hidden. */
+.held { flex: 0 9999 auto; min-width: calc(var(--litcodex-cells) * 1ch); height: 18px; overflow: hidden; text-align: right; font: 11px/18px var(--litcodex-font, var(--mono)); color: var(--warn); }
+.held > span { display: inline-block; white-space: nowrap; }
+.rows { padding-left: 6px; }
 .full { flex: none; display: flex; align-items: center; gap: 2px; font: 11px/18px var(--litcodex-font, var(--mono)); color: var(--warn); }
 .warn { display: flex; width: 11px; height: 11px; line-height: 0; }
 .line { display: flex; gap: 8px; padding: 0 8px 0 27px; font-size: 11px; line-height: 15px; }

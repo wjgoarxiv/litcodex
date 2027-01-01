@@ -13,6 +13,8 @@ export interface ThreadRow {
     readonly stage: string | null;
     /** `▉▉░░░ 2/5`, only when both counts are real. */
     readonly gauge: string | null;
+    /** The plan's blocked rows, when the gauge counts its rows and some are. */
+    readonly blocked?: number;
     /** What is known in words when there is no gauge: `step 2`, `3 steps`, `starting`, or empty. */
     readonly note: string;
     readonly state: ThreadState;

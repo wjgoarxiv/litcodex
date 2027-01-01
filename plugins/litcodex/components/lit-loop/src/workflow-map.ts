@@ -12,6 +12,7 @@ import { lstatSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:
 import { basename, dirname, isAbsolute, join, relative, sep } from "node:path";
 import { clipped, withoutCodes } from "./control-chars.js";
 import { plainDirs, plainDirsOrMissing, writeFileAtomic } from "./live-step.js";
+import { heldNote } from "./precompact-note.js";
 import { LIT_LOOP_DIR, LIT_LOOP_GOALS, normalizeSessionId } from "./state-paths.js";
 import { DISCIPLINE_ENTRY } from "./workflow-stack.js";
 
@@ -37,9 +38,15 @@ const TRANSCRIPT_TAIL_BYTES = 2_000_000;
 const CONTEXT_ERROR_CODES = new Set(["context_length_exceeded", "context_too_large"]);
 const MIN_TITLE_WORDS = 3;
 
-interface Progress {
+/** The count of a plan's rows or of goals. */
+export interface Counts {
 	readonly done: number;
 	readonly total: number;
+	/** Open plan rows with a `BLOCKED:` or `IMPOSSIBLE:` note; left out when there is none. */
+	readonly blocked?: number;
+}
+
+interface Progress extends Counts {
 	readonly next: string | null;
 }
 
@@ -154,25 +161,32 @@ function readText(repoRoot: string, path: string): string | null {
  * `## Todos` or `## Final verification wave` section only rows inside those sections count.
  */
 export function countPlanRows(markdown: string): Progress {
-	const rows = planRows(markdown);
+	const rows = readRows(markdown);
+	const blocked = rows.filter((row) => !row.done && row.held).length;
 	return {
 		done: rows.filter((row) => row.done).length,
 		total: rows.length,
 		next: rows.find((row) => !row.done)?.label ?? null,
+		...(blocked > 0 ? { blocked } : {}),
 	};
 }
 
-/** Done and total checkbox rows of a project-relative plan file; null when it cannot be read or holds none. */
-export function planProgress(repoRoot: string, rel: string): { readonly done: number; readonly total: number } | null {
+/** The counts of a project-relative plan file; null when it cannot be read or holds no row. */
+export function planProgress(repoRoot: string, rel: string): Counts | null {
 	if (typeof repoRoot !== "string" || !isAbsolute(repoRoot) || rel.includes("..") || isAbsolute(rel)) return null;
 	const text = readText(repoRoot, join(repoRoot, rel));
 	if (text === null) return null;
-	const { done, total } = countPlanRows(text);
-	return total > 0 ? { done, total } : null;
+	const { next: _, ...counts } = countPlanRows(text);
+	return counts.total > 0 ? counts : null;
 }
 
 /** The counted checkbox rows in order, as start-work reads them. */
 export function planRows(markdown: string): { readonly done: boolean; readonly label: string }[] {
+	return readRows(markdown).map(({ done, label }) => ({ done, label }));
+}
+
+/** The rows with `held`, true where start-work reads a note that blocks the row in the lines indented under it. */
+function readRows(markdown: string): { done: boolean; label: string; held: boolean }[] {
 	const lines = markdown.split(/\r?\n/);
 	const visible: string[] = [];
 	let fence: { marker: string; length: number } | null = null;
@@ -198,14 +212,20 @@ export function planRows(markdown: string): { readonly done: boolean; readonly l
 	};
 	const sectioned = visible.some((line) => section(line) === true);
 	let inside = !sectioned;
-	const rows: { done: boolean; label: string }[] = [];
+	const rows: { done: boolean; label: string; held: boolean }[] = [];
+	let above: { held: boolean } | null = null;
 	for (const line of visible) {
 		const heading = section(line);
 		if (heading !== null) inside = heading;
 		if (!inside) continue;
 		const match = line.match(/^- \[([ xX])\] (.*)$/s);
 		const label = (match?.[2] ?? "").replace(/\s+/g, " ").trim();
-		if (match !== null && label.length > 0) rows.push({ done: match[1] !== " ", label });
+		if (match !== null && label.length > 0) {
+			const row = { done: match[1] !== " ", label, held: false };
+			rows.push(row);
+			above = row;
+		} else if (/^\S/u.test(line)) above = null;
+		else if (above !== null && heldNote(line) && !/(?:BLOCKED|IMPOSSIBLE):$/u.test(line)) above.held = true;
 	}
 	return rows;
 }
@@ -541,7 +561,7 @@ export interface MapCell {
 	readonly state: "done" | "current" | "partial" | "pending";
 	/** What the current stage says in capitals; for a done research wave stage, how many waves ran. */
 	readonly label: string | null;
-	readonly progress: { readonly done: number; readonly total: number } | null;
+	readonly progress: Counts | null;
 }
 
 export interface WorkflowMap {
@@ -594,6 +614,11 @@ function researchCells(research: ResearchProgress | null): MapCell[] {
 	];
 }
 
+/** A stage's count, with the blocked rows where the plan has some. */
+function barOf({ done, total, blocked }: Counts): Counts {
+	return { done, total, ...(blocked === undefined ? {} : { blocked }) };
+}
+
 /** The map as stages, or null when there is nothing true to draw. */
 export function workflowMapCells(mode: string | null, signals: WorkflowSignals): WorkflowMap | null {
 	const entry = mode === null ? undefined : DISCIPLINE_ENTRY[mode];
@@ -616,14 +641,14 @@ export function workflowMapCells(mode: string | null, signals: WorkflowSignals):
 		}
 		if (index === position.index) {
 			const name = stage === "work" && work?.status === "paused" ? "PAUSED" : label;
-			const bar = stage === "work" && progress !== null ? { done: progress.done, total: progress.total } : null;
+			const bar = stage === "work" && progress !== null ? barOf(progress) : null;
 			cells.push(cell(stage, icon, "current", name, bar));
 			return;
 		}
 		if (stage === "interview" || stage === "plan") {
 			if (planKnown) cells.push(cell(stage, icon, "done"));
 		} else if (stage === "work") {
-			const bar = work === null ? null : { done: work.done, total: work.total };
+			const bar = work === null ? null : barOf(work);
 			if (workFinished) cells.push(cell(stage, icon, "done", null, bar));
 			else if (work !== null) cells.push(cell(stage, icon, "partial", null, bar));
 		} else if (stage === "review" && work?.status === "completed") {
@@ -675,15 +700,21 @@ export function workflowMapLine(repoRoot: string, sessionId: string | null, mode
 
 // ── Turn record: lets the Stop hook tell a LIT turn apart and count what it finished ──
 
-interface TurnRecord {
-	readonly version: 1;
-	readonly turnId: string;
+/** A LIT activation: its skill and when it started. */
+interface Activation {
 	readonly mode: string;
 	readonly startedAt: number;
+}
+
+interface TurnRecord extends Activation {
+	readonly version: 1;
+	readonly turnId: string;
 	readonly workDone: number | null;
 	readonly goalsDone: number | null;
 	/** What the last card of this turn showed, as a hash. */
 	readonly shown?: string;
+	/** Set for a skill called by name without a typed `lit`: the activation before it, which the checks still go by. */
+	readonly checks?: Activation | null;
 }
 
 function turnPath(repoRoot: string, sessionId: string): string | null {
@@ -692,13 +723,17 @@ function turnPath(repoRoot: string, sessionId: string): string | null {
 	return join(repoRoot, TURN_DIR, `${id}.json`);
 }
 
-/** Remember that this turn is a LIT activation and where its progress started. Never throws. */
+/**
+ * Remember that this turn is a LIT activation and where its progress started. `unchecked` keeps the checks at the end of
+ * the turn on the activation before this one. Never throws.
+ */
 export function recordWorkflowTurn(
 	repoRoot: string,
 	sessionId: string,
 	turnId: string,
 	mode: string,
 	now = Date.now(),
+	unchecked = false,
 ): void {
 	const path = turnPath(repoRoot, sessionId);
 	if (path === null || turnId.length === 0) return;
@@ -710,6 +745,7 @@ export function recordWorkflowTurn(
 		startedAt: now,
 		workDone: signals.work?.done ?? null,
 		goalsDone: signals.goals?.done ?? null,
+		...(unchecked ? { checks: checkedTurn(repoRoot, sessionId) } : {}),
 	};
 	try {
 		if (!plainDirsOrMissing(repoRoot, TURN_DIR)) return;
@@ -720,25 +756,25 @@ export function recordWorkflowTurn(
 	}
 }
 
+function readActivation(value: unknown): Activation | null {
+	if (!isRecord(value) || typeof value["mode"] !== "string" || typeof value["startedAt"] !== "number") return null;
+	return { mode: value["mode"], startedAt: value["startedAt"] };
+}
+
 function readTurn(repoRoot: string, path: string): TurnRecord | null {
 	const record = readJson(repoRoot, path);
-	if (
-		!isRecord(record) ||
-		record["version"] !== 1 ||
-		typeof record["turnId"] !== "string" ||
-		typeof record["mode"] !== "string" ||
-		typeof record["startedAt"] !== "number"
-	)
+	const activation = readActivation(record);
+	if (!isRecord(record) || activation === null || record["version"] !== 1 || typeof record["turnId"] !== "string")
 		return null;
 	const count = (value: unknown): number | null => (typeof value === "number" ? value : null);
 	return {
 		version: 1,
 		turnId: record["turnId"],
-		mode: record["mode"],
-		startedAt: record["startedAt"],
+		...activation,
 		workDone: count(record["workDone"]),
 		goalsDone: count(record["goalsDone"]),
 		...(typeof record["shown"] === "string" ? { shown: record["shown"] } : {}),
+		...("checks" in record ? { checks: readActivation(record["checks"]) } : {}),
 	};
 }
 
@@ -758,10 +794,19 @@ export function rememberShown(repoRoot: string, sessionId: string, content: stri
 }
 
 /** The LIT activation this session last recorded: its skill and when it started; null when none. */
-export function workflowTurn(repoRoot: string, sessionId: string): { mode: string; startedAt: number } | null {
+export function workflowTurn(repoRoot: string, sessionId: string): Activation | null {
 	const path = turnPath(repoRoot, sessionId);
 	const turn = path === null ? null : readTurn(repoRoot, path);
 	return turn === null ? null : { mode: turn.mode, startedAt: turn.startedAt };
+}
+
+/** The activation the checks at the end of a turn go by: a skill called by name without a typed `lit` is passed over. */
+export function checkedTurn(repoRoot: string, sessionId: string): Activation | null {
+	const path = turnPath(repoRoot, sessionId);
+	const turn = path === null ? null : readTurn(repoRoot, path);
+	if (turn === null || turn.checks === null) return null;
+	const { mode, startedAt } = turn.checks ?? turn;
+	return { mode, startedAt };
 }
 
 /** Highest wave number in the newest research journal written since `since`, or null. */

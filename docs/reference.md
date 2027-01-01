@@ -223,6 +223,9 @@ small LIT card, so you can see at a glance how far the work has come:
 The first row is the map. Read left to right, that is the interview, the plan, the work with its finished plan tasks,
 review and done. A finished stage carries ✓, the one at work ●, a stage left part way ◐ and a later one ○.
 
+When open rows of the plan have a `BLOCKED:` or `IMPOSSIBLE:` note, the card in colour, in the desktop app, in `litcodex
+hud` and in Tern says how many beside the count, such as `3/22 · 18 blocked`. A narrow card leaves that out first.
+
 Below it are up to three rows of the plan or the lit-loop goals: the last one finished, the open one and the next. The
 card is drawn from what the project has actually saved, so a stage with nothing behind it is left out. Research has a
 map of its own (decomposition, waves, verification, synthesis) that resumes from the research journal in progress, or
@@ -239,7 +242,7 @@ and IDE show colour codes in hook text as raw characters.
 
 LitCodex listens for `lit` as a word of its own. Words that merely contain the letters, such as `split`,
 `literal` or `litmus`, pass through untouched, and so does `lit` inside a code span or a code block.
-Slash commands are left alone as well, with one exception: `/litresearch` starts research.
+Slash commands are left alone as well, with two exceptions: `/litresearch` starts research, and `/$litcodex:<skill>`, which the `/` menu of Tern writes, calls that skill.
 A prompt without `lit` starts no workflow, loads no skill steps and calls no helpers. Only the short always-on rules and the safety hooks apply to it, with [two exceptions](#in-both-runs): a plain question about where things stand, and a request that fits an installed extension.
 To see which route a prompt would take and why, run `litcodex why "lit fix the flaky test"`: it prints the route,
 the rule that chose it and the runner-up, and writes nothing.

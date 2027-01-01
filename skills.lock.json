@@ -728,12 +728,12 @@
 		},
 		"start-work": {
 			"skillMd": {
-				"bytes": 66727,
-				"sha256": "c219a6a1873201adf0fb3291e4d54d4eb14f7b1629b6f3de7372c0fba473db50"
+				"bytes": 66787,
+				"sha256": "66e6a26050142aaad112d480315c8ca0d0b25ef75ca67efe7e096b3087e18fba"
 			},
 			"files": 2,
-			"bytes": 72674,
-			"sha256": "9a2b54799e74404fb39a9cad7f19a73d88705a62678825dd17835e39ec9ba9e3"
+			"bytes": 72734,
+			"sha256": "c7c738d7fc2328972ebdf0bed48322eea687199acd54295e62bcb6b0f4123d2d"
 		},
 		"structural-search": {
 			"skillMd": {
@@ -1721,6 +1721,7 @@
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/composer.sh",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/console.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/font.txt",
+		"plugins/litcodex/components/lit-loop/test/fixtures/tern/held.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/late.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/list.txt",
 		"plugins/litcodex/components/lit-loop/test/fixtures/tern/long.txt",

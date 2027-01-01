@@ -7,6 +7,7 @@
 import { modeForToken } from "./modes.js";
 import { isNowRoute, isStatusQuestion } from "./now-question.js";
 import { calledSkill } from "./skill-call.js";
+import { withoutPickedSlash } from "./skill-mention-scope.js";
 import { firedSkills, namesRoute } from "./suggest.js";
 import { type LitTriggerMatch, matchLitTrigger } from "./trigger.js";
 
@@ -37,8 +38,9 @@ function suggestion(prompt: string): string | null {
 }
 
 /** The route block for `prompt`. It reads the prompt and which skills LitCodex ships, and writes nothing. */
-export function routeWhy(prompt: string): string {
-	const lines = [`Prompt: ${shown(prompt)}`];
+export function routeWhy(typed: string): string {
+	const lines = [`Prompt: ${shown(typed)}`];
+	const prompt = withoutPickedSlash(typed);
 	const match = matchLitTrigger(prompt);
 	const bare = modeForToken("lit");
 	const now = isNowRoute(prompt);

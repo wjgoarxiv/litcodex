@@ -111,7 +111,7 @@ describe("Gate D explicit prompt resume", () => {
 		).toEqual(["UserPromptSubmit:user-prompt-submit", "Stop:stop", "PreToolUse:pre-tool-use"]);
 	});
 
-	it.each(["start-work", "$start-work", "lit start work", "$litcodex:start-work"])(
+	it.each(["start-work", "$start-work", "lit start work", "$litcodex:start-work", "/$litcodex:start-work"])(
 		"grants the parked step of a legacy paused work for exact leading Codex route %s and remains stdout-silent",
 		(prefix) => {
 			const root = workspace("paused");

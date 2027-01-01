@@ -1,15 +1,16 @@
 // A skill called by its `$litcodex:` name, the way the Codex picker inserts it. Codex loads that skill itself, so the
 // hook adds the picture and the card and gives the model nothing: its instructions would arrive twice.
 
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
 import { readCardStatus } from "./card-status.js";
 import { type HookDecision, runUserPromptSubmitHook } from "./codex-hook.js";
-import { runUserPromptSubmitHookCli } from "./hook-cli.js";
+import { runPostToolUseLiveHookCli, runStopPlanPersistenceHookCli, runUserPromptSubmitHookCli } from "./hook-cli.js";
 import { readHud, renderHud } from "./hud.js";
+import { loopCommand } from "./loop-cli.js";
 import { readActiveRoute } from "./reentry.js";
 import { routeWhy } from "./route-why.js";
 import { FOOTER_STATE_KEY, readFooter } from "./sunset-footer.js";
@@ -43,13 +44,19 @@ function chat(): Chat {
 	return { cwd, env: { HOME: home, CODEX_HOME: join(home, ".codex"), TERN_PANE: "7", LANG: "en_US.UTF-8" } };
 }
 
-async function submit({ cwd, env }: Chat, prompt: string, turn = "t1"): Promise<Record<string, unknown>> {
+/** A hook's streams, and what it has written so far. */
+function pipes() {
 	const stdin = new PassThrough();
 	const stdout = new PassThrough();
 	let out = "";
 	stdout.on("data", (chunk) => {
 		out += chunk.toString();
 	});
+	return { stdin, stdout, text: () => out };
+}
+
+async function submit({ cwd, env }: Chat, prompt: string, turn = "t1"): Promise<Record<string, unknown>> {
+	const { stdin, stdout, text } = pipes();
 	stdin.end(
 		JSON.stringify({
 			hook_event_name: "UserPromptSubmit",
@@ -61,7 +68,7 @@ async function submit({ cwd, env }: Chat, prompt: string, turn = "t1"): Promise<
 		}),
 	);
 	await runUserPromptSubmitHookCli(stdin, stdout, new PassThrough(), cwd, { env });
-	return out === "" ? {} : (JSON.parse(out) as Record<string, unknown>);
+	return text() === "" ? {} : (JSON.parse(text()) as Record<string, unknown>);
 }
 
 /** The skill each surface names: the saved state, the second window, the terminal footer and the Tern pane. */
@@ -147,7 +154,6 @@ describe("a name that calls nothing", () => {
 		"$something-else:lit-team fix it",
 		"$something-else fix it",
 		"$litcodex:no-such-skill fix it",
-		"/$litcodex:lit-team fix it",
 		"context compacted, go on with $litcodex:lit-team lit",
 	])("%j lights nothing", (prompt) => {
 		expect(route(prompt)).toBe("noop");
@@ -209,8 +215,156 @@ describe("every surface reads the same saved skill", () => {
 	});
 });
 
+describe("a skill picked from a menu that writes a slash before its name", () => {
+	it.each([
+		"$litcodex:lit-plan a small page",
+		"$litcodex:lit-team",
+		"$litcodex:lit-team fix it\nand test it",
+		"$litcodex:lit-team fix it lit",
+		"$litcodex:lit-plan fix it lit",
+		"$litcodex:browser-drive",
+		"$litcodex:autoresearch the cache",
+		"$litcodex:teammode fix it",
+		"$litcodex:lit-adhd",
+		"$litcodex:start-work plan",
+		"$litcodex:no-such-skill fix it",
+	])("/%s does what it does without the slash", async (prompt) => {
+		const [plain, picked] = [chat(), chat()];
+		const output = JSON.stringify(await submit(plain, prompt));
+		expect(JSON.stringify(await submit(picked, `/${prompt}`)).replaceAll(picked.cwd, plain.cwd)).toBe(output);
+		expect(surfaces(picked)).toEqual(surfaces(plain));
+	});
+
+	it("lights the card and the picture", async () => {
+		const s = chat();
+		const output = await submit(s, "/$litcodex:lit-plan a small page");
+		expect(output["systemMessage"]).toContain("🔥 LIT IGNITED · lit-plan 🔥");
+		expect(output).not.toHaveProperty("hookSpecificOutput");
+		expect(surfaces(s)).toEqual(showing("lit-plan"));
+	});
+
+	it.each([
+		"/$LITCODEX:lit-team fix it",
+		" /$litcodex:lit-team fix it",
+		"//$litcodex:lit-team fix it",
+		"path/$litcodex:lit-team fix it",
+		"/$litcodex:lit-team/SKILL.md says what",
+		"/$something-else:lit-team fix it",
+		"look at this /$litcodex:lit-team please",
+		"`/$litcodex:lit-team fix it`",
+		'"/$litcodex:lit-team fix it"',
+	])("%j still lights nothing", async (prompt) => {
+		const s = chat();
+		expect(await submit(s, prompt)).not.toHaveProperty("systemMessage");
+		expect(surfaces(s)).toEqual(showing(null));
+	});
+});
+
+/** The Stop hook's answer to a turn that ends with finished work. */
+async function endTurn({ cwd, env }: Chat, turn = "t1"): Promise<{ decision?: string; systemMessage?: string }> {
+	const { stdin, stdout, text } = pipes();
+	stdin.end(
+		JSON.stringify({
+			hook_event_name: "Stop",
+			session_id: SESSION,
+			turn_id: turn,
+			transcript_path: null,
+			cwd,
+			stop_hook_active: false,
+			last_assistant_message: "Done.",
+		}),
+	);
+	await runStopPlanPersistenceHookCli(stdin, stdout, new PassThrough(), cwd, { env });
+	return text() === "" ? {} : JSON.parse(text());
+}
+
+/** One file edit as Codex reports it; the hook's text for the model. */
+async function edit({ cwd, env }: Chat, file: string): Promise<string> {
+	const { stdin, stdout, text } = pipes();
+	stdin.end(
+		JSON.stringify({
+			session_id: SESSION,
+			cwd,
+			tool_name: "apply_patch",
+			tool_input: { command: `*** Begin Patch\n*** Update File: ${file}\n@@\n-a\n+b\n*** End Patch` },
+			tool_response: "Success. Updated files.",
+		}),
+	);
+	await runPostToolUseLiveHookCli(stdin, stdout, new PassThrough(), { env });
+	return text();
+}
+
+/** A chat whose lit-loop goal still has open criteria. */
+async function chatWithOpenGoal(): Promise<Chat> {
+	const s = chat();
+	for (const argv of [["create", "--brief", "- Ship the report"], ["run"]]) {
+		const { stdin, stdout } = pipes();
+		const code = await loopCommand([...argv, "--session", SESSION], {
+			stdin,
+			stdout,
+			stderr: new PassThrough(),
+			cwd: s.cwd,
+		});
+		expect(code).toBe(0);
+	}
+	return s;
+}
+
+describe("the checks at the end of a turn pass a call by name over", () => {
+	it("does not hold the turn for an open goal, and the card still names the skill", async () => {
+		const s = await chatWithOpenGoal();
+		await submit(s, "$litcodex:lit-loop fix it");
+		const end = await endTurn(s);
+		expect(end.decision).toBeUndefined();
+		expect(end.systemMessage).toContain("lit-loop");
+		expect(surfaces(s)).toEqual(showing("lit-loop"));
+	});
+
+	it.each(["lit fix it", "$litcodex:lit-loop fix it lit"])(
+		"still holds it after a typed `lit`: %j",
+		async (prompt) => {
+			const s = await chatWithOpenGoal();
+			await submit(s, prompt);
+			expect((await endTurn(s)).decision).toBe("block");
+		},
+	);
+
+	it.each([
+		["$litcodex:frontend-ui-ux fix the page", undefined],
+		["$litcodex:frontend-ui-ux fix the page lit", "block"],
+	])("an edited page after %j: %s", async (prompt, decision) => {
+		const s = chat();
+		await submit(s, prompt);
+		await edit(s, "index.html");
+		expect((await endTurn(s)).decision).toBe(decision);
+		expect(surfaces(s)).toEqual(showing("frontend-ui-ux"));
+	});
+
+	it("asks for no check after an edit, in that turn or for the next `lit`", async () => {
+		const s = chat();
+		writeFileSync(join(s.cwd, "package.json"), JSON.stringify({ scripts: { test: "vitest run" } }));
+		await submit(s, "$litcodex:lit-team fix it");
+		expect(await edit(s, "src/a.ts")).toBe("");
+		await submit(s, "lit explain the change", "t2");
+		expect((await endTurn(s, "t2")).systemMessage).not.toContain("Receipt gate");
+	});
+
+	it("keeps them on the `lit` work the call came after, through a second call too", async () => {
+		const s = await chatWithOpenGoal();
+		await submit(s, "lit fix it");
+		await submit(s, "$litcodex:lit-team split it", "t2");
+		await submit(s, "$litcodex:debugging the split", "t3");
+		// The card remembers what it showed in the same record.
+		expect((await endTurn(s, "t3")).decision).toBe("block");
+		expect((await endTurn(s, "t3")).decision).toBe("block");
+		expect(surfaces(s)).toEqual(showing("debugging"));
+		// The card counts what the checks do, whatever skill it names.
+		expect(readCardStatus(SESSION, s.env, Date.now(), { rollout: false }).autoloop?.blocks).toBe(2);
+	});
+});
+
 describe("why", () => {
-	it.each(["$litcodex:lit-team fix it", "$litcodex:lit-team fix it lit"])(
+	it.each(["$litcodex:lit-team fix it", "$litcodex:lit-team fix it lit", "/$litcodex:lit-team fix it"])(
 		"names the skill %j calls and who loads it",
 		(prompt) => {
 			const text = routeWhy(prompt);
@@ -218,4 +372,8 @@ describe("why", () => {
 			expect(text).toContain("Rule: the skill called by name, `$litcodex:lit-team`");
 		},
 	);
+
+	it("names start-work after a slash as without it", () => {
+		expect(routeWhy("/$litcodex:start-work plan")).toContain("Route: start-work");
+	});
 });

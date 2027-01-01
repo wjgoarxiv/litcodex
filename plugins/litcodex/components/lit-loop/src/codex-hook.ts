@@ -52,7 +52,7 @@ import {
 	isScientificVisualizationWhitespaceNearMiss,
 	shouldSuppressScientificVisualizationInjection,
 } from "./scientific-visualization-route.js";
-import { calledSkill } from "./skill-call.js";
+import { calledSkill, isTypedLit } from "./skill-call.js";
 import { maskQuotedMentions } from "./skill-mention-scope.js";
 import { type PlannedSkill, skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
@@ -89,7 +89,13 @@ export type HookDecision =
 			readonly planned?: readonly PlannedSkill[];
 	  }
 	/** A skill called by its `$litcodex:` name: the picture and the card, no context, since Codex loads the skill itself. */
-	| { readonly kind: "show"; readonly stdout: string; readonly mode: string }
+	| {
+			readonly kind: "show";
+			readonly stdout: string;
+			readonly mode: string;
+			/** Set when no `lit` was typed: the checks at the end of the turn pass this skill over. */
+			readonly unchecked?: true;
+	  }
 	| { readonly kind: "noop" };
 
 export type PreToolUseCreateGoalDecision =
@@ -374,6 +380,7 @@ export function runUserPromptSubmitHook(
 			kind: "show",
 			stdout: `${JSON.stringify({ systemMessage: activationMessage(called) })}\n`,
 			mode: called,
+			...(isTypedLit(match) ? {} : { unchecked: true as const }),
 		};
 	}
 	// Guard 0 / routing: which bounded lit-family token matched → which mode + directive.

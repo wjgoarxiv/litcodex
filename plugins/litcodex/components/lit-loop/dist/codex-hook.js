@@ -33,7 +33,7 @@ import { REVIEW_PLAN_FORCED } from "./route-heads.js";
 import { LADDER_ROUTES, routeLadderLine, routeRung } from "./route-ladder.js";
 import { classifySchematicRequest } from "./schematic-route.js";
 import { isExactBareScientificVisualizationPrompt, isScientificVisualizationWhitespaceNearMiss, shouldSuppressScientificVisualizationInjection, } from "./scientific-visualization-route.js";
-import { calledSkill } from "./skill-call.js";
+import { calledSkill, isTypedLit } from "./skill-call.js";
 import { maskQuotedMentions } from "./skill-mention-scope.js";
 import { skillPlanDetail } from "./skill-plan.js";
 import { matchRenamedSkillInvocation, skillRenameNote } from "./skill-renames.js";
@@ -291,6 +291,7 @@ export function runUserPromptSubmitHook(input, reentry = () => NO_REENTRY, cruci
             kind: "show",
             stdout: `${JSON.stringify({ systemMessage: activationMessage(called) })}\n`,
             mode: called,
+            ...(isTypedLit(match) ? {} : { unchecked: true }),
         };
     }
     // Guard 0 / routing: which bounded lit-family token matched → which mode + directive.

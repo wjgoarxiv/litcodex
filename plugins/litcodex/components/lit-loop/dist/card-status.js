@@ -19,7 +19,7 @@ import { readScreenSettings } from "./screen-settings.js";
 import { litLoopRelativeDir, normalizeSessionId } from "./state-paths.js";
 import { readThreads, threadLines } from "./threads.js";
 import { clipLastPrompt, estimateRunOutMs, handoffBadge, turnUsageFromRollout } from "./turn-usage.js";
-import { readWorkflowSignals, workflowMapCells, workflowMapText, workflowTurn, workRunEnded, } from "./workflow-map.js";
+import { checkedTurn, readWorkflowSignals, workflowMapCells, workflowMapText, workflowTurn, workRunEnded, } from "./workflow-map.js";
 import { breadcrumb, frameNote, readStack, stackGauge, stackRow } from "./workflow-stack.js";
 /** The rollout header carries the base instructions, so it is read up to this many bytes. */
 const MAX_ROLLOUT_HEADER_BYTES = 256 * 1024;
@@ -546,7 +546,8 @@ export function readCardStatus(threadId, env, now = Date.now(), options = {}) {
     const parked = signals.work?.parked ?? null;
     const parkedWaiting = parked?.state === "approval" || parked?.state === "waiting";
     const doneLook = state === "complete" && recorded;
-    const autoloop = state !== "complete" && AUTOLOOP_MODES.has(turn.mode) ? readAutoloop(cwd, thread, now) : null;
+    const looping = AUTOLOOP_MODES.has(checkedTurn(cwd, thread)?.mode ?? "");
+    const autoloop = state !== "complete" && looping ? readAutoloop(cwd, thread, now) : null;
     const look = asked || parkedWaiting ? "turn" : doneLook ? "done" : skillLook;
     // Review lane states from the workflow stack's verdicts.
     let reviewLanes = null;

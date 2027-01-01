@@ -7,13 +7,16 @@ import { existsSync } from "node:fs";
 import { resolveSkillPath } from "./modes.js";
 import { litcodexSkillMentions, maskQuotedMentions, skillNameRightAfterLit } from "./skill-mention-scope.js";
 import { maskRelayedText } from "./trigger.js";
+/** True when the prompt's `match` is the word `lit` itself. */
+export function isTypedLit(match) {
+    return match !== null && /^lit(?![\p{L}\p{N}_-])/iu.test(match.raw);
+}
 /** The skill to show for `prompt`, or null when its `match` keeps its own route. */
 export function calledSkill(prompt, match) {
     const text = maskQuotedMentions(maskRelayedText(prompt));
     const calls = litcodexSkillMentions(text).filter(({ name }) => existsSync(resolveSkillPath(name)));
     const first = calls[0];
-    const typedLit = match !== null && /^lit(?![\p{L}\p{N}_-])/iu.test(match.raw);
-    if (first !== undefined && first.index === prompt.search(/\S/u) && !typedLit) {
+    if (first !== undefined && first.index === prompt.search(/\S/u) && !isTypedLit(match)) {
         // start-work has a grammar of its own: a command that breaks it starts no run and shows none.
         return first.name === "start-work" ? null : first.name;
     }

@@ -1,6 +1,11 @@
-interface Progress {
+/** The count of a plan's rows or of goals. */
+export interface Counts {
     readonly done: number;
     readonly total: number;
+    /** Open plan rows with a `BLOCKED:` or `IMPOSSIBLE:` note; left out when there is none. */
+    readonly blocked?: number;
+}
+interface Progress extends Counts {
     readonly next: string | null;
 }
 /** Where an unfinished research journal stands: the highest wave written and whether verification began. */
@@ -47,11 +52,8 @@ export interface StopContext {
  * `## Todos` or `## Final verification wave` section only rows inside those sections count.
  */
 export declare function countPlanRows(markdown: string): Progress;
-/** Done and total checkbox rows of a project-relative plan file; null when it cannot be read or holds none. */
-export declare function planProgress(repoRoot: string, rel: string): {
-    readonly done: number;
-    readonly total: number;
-} | null;
+/** The counts of a project-relative plan file; null when it cannot be read or holds no row. */
+export declare function planProgress(repoRoot: string, rel: string): Counts | null;
 /** The counted checkbox rows in order, as start-work reads them. */
 export declare function planRows(markdown: string): {
     readonly done: boolean;
@@ -99,10 +101,7 @@ export interface MapCell {
     readonly state: "done" | "current" | "partial" | "pending";
     /** What the current stage says in capitals; for a done research wave stage, how many waves ran. */
     readonly label: string | null;
-    readonly progress: {
-        readonly done: number;
-        readonly total: number;
-    } | null;
+    readonly progress: Counts | null;
 }
 export interface WorkflowMap {
     readonly family: "main" | "research";
@@ -124,15 +123,22 @@ export declare function renderWorkflowMap(mode: string | null, signals: Workflow
 /** The text line for a map already built. */
 export declare function workflowMapText(map: WorkflowMap): string;
 export declare function workflowMapLine(repoRoot: string, sessionId: string | null, mode: string | null): string | null;
-/** Remember that this turn is a LIT activation and where its progress started. Never throws. */
-export declare function recordWorkflowTurn(repoRoot: string, sessionId: string, turnId: string, mode: string, now?: number): void;
+/** A LIT activation: its skill and when it started. */
+interface Activation {
+    readonly mode: string;
+    readonly startedAt: number;
+}
+/**
+ * Remember that this turn is a LIT activation and where its progress started. `unchecked` keeps the checks at the end of
+ * the turn on the activation before this one. Never throws.
+ */
+export declare function recordWorkflowTurn(repoRoot: string, sessionId: string, turnId: string, mode: string, now?: number, unchecked?: boolean): void;
 /** Remember what a card of this turn shows; true when the card before it already showed the same. Never throws. */
 export declare function rememberShown(repoRoot: string, sessionId: string, content: string): boolean;
 /** The LIT activation this session last recorded: its skill and when it started; null when none. */
-export declare function workflowTurn(repoRoot: string, sessionId: string): {
-    mode: string;
-    startedAt: number;
-} | null;
+export declare function workflowTurn(repoRoot: string, sessionId: string): Activation | null;
+/** The activation the checks at the end of a turn go by: a skill called by name without a typed `lit` is passed over. */
+export declare function checkedTurn(repoRoot: string, sessionId: string): Activation | null;
 /**
  * The plan start-work will carry on with after this Stop, or null when its continuation hook stays
  * quiet. It repeats that hook's decision read-only (transcript, the one active work this session owns with

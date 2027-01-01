@@ -119,7 +119,8 @@ Start an approved plan with `lit start work <plan-name>` and walk away. A run yo
 project first (this needs Git), asks you nothing while it works and skips only the actions it must never take for you, such as a push or a
 publish. It also skips a commit unless the plan has the line `Run charter: commit on <branch> in <repo>`. One report at the end lists what was skipped and the command that puts the project back. To have those steps
 parked and asked about once at the end instead, run `litcodex config autonomy ask`; `litcodex config autonomy status`
-shows the choice. A prompt without `lit` starts none of this. The
+shows the choice. On the way the LIT card counts the finished steps and, beside them, the ones that cannot go on, such as
+`3/22 · 18 blocked`. A prompt without `lit` starts none of this. The
 [reference](https://github.com/wjgoarxiv/litcodex/blob/main/docs/reference.md#let-a-plan-run-to-the-end) has the details.
 
 ## Settings and commands
