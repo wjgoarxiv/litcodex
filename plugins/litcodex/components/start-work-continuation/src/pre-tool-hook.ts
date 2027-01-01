@@ -25,7 +25,11 @@ const PATH_FIELDS = [
 	"filePaths",
 ] as const;
 const PATCH_FIELDS = ["input", "patch", "command", "cmd"] as const;
-const PATCH_HEADER = /^\*\*\* (?:Add File|Update File|Delete File|Move to): (.+)$/gmu;
+/** Codex also takes a header with space before it. */
+const PATCH_HEADER = /^[^\S\n]*\*\*\* (?:Add File|Update File|Delete File|Move to): ([^\n]+)$/gmu;
+/** A whole command that only feeds a patch to `apply_patch`, as Codex itself reads it: `[cd <folder> && ]apply_patch <<EOF`. */
+const SHELL_PATCH =
+	/^\s*(?:cd ([\w./@+][\w./@+-]*) && )?(?:apply_patch|applypatch) <<(['"]?)(\w+)\2\n([\s\S]*)\n\3\s*$/u;
 
 /**
  * The start-work PreToolUse guard. While this session owns a nonterminal run, a direct tool call naming a secret
@@ -37,8 +41,11 @@ export function runPreToolUseHook(input: unknown, options: StoreOptions = {}): s
 	if (!isRecord(input) || input["hook_event_name"] !== "PreToolUse") return "";
 	const sessionId = input["session_id"];
 	const cwd = input["cwd"];
-	const tool = input["tool_name"];
-	if (!bounded(sessionId) || !bounded(cwd) || !isAbsolute(cwd) || typeof tool !== "string") return "";
+	const named = input["tool_name"];
+	if (!bounded(sessionId) || !bounded(cwd) || !isAbsolute(cwd) || typeof named !== "string") return "";
+	const shellPatch = named === "Bash" ? shellPatchOf(input["tool_input"], cwd) : null;
+	const tool = shellPatch === null ? named : "apply_patch";
+	const toolInput = shellPatch === null ? input["tool_input"] : shellPatch.patch;
 	const env = options.env ?? process.env;
 	const root = findLifecycleRoot(cwd, { wantSession: sessionId });
 	const inspected = inspectLifecycleState(root);
@@ -64,16 +71,14 @@ export function runPreToolUseHook(input: unknown, options: StoreOptions = {}): s
 		// Another session's run: this one may watch it (read), not change it, while its owner was active in 2 hours.
 		const idle = liveIdleMs(root, active, options.nowMs?.() ?? Date.now());
 		if (idle === null) return "";
-		const command = isRecord(input["tool_input"])
-			? (input["tool_input"]["command"] ?? input["tool_input"]["cmd"])
-			: undefined;
+		const command = isRecord(toolInput) ? (toolInput["command"] ?? toolInput["cmd"]) : undefined;
 		const changes =
 			tool === "Bash"
 				? typeof command !== "string" || !readsOnlyCommand(command)
-				: targetsOf(tool, input["tool_input"], cwd, env).some((target) => target.kind === "write");
+				: targetsOf(tool, toolInput, cwd, env).some((target) => target.kind === "write");
 		return changes ? deny(watchRefusal(idle), null) : "";
 	}
-	const toolCwd = tool === "Bash" ? toolFolder(input["tool_input"], cwd) : cwd;
+	const toolCwd = tool === "Bash" ? toolFolder(toolInput, cwd) : (shellPatch?.folder ?? cwd);
 	// A zero-touch run lists a refused call for the end report instead of only denying it; read once, and only when needed.
 	let zeroRun: RunView | null | undefined;
 	const zeroTouch = (): RunView | null => {
@@ -89,16 +94,14 @@ export function runPreToolUseHook(input: unknown, options: StoreOptions = {}): s
 	// In a zero-touch run the path words are read from each plain form: text that is only written is data, and a plain
 	// name stands for its values. A run that asks reads the command as typed.
 	const forms = (command: string): readonly string[] => (zeroTouch() === null ? [command] : plainForms(command));
-	for (const target of targetsOf(tool, input["tool_input"], toolCwd, env, forms)) {
+	for (const target of targetsOf(tool, toolInput, toolCwd, env, forms)) {
 		const reason =
 			protectedReason(target.path, target.kind, env) ??
 			(target.kind === "write" ? containedReason(target.path, env, [root]) : null);
 		if (reason !== null || (target.kind === "write" && tool !== "Bash" && zeroTouch() !== null)) {
 			const run = zeroTouch();
 			if (run !== null) {
-				const raw = isRecord(input["tool_input"])
-					? (input["tool_input"]["command"] ?? input["tool_input"]["cmd"])
-					: null;
+				const raw = isRecord(toolInput) ? (toolInput["command"] ?? toolInput["cmd"]) : null;
 				const refused =
 					tool === "Bash"
 						? refuse(
@@ -120,9 +123,7 @@ export function runPreToolUseHook(input: unknown, options: StoreOptions = {}): s
 	}
 	// The guard follows the lifecycle state alone: a plain prompt, a side `lit` route or a paused boundary leaves it on.
 	if (tool === "Bash") {
-		const command = isRecord(input["tool_input"])
-			? (input["tool_input"]["command"] ?? input["tool_input"]["cmd"])
-			: undefined;
+		const command = isRecord(toolInput) ? (toolInput["command"] ?? toolInput["cmd"]) : undefined;
 		if (typeof command !== "string") return "";
 		// Fail closed: this session owns a run, so a plan or state that cannot be read denies the call.
 		const run = loadRun(cwd, sessionId, ["active", "paused"]);
@@ -206,6 +207,17 @@ function toolFolder(toolInput: unknown, cwd: string): string {
 	if (!isRecord(toolInput)) return cwd;
 	const folder = toolInput["workdir"] ?? toolInput["cwd"];
 	return bounded(folder) ? resolve(cwd, folder) : cwd;
+}
+
+/** The patch of a shell call that does nothing but apply it, and the folder it applies in; null for any other call. */
+function shellPatchOf(toolInput: unknown, cwd: string): { readonly patch: string; readonly folder: string } | null {
+	const command = isRecord(toolInput) ? (toolInput["command"] ?? toolInput["cmd"]) : undefined;
+	const match = typeof command === "string" ? SHELL_PATCH.exec(command) : null;
+	if (match === null) return null;
+	const [, folder = ".", quote, end = "", patch = ""] = match;
+	// The document ends at its first end word, and without quotes the shell fills in `$` and backticks and joins lines.
+	if (patch.split("\n").includes(end) || (quote === "" && /[$`]|\\\n/u.test(patch))) return null;
+	return { patch, folder: resolve(toolFolder(toolInput, cwd), folder) };
 }
 
 function targetsOf(

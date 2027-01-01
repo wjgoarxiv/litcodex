@@ -77,6 +77,10 @@ describe("start-work PreToolUse guard", () => {
 		startRun(p);
 		denial(guard(p, "apply_patch", { input: patch("Update File: .git/config") }));
 		denial(guard(p, "apply_patch", patch("Add File: .env")));
+		// Codex also takes a header with space before it.
+		denial(
+			guard(p, "apply_patch", { input: patch("Add File: ok.ts").replace("+x", "+x\n  *** Add File: .env\n+x") }),
+		);
 		expect(guard(p, "apply_patch", { input: patch("Update File: src/a.ts") })).toBe("");
 		denial(guard(p, "Write", { file_path: ".env" }));
 		denial(guard(p, "edit", { path: ".env" }));

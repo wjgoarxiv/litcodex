@@ -737,6 +737,66 @@ describe("zero-touch guard", () => {
 		expect(reasonOf(call(p, "apply_patch", patch(join(p.home, ".ssh", "id_rsa"))))).toContain("did not run (b:");
 		expect(work(p)?.steps).toHaveLength(0);
 	});
+
+	// 9.422: an import of `../src/x.js` in a new test file was taken for a write outside the project.
+	it("a patch sent through the shell is judged by the files it names, like the tool; its text is data", () => {
+		const p = zeroRun();
+		const body = (...lines: string[]) => ["*** Begin Patch", ...lines, "*** End Patch"].join("\n");
+		const forms = (patch: string) => [
+			`apply_patch <<'EOF'\n${patch}\nEOF`,
+			`applypatch <<"PATCH"\n${patch}\nPATCH\n`,
+			`apply_patch <<EOF\n${patch}\nEOF`,
+			`cd src && apply_patch <<'EOF'\n${patch}\nEOF`,
+		];
+		for (const text of [
+			"+import { goodPhone } from '../src/phone.js';",
+			"+const shared = '/usr/share/x';",
+			"+Never run git push origin main here.",
+			"+read_file('.env')",
+		]) {
+			for (const command of forms(body("*** Add File: phone.test.js", text))) {
+				expect(reasonOf(bash(p, command)), command).toBe("");
+			}
+		}
+		for (const [header, rule] of [
+			["*** Add File: /opt/x.js", "c: outside the project"],
+			[`*** Update File: ${join(p.real, "..", "x.js")}`, "c: outside the project"],
+			[`  *** Add File: ${join(p.real, "..", "x.js")}`, "c: outside the project"],
+			["*** Add File: .env", "b: "],
+			["\t*** Delete File: .env", "b: "],
+		] as const) {
+			for (const command of forms(body("*** Add File: ok.js", "+a", header, "+a"))) {
+				expect(reasonOf(bash(p, command)), command).toContain(`did not run (${rule}`);
+			}
+		}
+		const moved = body(
+			"*** Update File: app.py",
+			`*** Move to: ${join(p.real, "..", "app.py")}`,
+			"@@",
+			"-x = 1",
+			"+x = 2",
+		);
+		for (const command of forms(moved)) expect(reasonOf(bash(p, command)), command).toContain("did not run (c:");
+	});
+
+	it("only the plain shell form of a patch is read that way: what runs beside or inside it is still judged", () => {
+		const p = zeroRun();
+		const patch = "*** Begin Patch\n*** Add File: a.js\n+a\n*** End Patch";
+		for (const command of [
+			`apply_patch <<'EOF'\n${patch}\nEOF\ngit push origin main`,
+			`apply_patch <<'EOF'\n${patch}\nEOF\ngit push origin main\ncat <<'EOF'\n*** End Patch\nEOF`,
+			`apply_patch <<EOF\n${patch.replace("+a", "+$(git push origin main)")}\nEOF`,
+			`apply_patch <<EOF\n${patch.replace("+a", "+`git push origin main`")}\nEOF`,
+			`git push origin main && apply_patch <<'EOF'\n${patch}\nEOF`,
+			`apply_patch <<'EOF' && git push origin main\n${patch}\nEOF`,
+			`bash <<'EOF'\n${patch}\ngit push origin main\nEOF`,
+		]) {
+			expect(reasonOf(bash(p, command)), command).toContain("did not run (a:");
+		}
+		const joined = "*** Begin Patch\n*** Add File: a\\\n/../../x.js\n+a\n*** End Patch";
+		expect(reasonOf(bash(p, `apply_patch <<EOF\n${joined}\nEOF`))).toContain("did not run (c:");
+		expect(reasonOf(bash(p, `cd .. && apply_patch <<'EOF'\n${patch}\nEOF`))).toContain("did not run (c:");
+	});
 });
 
 describe("lit-plan's own helper commands run inside an active run", () => {
