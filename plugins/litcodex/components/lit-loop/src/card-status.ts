@@ -29,14 +29,16 @@ import { readThreads, type ThreadView, threadLines } from "./threads.js";
 import { clipLastPrompt, estimateRunOutMs, handoffBadge, type TurnUsage, turnUsageFromRollout } from "./turn-usage.js";
 import {
 	checkedTurn,
+	endedRunPlan,
 	type ParkedWorkSummary,
+	planProgress,
 	readWorkflowSignals,
+	typedPlans,
 	type WorkflowMap,
 	type WorkflowSignals,
 	workflowMapCells,
 	workflowMapText,
 	workflowTurn,
-	workRunEnded,
 } from "./workflow-map.js";
 import { breadcrumb, frameNote, readStack, type StackFrame, stackGauge, stackRow } from "./workflow-stack.js";
 
@@ -512,6 +514,31 @@ export function finishedMap(map: WorkflowMap): WorkflowMap {
 	};
 }
 
+/** The map of a run that ended with rows left: the run is at no stage any more, and its work is neither done nor at work. */
+export function leftMap(map: WorkflowMap): WorkflowMap {
+	return {
+		...map,
+		cells: map.cells.map((cell) => (cell.state === "current" ? { ...cell, state: "partial", label: null } : cell)),
+	};
+}
+
+/**
+ * Whether a plan this thread works on has an open row, also when no run counts it: the one start-work was typed for, the
+ * one of the run that ended, and the one the thread's stack carries from lit-plan.
+ */
+export function planLeftOpen(cwd: string, thread: string, mode: string | null): boolean {
+	const ended = mode === "start-work" ? endedRunPlan(cwd, thread) : null;
+	const plans = [
+		...(mode === "start-work" ? typedPlans(cwd, thread) : []),
+		...(ended === null ? [] : [ended]),
+		readStack(cwd, thread).frames.at(-1)?.ref?.plan ?? "",
+	];
+	return plans.some((plan) => {
+		const counts = plan === "" ? null : planProgress(cwd, plan);
+		return counts !== null && counts.done < counts.total;
+	});
+}
+
 function ready(thread: string | null, workspace: string | null, cardOpenedAt: number | null, now: number): CardStatus {
 	return {
 		version: 1,
@@ -573,15 +600,19 @@ function turnWorking(live: LiveStep | null, lastStepAt: number | null, now: numb
 	return lastStepAt !== null && now - lastStepAt < RECENT_STEP_MS;
 }
 
-/** Whether the records say the work is done, or a turn that ends now leaves no task or goal open; null for neither. */
+/**
+ * Whether the records say the work is done, or a turn that ends now leaves no task, goal or plan row open (`planOpen`,
+ * from `planLeftOpen`); null for neither.
+ */
 export function completion(
 	map: WorkflowMap | null,
 	signals: Pick<WorkflowSignals, "work" | "goals">,
+	planOpen: boolean,
 ): "recorded" | "nothing open" | null {
 	const { work, goals } = signals;
 	const stage = map?.cells.find((cell) => cell.state === "current")?.key;
 	if (work?.status === "completed" || stage === "done") return "recorded";
-	const open = (work !== null && work.done < work.total) || (goals !== null && goals.done < goals.total);
+	const open = planOpen || (work !== null && work.done < work.total) || (goals !== null && goals.done < goals.total);
 	return !open && map?.family === "main" && stage !== undefined && FINISHING_STAGES.has(stage) ? "nothing open" : null;
 }
 
@@ -610,7 +641,8 @@ export function readCardStatus(
 			? { tool: toolDisplayName(live.tool), startedAt: live.startedAt }
 			: null;
 	const lastStepAt = live?.endedAt ?? live?.startedAt ?? null;
-	const completed = completion(drawn, signals);
+	const planOpen = planLeftOpen(cwd, thread, turn.mode);
+	const completed = completion(drawn, signals, planOpen);
 	const recorded = completed === "recorded";
 	// A LIT turn that has ended with no task or goal still open is done, even though no stage record says so.
 	const turnOver =
@@ -623,9 +655,9 @@ export function readCardStatus(
 	// A turn that ended by asking the person something is their turn, as the Stop card says, even over finished work.
 	const asked = !working && turnOver && waitReason !== null;
 	// A start-work run that ended leaves its stage behind, on this turn and on the next ones (9.186 c).
-	const runEnded = turn.mode === "start-work" && workRunEnded(cwd, thread);
-	const finished = (completed === "nothing open" && turnOver && waitReason === null) || (runEnded && !asked);
-	const map = finished && drawn !== null ? finishedMap(drawn) : drawn;
+	const runEnded = turn.mode === "start-work" && endedRunPlan(cwd, thread) !== null && !asked;
+	const finished = (completed === "nothing open" && turnOver && waitReason === null) || (runEnded && !planOpen);
+	const map = drawn === null ? null : finished ? finishedMap(drawn) : runEnded ? leftMap(drawn) : drawn;
 	const state: CardStatus["state"] = (recorded && !asked) || finished ? "complete" : "ignited";
 	const cardStack = readCardStack(cwd, thread);
 

@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { afterEach, describe, expect, it } from "vitest";
+import { recordStartConsent } from "../../start-work-continuation/src/autopilot.js";
 import { emptyWork, parkStep, updateAutopilot, withWork } from "../../start-work-continuation/src/autopilot-store.js";
 import { readCardStatus } from "./card-status.js";
 import {
@@ -28,6 +29,7 @@ import {
 	runUserPromptSubmitHookCli,
 } from "./hook-cli.js";
 import { recordLaneEvent } from "./lane-state.js";
+import { recordStackEvent } from "./workflow-stack.js";
 
 const roots: string[] = [];
 
@@ -158,6 +160,51 @@ describe("the pane file", () => {
 		expect(read(env)["stages"]).toContainEqual({ name: "work 1/3", state: "now" });
 		expect(readFileSync(paneFile(env), "utf8")).not.toContain("private key");
 	});
+
+	it("is your turn once every open row carries its note on the line below, and not before", async () => {
+		const root = workspace();
+		const env = inPane("7");
+		await hook("UserPromptSubmit", root, env, { prompt: "$start-work tern-hud" });
+		const plan = join(root, ".litcodex", "plans", "tern-hud.md");
+		const stop = { stop_hook_active: true, last_assistant_message: "Row 2 cannot go on." };
+		run(root, 1, 3);
+		writeFileSync(plan, "- [x] 1. One\n- [ ] 2. Two\n  BLOCKED: no key\n- [ ] 3. Three\n");
+		await hook("Stop", root, env, stop);
+		expect(read(env)).toMatchObject({ look: "idle", state: "READY", waiting: null, blocked: 1 });
+		writeFileSync(plan, "- [x] 1. One\n- [ ] 2. Two\n  BLOCKED: no key\n- [ ] 3. Three\n  BLOCKED: after row 2\n");
+		await hook("Stop", root, env, stop);
+		expect(read(env)).toMatchObject({
+			look: "turn",
+			state: "YOUR TURN",
+			waiting: "a step waits for you",
+			blocked: 2,
+		});
+	});
+
+	it.each(["typed", "carried", "cancelled"])(
+		"without a running run a %s plan is done only once no row of it is open",
+		async (how) => {
+			const root = workspace();
+			const env = inPane("7");
+			run(root, 1, 2);
+			const state = join(root, ".litcodex", "start-work", "state.json");
+			if (how === "cancelled") writeFileSync(state, readFileSync(state, "utf8").replace('"active"', '"cancelled"'));
+			else rmSync(state);
+			const plan = ".litcodex/plans/tern-hud.md";
+			if (how === "carried") recordStackEvent(root, "sess-a", { type: "start", skill: "start-work", ref: { plan } });
+			await hook("UserPromptSubmit", root, env, { prompt: "$start-work tern-hud" });
+			if (how === "typed") recordStartConsent(root, "sess-a", new Date().toISOString(), "tern-hud");
+			const stop = { stop_hook_active: false, last_assistant_message: "Row 1 is done." };
+			const shown = await hook("Stop", root, env, stop);
+			expect(read(env)).toMatchObject({ look: "idle", state: "READY" });
+			expect(read(env)["stages"]).not.toContainEqual({ name: "done", state: "done" });
+			expect(shown).not.toContain("✓ done");
+			expect(readCardStatus("sess-a", env).state).toBe("ignited");
+			writeFileSync(join(root, plan), "- [x] 1. One\n- [x] 2. Two\n");
+			await hook("Stop", root, env, stop);
+			expect(read(env)).toMatchObject({ look: "done", state: "DONE" });
+		},
+	);
 
 	it("says `thinking` once the fire words are switched off", async () => {
 		const env = inPane("7");

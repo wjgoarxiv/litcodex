@@ -196,6 +196,11 @@ describe("Part 2 screen parity (H01, H03, H04, H08, C05, X27, X31, X32, Y03)", (
 		expect(text3).toContain("paused · waiting on you");
 		expect(text3).toContain("YOUR TURN");
 
+		// The run writes the note on the line under its row; one open row without a note can still be worked on.
+		const noted = "- [x] 1. Done\n- [ ] 2. Push it\n  BLOCKED: needs the key\n- [ ] 3. Tell them\n";
+		expect(summarizeParkedWork(noted, []).state).toBeNull();
+		expect(summarizeParkedWork(`${noted}  - IMPOSSIBLE: the list is gone\n`, []).state).toBe("waiting");
+
 		// WAITING-ON-USER: reply
 		expect(detectWaitReason("WAITING-ON-USER: please confirm the database URL")).toBe("waiting-on-user");
 	});

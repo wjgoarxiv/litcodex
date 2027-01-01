@@ -68,10 +68,12 @@ export declare function progressBar(done: number, total: number): string;
  */
 export declare function safeTitle(label: string): string | null;
 /**
- * True when this session's newest start-work run was cancelled (ended by itself or by `lit cancel`) and no run is active
- * or paused: the run stage is over, so the card stops showing it on later turns (9.186 c).
+ * The plan of this session's newest start-work run when that run was cancelled (ended by itself or by `lit cancel`) and
+ * no run is active or paused, else null: the run stage is over, so the card stops showing it on later turns (9.186 c).
  */
-export declare function workRunEnded(repoRoot: string, sessionId: string | null): boolean;
+export declare function endedRunPlan(repoRoot: string, sessionId: string | null): string | null;
+/** The plans this session's typed start-work was for, as start-work keeps them, whether or not a run was registered. */
+export declare function typedPlans(repoRoot: string, sessionId: string): string[];
 /** For `litcodex sessions`: the plan of the active run this session owns, and its own open lit-loop goal. */
 export declare function sessionWork(repoRoot: string, sessionId: string): {
     run: string | null;

@@ -32,14 +32,15 @@ const RESEARCH_STALE_MS = 24 * 60 * 60 * 1000;
 const TRANSCRIPT_TAIL_BYTES = 2_000_000;
 const CONTEXT_ERROR_CODES = new Set(["context_length_exceeded", "context_too_large"]);
 const MIN_TITLE_WORDS = 3;
+/** The mark in a row's own title; `readRows` knows the one on the lines below it. */
 const BLOCKED_ROW_RE = /\b(?:BLOCKED|IMPOSSIBLE)\s*:/iu;
 /**
  * Summarize parked steps vs open plan tasks (`H08`).
  * Never marks waiting while an open unblocked task remains.
  */
 export function summarizeParkedWork(planText, parked) {
-    const openRows = planText.split(/\r?\n/u).filter((line) => /^- \[ \]\s+/u.test(line));
-    const openUnblocked = openRows.filter((line) => !BLOCKED_ROW_RE.test(line)).length;
+    const openRows = readRows(planText).filter((row) => !row.done);
+    const openUnblocked = openRows.filter((row) => !row.held && !BLOCKED_ROW_RE.test(row.label)).length;
     const openBlocked = openRows.length - openUnblocked;
     const runnable = parked.filter((step) => step.held == null);
     const parkedCount = parked.length;
@@ -261,18 +262,18 @@ function activeWorkPlan(repoRoot, sessionId) {
     return { status, text, waiting, parked };
 }
 /**
- * True when this session's newest start-work run was cancelled (ended by itself or by `lit cancel`) and no run is active
- * or paused: the run stage is over, so the card stops showing it on later turns (9.186 c).
+ * The plan of this session's newest start-work run when that run was cancelled (ended by itself or by `lit cancel`) and
+ * no run is active or paused, else null: the run stage is over, so the card stops showing it on later turns (9.186 c).
  */
-export function workRunEnded(repoRoot, sessionId) {
+export function endedRunPlan(repoRoot, sessionId) {
     if (sessionId === null)
-        return false;
+        return null;
     const state = readJson(repoRoot, join(repoRoot, ".litcodex/start-work/state.json"));
     if (!isRecord(state) || !isRecord(state["works"]))
-        return false;
+        return null;
     const works = Object.values(state["works"]).filter(isRecord);
     if (works.some((entry) => entry["status"] === "active" || entry["status"] === "paused"))
-        return false;
+        return null;
     const at = (entry) => {
         const last = entry["last_transition"];
         return isRecord(last) && typeof last["at"] === "string" ? last["at"] : "";
@@ -280,7 +281,14 @@ export function workRunEnded(repoRoot, sessionId) {
     const newest = works
         .filter((entry) => Array.isArray(entry["session_ids"]) && entry["session_ids"].includes(`codex:${sessionId}`))
         .sort((a, b) => at(b).localeCompare(at(a)))[0];
-    return newest?.["status"] === "cancelled";
+    return newest?.["status"] === "cancelled" ? String(newest["active_plan"]) : null;
+}
+/** The plans this session's typed start-work was for, as start-work keeps them, whether or not a run was registered. */
+export function typedPlans(repoRoot, sessionId) {
+    const autopilot = readJson(repoRoot, join(repoRoot, ".litcodex/start-work/autopilot.json"));
+    const consents = isRecord(autopilot) && isRecord(autopilot["consents"]) ? autopilot["consents"] : {};
+    const consent = consents[`codex:${sessionId}`];
+    return isRecord(consent) && isRecord(consent["plans"]) ? Object.keys(consent["plans"]) : [];
 }
 function readWork(repoRoot, sessionId) {
     const plan = activeWorkPlan(repoRoot, sessionId);

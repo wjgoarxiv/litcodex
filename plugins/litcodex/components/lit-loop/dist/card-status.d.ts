@@ -124,8 +124,18 @@ export declare function readBranch(cwd: string): string | null;
 export declare function toolDisplayName(tool: string): string;
 /** The map once the turn has ended with nothing left open: the running stage and the last stage are done. */
 export declare function finishedMap(map: WorkflowMap): WorkflowMap;
-/** Whether the records say the work is done, or a turn that ends now leaves no task or goal open; null for neither. */
-export declare function completion(map: WorkflowMap | null, signals: Pick<WorkflowSignals, "work" | "goals">): "recorded" | "nothing open" | null;
+/** The map of a run that ended with rows left: the run is at no stage any more, and its work is neither done nor at work. */
+export declare function leftMap(map: WorkflowMap): WorkflowMap;
+/**
+ * Whether a plan this thread works on has an open row, also when no run counts it: the one start-work was typed for, the
+ * one of the run that ended, and the one the thread's stack carries from lit-plan.
+ */
+export declare function planLeftOpen(cwd: string, thread: string, mode: string | null): boolean;
+/**
+ * Whether the records say the work is done, or a turn that ends now leaves no task, goal or plan row open (`planOpen`,
+ * from `planLeftOpen`); null for neither.
+ */
+export declare function completion(map: WorkflowMap | null, signals: Pick<WorkflowSignals, "work" | "goals">, planOpen: boolean): "recorded" | "nothing open" | null;
 /** The card for one thread. `rollout: false` keeps every Codex rollout file unread; the usage row then stays empty. */
 export declare function readCardStatus(threadId: string | null, env: NodeJS.ProcessEnv, now?: number, options?: {
     readonly rollout?: boolean;
